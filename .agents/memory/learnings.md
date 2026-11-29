@@ -263,6 +263,24 @@
 
 ---
 
+### [P0-WEEKLY-SCHEDULE-EMAIL-01] Nút Gửi Email Lịch Tuần Gợi Ý & Dự Phòng Chủ Nhật
+- **Ngày ghi nhận:** 2026-11-29
+- **Bối cảnh & Nghiệp vụ:** Lịch tuần phân công điều dưỡng được tự động gửi vào sáng Chủ Nhật (08:00) qua Windows Task Scheduler. Tuy nhiên, khi máy trạm tắt/sleep hoặc tác vụ bị gián đoạn, người quản lý không nhận được email tự động.
+- **Giải pháp & Quy tắc bắt buộc:**
+  1. **Thông tin đầu mối quản lý chuẩn xác:**
+     - BS. Tiến: `tienmed@gmail.com`
+     - Đặng Nhân Nghĩa: `nghiadn.pk@pnt.edu.vn` (Họ tên chuẩn là Đặng Nhân Nghĩa, không phải Đỗ Nam Nghĩa).
+  2. **Quy tắc đọc bảng phân lịch điều dưỡng dạng lưới:**
+     - Khi một ô kéo dài qua cả ngày (không có vạch kẻ dọc giữa cột Sáng và Chiều) là ô phân công **CẢ NGÀY** (ví dụ: Chuyên Gia ngày Thứ Tư của Hoa, Siêu âm của Thảo, Da liễu của Nhiên, Ngoại/Sản của Vĩnh...).
+     - Phân biệt rõ các vị trí có nhân sự cứng tại quầy (như Lyna & Phúc Anh ở Tiếp nhận) với vị trí tăng cường theo ca.
+  3. **Hạ tầng gửi email đa kênh dự phòng:**
+     - **Web UI:** Đặt nút `SendWeeklyEmailButton` ngay tại thanh công cụ trang điều phối `/schedule` (kèm xác nhận 1 chạm trước khi gửi).
+     - **API Route:** Endpoint `/api/schedule/send-weekly-email` sẵn sàng nhận lệnh từ Web hoặc Script ngoài.
+     - **Desktop Shortcut:** File `Gui_Lich_Tuan_Tien_Nghia.bat` ngoài màn hình Desktop để kích hoạt gửi ngay trong 1-click mà không cần mở trình duyệt.
+- **Phạm vi:** [Weekly Schedule | Email Service | Desktop Automation | UI Design]
+
+---
+
 ## 📝 Mẫu Ghi Nhận Bài Học Mới (Template)
 
 ```markdown
