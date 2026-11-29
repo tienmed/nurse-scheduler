@@ -6,6 +6,17 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-04] Đồng Bộ Lịch Nhanh Qua Vercel API Khi Môi Trường Local Thiếu Env / Node Modules
+- **Ngày ghi nhận:** 2026-11-29
+- **Bối cảnh & Nghiệp vụ:** Trong môi trường đa máy (multi-machine) đồng bộ qua OneDrive, thư mục `node_modules` và file `.env.local` thường được cách ly hoặc bị gitignore, khiến máy local phụ không thể chạy trực tiếp các kịch bản Node.js kết nối Google Sheets (`BLOCKED_MISSING_ENV`).
+- **Giải pháp chuẩn hóa:**
+  1. Tận dụng hạ tầng CI/CD Vercel đã cấu hình đầy đủ biến môi trường Google Sheets sản xuất (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`).
+  2. Tạo endpoint API chuyên trách (`src/app/api/schedule/import-xxxx/route.ts`) chuẩn hóa toàn bộ ca trực và bản ghi phép.
+  3. Đẩy lên nhánh `main` qua GitHub, sau khi CI/CD kiểm thử thành công và deploy, gửi request kích hoạt từ xa để cập nhật dữ liệu Google Sheets chính thức ngay lập tức.
+- **Phạm vi áp dụng:** [DevOps | Remote Import | Multi-machine Deployment]
+
+---
+
 ### [P0-SHEETS-01] Kiến Trúc Cơ Sở Dữ Liệu Google Sheets
 - **Bối cảnh:** Toàn bộ dữ liệu nhân sự, lịch nền, lịch tuần, nghỉ phép và phân quyền được lưu trữ trên bảng tính Google Sheets thông qua Google Sheets API (`googleapis`).
 - **Nguyên nhân kỹ thuật & rủi ro:**
