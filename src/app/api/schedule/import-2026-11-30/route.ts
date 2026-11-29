@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { getAppData, writeAppDataKeysToSheets, invalidateAppDataCache } from "@/lib/repository";
 import type { WeeklyAssignment, LeaveRecord } from "@/lib/types";
 
@@ -281,7 +281,7 @@ const leavesDef = [
   { staffId: STAFF.LIEN, date: "2026-12-04", shift: "full-day" as const, reason: "phep" as const, note: "[Theo lịch tuần 30/11]" },
 ];
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     const data = await getAppData({ ignoreHorizon: true });
 
@@ -298,7 +298,7 @@ export async function GET(req: NextRequest) {
       staffId: a.staff,
       slotIndex: a.slotIndex ?? 0,
       source: "manual",
-      status: "approved",
+      status: "published",
       note: "Nhập từ ảnh lịch tuần 30/11",
     }));
 
@@ -310,7 +310,7 @@ export async function GET(req: NextRequest) {
 
     for (const item of leavesDef) {
       const exists = existingLeaves.some(
-        (l) => l.staffId === item.staffId && l.date === item.date && (l.shift === item.shift || l.shift === "full-day")
+        (l) => l.staffId === item.staffId && l.date === item.date
       );
       if (!exists) {
         newLeaves.push({
