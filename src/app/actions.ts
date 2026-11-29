@@ -877,3 +877,31 @@ export async function saveWeekRoomAssignmentsAction(input: {
   return { success: true };
 }
 
+// [NurseFlow] Gửi email Bảng phân công Lịch tuần gợi ý cho BS. Tiến & Đặng Nhân Nghĩa
+export async function sendWeeklyScheduleEmailAction(formData: FormData) {
+  const weekStart = getValue(formData, "weekStart");
+  const returnTo = getValue(formData, "returnTo") || `/schedule?week=${weekStart}`;
+
+  try {
+    await assertEditor();
+    const { sendWeeklyScheduleEmail } = await import("@/lib/email-service");
+    const result = await sendWeeklyScheduleEmail({ weekStart });
+
+    if (!result.success) {
+      redirectWithState(returnTo, {
+        error: `Gửi email thất bại: ${result.error}`,
+      });
+      return;
+    }
+
+    redirectWithState(returnTo, {
+      message: `Đã gửi email Lịch tuần gợi ý thành công tới BS. Tiến và Đặng Nhân Nghĩa! (ID: ${result.messageId?.slice(0, 15)}...)`,
+    });
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    redirectWithState(returnTo, {
+      error: error instanceof Error ? error.message : "Không thể gửi email lịch tuần.",
+    });
+  }
+}
+

@@ -723,3 +723,106 @@ export async function sendLeaveApprovedNotificationEmail(
     return { success: false, error: err?.message || "Lỗi gửi email." };
   }
 }
+
+/**
+ * [NurseFlow] Gửi email Bảng phân công Lịch tuần (gợi ý / chính thức) tới BS. Tiến và Đặng Nhân Nghĩa
+ */
+export async function sendWeeklyScheduleEmail(options?: {
+  weekStart?: string;
+  recipients?: string[];
+}): Promise<{ success: boolean; messageId?: string; error?: string; stats?: any }> {
+  try {
+    const { getAppData } = await import("@/lib/repository");
+    const { getNextWeekStart, getWeekStartFromInput } = await import("@/lib/date");
+    const { getWeeklyAssignments, buildSmartWeeklyAssignments } = await import("@/lib/schedule");
+    const { fetchEffectivePositionRulesForWeek } = await import("@/lib/clinic-schedule-api");
+    const { createScheduleConfirmToken } = await import("@/lib/schedule-confirm-token");
+    const { buildWeeklyScheduleEmailHtml } = await import("@/lib/weekly-email-html");
+
+    const targetWeekStart = options?.weekStart
+      ? getWeekStartFromInput(options.weekStart)
+      : getNextWeekStart();
+
+    const data = await getAppData();
+
+    // Đối chiếu với lịch mở phòng khám thực tế
+    const clinicSync = await fetchEffectivePositionRulesForWeek(
+      targetWeekStart,
+      data.positions,
+      data.positionRules || [],
+      { weeklySchedule: data.weeklySchedule },
+    );
+
+    let targetAssignments = getWeeklyAssignments(data.weeklySchedule, targetWeekStart);
+    if (targetAssignments.length === 0) {
+      targetAssignments = buildSmartWeeklyAssignments({
+        templateSchedule: data.templateSchedule,
+        positions: data.positions,
+        staff: data.staff,
+        weeklySchedule: data.weeklySchedule,
+        weekStart: targetWeekStart,
+        leaveRequests: data.leaveRequests,
+        scheduleRules: data.scheduleRules,
+        positionRules: clinicSync.effectivePositionRules,
+        holidays: data.holidays,
+        initialStatus: "draft",
+        forceOpenPositionSlots: clinicSync.forceOpenPositionSlots,
+      });
+    }
+
+    const baseUrl = getBaseUrl();
+    const confirmToken = createScheduleConfirmToken(targetWeekStart);
+
+    const { subject, html, stats } = buildWeeklyScheduleEmailHtml({
+      weekStart: targetWeekStart,
+      positions: data.positions,
+      staff: data.staff,
+      assignments: targetAssignments,
+      leaveRequests: data.leaveRequests,
+      scheduleRules: data.scheduleRules,
+      positionRules: clinicSync.effectivePositionRules,
+      holidays: data.holidays,
+      baseUrl,
+      confirmToken,
+      clinicSyncInfo: {
+        synced: clinicSync.synced,
+        totalActiveDoctorSlots: clinicSync.totalActiveDoctorSlots,
+        fallbackSource: clinicSync.fallbackSource,
+        sourceWeekStart: clinicSync.sourceWeekStart,
+      },
+    });
+
+    const transporter = getSmtpTransporter();
+    if (!transporter) {
+      throw new Error("Chưa kết nối được SMTP. Vui lòng kiểm tra SMTP_USER_NV và SMTP_PASS_NV trên Vercel.");
+    }
+
+    const toRecipients =
+      options?.recipients && options.recipients.length > 0
+        ? options.recipients
+        : [ADMIN_APPROVER_EMAIL, NOTIFY_BCC_EMAIL];
+
+    const smtpUser = process.env.SMTP_USER_NV;
+    const mailOptions: nodemailer.SendMailOptions = {
+      from: `"NurseFlow Hệ Thống" <${smtpUser}>`,
+      to: toRecipients,
+      subject,
+      html,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(
+      `✅ [EmailService] Đã gửi email lịch tuần (${targetWeekStart}) tới Tiến & Nghĩa thành công:`,
+      info.messageId,
+    );
+
+    return {
+      success: true,
+      messageId: info.messageId,
+      stats,
+    };
+  } catch (err: any) {
+    console.error("❌ [EmailService] Lỗi khi gửi email lịch tuần:", err);
+    return { success: false, error: err?.message || "Lỗi khi gửi email lịch tuần." };
+  }
+}
