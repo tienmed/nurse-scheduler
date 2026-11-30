@@ -89,6 +89,7 @@ export const SHEET_NAMES = {
   accessControl: "access_control",
   leaveCancellations: "leave_cancellations",
   holidays: "holidays",
+  magazineFeedback: "magazine_feedback",
 } as const;
 
 export const SHEET_HEADERS = {
@@ -113,6 +114,19 @@ export const SHEET_HEADERS = {
   accessControl: ["id", "email", "role", "displayName"],
   leaveCancellations: ["id", "staffId", "date", "shift", "cancelledAt"],
   holidays: ["id", "date", "name", "note"],
+  magazineFeedback: [
+    "id",
+    "timestamp",
+    "issueId",
+    "issueNumber",
+    "articleId",
+    "articleTitle",
+    "rating",
+    "feedbackType",
+    "staffEmail",
+    "staffName",
+    "comment",
+  ],
 } as const;
 
 export const DEMO_ACCESS_CONTROL: AccessControlEntry[] = [

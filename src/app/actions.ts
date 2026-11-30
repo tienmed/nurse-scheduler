@@ -791,7 +791,6 @@ export async function copyPositionAssignmentsAction(formData: FormData) {
   });
 
   revalidatePath("/schedule");
-  revalidatePath("/board");
   if (returnTo) {
     redirect(returnTo);
   }
@@ -837,7 +836,6 @@ export async function saveMultiAssignmentsAction(formData: FormData) {
   }
 
   revalidatePath("/schedule");
-  revalidatePath("/board");
   revalidatePath("/template");
 
   if (returnTo) {
@@ -855,7 +853,6 @@ export async function saveSlotRoomAssignmentsAction(input: {
   await assertEditor();
   await syncSlotWeeklyAssignments(input);
   revalidatePath("/schedule");
-  revalidatePath("/board");
   revalidatePath("/room-assignment");
   return { success: true };
 }
@@ -872,7 +869,6 @@ export async function saveWeekRoomAssignmentsAction(input: {
   await assertEditor();
   await syncWeekWeeklyAssignments(input);
   revalidatePath("/schedule");
-  revalidatePath("/board");
   revalidatePath("/room-assignment");
   return { success: true };
 }

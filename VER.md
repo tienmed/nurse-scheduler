@@ -1,6 +1,80 @@
 # NurseFlow Versioning
 
-## v1.5.5 (2026-11-26)
+## v1.7.0 (2026-11-30)
+### Ra Mắt Phân Hệ Tạp Chí Chuyên Ngành Điều Dưỡng Ngoại Trú (Bi-Weekly E-Bulletin) & Tương Tác 1-Chạm Lưu Trữ Google Sheets
+- **Ấn Phẩm Tạp Chí Điều Dưỡng Ngoại Trú Số Ra Mắt (Issue #01):**
+  - Phát hành định kỳ **2 tuần/lần (ngày 1 và ngày 15 hàng tháng lúc 11h00 sáng)**.
+  - Chủ đề trọng tâm: *Nâng cao An toàn Người bệnh & Chuẩn hóa Thực hành Điều dưỡng Ngoại trú theo Luật Khám bệnh, chữa bệnh 2023*.
+  - **Đầy đủ 5 chuyên mục cốt lõi chuẩn y khoa**:
+    1. *Tiêu điểm Chính sách & Pháp lý:* Thông tư 32/2023/TT-BYT, Nghị định 96/2023/NĐ-CP & Quyết định 130/QĐ-BYT về giám định BHYT.
+    2. *Thực hành Lâm sàng & Kỹ thuật Ngoại trú:* Quy chuẩn Tiếp đón - Phân loại ban đầu (Triage), 6 Dấu hiệu Cảnh báo đỏ (Red Flags) & Kiểm soát nhiễm khuẩn phòng thủ thuật (Thông tư 20/2021/TT-BYT).
+    3. *Điểm tin Nghiên cứu & Y học chứng cứ (EBN):* Nghiên cứu can thiệp giảm 65% tai biến tiêm truyền ngoại trú trên PubMed (**DOI: 10.1097/NCQ.0000000000000720**) & Tổng quan hệ thống American Journal of Nursing (**DOI: 10.1097/01.NAJ.0000920400.74121.3f**).
+    4. *Tình huống Lâm sàng & Bài học Thực tế:* Phân tích ca lâm sàng xử trí phản vệ Độ II sau tiêm Meloxicam, phản xạ tiêm bắp Adrenaline trong 30 giây theo Thông tư 51/2017/TT-BYT.
+    5. *Góc Hỏi - Đáp & Khảo sát Nhanh:* Q&A về quyền hạn xử lý y lệnh miệng & Khảo sát trải nghiệm bàn giao ca trực NurseFlow.
+- **Tối Ưu Mobile-First Cho Email & Tương Tác Đánh Giá 1-Chạm:**
+  - Layout Email HTML responsive co giãn tự nhiên 100% trên thiết bị di động (Apple Mail, Gmail Android, Outlook).
+  - Khối đánh giá bài báo 1-chạm (*👍 Rất hữu ích, 💡 Đã áp dụng lâm sàng, 📝 Cần thêm ý, Thang điểm 5 sao*) với kích thước nút chuẩn Touch Target $\ge 38\text{px} - 44\text{px}$.
+  - Cá nhân hóa link phản hồi: Tự động nhận diện email người đọc mà không bắt buộc gõ lại thông tin.
+- **Đồng Bộ Dữ Liệu Hai Chiều Lên Google Sheets (`magazine_feedback`):**
+  - Khai báo tab mới `magazine_feedback` trong `src/lib/constants.ts` với 11 cột tiêu đề chuẩn (`id, timestamp, issueId, issueNumber, articleId, articleTitle, rating, feedbackType, staffEmail, staffName, comment`).
+  - Tự động tạo tab trên Google Sheets và lưu trữ fallback cục bộ tại `data/magazine-feedbacks.json`.
+- **Trang Quản Trị & Báo Cáo Phân Tích Chuyên Sâu:**
+  - Dashboard Tạp chí `/magazine`: Quản lý danh mục ấn phẩm (Archive), xem trước Live Preview (Desktop/Mobile), gửi email test và phát hành chính thức.
+  - Trình biên tập số mới `/magazine/new`: Form trực quan nạp khung 5 chuyên mục chuẩn và quản lý danh mục trích dẫn DOI.
+  - Trang Báo cáo Phân tích `/magazine/analytics`: Biểu đồ điểm chất lượng trung bình, số lượt xác nhận đã áp dụng lâm sàng, và hộp thư đóng góp ý kiến của điều dưỡng.
+- **Tự Động Hóa Phát Hành Qua Windows Task Scheduler:**
+  - Đăng ký 2 tác vụ tự động kích hoạt lúc 11:00 AM ngày 01 và ngày 15 hàng tháng (`NurseFlow_Magazine_Broadcast_Day01`, `NurseFlow_Magazine_Broadcast_Day15`).
+  - Tự động quét 18 điều dưỡng viên đang quản lý từ Google Sheets và gửi email cá nhân hóa.
+- **Kiểm Thử & Đảm Bảo Chất Lượng:**
+  - Toàn bộ **109 passed / 109 tests (7 test files)** trên Vitest.
+  - TypeScript Typecheck: **0 lỗi** (`tsc --noEmit`).
+  - Graphify Knowledge Graph: **Đồng bộ 1037 nodes, 3170 edges, 61 communities**.
+
+## v1.6.0 (2026-11-30)
+### Tối Ưu Toàn Diện UI/UX Đa Nền Tảng Thiết Bị, Tốc Độ Hiển Thị & Tinh Gọn Codebase
+- **Tối Ưu UI/UX Mobile-First & Chuẩn Hóa Điều Hướng (`src/components/mobile-nav.tsx`, `src/components/app-shell.tsx`):**
+  - **Bottom Navigation 5 Tab Chuẩn Mobile App:** Thay thế thanh điều hướng 9 nút bị chèn ép cũ bằng thanh 5 tab rộng rãi, chuẩn kích thước ngón tay (Touch Target $\ge 44\text{px}$): *Tổng quan (`/`), Lịch tuần (`/schedule`), Phân phòng (`/room-assignment`), Cổng ĐK (`/dang-ky-phep`)* và nút *Thêm...*.
+  - **Menu Quản Trị Mở Rộng (Bottom Sheet):** Khi bấm "Thêm...", mở khay trượt mềm mại chứa các trang quản lý chuyên sâu (*Báo cáo & Thống kê, Lịch nền chuẩn, Khu vực & Vị trí, Danh sách nhân sự, Đăng xuất*).
+  - **Tích Hợp Đồng Bộ Đa Trang:** Bổ sung thanh điều hướng `MobileNav` vào cả Cổng Nhân Sự Cá Nhân (`/dang-ky-phep`) và Cổng Phân Phòng (`/room-assignment`) để người dùng không bị cô lập khi xem trên điện thoại.
+- **Hợp Nhất Tính Năng Nghỉ Phép & Loại Bỏ Trang Thừa:**
+  - Hợp nhất hoàn toàn trang Nghỉ Phép cũ (`/leave`) vào Cổng Nhân Sự Cá Nhân (`/dang-ky-phep`), thiết lập chuyển hướng sạch sẽ 100% query parameters.
+  - Xóa bỏ component lịch cũ không dùng `src/components/leave-calendar.tsx`.
+- **Dọn Dẹp Triệt Để Mã Mồ Côi & Dữ Liệu Giả Lập (Mock Data):**
+  - Xóa bỏ trang thử nghiệm mồ côi `src/app/board/page.tsx` (481 dòng) cùng 2 component phụ trợ `src/components/board-tabs.tsx` và `src/components/collapsible-grid.tsx`.
+  - Dọn dẹp toàn bộ 4 lệnh `revalidatePath("/board")` chết trong `src/app/actions.ts`.
+  - Cập nhật nút liên kết Lịch Public trên `/schedule` trỏ về Cổng Lịch Phòng Khám trực quan `/dang-ky-phep?tab=calendar`.
+  - Xóa bỏ tệp dữ liệu giả lập `src/lib/mock-data.ts`; chuẩn hóa fallback an toàn bằng `EMPTY_APP_DATA` trong `src/lib/repository.ts`.
+- **Tinh Gọn Dashboard Tổng Quan (`src/app/page.tsx`, `src/components/dashboard-deep-analysis.tsx`):**
+  - Đưa các KPI cốt lõi và cảnh báo khẩn cấp (Lõm nhân sự, Trùng lịch nghỉ & trực) lên vị trí đầu trang.
+  - Gom các khối phân tích dài (Luân chuyển vị trí >6 tháng, Nhân sự trống việc 7 ngày, Tra cứu lịch làm việc 14 ngày) vào component mới `DashboardDeepAnalysis` dạng Tab / Accordion đóng mở linh hoạt, triệt tiêu tình trạng cuộn trang hơn 10 màn hình trên điện thoại.
+- **Cải Thiện Trải Nghiệm Lịch Tuần (`src/app/schedule/page.tsx`):**
+  - Thanh chọn ca/ngày trong tuần hỗ trợ cuộn ngang mượt mà (Chip selector dạng Horizontal Scroll), chống vỡ dòng trên điện thoại.
+- **Kiểm Thử & Đảm Bảo Chất Lượng:**
+  - Vitest Unit Tests: **102 passed / 102 tests (6 test files)**.
+  - TypeScript Typecheck: **0 lỗi** (`tsc --noEmit`).
+  - Next.js Production Build: Đạt chuẩn 100%.
+
+## v1.5.6 (2026-11-30)
+### Cơ Chế 1-Click Xác Nhận Phân Công Thay Thế Vị Trí & Cập Nhật Nghiệp Vụ Nhân Sự Tháng 12/2026
+- **Cơ Chế 1-Click Xác Nhận Thay Thế Vị Trí Phép Đột Xuất (`src/lib/substitution-logic.ts`, `src/app/api/schedule/substitute-confirm/route.ts`):**
+  - **Tự động chọn ứng viên tối ưu (#1):** Khi có đơn nghỉ phép trong tuần (dù tự động duyệt hay quản lý duyệt), hệ thống tự động gán ứng viên điểm cao nhất (ưu tiên người đang rảnh ca) làm người thay thế mặc định cho từng vị trí bị khuyết.
+  - **Token xác thực bảo mật HMAC:** Hàm `createSubstituteConfirmToken` và `verifySubstituteConfirmToken` mã hóa danh sách gán vị trí an toàn, thời hạn 14 ngày, chống giả mạo.
+  - **Nút 1-Click trong Email gửi ĐD Nghĩa:** Hiển thị rõ ràng bảng đối chiếu (Vị trí - Người nghỉ - Người thay thế #1 kèm trạng thái Rảnh ca/Kiêm nhiệm) và nút bấm `⚡ 1-CLICK: ĐỒNG Ý CÁC VỊ TRÍ THAY THẾ & BÁO NHÂN SỰ` trỏ về API route.
+  - **Cập nhật Lịch Tuần & Chống Trùng Lặp (Idempotent):** API route tiếp nhận token, cập nhật trạng thái `adjusted` vào `weeklySchedule` trên Google Sheets kèm ghi chú "Thay thế ĐD [Tên] (phép đột xuất)"; nếu bấm lại lần 2 sẽ thông báo an toàn và không gửi trùng email.
+- **Email Thông Báo Kèm Link Lịch Vị Trí Cá Nhân (`src/lib/email-service.ts`):**
+  - Tự động gửi email riêng tới từng nhân sự nhận thêm ca hỗ trợ (`sendSubstituteAssignedNotificationEmail`).
+  - Tích hợp nút kêu gọi hành động trực tiếp: `📅 XEM TOÀN BỘ LỊCH VỊ TRÍ CỦA BẠN →` dẫn tới `/dang-ky-phep?tab=my-schedule`.
+- **Cập Nhật Quy Chuẩn Nghiệp Vụ Nhân Sự Tháng 12/2026 (`src/app/api/schedule/adjust/route.ts`, `.agents/memory/learnings.md`):**
+  - **ĐD Hạnh (DD02):** Bắt đầu tập huấn tại khâu Tiếp nhận sảnh.
+  - **ĐD Thịnh (DD10):** Dừng làm hồ sơ KSK; rút tên khỏi vị trí Nhập liệu KSK; tạm thời không phân công vị trí cố định trên lịch nền.
+  - **ĐD Thủy (DD11):** Rút khỏi nhóm Tiếp nhận, chuyển sang hoạt động chuyên trách tại toàn bộ khu vực Tầng trệt bên Trái.
+  - **ĐD Lyna (DD21):** Giữ vị trí nhóm Tiếp nhận, bổ sung tập huấn thêm tại phòng Siêu âm (P1.6).
+  - **ĐD Bích Thảo (DD09):** Thường trực phòng Siêu âm (P1.6), bổ sung tập huấn thêm tại Đo sinh hiệu.
+  - **Nhóm Tiếp nhận mới:** Xoay chính giữa Lyna (DD21), Phúc Anh (DD20) và kèm ĐD Ngọc Hạnh (DD02) tập huấn.
+- **Kiểm Thử & Đảm Bảo Chất Lượng:**
+  - Vitest Unit Tests: **102 passed / 102 tests (6 test files)**.
+  - TypeScript Typecheck: **0 lỗi** (`tsc --noEmit`).
+  - Graphify Knowledge Graph: **Đồng bộ toàn bộ 982 nodes, 2981 edges, 57 communities**.
 ### Tái Cấu Trúc Bảng Thống Kê Quỹ Phép & Ngày Vắng Mặt Thực Tế, Tự Động Tính Ca Pending Quá Khứ
 - **Tự Động Công Nhận Ca Nghỉ Quá Khứ (`src/lib/leave-logic.ts`, `src/lib/repository.ts`):**
   - Bổ sung hàm tiện ích `isEffectiveApprovedLeave`: Các ca có trạng thái `pending` (Chờ duyệt) nhưng ngày nghỉ thuộc **quá khứ** (`date < hôm nay` theo giờ Việt Nam) được mặc nhiên xem như đã duyệt trên thực tế, triệt tiêu việc bỏ sót các ca nghỉ thực tế của nhân sự khi tính công/quỹ phép.

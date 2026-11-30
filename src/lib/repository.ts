@@ -6,7 +6,6 @@ import {
   invalidateAppDataCache,
   writeAppDataKeysToSheets,
 } from "@/lib/google-sheets";
-import { MOCK_DATA } from "@/lib/mock-data";
 import { fetchEffectivePositionRulesForWeek } from "@/lib/clinic-schedule-api";
 import { buildSmartWeeklyAssignments } from "@/lib/schedule";
 import { isPastShift } from "@/lib/date";
@@ -23,9 +22,21 @@ import type {
   TemplateAssignment,
   WeeklyAssignment,
 } from "@/lib/types";
-
 import { generateId } from "@/lib/id";
 import { cookies } from "next/headers";
+
+export const EMPTY_APP_DATA: AppData = {
+  staff: [],
+  positions: [],
+  scheduleRules: [],
+  templateSchedule: [],
+  weeklySchedule: [],
+  leaveRequests: [],
+  positionRules: [],
+  accessControl: [],
+  leaveCancellations: [],
+  holidays: [],
+};
 
 async function getHorizonDays(): Promise<number> {
   try {
@@ -41,7 +52,7 @@ async function getHorizonDays(): Promise<number> {
 }
 
 function cloneData(): AppData {
-  return JSON.parse(JSON.stringify(MOCK_DATA)) as AppData;
+  return JSON.parse(JSON.stringify(EMPTY_APP_DATA)) as AppData;
 }
 
 export async function getAppData(options?: { ignoreHorizon?: boolean }): Promise<AppData> {

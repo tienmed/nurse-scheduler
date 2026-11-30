@@ -3,6 +3,8 @@ import {
   isIntraWeekDate,
   generateLeaveSubstitutionPlan,
   renderSubstitutionPlanHtml,
+  createSubstituteConfirmToken,
+  verifySubstituteConfirmToken,
 } from "@/lib/substitution-logic";
 import { ADMIN_APPROVER_EMAIL, NOTIFY_BCC_EMAIL } from "@/lib/email-service";
 import type {
@@ -364,6 +366,102 @@ describe("[QWEN3] Intra-Week Leave Substitution Plan (substitution-logic.ts)", (
     it("Xác nhận đúng email Quản lý và ĐD Nghĩa theo chuẩn", () => {
       expect(ADMIN_APPROVER_EMAIL).toBe("tienmed@gmail.com");
       expect(NOTIFY_BCC_EMAIL).toBe("nghiadn.pk@pnt.edu.vn");
+    });
+  });
+
+  describe("5. Cơ chế Token 1-Click xác nhận thay thế vị trí", () => {
+    it("Tạo và xác thực token 1-click thành công với chữ ký HMAC hợp lệ", () => {
+      const payload = {
+        weekStart: "2026-11-16",
+        vacatedStaffId: "st-thao",
+        vacatedStaffName: "Trần Bích Thảo",
+        assignments: [
+          {
+            date: "2026-11-16",
+            shift: "morning" as const,
+            positionId: "pos-sieuam",
+            positionName: "Phòng Siêu âm (P1.6)",
+            vacatedStaffId: "st-thao",
+            vacatedStaffName: "Trần Bích Thảo",
+            substituteStaffId: "st-lyna",
+            substituteStaffName: "Nguyễn Lyna",
+            substituteStaffCode: "DD21",
+            substituteEmail: "lyna@test.com",
+          },
+        ],
+        createdAt: Date.now(),
+      };
+
+      const token = createSubstituteConfirmToken(payload);
+      expect(typeof token).toBe("string");
+      expect(token).toContain(".");
+
+      const verified = verifySubstituteConfirmToken(token);
+      expect(verified).not.toBeNull();
+      expect(verified?.vacatedStaffName).toBe("Trần Bích Thảo");
+      expect(verified?.assignments.length).toBe(1);
+      expect(verified?.assignments[0].substituteStaffName).toBe("Nguyễn Lyna");
+    });
+
+    it("Từ chối token nếu bị sửa đổi giả mạo (tampered token)", () => {
+      const payload = {
+        weekStart: "2026-11-16",
+        vacatedStaffId: "st-thao",
+        vacatedStaffName: "Trần Bích Thảo",
+        assignments: [],
+        createdAt: Date.now(),
+      };
+
+      const token = createSubstituteConfirmToken(payload);
+      const parts = token.split(".");
+      const tamperedToken = `${parts[0]}tampered.${parts[1]}`;
+
+      const verified = verifySubstituteConfirmToken(tamperedToken);
+      expect(verified).toBeNull();
+    });
+
+    it("Email HTML chứa khối đề xuất 1-click và link xác nhận thay thế", () => {
+      const samplePlan = {
+        hasIntraWeekSlots: true,
+        weekStart: "2026-11-16",
+        items: [
+          {
+            date: monDate,
+            dateLabel: "16/11 (Thứ Hai)",
+            shift: "morning" as const,
+            shiftLabel: "Sáng",
+            positionId: "pos-sieuam",
+            positionName: "Phòng Siêu âm (P1.6)",
+            vacatedStaffId: "st-thao",
+            vacatedStaffName: "Trần Bích Thảo",
+            vacatedStaffCode: "DD09",
+            assignedSubstitute: {
+              staffId: "st-lyna",
+              staffName: "Nguyễn Lyna",
+              staffCode: "DD21",
+              reasons: ["Hỗ trợ Siêu âm", "Rảnh chưa có ca"],
+              score: 1500,
+              isFree: true,
+              email: "lyna@test.com",
+            },
+            candidates: [
+              {
+                staffId: "st-lyna",
+                staffName: "Nguyễn Lyna",
+                staffCode: "DD21",
+                reasons: ["Hỗ trợ Siêu âm", "Rảnh chưa có ca"],
+                score: 1500,
+                isFree: true,
+              },
+            ],
+          },
+        ],
+      };
+
+      const html = renderSubstitutionPlanHtml(samplePlan, "https://nurseflow.local");
+      expect(html).toContain("Đề xuất phân công thay thế (1-Click duyệt nhanh)");
+      expect(html).toContain("/api/schedule/substitute-confirm?token=");
+      expect(html).toContain("1-CLICK: ĐỒNG Ý CÁC VỊ TRÍ THAY THẾ & BÁO NHÂN SỰ");
     });
   });
 });

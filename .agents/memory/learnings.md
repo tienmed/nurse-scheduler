@@ -292,6 +292,35 @@
 
 ---
 
+### [P0-RULES-03] Cơ Chế 1-Click Thay Thế Vị Trí Phép Đột Xuất & Điều Chỉnh Nhân Sự Tháng 12/2026
+- **Ngày ghi nhận:** 2026-11-30
+- **Bối cảnh & Nghiệp vụ:**
+  1. **Cơ chế 1-Click xác nhận thay thế vị trí:**
+     - Khi có đơn nghỉ phép trong tuần (dù tự động duyệt hay quản lý duyệt qua email), hệ thống tự động xác định các vị trí bị khuyết và gán ứng viên thay thế tối ưu nhất (#1, ưu tiên người rảnh ca).
+     - Email gửi ĐD Nghĩa hiển thị rõ từng vị trí cùng Người thay thế được chỉ định và nút 1-Click: `⚡ ĐỒNG Ý CÁC VỊ TRÍ THAY THẾ & BÁO NHÂN SỰ` trỏ tới `/api/schedule/substitute-confirm?token=...`.
+     - Nhấp link sẽ tự động cập nhật `weeklySchedule` trên Google Sheets (gán nhân sự mới kèm note "Thay thế ĐD [Tên]"), đồng thời gửi email thông báo riêng tới từng nhân sự nhận thêm ca kèm link xem toàn bộ lịch vị trí cá nhân (`/dang-ky-phep?tab=my-schedule`).
+  2. **Cơ cấu điều phối nhân sự & tập huấn chuyên môn:**
+     - **ĐD Hạnh (Ngọc Hạnh - DD02):** Bắt đầu tập huấn tại khâu Tiếp nhận sảnh.
+     - **ĐD Thịnh (Nguyễn Phú Thịnh - DD10):** Dừng làm hồ sơ KSK; rút tên khỏi vị trí Nhập liệu KSK; tạm thời không phân công vị trí cố định trên lịch nền.
+     - **ĐD Thủy (Đỗ Thị Thu Thủy - DD11):** Rút khỏi nhóm xoay Tiếp nhận; chuyển sang hoạt động chuyên trách tại toàn bộ khu vực Tầng trệt bên Trái (tùy tình hình mở phòng khám lâm sàng).
+     - **ĐD Lyna (Nguyễn Lyna - DD21):** Tiếp tục ở nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
+     - **ĐD Bích Thảo (Trần Bích Thảo - DD09):** Thường trực phòng Siêu âm (P1.6), đồng thời tập huấn thêm tại Đo sinh hiệu.
+     - **Nhóm Tiếp nhận mới:** Xoay chính giữa Lyna (DD21) và Phúc Anh (DD20), bắt đầu kèm ĐD Ngọc Hạnh (DD02) tập huấn.
+- **Phạm vi áp dụng:** [Schedule Rules | Room Assignment | Substitution Logic | Email Notification]
+
+---
+
+### [TASK-SCHEDULE-01] Lịch Gửi Email Lịch Dự Kiến Tuần Tới
+- **Ngày ghi nhận:** 2026-11-30
+- **Bối cảnh & Nghiệp vụ:** Lịch kích hoạt tác vụ Windows Task Scheduler `Nusres_Weekly_Schedule_Email` cho email dự kiến tuần tới.
+- **Cấu hình chuẩn:**
+  - Thời gian kích hoạt: **09:00 sáng Chủ Nhật hàng tuần** (`SUN /st 09:00`).
+  - Script cài đặt: `scripts/install-weekly-schedule-email-task.bat`.
+  - Script thực thi: `scripts/run-weekly-schedule-email.bat` -> `scripts/email-weekly-schedule.mjs`.
+- **Phạm vi:** [Windows Tasks | Email Notification]
+
+---
+
 ## 📝 Mẫu Ghi Nhận Bài Học Mới (Template)
 
 ```markdown

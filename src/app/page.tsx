@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Pill } from "@/components/pill";
 import { SurfaceSection } from "@/components/surface-section";
 import { StaffUpcomingLookup } from "@/components/staff-upcoming-lookup";
+import { DashboardDeepAnalysis } from "@/components/dashboard-deep-analysis";
 import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS, SHIFT_LABELS, WEEKDAY_LABELS } from "@/lib/constants";
 import { getMonthKey, getNextWeekStart, getWeekStart } from "@/lib/date";
 import { isSheetsConfigured } from "@/lib/env";
@@ -232,6 +233,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     list.push(uSlot);
     unassignedByStaff.set(uSlot.staffId, list);
   }
+
+  const unassignedStaffList = [...unassignedByStaff.entries()].map(([staffId, slots]) => ({
+    staffId,
+    staffName: data.staff.find((s) => s.id === staffId)?.name || staffId,
+    slots,
+  }));
 
   const upcomingWindowEnd = addDays(today, 13);
   const staffUpcomingAssignments = data.staff
@@ -545,8 +552,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </SurfaceSection>
       </div>
 
-      {/* DANH SÁCH NGHỈ PHÉP SẮP TỚI & RECENT REVIEW */}
-      <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] mt-6">
+      {/* DANH SÁCH NGHỈ PHÉP SẮP TỚI */}
+      <div className="mt-6">
         <SurfaceSection
           eyebrow="Gần đây"
           title="Danh sách vắng mặt (7 ngày tới)"
@@ -627,138 +634,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             />
           )}
         </SurfaceSection>
-
-        <SurfaceSection
-          eyebrow="Cập nhật"
-          title="Nhân sự trống việc (7 ngày tới)"
-          description="Nhân sự chưa được phân công vị trí trong 7 ngày tới."
-        >
-          {unassignedByStaff.size > 0 ? (
-            <div className="space-y-5">
-              {/* Nhân sự chưa phân công — theo từng ca */}
-              {unassignedByStaff.size > 0 && (
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Chưa phân công vị trí</p>
-                  {[...unassignedByStaff.entries()].map(([staffId, slots]) => {
-                    const member = data.staff.find((s) => s.id === staffId);
-                    if (!member) return null;
-                    return (
-                      <div
-                        key={staffId}
-                        className="rounded-[22px] border border-amber-200/80 bg-amber-50/60 px-4 py-4"
-                      >
-                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 border border-amber-200 text-amber-600 shadow-sm">
-                              <UserX className="h-4 w-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-900">{member.name}</p>
-                              <p className="text-sm text-slate-500">
-                                Trống {slots.length} ca trong 7 ngày tới
-                              </p>
-                            </div>
-                          </div>
-                          <Pill tone="amber">{slots.length} ca trống</Pill>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-1.5 pl-[52px]">
-                          {slots.slice(0, 8).map((s) => (
-                            <span
-                              key={`${s.date}-${s.shift}`}
-                              className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200 shadow-sm"
-                            >
-                              {WEEKDAY_LABELS[s.dayOfWeek]} · {SHIFT_LABELS[s.shift as ShiftType]}
-                            </span>
-                          ))}
-                          {slots.length > 8 && (
-                            <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-700">
-                              +{slots.length - 8} ca khác
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          ) : (
-            <EmptyState
-              icon={Briefcase}
-              title="Chưa có thay đổi"
-              description="Không có nhân sự nào trống việc trong 7 ngày tới."
-              tone="slate"
-            />
-          )}
-        </SurfaceSection>
       </div>
 
-      {/* PHÂN TÍCH THÔNG MINH QWEN3 */}
-      <div className="mt-6">
-        <SurfaceSection
-          eyebrow="Phân tích [QWEN3]"
-          title="Cảnh báo Luân chuyển Nhân sự"
-          description="Phát hiện nhân sự đã đảm nhiệm một vị trí quá 6 tháng liên tục. Việc luân chuyển giúp giảm áp lực và đa dạng hóa kỹ năng."
-        >
-          {rotationWarnings.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {rotationWarnings.map((warning) => (
-                <div
-                  key={`${warning.staffId}-${warning.positionId}`}
-                  className="group relative overflow-hidden rounded-[24px] border border-slate-200 bg-white p-5 transition-all hover:border-teal-500/30 hover:shadow-lg hover:shadow-teal-500/5"
-                >
-                  <div className="relative z-10 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-600 ring-1 ring-teal-100">
-                        <UserRoundCheck className="h-5 w-5" />
-                      </div>
-                      <Pill tone="rose" className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-                        {warning.months} Tháng
-                      </Pill>
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
-                        {warning.staffName}
-                      </h4>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-500">
-                        <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                        Vị trí: {warning.positionName}
-                      </p>
-                    </div>
-                    <div className="pt-2">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div 
-                          className="h-full bg-teal-500" 
-                          style={{ width: `${Math.min(100, (warning.durationDays / 180) * 100)}%` }}
-                        />
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-slate-400">
-                        <span>Bắt đầu: {format(parseISO(warning.firstDate), "dd/MM/yyyy")}</span>
-                        <span className="text-teal-600">{warning.durationDays} ngày</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={UserRoundCheck}
-              title="Mọi thứ đều ổn"
-              description="Hiện không có nhân sự nào giữ một vị trí quá 6 tháng liên tục."
-              tone="teal"
-            />
-          )}
-        </SurfaceSection>
-      </div>
 
-      <SurfaceSection
-        eyebrow="Tra cứu nhanh"
-        title="Lịch làm việc sắp tới theo nhân sự"
-        description="Xem nhanh ca dự kiến trong tuần này + tuần sau để điều phối thay thế tức thời."
-      >
-        <StaffUpcomingLookup items={staffUpcomingAssignments} />
-      </SurfaceSection>
+
+      <div className="mt-8">
+        <DashboardDeepAnalysis
+          rotationWarnings={rotationWarnings}
+          unassignedStaffList={unassignedStaffList}
+          staffUpcomingAssignments={staffUpcomingAssignments}
+        />
+      </div>
     </AppShell>
   );
 }

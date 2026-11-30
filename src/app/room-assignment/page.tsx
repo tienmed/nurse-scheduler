@@ -2,6 +2,7 @@ import { format, parseISO, addDays, subDays } from "date-fns";
 import { PortalHeader } from "@/components/room-assignment/portal-header";
 import { AccessDeniedView } from "@/components/room-assignment/access-denied-view";
 import { RoomAssignmentManager } from "@/components/room-assignment/room-assignment-manager";
+import { MobileNav } from "@/components/mobile-nav";
 import { getWeekStartFromInput } from "@/lib/date";
 import { fetchEffectivePositionRulesForWeek } from "@/lib/clinic-schedule-api";
 import { getAppData, getEffectiveLeaveRequests } from "@/lib/repository";
@@ -105,7 +106,7 @@ export default async function RoomAssignmentPage({
   const isCurrentWeek = weekStart === currentWeekStart;
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col pb-24 lg:pb-0">
       {/* HEADER ĐỘC LẬP CHO CỔNG PHÂN PHÒNG */}
       <PortalHeader
         user={user}
@@ -134,6 +135,14 @@ export default async function RoomAssignmentPage({
           initialOpenAdjust={openAdjust === "1" && canSmartAdjust}
         />
       </main>
+
+      {/* Điều hướng di động đồng bộ */}
+      <MobileNav
+        currentPath="/room-assignment"
+        editable={editable}
+        user={user}
+        authEnabled={true}
+      />
     </div>
   );
 }

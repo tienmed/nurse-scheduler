@@ -1,12 +1,13 @@
 import Link from "next/link";
 import {
   AlertCircle,
+  BookOpen,
   CalendarDays,
-  CalendarOff,
   CheckCircle2,
   ClipboardList,
   FileSpreadsheet,
   Grid3X3,
+  HeartPulse,
   LayoutTemplate,
   LogOut,
   MapPin,
@@ -16,6 +17,7 @@ import { cookies } from "next/headers";
 import { signOut } from "@/auth";
 import { Pill } from "@/components/pill";
 import { DataHorizonPicker } from "@/components/data-horizon-picker";
+import { MobileNav } from "@/components/mobile-nav";
 import { APP_NAME, APP_TAGLINE, ROLE_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 import { canEdit } from "@/lib/session";
@@ -40,8 +42,8 @@ const navItems = [
   { href: "/template", label: "Lịch nền", shortLabel: "Nền", icon: LayoutTemplate },
   { href: "/areas", label: "Khu vực", shortLabel: "Khu vực", icon: MapPin },
   { href: "/staff", label: "Nhân sự", shortLabel: "Nhân sự", icon: Users },
-  { href: "/leave", label: "Nghỉ Phép", shortLabel: "Nghỉ", icon: CalendarOff },
-  { href: "/dang-ky-phep", label: "Cổng ĐK Phép", shortLabel: "Cổng ĐK", icon: CalendarOff },
+  { href: "/dang-ky-phep", label: "Cổng ĐK Phép", shortLabel: "Cổng ĐK", icon: HeartPulse },
+  { href: "/magazine", label: "Tạp chí", shortLabel: "Tạp chí", icon: BookOpen },
   { href: "/reports", label: "Báo cáo", shortLabel: "Báo cáo", icon: FileSpreadsheet },
 ];
 
@@ -200,29 +202,12 @@ export async function AppShell({
             <div className="space-y-6">{children}</div>
           </main>
 
-          <nav className="fixed inset-x-4 bottom-4 z-30 rounded-[32px] border border-slate-200 bg-white/90 px-3 py-2 shadow-[0_20px_50px_rgba(15,23,42,0.15)] backdrop-blur-xl lg:hidden">
-            <div className={cn(
-              "grid gap-1",
-              filteredNavItems.length >= 6 ? "grid-cols-7" : "grid-cols-4"
-            )}>
-              {filteredNavItems.map(({ href, shortLabel, icon: Icon }) => {
-                const active = currentPath === href;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-[10px] font-semibold transition-all duration-300",
-                      active ? "bg-teal-600 text-white shadow-lg shadow-teal-600/30 scale-105" : "text-slate-500 hover:text-slate-900",
-                    )}
-                  >
-                    <Icon className={cn("h-4.5 w-4.5", active ? "text-white" : "text-slate-400")} />
-                    <span className="leading-none">{shortLabel}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
+          <MobileNav
+            currentPath={currentPath}
+            editable={editable}
+            user={user}
+            authEnabled={authEnabled}
+          />
         </div>
       </div>
     </div>

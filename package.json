@@ -1,11 +1,12 @@
 {
   "name": "nurse-scheduler",
-  "version": "1.5.5",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "dev:webpack": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
+    "build:turbo": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

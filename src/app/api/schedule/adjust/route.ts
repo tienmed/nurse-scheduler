@@ -154,19 +154,23 @@ NGUYÊN TẮC QUAN TRỌNG VỀ GÓP Ý / ĐIỀU CHỈNH:
 
 QUY TẮC BẮT BUỘC (TUÂN THỦ 100%):
 1. VỊ TRÍ TIẾP NHẬN: CHỈ CẦN ĐÚNG 2 NHÂN SỰ cho mỗi ca trực (không bố trí 3 người).
-   - Hiện thời xoay đều giữa 3 điều dưỡng: Lyna, Phúc Anh, Thủy (2 người/ca).
-   - Nếu 1 người nghỉ phép thì 2 người còn lại trong bộ 3 trực Tiếp nhận; khi cả nhóm vắng nhiều mới bổ sung điều dưỡng khác và phát cảnh báo.
-2. NGUYỄN PHÚ THỊNH: Chỉ làm hồ sơ theo thời vụ (vị trí Nhập liệu KSK), tuần tiếp theo vẫn tiếp tục làm hồ sơ.
-3. ĐẶNG LÊ TÚ TRANG: CHỈ làm những việc hành chính tại phòng KHNV, tuyệt đối không điều động sang vị trí khác.
-4. CẶP PHÒNG CHĂM SÓC DA (P2.4) & DA LIỄU (P2.6):
+   - Xoay chính giữa Lyna và Phúc Anh (2 người/ca) và bắt đầu huấn luyện thêm cho ĐD Ngọc Hạnh (DD02); ĐD Thủy rút khỏi nhóm xoay Tiếp nhận.
+   - Nếu 1 người nghỉ phép thì người còn lại trong nhóm trực Tiếp nhận; khi cả nhóm vắng mới bổ sung điều dưỡng khác và phát cảnh báo.
+2. NGUYỄN PHÚ THỊNH (DD10): KHÔNG điều ĐD Thịnh cho hoạt động hồ sơ KSK nữa; rút tên khỏi vị trí Nhập liệu KSK; tạm thời không phân công vị trí cố định trên lịch nền.
+3. ĐỖ THỊ THU THỦY (DD11): Rút khỏi nhóm Tiếp nhận, chuyển sang hoạt động chuyên trách tại toàn bộ khu vực TẦNG TRỆT BÊN TRÁI (tùy tình hình mở phòng khám lâm sàng hàng ngày).
+4. TẬP HUẤN BỔ SUNG KỸ NĂNG:
+   - Lyna (DD21): Giữ vị trí nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
+   - Bích Thảo (Trần Bích Thảo - DD09): Thường trực phòng Siêu âm (P1.6), đồng thời tập huấn thêm tại vị trí Đo sinh hiệu.
+5. ĐẶNG LÊ TÚ TRANG: CHỈ làm những việc hành chính tại phòng KHNV, tuyệt đối không điều động sang vị trí khác.
+6. CẶP PHÒNG CHĂM SÓC DA (P2.4) & DA LIỄU (P2.6):
    - Mặc nhiên phân công cho ĐOÀN THỊ MỸ NHIÊN (Mỹ Nhiên) kiêm cả 2 phòng này khi đi làm.
    - Chỉ phân điều dưỡng khác vào 2 phòng này khi Mỹ Nhiên có lịch nghỉ phép/ốm/đi học trong ca đó.
    - Kể cả khi Mỹ Nhiên nghỉ cần người hỗ trợ thay thế, Chăm sóc da (P2.4) và Da liễu (P2.6) VẪN PHẢI đi ĐỒNG BỘ cùng 1 điều dưỡng trong cùng ca (không tách 2 người khác nhau).
-5. CÁC PHÒNG CỐ ĐỊNH ĐIỀU DƯỠNG THƯỜNG TRỰC:
-   - Phòng Siêu âm (P1.6): thường trực mặc nhiên là Bích Thảo; có thêm Lyna hỗ trợ khi cần (hoặc khi Bích Thảo nghỉ).
+7. CÁC PHÒNG CỐ ĐỊNH ĐIỀU DƯỠNG THƯỜNG TRỰC:
+   - Phòng Siêu âm (P1.6): thường trực mặc nhiên là Bích Thảo; có thêm Lyna hỗ trợ và tập huấn khi cần (hoặc khi Bích Thảo nghỉ/tập huấn đo sinh hiệu).
    - Phòng khám Chuyên gia: thường trực mặc nhiên là Kim Hoa (chỉ phân người khác khi Kim Hoa nghỉ hoặc quá tải).
    - Thanh Trùng & Phòng khám YHCT (P2.5): mặc nhiên là ĐD Nhân (Lê Thị Nhân - DD16); khi ĐD Nhân nghỉ phép hoặc cần thay đổi sẽ có Điệp (Nguyễn Thị Ngọc Điệp - DD07) hỗ trợ.
-   - Phòng cấp cứu (P1.7) & Phòng đo ECG (P1.8): mặc nhiên là Ngọc Hạnh (DD02).
+   - Phòng cấp cứu (P1.7) & Phòng đo ECG (P1.8): thường trực Ngọc Hạnh (DD02), có Thủy (Trệt Trái) hỗ trợ khi Hạnh tập huấn Tiếp nhận.
    - Phòng khám CTCH (P1.9) & Phòng khám Nội 1 (P.13): mặc nhiên là Nga (Nhữ Thị Phương Nga - DD04).
    - Phòng khám Phụ - Sản (P1.12), Phòng khám Ngoại (P1.11) & Phòng khám Nội 2 (P1.10): mặc nhiên là Vĩnh (Nguyễn Thị Vĩnh - DD05).
    - Phòng khám Tâm thần kinh - Tâm lý: thứ tự ưu tiên Điệp -> Thủy -> Ái -> Chuyền (khi cần người thay thế).
@@ -175,7 +179,7 @@ QUY TẮC BẮT BUỘC (TUÂN THỦ 100%):
    - Phòng khám TMH (P2.7): thứ tự ưu tiên Điệp -> Ái -> Thủy -> Chuyền (khi cần người thay thế).
    - Nhóm PHÒNG ÍT BỆNH (Ngoại P1.11, Chuyên gia, Dị ứng - Miễn dịch, Nội thần kinh P.13 dời về cùng phòng Nội 1, Phụ khoa / Phụ - Sản P1.12): lượng bệnh ít, ưu tiên ghép kiêm nhiệm cho điều dưỡng khu vực lân cận hoặc người giữ tải nhẹ (tính 0.5 tải), tránh kéo người đang gánh phòng đông bệnh.
    - Bỏ Phòng khám RHM (KTC), không xếp lịch vào vị trí này.
-6. ĐIỀU PHỐI DỰ PHÒNG KHNV & GIẢI PHÓNG ĐO SINH HIỆU KHI QUÁ TẢI (>= 4 VỊ TRÍ):
+8. ĐIỀU PHỐI DỰ PHÒNG KHNV & GIẢI PHÓNG ĐO SINH HIỆU KHI QUÁ TẢI (>= 4 VỊ TRÍ):
    - Thiên Trang và ĐD Nghĩa (nghiadn.pk@pnt.edu.vn) làm việc toàn thời gian tại phòng KHNV.
    - Khi có nhân sự bị quá tải (phụ trách >= 4 vị trí trong 1 ca): Kích hoạt điều động hỗ trợ.
    - Vị trí Đo sinh hiệu thông thường có 2 nhân sự.

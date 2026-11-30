@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 import { getWeekStart } from "./date";
@@ -20,6 +21,7 @@ export interface SubstituteCandidate {
   reasons: string[];
   score: number;
   isFree: boolean;
+  email?: string;
 }
 
 export interface VacatedPositionItem {
@@ -32,6 +34,7 @@ export interface VacatedPositionItem {
   vacatedStaffId: string;
   vacatedStaffName: string;
   vacatedStaffCode: string;
+  assignedSubstitute?: SubstituteCandidate | null;
   candidates: SubstituteCandidate[];
 }
 
@@ -39,6 +42,63 @@ export interface LeaveSubstitutionPlan {
   hasIntraWeekSlots: boolean;
   weekStart: string;
   items: VacatedPositionItem[];
+}
+
+export interface SubstituteAssignmentItem {
+  date: string;
+  shift: ShiftType;
+  positionId: string;
+  positionName: string;
+  vacatedStaffId: string;
+  vacatedStaffName: string;
+  substituteStaffId: string;
+  substituteStaffName: string;
+  substituteStaffCode: string;
+  substituteEmail?: string;
+}
+
+export interface SubstituteConfirmPayload {
+  weekStart: string;
+  vacatedStaffId: string;
+  vacatedStaffName: string;
+  assignments: SubstituteAssignmentItem[];
+  createdAt: number;
+}
+
+/**
+ * Sinh mã Token bảo mật có chữ ký HMAC để ĐD Nghĩa bấm 1-click xác nhận phân công thay thế từ email
+ */
+export function createSubstituteConfirmToken(payload: SubstituteConfirmPayload): string {
+  const secret = process.env.AUTH_SECRET || "nurseflow-substitute-secret-key-2026";
+  const jsonStr = JSON.stringify(payload);
+  const b64Payload = Buffer.from(jsonStr, "utf-8").toString("base64url");
+  const hmac = crypto.createHmac("sha256", secret).update(b64Payload).digest("base64url");
+  return `${b64Payload}.${hmac}`;
+}
+
+/**
+ * Xác thực và giải mã Token 1-click xác nhận thay thế
+ */
+export function verifySubstituteConfirmToken(token: string): SubstituteConfirmPayload | null {
+  try {
+    const secret = process.env.AUTH_SECRET || "nurseflow-substitute-secret-key-2026";
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [b64Payload, hmac] = parts;
+    const expectedHmac = crypto.createHmac("sha256", secret).update(b64Payload).digest("base64url");
+    if (hmac !== expectedHmac) return null;
+
+    const jsonStr = Buffer.from(b64Payload, "base64url").toString("utf-8");
+    const payload = JSON.parse(jsonStr) as SubstituteConfirmPayload;
+
+    // Hạn sử dụng trong 14 ngày (14 * 24 * 3600 * 1000)
+    if (Date.now() - payload.createdAt > 14 * 24 * 3600 * 1000) {
+      return null;
+    }
+    return payload;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -160,7 +220,10 @@ export function generateLeaveSubstitutionPlan(params: {
           reasons: s.reasons,
           score: s.score,
           isFree: s.reasons.includes("Rảnh chưa có ca"),
+          email: s.staff.email,
         }));
+
+        const assignedSubstitute = topCandidates[0] || null;
 
         let dateLabel = slot.date;
         try {
@@ -177,6 +240,7 @@ export function generateLeaveSubstitutionPlan(params: {
           vacatedStaffId: targetStaff.id,
           vacatedStaffName: targetStaff.name,
           vacatedStaffCode: targetStaff.code,
+          assignedSubstitute,
           candidates: topCandidates,
         });
       }
@@ -201,6 +265,119 @@ export function renderSubstitutionPlanHtml(plan: LeaveSubstitutionPlan, baseUrl:
 
   const adjustUrl = `${baseUrl}/room-assignment?week=${plan.weekStart}&openAdjust=1`;
 
+  // Xây dựng danh sách các vị trí có người thay thế mặc định (#1)
+  const substituteAssignments: SubstituteAssignmentItem[] = [];
+  plan.items.forEach((item) => {
+    if (item.assignedSubstitute) {
+      substituteAssignments.push({
+        date: item.date,
+        shift: item.shift,
+        positionId: item.positionId,
+        positionName: item.positionName,
+        vacatedStaffId: item.vacatedStaffId,
+        vacatedStaffName: item.vacatedStaffName,
+        substituteStaffId: item.assignedSubstitute.staffId,
+        substituteStaffName: item.assignedSubstitute.staffName,
+        substituteStaffCode: item.assignedSubstitute.staffCode,
+        substituteEmail: item.assignedSubstitute.email,
+      });
+    }
+  });
+
+  let oneClickSectionHtml = "";
+  if (substituteAssignments.length > 0) {
+    const firstItem = plan.items[0];
+    const payload: SubstituteConfirmPayload = {
+      weekStart: plan.weekStart,
+      vacatedStaffId: firstItem.vacatedStaffId,
+      vacatedStaffName: firstItem.vacatedStaffName,
+      assignments: substituteAssignments,
+      createdAt: Date.now(),
+    };
+
+    const confirmToken = createSubstituteConfirmToken(payload);
+    const confirmUrl = `${baseUrl}/api/schedule/substitute-confirm?token=${encodeURIComponent(confirmToken)}`;
+
+    const assignmentRows = substituteAssignments
+      .map((asg, idx) => {
+        const origItem = plan.items.find(
+          (it) => it.date === asg.date && it.shift === asg.shift && it.positionId === asg.positionId
+        );
+        const isFree = origItem?.assignedSubstitute?.isFree ?? false;
+        const shiftBg = asg.shift === "morning" ? "#f59e0b" : "#2563eb";
+        const shiftCode = asg.shift === "morning" ? "S" : "C";
+        const statusBadge = isFree
+          ? `<span style="background-color:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;border:1px solid #bbf7d0;">Rảnh ca</span>`
+          : `<span style="background-color:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;border:1px solid #fde68a;">Kiêm nhiệm</span>`;
+
+        let dateStr = asg.date;
+        try {
+          dateStr = format(parseISO(asg.date), "dd/MM (EEEE)", { locale: vi });
+        } catch {}
+
+        return `
+          <tr style="border-bottom:1px solid #e2e8f0;${idx % 2 === 1 ? "background-color:#f8fafc;" : ""}">
+            <td style="padding:8px;font-size:11px;color:#1e293b;white-space:nowrap;">
+              <span style="background-color:${shiftBg};color:#ffffff;padding:2px 5px;border-radius:3px;font-size:10px;font-weight:900;margin-right:4px;">${shiftCode}</span>
+              <strong>${dateStr}</strong>
+            </td>
+            <td style="padding:8px;font-size:12px;font-weight:bold;color:#0f766e;">
+              🏥 ${asg.positionName}
+            </td>
+            <td style="padding:8px;font-size:12px;color:#b91c1c;white-space:nowrap;">
+              ${asg.vacatedStaffName}
+            </td>
+            <td style="padding:8px;font-size:12px;font-weight:bold;color:#047857;white-space:nowrap;">
+              👉 ${asg.substituteStaffName} <span style="font-size:10px;color:#64748b;font-weight:normal;">(${asg.substituteStaffCode})</span>
+              <div style="margin-top:2px;">${statusBadge}</div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    oneClickSectionHtml = `
+      <div style="margin-bottom:16px;border:2px solid #10b981;border-radius:10px;background:#ffffff;padding:12px;box-shadow:0 3px 10px rgba(16,185,129,0.12);">
+        <div style="font-size:11px;font-weight:bold;text-transform:uppercase;color:#047857;letter-spacing:0.5px;margin-bottom:6px;">
+          ⚡ Đề xuất phân công thay thế (1-Click duyệt nhanh)
+        </div>
+        <p style="margin:0 0 10px 0;font-size:12px;color:#334155;line-height:1.5;">
+          Hệ thống đã tự động lựa chọn nhân sự thay thế phù hợp nhất (ưu tiên người rảnh ca, chuyên môn phù hợp) cho từng vị trí bị khuyết:
+        </p>
+
+        <div style="overflow-x:auto;">
+          <table role="presentation" style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px;border:1px solid #e2e8f0;">
+            <thead>
+              <tr style="background-color:#f1f5f9;color:#475569;font-size:10px;text-transform:uppercase;border-bottom:1px solid #cbd5e1;">
+                <th style="padding:6px 8px;text-align:left;">Ca trực</th>
+                <th style="padding:6px 8px;text-align:left;">Vị trí cần thay thế</th>
+                <th style="padding:6px 8px;text-align:left;">Người nghỉ</th>
+                <th style="padding:6px 8px;text-align:left;">Người thay thế (#1)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${assignmentRows}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Nút bấm 1-Click Duyệt nhanh -->
+        <table role="presentation" style="width:100%;border-collapse:collapse;">
+          <tr>
+            <td align="center">
+              <a href="${confirmUrl}" target="_blank" style="display:block;width:100%;max-width:440px;box-sizing:border-box;background:linear-gradient(135deg,#059669 0%,#10b981 100%);color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:bold;text-align:center;box-shadow:0 4px 12px rgba(16,185,129,0.3);letter-spacing:0.3px;">
+                ✅ 1-CLICK: ĐỒNG Ý CÁC VỊ TRÍ THAY THẾ & BÁO NHÂN SỰ →
+              </a>
+              <div style="font-size:11px;color:#64748b;margin-top:6px;line-height:1.4;">
+                (Bấm nút trên để tự động gán lịch tuần và gửi email thông báo kèm link lịch cá nhân tới các nhân sự nhận ca)
+              </div>
+            </td>
+          </tr>
+        </table>
+      </div>
+    `;
+  }
+
   const itemsHtml = plan.items
     .map((item) => {
       const shiftBg = item.shift === "morning" ? "#f59e0b" : "#2563eb";
@@ -214,14 +391,16 @@ export function renderSubstitutionPlanHtml(plan: LeaveSubstitutionPlan, baseUrl:
             : `<span style="background-color:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;border:1px solid #fde68a;">Kiêm nhiệm</span>`;
 
           const reasonsSummary = cand.reasons.slice(0, 2).join(" · ");
+          const isSelected = item.assignedSubstitute?.staffId === cand.staffId;
 
           return `
-            <tr style="border-bottom:1px solid #e2e8f0;${idx % 2 === 1 ? "background-color:#f8fafc;" : ""}">
+            <tr style="border-bottom:1px solid #e2e8f0;${isSelected ? "background-color:#f0fdf4;" : idx % 2 === 1 ? "background-color:#f8fafc;" : ""}">
               <td style="padding:6px 8px;font-weight:bold;color:#0f766e;font-size:11px;text-align:center;width:24px;">
                 #${rank}
               </td>
               <td style="padding:6px 8px;font-weight:bold;color:#1e293b;font-size:12px;">
                 ${cand.staffName} <span style="font-size:10px;color:#64748b;font-weight:normal;">(${cand.staffCode})</span>
+                ${isSelected ? `<span style="margin-left:4px;font-size:10px;color:#16a34a;font-weight:bold;">★ Đề xuất #1</span>` : ""}
               </td>
               <td style="padding:6px 8px;text-align:center;white-space:nowrap;width:70px;">
                 ${statusBadge}
@@ -286,18 +465,20 @@ export function renderSubstitutionPlanHtml(plan: LeaveSubstitutionPlan, baseUrl:
 
       <!-- Nội dung chi tiết các vị trí bị khuyết -->
       <div style="padding:12px 14px;background-color:#fafafa;">
-        <p style="margin:0 0 10px 0;font-size:12px;color:#475569;line-height:1.5;">
-          Đơn nghỉ phép này phát sinh các vị trí đang được phân công trong tuần. Dưới đây là danh sách đề xuất nhân sự thay thế phù hợp dựa trên thói quen, chuyên môn và tình trạng rảnh ca để tham khảo:
-        </p>
+        ${oneClickSectionHtml}
+
+        <div style="margin-top:14px;margin-bottom:8px;font-size:11px;font-weight:bold;text-transform:uppercase;color:#475569;">
+          📋 Chi tiết xếp hạng các ứng viên thay thế dự phòng
+        </div>
 
         ${itemsHtml}
 
-        <!-- Nút mở phân phòng để điều chỉnh -->
+        <!-- Nút mở phân phòng để điều chỉnh nếu muốn đổi người khác -->
         <table role="presentation" style="width:100%;border-collapse:collapse;margin-top:10px;">
           <tr>
             <td align="center">
-              <a href="${adjustUrl}" target="_blank" style="display:block;width:100%;max-width:360px;box-sizing:border-box;background-color:#0f766e;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-size:12px;font-weight:bold;text-align:center;box-shadow:0 2px 6px rgba(15,118,110,0.2);">
-                ⚡ MỞ BẢNG PHÂN PHÒNG ĐỂ ĐIỀU CHỈNH LỊCH →
+              <a href="${adjustUrl}" target="_blank" style="display:inline-block;color:#0f766e;text-decoration:underline;font-size:12px;font-weight:bold;padding:6px 12px;">
+                ⚙️ Muốn chọn người khác? Mở bảng phân phòng để điều chỉnh thủ công →
               </a>
             </td>
           </tr>

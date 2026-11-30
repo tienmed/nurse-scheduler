@@ -180,11 +180,11 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
               Xuất Excel
             </Link>
             <Link
-              href="/board"
+              href={`/dang-ky-phep?tab=calendar&week=${weekStart}`}
               className="inline-flex items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800 transition hover:border-teal-300 hover:bg-teal-100"
             >
               <ExternalLink className="h-4 w-4" />
-              Lịch Public
+              Lịch phòng khám
             </Link>
             {currentUser.role === "admin" && canPlan && (
               <form action={generateWeekAction}>
@@ -216,13 +216,13 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
           )}
         </div>
 
-        {/* Tabs ngang điều hướng buổi */}
-        <div className="mb-5 -mx-1 flex flex-wrap gap-1.5">
+        {/* Tabs ngang điều hướng buổi - Cuộn mượt trên Mobile */}
+        <div className="mb-5 -mx-1 flex overflow-x-auto scrollbar-none pb-1 gap-1.5 sm:flex-wrap">
           {slotTabs.map((tab) => (
             <Link
               key={`${tab.dayOfWeek}-${tab.shift}`}
               href={tab.href}
-              className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${tab.isActive
+              className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition ${tab.isActive
                 ? "bg-slate-950 text-white shadow-md"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}

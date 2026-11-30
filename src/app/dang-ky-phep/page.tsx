@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut, CalendarCheck, ShieldAlert, HeartPulse, CalendarDays, BarChart3, Compass, CheckSquare } from "lucide-react";
+import { LogOut, CalendarCheck, ShieldAlert, HeartPulse, CalendarDays, BarChart3, Compass, CheckSquare, LayoutDashboard } from "lucide-react";
 import { signIn, signOut } from "@/auth";
 import { getAppData, calculateYearlyApprovedLeaveStats } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
@@ -10,6 +10,7 @@ import { LeaveStatsTabContainer } from "@/components/leave-portal/leave-stats-ta
 import { MyPersonalScheduleView } from "@/components/leave-portal/my-personal-schedule-view";
 import { SmartAdjustTriggerButton } from "@/components/leave-portal/smart-adjust-trigger-button";
 import { ManagerPendingApprovals } from "@/components/leave-portal/manager-pending-approvals";
+import { MobileNav } from "@/components/mobile-nav";
 import { isStudyStaff } from "@/lib/study-staff";
 
 interface PageProps {
@@ -160,7 +161,7 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
   const allPendingLeaves = data.leaveRequests.filter((l) => l.status === "pending");
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-12 sm:pb-16 selection:bg-teal-100 selection:text-teal-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 sm:pb-20 selection:bg-teal-100 selection:text-teal-900">
       {/* HEADER ĐỘC LẬP CHO CỔNG NGHỈ PHÉP (RESPONSIVE) */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-5xl px-3 sm:px-6 lg:px-8">
@@ -182,6 +183,19 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
 
             {/* Thông tin nhân sự & Nút đăng xuất */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {/* Nút chuyển nhanh về Bảng điều phối dành cho Quản lý / Bác sĩ */}
+              {isManager && (
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-100 transition shadow-sm"
+                  title="Chuyển đến Bảng điều phối vận hành"
+                >
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Về Bảng điều phối</span>
+                  <span className="sm:hidden">Điều phối</span>
+                </Link>
+              )}
+
               {/* [QWEN3] Nút điều chỉnh lịch thông minh theo phân quyền cho tienmed và Nghĩa */}
               <SmartAdjustTriggerButton
                 userEmail={user?.email}
@@ -350,6 +364,14 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
           />
         )}
       </main>
+
+      {/* Điều hướng di động đồng bộ */}
+      <MobileNav
+        currentPath="/dang-ky-phep"
+        editable={isManager}
+        user={user}
+        authEnabled={authEnabled}
+      />
     </div>
   );
 }

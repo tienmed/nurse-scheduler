@@ -1,0 +1,15 @@
+[
+  {
+    "id": "fb-test-unit-01",
+    "timestamp": "2026-11-30T15:08:31.866Z",
+    "issueId": "issue-01-2026",
+    "issueNumber": 1,
+    "articleId": "art-clinical-01",
+    "articleTitle": "Chuẩn hóa Quy trình Tiếp đón, Phân loại Người bệnh Ban đầu (Outpatient Triage)",
+    "rating": 5,
+    "feedbackType": "applied",
+    "staffEmail": "test.nurse@pnt.edu.vn",
+    "staffName": "Điều Dưỡng Test",
+    "comment": "Đã áp dụng rất tốt cho phân loại bệnh nhân sáng nay!"
+  }
+]

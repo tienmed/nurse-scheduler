@@ -1,9 +1,11 @@
 import nodemailer from "nodemailer";
 import { format, parseISO, addDays, isWithinInterval, startOfToday } from "date-fns";
 import { vi } from "date-fns/locale";
-import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS, EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
-import type { LeaveReason, LeaveRecord, LeaveShift, StaffMember } from "@/lib/types";
+import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS, SHIFT_LABELS, EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
+import type { LeaveReason, LeaveRecord, LeaveShift, StaffMember, ShiftType } from "@/lib/types";
 import { type LeaveSubstitutionPlan, renderSubstitutionPlanHtml } from "@/lib/substitution-logic";
+import type { MagazineIssue } from "@/lib/magazine-types";
+import { renderMagazineEmailHtml } from "@/lib/magazine-template";
 
 export const ADMIN_APPROVER_EMAIL = "tienmed@gmail.com";
 export const NOTIFY_BCC_EMAIL = "nghiadn.pk@pnt.edu.vn";
@@ -825,4 +827,290 @@ export async function sendWeeklyScheduleEmail(options?: {
     console.error("❌ [EmailService] Lỗi khi gửi email lịch tuần:", err);
     return { success: false, error: err?.message || "Lỗi khi gửi email lịch tuần." };
   }
+}
+
+export interface SendSubstituteAssignedEmailParams {
+  substituteStaff: StaffMember;
+  vacatedStaffName: string;
+  assignments: {
+    date: string;
+    shift: ShiftType;
+    positionName: string;
+    note?: string;
+  }[];
+}
+
+/**
+ * [QWEN3] Gửi email thông báo tới nhân sự được phân công nhận thêm vị trí thay thế do phép đột xuất
+ * Thiết kế chuẩn Mobile Card Layout, giao diện y tế Teal/Slate, kèm link trực tiếp xem toàn bộ lịch vị trí cá nhân
+ */
+export async function sendSubstituteAssignedNotificationEmail(
+  params: SendSubstituteAssignedEmailParams,
+): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  const transporter = getSmtpTransporter();
+  const smtpUser = process.env.SMTP_USER_NV;
+
+  if (!transporter || !smtpUser) {
+    const errorMsg = "Chưa cấu hình tài khoản gửi SMTP.";
+    console.error(`[EmailService] ${errorMsg}`);
+    return { success: false, error: errorMsg };
+  }
+
+  const { substituteStaff, vacatedStaffName, assignments } = params;
+  if (!substituteStaff.email) {
+    return { success: false, error: `Nhân sự ${substituteStaff.name} không có email.` };
+  }
+
+  const baseUrl = getBaseUrl();
+  const myScheduleUrl = `${baseUrl}/dang-ky-phep?tab=my-schedule`;
+  const subject = `[ĐIỀU PHỐI VỊ TRÍ] Bạn được phân công hỗ trợ vị trí thay thế (${assignments.length} ca) - NurseFlow`;
+
+  const assignmentCardsHtml = assignments
+    .map((item) => {
+      let dateLabel = item.date;
+      try {
+        dateLabel = format(parseISO(item.date), "dd/MM/yyyy (EEEE)", { locale: vi });
+      } catch {}
+
+      const isMorning = item.shift === "morning";
+      const shiftBg = isMorning ? "#f59e0b" : "#2563eb";
+      const shiftLabel = SHIFT_LABELS[item.shift] || item.shift;
+      const shiftCode = isMorning ? "S" : "C";
+
+      return `
+        <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:10px;background-color:#ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
+          <tr style="background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">
+            <td style="padding:10px 12px;font-size:13px;font-weight:bold;color:#0f172a;text-align:left;">
+              📅 ${dateLabel}
+            </td>
+            <td style="padding:10px 12px;text-align:right;white-space:nowrap;">
+              <span style="background-color:${shiftBg};color:#ffffff;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:900;display:inline-block;">
+                ${shiftCode} · ${shiftLabel}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:12px;">
+              <div style="font-size:14px;font-weight:bold;color:#0f766e;margin-bottom:6px;">
+                🏥 Vị trí phụ trách: ${item.positionName}
+              </div>
+              <div style="font-size:12px;color:#475569;line-height:1.5;">
+                Nhận hỗ trợ thay thế cho: <strong style="color:#1e293b;">${vacatedStaffName}</strong> (nghỉ phép đột xuất).
+              </div>
+              ${
+                item.note
+                  ? `<div style="margin-top:6px;font-size:11px;color:#64748b;background:#f1f5f9;padding:4px 8px;border-radius:6px;">
+                      Ghi chú: ${item.note}
+                    </div>`
+                  : ""
+              }
+            </td>
+          </tr>
+        </table>
+      `;
+    })
+    .join("");
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${subject}</title>
+    </head>
+    <body style="margin:0;padding:16px 8px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+      <table role="presentation" style="width:100%;max-width:560px;margin:0 auto;border-collapse:collapse;background-color:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,0.06);border:1px solid #e2e8f0;">
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);padding:22px 20px;text-align:left;color:#ffffff;">
+            <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;opacity:0.9;">
+              NurseFlow • Điều phối vị trí nhân sự
+            </div>
+            <div style="font-size:18px;font-weight:bold;margin-top:4px;">
+              Thông báo phân công ca trực hỗ trợ
+            </div>
+          </td>
+        </tr>
+
+        <!-- Nội dung -->
+        <tr>
+          <td style="padding:20px;">
+            <p style="margin:0 0 14px 0;font-size:13px;line-height:1.6;color:#334155;">
+              Chào Điều dưỡng <strong>${substituteStaff.name}</strong> (${substituteStaff.code}),
+            </p>
+            <p style="margin:0 0 16px 0;font-size:13px;line-height:1.6;color:#334155;">
+              Ban Quản lý / Điều phối viên vừa phân công bạn hỗ trợ đảm nhận thêm vị trí cho ca trực dưới đây do Điều dưỡng <strong>${vacatedStaffName}</strong> nghỉ phép đột xuất:
+            </p>
+
+            ${assignmentCardsHtml}
+
+            <!-- CTA Xem toàn bộ lịch vị trí cá nhân -->
+            <table role="presentation" style="width:100%;border-collapse:collapse;margin-top:16px;margin-bottom:12px;">
+              <tr>
+                <td align="center">
+                  <a href="${myScheduleUrl}" target="_blank" style="display:block;width:100%;max-width:380px;box-sizing:border-box;background:#0f766e;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:bold;text-align:center;box-shadow:0 2px 8px rgba(15,118,110,0.25);">
+                    📅 XEM TOÀN BỘ LỊCH VỊ TRÍ CỦA BẠN →
+                  </a>
+                </td>
+              </tr>
+            </table>
+
+            <div style="background-color:#f0fdfa;border-left:4px solid #0d9488;padding:10px 14px;border-radius:0 8px 8px 0;margin-top:16px;">
+              <div style="font-size:12px;color:#0f766e;font-weight:bold;margin-bottom:2px;">
+                💡 Lưu ý phối hợp ca trực:
+              </div>
+              <div style="font-size:11px;color:#334155;line-height:1.5;">
+                Bạn có thể mở liên kết trên để kiểm tra lại toàn bộ phân công các phòng trong tuần. Nếu có vướng mắc hoặc cần hỗ trợ chuyên môn, vui lòng báo lại ngay cho ĐD Điều phối.
+              </div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background-color:#f8fafc;padding:14px 20px;text-align:center;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;">
+            Hệ thống Quản lý & Điều phối Phân phòng Điều dưỡng NurseFlow<br>
+            Email được gửi tự động khi Điều phối viên xác nhận phân công thay thế.
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  try {
+    const mailOptions: nodemailer.SendMailOptions = {
+      from: `"NurseFlow Hệ Thống" <${smtpUser}>`,
+      to: substituteStaff.email,
+      subject,
+      html: htmlContent,
+      bcc: [ADMIN_APPROVER_EMAIL, NOTIFY_BCC_EMAIL].filter(
+        (e) => e.toLowerCase() !== (substituteStaff.email || "").toLowerCase()
+      ),
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ [EmailService] Gửi email phân công thay thế tới ${substituteStaff.name} thành công:`, info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (err: any) {
+    console.error(`❌ [EmailService] Lỗi khi gửi email phân công thay thế tới ${substituteStaff.name}:`, err);
+    return { success: false, error: err?.message || "Lỗi gửi email." };
+  }
+}
+
+export interface SendMagazineIssueOptions {
+  issue: MagazineIssue;
+  recipients: string[];
+  isTest?: boolean;
+  customNote?: string;
+}
+
+/**
+ * Gửi Bản tin Tạp chí Chuyên ngành Điều dưỡng qua Email
+ * Hỗ trợ gửi thử nghiệm và gửi phát hành hàng loạt
+ */
+export async function sendMagazineIssueEmail({
+  issue,
+  recipients,
+  isTest = false,
+  customNote,
+}: SendMagazineIssueOptions): Promise<{
+  success: boolean;
+  sentCount: number;
+  failedCount: number;
+  errors: string[];
+}> {
+  const transporter = getSmtpTransporter();
+  const smtpUser = process.env.SMTP_USER_NV;
+
+  if (!transporter || !smtpUser) {
+    const msg = "Thiếu cấu hình SMTP_USER_NV hoặc SMTP_PASS_NV để gửi email bản tin tạp chí.";
+    console.warn(`⚠️ [EmailService] ${msg}`);
+    return {
+      success: false,
+      sentCount: 0,
+      failedCount: recipients.length,
+      errors: [msg],
+    };
+  }
+
+  // Lọc danh sách email hợp lệ và loại bỏ trùng lặp
+  const validRecipients = Array.from(
+    new Set(
+      recipients
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e.length > 5 && e.includes("@"))
+    )
+  );
+
+  if (validRecipients.length === 0) {
+    return {
+      success: false,
+      sentCount: 0,
+      failedCount: 0,
+      errors: ["Không có địa chỉ email người nhận hợp lệ."],
+    };
+  }
+
+  const baseUrl = getBaseUrl();
+  const htmlContent = renderMagazineEmailHtml(issue, {
+    appBaseUrl: baseUrl,
+    preview: false,
+  });
+
+  const prefix = isTest ? "[THỬ NGHIỆM] " : "";
+  const subject = `${prefix}[Bản Tin Điều Dưỡng] Số ${issue.issueNumber} - ${issue.title}`;
+
+  let sentCount = 0;
+  let failedCount = 0;
+  const errors: string[] = [];
+
+  // Gửi email: Nếu là test (1-2 người) thì gửi trực tiếp, nếu là phát hành hàng loạt thì gửi bcc hoặc theo batch
+  if (isTest) {
+    for (const email of validRecipients) {
+      try {
+        await transporter.sendMail({
+          from: `"NurseFlow Bản Tin Điều Dưỡng" <${smtpUser}>`,
+          to: email,
+          subject,
+          html: htmlContent,
+        });
+        sentCount++;
+      } catch (err: any) {
+        failedCount++;
+        errors.push(`Gửi tới ${email} thất bại: ${err?.message || "Lỗi không xác định"}`);
+      }
+    }
+  } else {
+    // Phát hành hàng loạt: gửi từng nhóm tối đa 20 người nhận để tối ưu đường truyền
+    const BATCH_SIZE = 20;
+    for (let i = 0; i < validRecipients.length; i += BATCH_SIZE) {
+      const batch = validRecipients.slice(i, i + BATCH_SIZE);
+      try {
+        await transporter.sendMail({
+          from: `"NurseFlow Bản Tin Điều Dưỡng" <${smtpUser}>`,
+          to: smtpUser, // Để to chính hệ thống
+          bcc: batch,    // Đặt người nhận vào BCC để bảo mật danh tính
+          subject,
+          html: htmlContent,
+        });
+        sentCount += batch.length;
+      } catch (err: any) {
+        failedCount += batch.length;
+        errors.push(`Batch ${i / BATCH_SIZE + 1} (${batch.join(", ")}) thất bại: ${err?.message || "Lỗi không xác định"}`);
+      }
+    }
+  }
+
+  console.log(
+    `📢 [EmailService] Hoàn tất gửi Tạp chí Số ${issue.issueNumber}: ${sentCount} thành công, ${failedCount} thất bại.`
+  );
+
+  return {
+    success: sentCount > 0,
+    sentCount,
+    failedCount,
+    errors,
+  };
 }
