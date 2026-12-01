@@ -9,6 +9,7 @@ import {
   COMPETENCY_DOMAIN_CODES,
   shuffleOptionsDeterministic,
   type AdaptiveSurveyPlan,
+  type PositionGroupKey,
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
 
@@ -16,6 +17,7 @@ interface FallbackScenarioTemplate {
   key: string;
   domainCode: CompetencyDomainCode;
   defaultScope: PositionScope;
+  onlyGroups?: PositionGroupKey[];
   scenario: string;
   prompt: string;
   sourceRef: string;
@@ -64,6 +66,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c1-anxious-procedure",
     domainCode: "C1",
     defaultScope: "adjacent",
+    onlyGroups: ["phong_kham", "thu_thuat"],
     scenario:
       "Tại khu vực {adjacent}, một bệnh nhân trẻ lần đầu làm thủ thuật/lấy máu tỏ ra rất lo lắng, tay run nhẹ và nói rằng trước đây từng bị choáng khi nhìn thấy kim tiêm.",
     prompt: "Bạn sẽ tiếp cận và giao tiếp với người bệnh như thế nào?",
@@ -422,6 +425,631 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
       5: "Bảo đảm hồ sơ sạch 100% tại điểm chạm của mình và định hướng luồng di chuyển mượt cho khách đoàn; nếu thấy nhóm khách bị dồn ở một chuyên khoa cụ thể, báo nhanh cho đầu mối KSK/KHNV để đảo thứ tự khám kịp thời.",
     },
   },
+
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ KHNV (5 MẢNG TRỌNG TÂM) ====================
+  {
+    key: "khnv-bhyt-audit",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Khi rà soát định kỳ hồ sơ BHYT ngoại trú cuối tuần tại {position}, bạn phát hiện một số ca có nguy cơ xuất toán do trùng khung giờ thực hiện giữa đo điện tim và khí dung trên HIS hoặc thiếu chữ ký xác nhận của điều dưỡng thực hiện.",
+    prompt: "Bạn sẽ xử lý và điều phối khắc phục mảng hồ sơ BHYT này như thế nào?",
+    sourceRef: "Quyết định 130/QĐ-BYT & Quản trị rủi ro giám định BHYT ngoại trú (KHNV)",
+    levels: {
+      1: "Ghi nhận lại danh sách các hồ sơ bị lỗi để chờ cuối tháng chuyển cho phòng tài chính/kế toán tự xử lý.",
+      2: "Gửi tin nhắn chung trên nhóm nhắc mọi người nhớ ký đầy đủ và chú ý giờ thực hiện trên phần mềm.",
+      3: "Liên hệ trực tiếp các điều dưỡng liên quan rà soát, hoàn thiện hồ sơ hợp lệ theo đúng thực tế chuyên môn trước kỳ đẩy cổng giám định BHYT.",
+      4: "Phân loại nguyên nhân lỗi (do thói quen nhập gộp cuối buổi hay do 1 người kiêm 2 kỹ thuật sát giờ), hướng dẫn chỉnh chuẩn từng khu vực và lập bảng kiểm nhanh cho tuần tới.",
+      5: "Hoàn tất rà soát sạch hồ sơ trước kỳ đẩy cổng XML, đồng thời thiết lập quy trình kiểm tra chéo định kỳ giữa tuần theo từng điểm nóng kỹ thuật và tham mưu cấu hình cảnh báo sớm trên HIS để giảm xuất toán bền vững.",
+    },
+  },
+  {
+    key: "khnv-ksk-deployment",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Phòng khám chuẩn bị triển khai một đoàn Khám Sức Khỏe doanh nghiệp 120 người trong 2 buổi sáng liên tiếp, đồng thời vẫn duy trì phục vụ bệnh nhân khám BHYT/dịch vụ thường quy tại các khu vực {adjacent}.",
+    prompt: "Bạn sẽ tổ chức triển khai khám sức khỏe theo hướng nào để vận hành thông suốt?",
+    sourceRef: "Quy trình tổ chức Khám sức khỏe Thông tư 32/2023/TT-BYT & Điều phối KHNV",
+    levels: {
+      1: "Đợi đến sáng ngày đoàn đến mới chia khách xếp hàng chung với luồng khám thường quy tại các phòng.",
+      2: "In sẵn phiếu KSK và thông báo cho các phòng biết sáng mai có đoàn đông để mọi người chuẩn bị tinh thần.",
+      3: "Phân bổ trước khung giờ tiếp đón theo từng nhóm nhỏ của đoàn, bố trí nhân sự đầu mối hướng dẫn luồng và kiểm tra đủ vật tư/biểu mẫu trước 1 ngày.",
+      4: "Lập phương án tách luồng khách đoàn KSK và khách khám thường quy, phân tải hợp lý tại các nút thắt (Tiếp nhận, Đo sinh hiệu, Cận lâm sàng) và bố trí điểm rà soát hồ sơ hoàn chỉnh trước khi khách về.",
+      5: "Xây dựng kịch bản điều phối toàn diện (nhân lực dự phòng, đảo thứ tự chuyên khoa linh hoạt khi ùn ứ, kiểm soát 100% chữ ký/kết luận hồ sơ KSK chuẩn liên thông) và tổ chức họp nhanh 5 phút cuối buổi rút kinh nghiệm tối ưu cho các đoàn sau.",
+    },
+  },
+  {
+    key: "khnv-schedule-operations",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Tối Chủ nhật, 2 điều dưỡng bất ngờ báo nghỉ ốm/phép đột xuất cho sáng Thứ 2 — đúng vào khung giờ cao điểm khiến vị trí Tiếp nhận và một phòng khám chuyên khoa ({adjacent}) bị thiếu người.",
+    prompt: "Bạn sẽ sắp lịch vận hành và điều phối thay thế cho điều dưỡng như thế nào?",
+    sourceRef: "Nguyên tắc điều phối lịch trực NurseFlow (giờ tích lũy 4/n, công bằng tải & đào tạo chéo)",
+    levels: {
+      1: "Giữ nguyên lịch đã gửi, để sáng Thứ 2 các phòng tự linh động hỗ trợ nhau khi thấy thiếu người.",
+      2: "Gọi ngẫu nhiên 2 điều dưỡng bất kỳ sang lấp chỗ trống mà chưa kiểm tra xem họ đã từng làm vị trí đó hay chưa.",
+      3: "Kiểm tra danh sách điều dưỡng có kinh nghiệm tại vị trí thiếu, điều chuyển tạm thời và thông báo rõ sự thay đổi cho người được điều chuyển trước giờ vào ca.",
+      4: "Đối chiếu giờ tích lũy chuyên môn và định mức từng vị trí (giữ vững Tiếp nhận 2 người, ưu tiên phòng ít người thay thế được), cân đối tải ca Sáng/Chiều công bằng và thông báo sớm cho cả điều dưỡng lẫn bác sĩ phòng liên quan.",
+      5: "Kích hoạt phương án điều phối tối ưu dựa trên dữ liệu giờ tích lũy và lịch sử xoay vòng, bảo toàn chất lượng tại các vị trí trọng yếu mà không gây quá tải cho 1 cá nhân; đồng thời cập nhật minh bạch trên hệ thống và ghi nhận vị trí cần đào tạo chéo thêm nguồn dự phòng.",
+    },
+  },
+  {
+    key: "khnv-clinical-supervision",
+    domainCode: "C2",
+    defaultScope: "adjacent",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Khi thực hiện giám sát hoạt động chuyên môn điều dưỡng tại khu vực {adjacent} vào giờ đông bệnh, bạn nhận thấy một điều dưỡng đang bỏ qua bước xác nhận 2 yếu tố định danh và thao tác vệ sinh tay nhanh chưa đủ giữa các ca.",
+    prompt: "Bạn sẽ thực hiện giám sát và trao đổi chuyên môn với điều dưỡng đó ra sao?",
+    sourceRef: "Giám sát tuân thủ chuyên môn điều dưỡng & Văn hóa an toàn người bệnh không đổ lỗi",
+    levels: {
+      1: "Ghi âm thầm vào biên bản lỗi để cuối tháng đưa ra phê bình chung trong cuộc họp giao ban.",
+      2: "Nhắc lớn ngay tại quầy trước mặt bệnh nhân để điều dưỡng dừng lại làm đúng quy trình.",
+      3: "Can thiệp nhẹ nhàng bảo đảm an toàn ca hiện tại, sau đó trao đổi riêng ngắn gọn nhắc lại quy chuẩn định danh 2 yếu tố và vệ sinh tay.",
+      4: "Hỗ trợ giảm áp lực luồng bệnh nhân ngay lúc đó để điều dưỡng có nhịp thở thao tác chuẩn, sau ca trao đổi riêng theo hướng xây dựng (tìm hiểu nguyên nhân do thiếu bình sát khuẩn hay quá tải) và thống nhất cách khắc phục.",
+      5: "Can thiệp tinh tế bảo vệ an toàn người bệnh và uy tín đồng nghiệp, tìm rõ nguyên nhân gốc rễ (áp lực luồng, bố trí dụng cụ hay thói quen), kèm cặp nhắc lại chuẩn chuyên môn và đưa vào trọng tâm giám sát hỗ trợ toàn khu vực trong tuần kế tiếp.",
+    },
+  },
+  {
+    key: "khnv-comprehensive-oversight",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Cuối tháng, bạn cần thực hiện giám sát toàn diện hoạt động điều dưỡng toàn phòng khám để tổng hợp báo cáo và tham mưu kế hoạch tháng tới cho Ban Giám đốc.",
+    prompt: "Bạn sẽ tiếp cận công tác giám sát toàn diện này theo góc độ nào?",
+    sourceRef: "Quản trị chất lượng điều dưỡng toàn diện & Chu trình PDCA phòng khám ngoại trú",
+    levels: {
+      1: "Chỉ tổng hợp lại số buổi trực và số ngày nghỉ phép của từng điều dưỡng trong tháng rồi nộp báo cáo.",
+      2: "Liệt kê các sự cố hoặc sai sót đã xảy ra trong tháng để báo cáo cấp trên nắm tình hình.",
+      3: "Tổng hợp đầy đủ các mảng: lịch vận hành/nghỉ phép, tuân thủ quy trình chuyên môn, tình hình hồ sơ BHYT và tiến độ các đợt KSK trong tháng.",
+      4: "Phân tích mối liên hệ giữa các chỉ số (ví dụ khung giờ thiếu người dẫn đến tăng sai sót hồ sơ BHYT hay chờ đợi lâu), chỉ rõ các khu vực đang làm tốt và các điểm nghẽn cần hỗ trợ.",
+      5: "Xây dựng bức tranh giám sát toàn diện 360 độ (chất lượng chuyên môn, an toàn người bệnh/hộp chống sốc/KSNK, kiểm soát BHYT, hiệu quả triển khai KSK, cân bằng lịch trực và năng lực xoay vòng từng cá nhân), kèm 2–3 đề xuất cải tiến cụ thể có lộ trình cho tháng kế tiếp.",
+    },
+  },
+  {
+    key: "khnv-stakeholder-comm",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Đại diện nhân sự của một doanh nghiệp khám sức khỏe (hoặc bệnh nhân BHYT) gọi điện/đến bàn {position} tỏ ra bức xúc vì cho rằng tiến độ trả hồ sơ KSK bị chậm và một mục xét nghiệm chưa rõ cách giải thích.",
+    prompt: "Bạn sẽ giao tiếp và điều phối xử lý phản ánh này như thế nào?",
+    sourceRef: "Quy tắc ứng xử Bộ Y tế (TT 07/2014) & Quản trị trải nghiệm khách hàng KSK/BHYT",
+    levels: {
+      1: "Giải thích rằng hồ sơ đang nằm ở bộ phận khác nên đề nghị họ chờ thêm hoặc tự liên hệ lại sau.",
+      2: "Ghi nhận lời phàn nàn lên giấy và hẹn khi nào có kết quả sẽ gọi báo lại.",
+      3: "Lắng nghe điềm tĩnh, xin lỗi vì sự bất tiện, kiểm tra ngay trạng thái hồ sơ trên hệ thống để báo mốc thời gian trả chính xác.",
+      4: "Xoa dịu cảm xúc đối tác/khách hàng, trực tiếp rà soát tiến độ với đầu mối KSK/Cận lâm sàng để chốt giờ bàn giao cụ thể và mời bác sĩ/chuyên môn giải thích rõ mục xét nghiệm còn băn khoăn.",
+      5: "Xử lý trọn vẹn phản ánh với cam kết thời gian rõ ràng và kết nối giải thích chuyên môn thỏa đáng; đồng thời rà soát lại khâu trễ trong quy trình tổng hợp hồ sơ KSK/BHYT để thiết lập mốc cảnh báo sớm không để tái diễn.",
+    },
+  },
+  {
+    key: "khnv-director-reporting",
+    domainCode: "C3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Khi giám sát toàn diện trong tuần, bạn nhận thấy tỷ lệ điều dưỡng đăng ký nghỉ phép/đi học tuần tới tăng cao trùng ngày có lịch đoàn KSK lớn, có nguy cơ ảnh hưởng cả luồng BHYT lẫn KSK.",
+    prompt: "Bạn sẽ báo cáo và tham mưu cho Ban Giám đốc / Cấp trên thế nào?",
+    sourceRef: "Chuẩn báo cáo điều hành SBAR & Quản trị rủi ro vận hành KHNV",
+    levels: {
+      1: "Chờ đến gần ngày đó xem tình hình thực tế có thiếu người thật không rồi mới báo cáo.",
+      2: "Báo ngắn gọn với cấp trên rằng tuần tới rất đông và thiếu nhiều điều dưỡng, xin ý kiến chỉ đạo.",
+      3: "Báo cáo sớm số lượng nhân sự vắng mặt theo từng buổi, quy mô đoàn KSK và đề nghị cấp trên duyệt điều chỉnh một phần lịch.",
+      4: "Trình bày súc tích theo SBAR kèm bảng cân đối nhân lực từng ca (buổi nào thiếu mấy người, ảnh hưởng vị trí nào) và đề xuất sẵn 2 phương án khả thi (tăng cường điều phối chéo hoặc giãn khung giờ đón đoàn KSK).",
+      5: "Chủ động tham mưu sớm bằng dữ liệu cân đối tải rõ ràng cùng 2 phương án tối ưu (bảo toàn định mức an toàn BHYT + tiến độ KSK + quyền lợi nhân sự), sẵn sàng kịch bản dự phòng nếu phát sinh thêm phép đột xuất và cập nhật kịp thời cho toàn đội ngũ sau khi phê duyệt.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ TIẾP NHẬN ====================
+  {
+    key: "tn-phone-speech-therapy",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Một phụ huynh gọi điện đến bàn {position} trong giờ cao điểm muốn tư vấn lịch hẹn đăng ký Âm ngữ trị liệu cho con 4 tuổi chậm nói, nhưng phụ huynh khá bối rối chưa biết quy trình đánh giá ban đầu và khung giờ phù hợp.",
+    prompt: "Bạn sẽ nghe điện thoại và tư vấn lịch hẹn theo hướng nào?",
+    sourceRef: "Chuẩn giao tiếp điện thoại AIDET & Quy trình đăng ký dịch vụ Âm ngữ trị liệu",
+    levels: {
+      1: "Báo ngắn gọn khung giờ phòng khám mở cửa rồi dặn phụ huynh cứ đưa bé đến trực tiếp quầy đăng ký.",
+      2: "Trả lời nhanh các khung giờ còn trống trong tuần và chốt giờ hẹn mà chưa hỏi kỹ bé khám lần đầu hay tái tập.",
+      3: "Chào hỏi thân thiện, hỏi rõ bé đăng ký đánh giá lần đầu hay theo lịch tập định kỳ, tư vấn khung giờ phù hợp và nhắc mang theo giấy tờ/hồ sơ cũ nếu có.",
+      4: "Lắng nghe ấm áp để phụ huynh yên tâm, xác nhận nhu cầu (đánh giá mới hay tái tập), sắp khung giờ thuận tiện theo sinh hoạt của bé, nhắc rõ thời gian có mặt sớm 10 phút và cách liên hệ nếu cần đổi lịch.",
+      5: "Tư vấn trọn vẹn bằng giọng điệu thấu cảm và thông tin rõ ràng về quy trình Âm ngữ trị liệu, ghi chú đầy đủ đặc điểm lưu ý của bé vào lịch hẹn để chuyên viên chuẩn bị trước; đồng thời giữ thời lượng cuộc gọi gọn gàng để không làm ùn quầy đăng ký trực tiếp.",
+    },
+  },
+  {
+    key: "tn-external-lab-order",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Một khách hàng mang toa chỉ định xét nghiệm của bác sĩ phòng khám bên ngoài đến bàn {position} yêu cầu đăng ký làm xét nghiệm máu và siêu âm ngay, nhưng khách vừa ăn sáng cách đó 30 phút và có 1 mục xét nghiệm phòng khám cần kiểm tra danh mục.",
+    prompt: "Bạn sẽ xử lý đăng ký xét nghiệm do bác sĩ ngoài chỉ định này như thế nào?",
+    sourceRef: "Quy trình tiếp nhận đăng ký xét nghiệm chỉ định ngoài & An toàn tiền phân tích",
+    levels: {
+      1: "Nhập đăng ký nhanh toàn bộ các mục khách yêu cầu trên tờ giấy để khách đi đóng tiền và sang làm ngay.",
+      2: "Từ chối ngay vì đây là phiếu chỉ định của bác sĩ bên ngoài, mời khách đăng ký khám lại bác sĩ tại phòng khám.",
+      3: "Đối chiếu từng mục trên phiếu với danh mục xét nghiệm phòng khám thực hiện được, giải thích những xét nghiệm bị ảnh hưởng bởi bữa ăn sáng và hỏi rõ khách có muốn thực hiện các mục phù hợp trước không.",
+      4: "Kiểm tra kỹ danh mục kỹ thuật và yêu cầu tiền phân tích (nhịn ăn đối với đường huyết/mỡ máu), giải thích minh bạch các mục làm được ngay vs. mục cần hẹn sáng hôm sau, đăng ký chính xác thông tin định danh và chỉ dẫn rõ đường sang khu vực Cận lâm sàng.",
+      5: "Rà soát chính xác danh mục và điều kiện tiền phân tích giúp khách tránh tốn chi phí làm xét nghiệm sai lệch kết quả, tư vấn phương án lịch hẹn tối ưu cho các mục cần nhịn đói; đồng thời liên hệ nhanh khu vực Cận lâm sàng xác nhận các xét nghiệm đặc thù để bàn giao khách mượt mà.",
+    },
+  },
+  {
+    key: "tn-walkin-ksk-handoff",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Sáng Thứ 3, tại bàn {position} cùng lúc có khách đăng ký khám lượt, khách đăng ký Khám sức khỏe đi làm và một người cao tuổi vừa đăng ký xong nhưng có vẻ hơi mệt. Bàn {adjacent} (Đo sinh hiệu) ngay kế bên đang có hàng chờ.",
+    prompt: "Bạn sẽ đăng ký và phối hợp chuyển luồng sang bàn Đo sinh hiệu như thế nào?",
+    sourceRef: "Phối hợp Tiếp nhận – Đo sinh hiệu & Tối ưu luồng khám ngoại trú",
+    levels: {
+      1: "Hoàn tất thủ tục đăng ký lần lượt từng người theo đúng thứ tự xếp hàng rồi chỉ tay cho khách tự sang bàn Đo sinh hiệu.",
+      2: "Đăng ký xong cho người cao tuổi trước nhưng không báo thêm thông tin gì cho bàn Đo sinh hiệu.",
+      3: "Hoàn tất nhanh thủ tục đăng ký cho người cao tuổi có vẻ mệt, đồng thời nhắc rõ với bàn Đo sinh hiệu chú ý ưu tiên lấy sinh hiệu trước cho bác.",
+      4: "Phân loại nhanh nhu cầu (khám lượt, KSK, ưu tiên người cao tuổi mệt), nhập đầy đủ thông tin định danh/loại dịch vụ để bàn Đo sinh hiệu không phải hỏi lại và báo ngắn cho đồng nghiệp Đo sinh hiệu tiếp nhận ưu tiên ngay.",
+      5: "Điều phối nhịp nhàng cả 3 luồng (khám lượt – KSK – ca ưu tiên), hoàn thiện dữ liệu đầu vào sạch 100% và trao đổi tín hiệu nhanh với bàn Đo sinh hiệu giúp người cao tuổi được kiểm tra dấu hiệu sinh tồn tức thì mà luồng khách khác vẫn hài lòng.",
+    },
+  },
+  {
+    key: "tn-schedule-conflict-escalate",
+    domainCode: "C3",
+    defaultScope: "support",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Buổi sáng, khung giờ đăng ký Âm ngữ trị liệu và lịch khám lượt một chuyên khoa đã kín chỗ nhưng vẫn có khách đặt hẹn qua điện thoại và khách đến trực tiếp mong muốn được khám ngay trong buổi.",
+    prompt: "Bạn sẽ trao đổi với Điều phối / Cấp trên hoặc chuyên viên phụ trách như thế nào?",
+    sourceRef: "Điều phối lịch hẹn ngoại trú & Báo cáo kịp thời",
+    levels: {
+      1: "Tự ý nhận thêm hết các ca vào khung giờ đã kín rồi để phòng chuyên môn tự sắp xếp.",
+      2: "Từ chối thẳng tất cả khách mới mà không kiểm tra xem có lịch trống khung giờ khác hoặc ca hủy nào không.",
+      3: "Kiểm tra các khung giờ còn trống gần nhất để gợi ý cho khách; nếu khách có nhu cầu đặc biệt, trao đổi nhanh với chuyên viên/điều phối xem có nhận thêm được không trước khi xác nhận.",
+      4: "Báo ngắn gọn số lượng khách đã đặt và thời gian ước lượng cho điều phối/chuyên viên, đề xuất phương án hợp lý (xếp vào khung giờ chiều hoặc danh sách dự phòng khi có ca hủy) và thông báo minh bạch với khách.",
+      5: "Chủ động cân bằng kỳ vọng khách hàng với năng lực tiếp nhận thực tế của phòng chuyên môn bằng thông tin chính xác; cuối tuần tổng hợp lại các khung giờ thường xuyên quá tải lịch hẹn Âm ngữ trị liệu/khám lượt để tham mưu điều phối tối ưu phân bổ lịch.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ ĐO SINH HIỆU ====================
+  {
+    key: "sh-vitals-floor1-triage",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["sinh_hieu"],
+    scenario:
+      "Tại bàn {position}, một bệnh nhân nữ 64 tuổi đến khám định kỳ, khi lấy dấu hiệu sinh tồn bạn đo được huyết áp 185/105 mmHg, mạch 96 lần/phút và bệnh nhân than hơi nặng đầu. Phòng khám của bệnh nhân nằm ở khu vực khám lầu 1.",
+    prompt: "Bạn sẽ thực hiện đo sinh hiệu và điều hướng lên khu vực khám lầu 1 như thế nào?",
+    sourceRef: "Chuẩn lấy dấu hiệu sinh tồn & Nhận diện cảnh báo đỏ điều hướng khu vực khám lầu 1",
+    levels: {
+      1: "Ghi chỉ số huyết áp vào phiếu rồi hướng dẫn bệnh nhân tự đi bộ lên khu vực khám lầu 1 ngồi chờ theo số thứ tự.",
+      2: "Dặn bệnh nhân lên lầu 1 nói với điều dưỡng phòng khám rằng huyết áp hôm nay hơi cao.",
+      3: "Mời bệnh nhân ngồi nghỉ yên tĩnh 5 phút rồi đo kiểm tra lại huyết áp; nếu vẫn rất cao thì báo ngay cho khu vực khám lầu 1 biết để ưu tiên tiếp nhận sớm và hướng dẫn đi thang máy an toàn.",
+      4: "Cho bệnh nhân ngồi nghỉ tại chỗ, hỏi nhanh tiền sử uống thuốc huyết áp sáng nay và triệu chứng đi kèm (đau ngực, mờ mắt, yếu tay chân), đo lại xác nhận chỉ số rồi báo SBAR ngay cho bác sĩ/điều dưỡng lầu 1 kèm hỗ trợ đưa bệnh nhân đi thang máy an toàn.",
+      5: "Đánh giá nhanh nguy cơ cơn tăng huyết áp cấp cứu ngay tại bàn sinh hiệu, giữ bệnh nhân ở tư thế nghỉ an toàn không tự leo cầu thang, báo cáo SBAR trực tiếp cho bác sĩ/lầu 1 để kích hoạt tiếp nhận ưu tiên ngay và phối hợp đồng nghiệp giữ luồng đo sinh hiệu thông suốt.",
+    },
+  },
+  {
+    key: "sh-no-blood-draw-routing",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["sinh_hieu"],
+    scenario:
+      "Sau khi lấy dấu hiệu sinh tồn xong tại bàn {position}, một khách hàng có phiếu đăng ký xét nghiệm máu và khám chuyên khoa đưa tay ra hỏi: 'Em lấy máu ở đây luôn cho chú rồi chú lên lầu 1 khám nhé?'.",
+    prompt: "Bạn sẽ giải thích và điều hướng khách hàng như thế nào?",
+    sourceRef: "Phạm vi nhiệm vụ bàn Đo sinh hiệu (không lấy máu) & Điều hướng khu vực Cận lâm sàng – Lầu 1",
+    levels: {
+      1: "Trả lời ngắn gọn 'Ở đây không lấy máu chú ơi, chú đi sang chỗ xét nghiệm đi'.",
+      2: "Giải thích bàn này chỉ đo huyết áp rồi chỉ tay đại khái về phía khu vực cận lâm sàng.",
+      3: "Giải thích nhẹ nhàng rằng bàn Đo sinh hiệu chỉ lấy dấu hiệu sinh tồn, còn việc lấy máu sẽ do khu vực Cận lâm sàng thực hiện; chỉ dẫn rõ đường sang khu vực Cận lâm sàng rồi sau đó mới lên khu vực khám lầu 1.",
+      4: "Giải thích lịch sự, kiểm tra nhanh phiếu của chú xem có xét nghiệm cần nhịn đói không để hướng dẫn chú đi lấy máu tại khu vực Cận lâm sàng trước (ăn nhẹ xong nếu cần rồi hãy lên khu vực khám lầu 1), chỉ rõ vị trí thang máy/bảng chỉ dẫn để chú dễ tìm.",
+      5: "Giao tiếp ấm áp giúp khách hiểu rõ lộ trình tối ưu (lấy máu tại Cận lâm sàng trước khi lên khám lầu 1 để tiết kiệm thời gian đi lại và tránh hạ đường huyết nếu đang nhịn đói), chỉ dẫn trực quan dễ nhớ và chủ động báo hỗ trợ nếu khách lớn tuổi đi một mình.",
+    },
+  },
+  {
+    key: "sh-floor1-cls-coordination",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    onlyGroups: ["sinh_hieu"],
+    scenario:
+      "Khoảng 09:00 sáng, lượng khách đã lấy dấu hiệu sinh tồn xong cần điều hướng lên khu vực khám lầu 1 và khu vực cận lâm sàng tăng nhanh, nhiều khách lần đầu đến phòng khám đứng phân vân ngay chân cầu thang/hành lang.",
+    prompt: "Bạn sẽ điều hướng và phối hợp với các khu vực lân cận như thế nào?",
+    sourceRef: "Điều hướng người bệnh ngoại trú (Lầu 1 & Cận lâm sàng) & Phối hợp liên khu vực",
+    levels: {
+      1: "Chỉ tập trung đo thật nhanh các chỉ số sinh tồn tại bàn, để khách tự nhìn bảng chỉ dẫn tìm lên lầu 1 hoặc cận lâm sàng.",
+      2: "Đọc nhanh tên phòng cho khách nhớ rồi gọi ngay người tiếp theo vào đo.",
+      3: "Khoanh/đánh dấu rõ số phòng khám lầu 1 hoặc khu vực cận lâm sàng trên phiếu và hướng dẫn ngắn gọn đường đi thang máy/lối rẽ trước khi mời khách di chuyển.",
+      4: "Hướng dẫn lộ trình theo thứ tự hợp lý (những ai cần làm cận lâm sàng trước vs. lên khám lầu 1 trước), dùng mốc chỉ đường dễ hình dung và trao đổi nhanh với Tiếp nhận/lầu 1 nếu thấy thang máy hoặc một khu vực đang ùn ứ.",
+      5: "Kết hợp đo sinh tồn chuẩn xác với điều hướng thông minh giảm tối đa cảnh khách đi nhầm tầng hoặc quay lại hỏi đường; ghi nhận những điểm khách hay nhầm lẫn giữa khu vực khám lầu 1 và cận lâm sàng để đề xuất cải thiện bảng chỉ dẫn trực quan cho toàn phòng khám.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT TUÂN THỦ QUY ĐỊNH BHXH CHO PHÒNG KHÁM / THỦ THUẬT ====================
+  {
+    key: "pk-bhxh-procedure-compliance",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat"],
+    scenario:
+      "Tại {position}, trước khi thực hiện một thủ thuật ngoại trú có hưởng BHYT, bạn đối chiếu phiếu chỉ định trên HIS thấy vật tư tiêu hao đi kèm chưa khớp danh mục thanh toán BHXH và mã kỹ thuật chưa đồng bộ rõ với chẩn đoán khám hôm nay.",
+    prompt: "Bạn sẽ xử lý theo quy định của BHXH như thế nào trước khi tiến hành thủ thuật?",
+    sourceRef: "Quy định giám định thanh toán BHXH ngoại trú & Quyết định 130/QĐ-BYT",
+    levels: {
+      1: "Tiến hành làm thủ thuật trước cho bệnh nhân khỏi chờ lâu, còn phần mã vật tư và chỉ định BHXH để cuối tháng phòng kế toán điều chỉnh.",
+      2: "Tự ý đổi sang loại vật tư khác sẵn có trên bàn thủ thuật mà không cập nhật lại trên phần mềm HIS.",
+      3: "Tạm dừng lại ít phút để trao đổi với bác sĩ rà soát lại chỉ định kỹ thuật và danh mục vật tư tiêu hao đúng quy định thanh toán BHXH trước khi thực hiện.",
+      4: "Giải thích nhẹ nhàng cho bệnh nhân yên tâm chờ xác nhận bảo hiểm, trình bày rõ điểm chưa khớp giữa chẩn đoán – mã kỹ thuật – vật tư tiêu hao với bác sĩ để chuẩn hóa y lệnh điện tử đúng quy định BHXH trước khi thao tác.",
+      5: "Bảo đảm 100% tính hợp lệ BHXH (đúng danh mục kỹ thuật phê duyệt, đúng vật tư tiêu hao thanh toán, khớp chẩn đoán) trước khi làm thủ thuật mà vẫn giữ trải nghiệm bệnh nhân thoải mái; sau ca chia sẻ lại lưu ý mã vật tư này cho đồng nghiệp cùng phòng tránh lặp lỗi xuất toán.",
+    },
+  },
+  {
+    key: "pk-bhxh-staff-credential-sign",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["phong_kham", "thu_thuat"],
+    scenario:
+      "Vào giờ cao điểm tại phòng khám có làm thủ thuật ({position}), để làm nhanh hơn có ý kiến gợi ý rằng một nhân sự chưa có tên trong danh sách phân công/chứng chỉ thực hiện kỹ thuật đó làm giúp thủ thuật, rồi để người phụ trách chính ký tên xác nhận trên hồ sơ BHXH.",
+    prompt: "Bạn nhìn nhận và xử lý đề xuất này ra sao theo quy định của BHXH và pháp lý y tế?",
+    sourceRef: "Luật Khám bệnh, chữa bệnh 2023 (TT 32/2023/TT-BYT) & Quy định giám định nhân lực BHXH",
+    levels: {
+      1: "Đồng ý làm nhanh cho kịp giờ cao điểm miễn sao bệnh nhân được làm thủ thuật an toàn.",
+      2: "Ngần ngại nhưng vẫn để thực hiện 1–2 ca đơn giản rồi ký xác nhận cho xong buổi sáng.",
+      3: "Từ chối việc ký thay/ký khống và đề nghị chỉ nhân sự có đủ chứng chỉ hành nghề, đúng phân công mới trực tiếp thực hiện và ký tên trên phiếu thủ thuật BHXH.",
+      4: "Giải thích bình tĩnh rằng người thực hiện và người ký hồ sơ BHXH bắt buộc phải trùng khớp, đúng phạm vi chứng chỉ hành nghề; thay vào đó phân công người kia hỗ trợ các khâu chuẩn bị không xâm lấn (chuẩn bị dụng cụ, trấn an bệnh nhân, điều hướng).",
+      5: "Giữ vững nguyên tắc tuân thủ pháp lý và quy định BHXH (tuyệt đối không ký thay/không vượt phạm vi hành nghề), đồng thời tổ chức phân vai hợp lý giúp tăng tốc quy trình an toàn; nếu phòng thường xuyên quá tải thủ thuật, báo sớm cho KHNV điều phối thêm điều dưỡng đủ chứng chỉ hỗ trợ.",
+    },
+  },
+  {
+    key: "pk-bhxh-medical-record-sync",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat"],
+    scenario:
+      "Sau khi hoàn tất một thủ thuật tại {position}, bạn rà soát lại thấy thời gian kết thúc thủ thuật ghi trên phiếu giấy và mốc giờ đẩy dữ liệu XML trên phần mềm HIS bị lệch nhau, có nguy cơ bị hệ thống giám định BHXH tự động gắn cờ trùng giờ với dịch vụ kế tiếp của bệnh nhân.",
+    prompt: "Bạn sẽ trao đổi với Bác sĩ / Điều phối KHNV và hoàn thiện hồ sơ như thế nào?",
+    sourceRef: "Quyết định 130/QĐ-BYT – Chuẩn dữ liệu XML & Kiểm tra chéo thời gian BHXH",
+    levels: {
+      1: "Bỏ qua vì thủ thuật đã làm xong an toàn cho bệnh nhân, lệch vài phút chắc không sao.",
+      2: "Tự sửa tay lại con số giờ trên phiếu giấy cho đẹp mà không đối chiếu lại dữ liệu trên phần mềm HIS.",
+      3: "Kiểm tra lại đúng mốc giờ thực hiện thực tế, trao đổi với bác sĩ/người thực hiện để thống nhất cập nhật đồng bộ chính xác giữa phiếu thủ thuật và phần mềm HIS trước khi kết thúc lượt khám.",
+      4: "Báo cáo ngắn gọn với bác sĩ về điểm lệch giờ có nguy cơ bị cổng BHXH cảnh báo theo QĐ 130, phối hợp chỉnh khớp trung thực theo đúng trình tự thời gian thực hiện thực tế và kiểm tra lại chữ ký điện tử đầy đủ.",
+      5: "Hoàn tất đồng bộ trung thực hồ sơ giấy – điện tử đúng chuẩn BHXH ngay trong ca làm việc, đồng thời ghi nhận nguyên nhân gây lệch giờ (ví dụ bấm kết thúc trên HIS trễ) để trao đổi nhanh với nhóm phòng thủ thuật và KHNV nhằm phòng ngừa xuất toán hệ thống.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG KIÊM NHIỀU VỊ TRÍ TRONG CÙNG 1 BUỔI ====================
+  {
+    key: "multi-pos-priority-juggling",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    scenario:
+      "Trong cùng 1 buổi sáng bạn được phân công kiêm 2 vị trí ({position} và {adjacent}). Cả hai nơi đột ngột cùng cần xử lý một lúc: một bên có bệnh nhân lớn tuổi đang mệt cần ưu tiên kiểm tra sớm, bên kia có 3 khách đang chờ làm thủ tục thường quy.",
+    prompt: "Khi kiêm nhiều vị trí trong cùng 1 buổi như vậy, bạn sẽ phân bổ ưu tiên và giữ nhịp ra sao?",
+    sourceRef: "Quản trị ưu tiên lâm sàng & Vận hành kiêm nhiệm nhiều vị trí trong 1 ca trực",
+    levels: {
+      1: "Cố gắng chạy qua chạy lại thật nhanh làm dở dang mỗi bên một chút để hai bên đều thấy mình có mặt.",
+      2: "Làm xong hết 3 khách thường quy ở vị trí mình đang đứng trước rồi mới sang xử lý bệnh nhân lớn tuổi ở vị trí còn lại.",
+      3: "Báo ngắn 1 câu trấn an nhóm khách thường quy chờ 2 phút, ưu tiên xử lý ổn định ca bệnh nhân lớn tuổi đang mệt trước rồi quay lại giải quyết gọn luồng thường quy.",
+      4: "Đánh giá nhanh mức độ ưu tiên an toàn người bệnh (ưu tiên ca lớn tuổi đang mệt), thông báo rõ mốc chờ 2–3 phút cho bác sĩ/khách ở vị trí thứ 2 để mọi người yên tâm, hoàn tất dứt điểm từng bước tránh nhầm hồ sơ giữa 2 vị trí.",
+      5: "Phân loại ưu tiên tức thì theo an toàn lâm sàng, giao tiếp minh bạch giữ nhịp cả 2 vị trí và giữ kỷ luật 'xong gọn từng người – đối chiếu định danh 2 yếu tố' dù đang kiêm nhiệm; đồng thời chủ động trao đổi trước với bác sĩ hai phòng cách báo tín hiệu khi cần gấp.",
+    },
+  },
+  {
+    key: "multi-pos-bhxh-time-overlap",
+    domainCode: "P3",
+    defaultScope: "support",
+    scenario:
+      "Trong ca làm việc phải kiêm cùng lúc 2 vị trí ({position} và {adjacent}), bạn thực hiện liên tiếp các thao tác chuyên môn/kỹ thuật có ghi nhận lên hệ thống HIS cho nhiều bệnh nhân ở cả hai nơi.",
+    prompt: "Bạn sẽ kiểm soát việc ghi nhận thời gian và tuân thủ quy định BHXH như thế nào khi kiêm nhiều vị trí?",
+    sourceRef: "Quyết định 130/QĐ-BYT – Chống trùng khung giờ thực hiện của cùng 1 điều dưỡng khi kiêm vị trí",
+    levels: {
+      1: "Tập trung làm xong hết cho bệnh nhân hai bên, đến gần cuối buổi mới mở máy bấm xác nhận hoàn tất hàng loạt.",
+      2: "Nhập kết quả ngay khi nhớ ra nhưng không để ý mốc giờ thực hiện giữa 2 phòng có đang bị chồng lên nhau trên HIS hay không.",
+      3: "Ghi nhận trung thực đúng thời điểm bắt đầu – kết thúc thực tế ngay sau mỗi ca tại từng vị trí để tránh trùng khung giờ kỹ thuật trên HIS.",
+      4: "Tách bạch rõ trình tự thực hiện và mốc giờ thực tế giữa hai vị trí kiêm nhiệm, đối chiếu chắc chắn tài khoản đăng nhập HIS đúng tên mình tại mỗi máy để dữ liệu XML gửi BHXH hoàn toàn hợp lệ.",
+      5: "Duy trì kỷ luật đăng nhập/đăng xuất đúng tài khoản và ghi nhận thời gian thực chuẩn QĐ 130/QĐ-BYT khi luân chuyển giữa 2 phòng; nếu thấy lịch kiêm nhiệm gây xung đột mốc giờ kỹ thuật thường xuyên, chủ động góp ý với KHNV để điều chỉnh cặp vị trí kiêm nhiệm phù hợp hơn.",
+    },
+  },
+  {
+    key: "multi-pos-overload-escalation",
+    domainCode: "C2",
+    defaultScope: "support",
+    scenario:
+      "Bạn đang kiêm 2 vị trí trong cùng 1 buổi sáng ({position} và {adjacent}), nhưng đến 09:30 cả hai khu vực đồng loạt tăng đột biến lượng khách khiến bạn bắt đầu thấy quá tải và có nguy cơ bỏ sót bước an toàn.",
+    prompt: "Bạn sẽ phối hợp với đồng nghiệp và điều phối KHNV như thế nào trong tình huống quá tải kiêm nhiệm này?",
+    sourceRef: "An toàn người bệnh khi kiêm nhiệm & Hỗ trợ chéo TeamSTEPPS",
+    levels: {
+      1: "Im lặng cố gắng tự xoay xở một mình cho xong buổi sáng vì ngại làm phiền đồng nghiệp và cấp trên.",
+      2: "Bực bội phàn nàn với đồng nghiệp xung quanh rằng bị xếp kiêm nhiều vị trí quá mệt.",
+      3: "Chủ động báo sớm cho điều phối KHNV hoặc đồng nghiệp khu vực đang vãn biết cả 2 vị trí kiêm nhiệm đều đang đông để xin hỗ trợ tạm thời 1 vị trí.",
+      4: "Đánh giá nhanh ngưỡng an toàn, giữ vững quy trình định danh/an toàn không làm ẩu, đồng thời báo súc tích cho KHNV và bác sĩ 2 phòng biết tình trạng dồn khách kèm đề xuất cụ thể cần hỗ trợ vị trí nào trước.",
+      5: "Chủ động kích hoạt hỗ trợ chéo sớm trước khi xảy ra sai sót an toàn người bệnh, bàn giao ngắn gọn rõ ràng cho người sang phụ 1 vị trí trong 20–30 phút cao điểm; sau buổi trực phản hồi dữ liệu khung giờ dồn tải cho KHNV để tối ưu phương án kiêm nhiệm các tuần sau.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ CẤP CỨU ====================
+  {
+    key: "cc-readiness-cart-drugs",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["cap_cuu"],
+    scenario:
+      "Đầu ca sáng tại phòng {position}, hôm trước đã có 1 ca cấp cứu hạ đường huyết và theo dõi khó thở. Khi nhận bàn giao đầu ca trong lúc phòng khám bắt đầu đón khách, bạn chuẩn bị kiểm tra xe cấp cứu, thuốc và thiết bị.",
+    prompt: "Bạn sẽ thực hiện kiểm tra độ sẵn sàng vật tư, thuốc và thiết bị cấp cứu theo mức độ nào?",
+    sourceRef: "Quy chuẩn kiểm tra xe cấp cứu, hộp chống sốc (TT 51/2017) & An toàn trang thiết bị hồi sức",
+    levels: {
+      1: "Nhìn lướt bên ngoài thấy xe cấp cứu còn nguyên vị trí nên bắt đầu ngồi chờ có ca bệnh mới mở kiểm tra.",
+      2: "Chỉ hỏi miệng đồng nghiệp ca trước xem hôm qua có dùng hết thuốc gì không rồi ký sổ bàn giao.",
+      3: "Mở kiểm tra nhanh danh mục thuốc chính trong hộp chống sốc, kiểm tra bình oxy còn khí và máy đo huyết áp/SpO2 hoạt động bình thường.",
+      4: "Kiểm tra đầy đủ theo bảng kiểm đầu ca: cơ số & hạn dùng thuốc cấp cứu (Adrenaline, Glucose ưu trương, dịch truyền...), niêm phong hộp chống sốc, áp suất bình oxy, pin/dây điện cực máy monitor/ECG, bóng Ambu và bổ sung ngay các vật tư đã dùng hôm qua.",
+      5: "Hoàn tất kiểm tra 100% bảng kiểm sẵn sàng (thuốc, vật tư, oxy, monitor, máy hút, phác đồ treo tường), gắn cảnh báo sớm thuốc cận hạn trong 30 ngày tới để dự trù bổ sung trước khi hết, bảo đảm phòng cấp cứu ở trạng thái 'kích hoạt trong 10 giây' suốt ca trực.",
+    },
+  },
+  {
+    key: "cc-mental-readiness-protocol",
+    domainCode: "P3",
+    defaultScope: "primary",
+    onlyGroups: ["cap_cuu"],
+    scenario:
+      "Một người bệnh đột ngột ngã quỵ, lơ mơ, thở ngáp ngay gần khu vực chờ và được đưa gấp vào phòng {position}. Người nhà đi cùng rất hoảng loạn, gào khóc lớn tiếng đòi xử lý ngay trong khi bác sĩ đang từ buồng khám chạy sang.",
+    prompt: "Bạn sẽ giữ tinh thần sẵn sàng và kích hoạt phác đồ cấp cứu ban đầu như thế nào?",
+    sourceRef: "Thông tư 32/2023/TT-BYT (thẩm quyền cấp cứu ban đầu) & Phác đồ hồi sức cơ bản BLS/CPR",
+    levels: {
+      1: "Bị cuốn theo sự hoảng loạn của người nhà, lúng túng đứng chờ bác sĩ chạy tới chỉ đạo từng bước.",
+      2: "Gọi người nhà ra ngoài rồi loay hoay đi tìm máy đo huyết áp mà chưa kiểm tra ngay ý thức, nhịp thở và mạch cảnh.",
+      3: "Giữ bình tĩnh, đặt bệnh nhân nằm phẳng an toàn, kiểm tra ngay đáp ứng – nhịp thở – mạch cảnh, hô gọi hỗ trợ kích hoạt đội cấp cứu và chuẩn bị sẵn oxy/xe cấp cứu.",
+      4: "Giữ tinh thần thép bình tĩnh tuyệt đối, lập tức đánh giá ABC (đường thở – hô hấp – tuần hoàn), kích hoạt ép tim ngoài lồng ngực (CPR) hoặc hỗ trợ đường thở/oxy đúng phác đồ ngay không trì hoãn trong khi gọi bác sĩ và phân người trấn an mời người nhà ra khu vực an toàn.",
+      5: "Làm chủ hoàn toàn hiện trường trong 15 giây đầu: kích hoạt phác đồ cấp cứu chuẩn xác theo đánh giá ABC, điều phối phân vai rõ ràng (người báo bác sĩ/gọi 115 khi cần, người gắn monitor/lấy đường truyền, người ghi mốc thời gian từng phút, người trấn an người nhà); sau ca tổ chức rà soát lại phác đồ và bổ sung tức thì cơ số thuốc/vật tư.",
+    },
+  },
+  {
+    key: "cc-protocol-drill-team",
+    domainCode: "C2",
+    defaultScope: "adjacent",
+    onlyGroups: ["cap_cuu"],
+    scenario:
+      "Trong tuần có một điều dưỡng mới hoặc luân chuyển sang phụ khu vực {adjacent} gần phòng {position}. Bạn nhận thấy đồng nghiệp chưa nắm chắc vị trí đặt hộp chống sốc, bình oxy di động và các bước phối hợp khi có chuông báo cấp cứu.",
+    prompt: "Bạn sẽ chuẩn bị tinh thần sẵn sàng và phối hợp phác đồ cùng đồng nghiệp như thế nào?",
+    sourceRef: "Sẵn sàng phản ứng nhanh đội cấp cứu ngoại trú (Code Blue / Rapid Response Readiness)",
+    levels: {
+      1: "Đợi khi nào có tình huống cấp cứu thật xảy ra thì vừa làm vừa chỉ đồng nghiệp hỗ trợ.",
+      2: "Nhắc chung chung rằng hộp chống sốc để trên tủ cạnh cửa, có gì cần thì chạy sang lấy.",
+      3: "Dành 3 phút đầu ca chỉ rõ vị trí hộp chống sốc, xe cấp cứu, bình oxy và quy ước cách gọi hỗ trợ nhanh khi có ca khẩn.",
+      4: "Hướng dẫn nhanh đồng nghiệp cách nhận diện 3 tình huống hay gặp nhất (phản vệ, hạ đường huyết, ngất/tụt huyết áp), chỉ rõ vị trí phác đồ treo tường và thống nhất phân vai sơ bộ nếu có báo động.",
+      5: "Tạo thói quen kiểm tra nhanh '2 phút sẵn sàng cấp cứu' cùng đồng nghiệp lân cận mỗi khi có nhân sự mới luân chuyển, giúp cả khu vực thống nhất phản xạ phối hợp không bị động và đề xuất KHNV lồng ghép diễn tập tình huống ngắn định kỳ cho toàn phòng khám.",
+    },
+  },
+
+  // ==================== TÌNH HUỐNG HỖ TRỢ NHAU GIỮA CÁC PHÒNG KHI QUÁ TẢI ====================
+  {
+    key: "cross-room-overload-mutual-aid",
+    domainCode: "C2",
+    defaultScope: "adjacent",
+    scenario:
+      "Khoảng 10:00 sáng, một phòng khám/khu vực kế bên ({adjacent}) đột ngột quá tải với hơn 10 bệnh nhân chờ dồn cùng lúc và điều dưỡng phòng đó đang rất căng thẳng, trong khi phòng {position} bạn đang phụ trách vừa tạm lắng khoảng 15–20 phút.",
+    prompt: "Bạn sẽ thể hiện tinh thần hỗ trợ giữa các phòng khi một phòng đang quá tải như thế nào?",
+    sourceRef: "Văn hóa hỗ trợ liên phòng (Mutual Support – TeamSTEPPS) & An toàn người bệnh khi quá tải",
+    levels: {
+      1: "Ngồi nghỉ tại phòng mình cho đúng vị trí phân công vì sợ sang phụ phòng khác sẽ phát sinh thêm việc không thuộc trách nhiệm.",
+      2: "Nhìn thấy phòng bên rất đông nhưng chỉ nhắn hỏi xã giao xem có mệt không rồi thôi.",
+      3: "Xin phép nhanh bác sĩ phòng mình để sang phụ phòng bên các khâu hỗ trợ thiết thực (gọi bệnh, ổn định hàng chờ, chuẩn bị hồ sơ/dụng cụ không xâm lấn) trong 10–15 phút, vẫn giữ liên lạc khi phòng mình có khách mới.",
+      4: "Chủ động sang tiếp ứng đúng việc giúp giảm nghẽn ngay cho đồng nghiệp (phân luồng người chờ, trấn an khách đang sốt ruột, hỗ trợ chuẩn bị hồ sơ/dụng cụ đúng phạm vi quy định BHXH), tránh để đồng nghiệp thao tác vội dễ sai sót.",
+      5: "Phối hợp tiếp ứng mượt mà giữa hai phòng (vừa giữ an toàn định danh & không ký thay/trùng giờ BHXH, vừa giúp phòng bên giải phóng áp lực nhanh); sau giờ cao điểm cùng trao đổi với KHNV để cân đối phân bổ luồng hoặc nhân sự hỗ trợ định kỳ cho khung giờ hay ùn ứ này.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG PHÁT HIỆN & XỬ LÝ SỰ CỐ Y KHOA (TT 43/2018/TT-BYT) ====================
+  {
+    key: "incident-patient-safety-response",
+    domainCode: "P3",
+    defaultScope: "support",
+    scenario:
+      "Trong ca trực tại {position}, bạn vừa phát hiện một sự cố liên quan đến người bệnh/chuyên môn (ví dụ: thực hiện nhầm bước kỹ thuật/phiếu chỉ định hoặc bệnh nhân bị trượt ngã nhẹ tại khu vực phòng khám) nhưng hiện tại người bệnh vẫn tỉnh táo.",
+    prompt: "Khi phát hiện sự cố liên quan đến người bệnh và chuyên môn, bạn sẽ xử lý theo trình tự nào?",
+    sourceRef: "Thông tư 43/2018/TT-BYT – Hướng dẫn phòng ngừa & báo cáo sự cố y khoa",
+    levels: {
+      1: "Thấy người bệnh vẫn tỉnh táo chưa có biểu hiện nặng nên tự xử lý lặng lẽ, không báo ai vì sợ bị phê bình.",
+      2: "Hỏi thăm người bệnh thấy họ nói ổn rồi tiếp tục làm việc, chỉ kể riêng với một đồng nghiệp thân thiết.",
+      3: "Lập tức ưu tiên kiểm tra an toàn cho người bệnh, báo ngay cho bác sĩ phụ trách đánh giá lâm sàng và báo cho quản lý trực tiếp nắm tình hình.",
+      4: "Đặt an toàn người bệnh lên hàng đầu (đánh giá tình trạng, gọi bác sĩ thăm khám và xử trí ngay), giữ nguyên hiện trường/hồ sơ trung thực, thông báo kịp thời cấp quản lý và lập báo cáo sự cố y khoa theo đúng quy định Thông tư 43/2018/TT-BYT.",
+      5: "Thực hiện chuẩn quy trình 4 bước: (1) Bảo đảm an toàn & chăm sóc lâm sàng tức thì cho người bệnh; (2) Báo ngay bác sĩ và quản lý trực tiếp; (3) Ghi chép trung thực & gửi báo cáo sự cố theo TT 43/2018/TT-BYT; (4) Chủ động tham gia phân tích nguyên nhân gốc rễ (RCA) theo văn hóa không đổ lỗi để vá lỗ hổng quy trình cho toàn phòng khám.",
+    },
+  },
+  {
+    key: "incident-near-miss-reporting",
+    domainCode: "C3",
+    defaultScope: "support",
+    scenario:
+      "Trước khi tiến hành bước chuyên môn tại {position}, bạn kịp thời phát hiện ra một sai sót nguy hiểm suýt xảy ra (Near-Miss: ví dụ nhầm tên bệnh nhân trùng họ trên phiếu chỉ định hoặc nhầm loại thuốc/vật tư chuẩn bị sẵn) và đã chặn đứng trước khi tác động đến người bệnh.",
+    prompt: "Sau khi đã chặn kịp sự cố suýt xảy ra này, bạn sẽ làm gì tiếp theo?",
+    sourceRef: "Thông tư 43/2018/TT-BYT – Báo cáo sự cố tự nguyện (Near-Miss) & Văn hóa an toàn người bệnh",
+    levels: {
+      1: "Thở phào nhẹ nhõm vì chưa gây hậu quả cho bệnh nhân nên chỉnh lại cho đúng rồi bỏ qua không nhắc tới nữa.",
+      2: "Chỉ nhắc miệng qua loa với người chuẩn bị trước đó rồi tiếp tục công việc.",
+      3: "Chỉnh lại đúng chuẩn an toàn cho người bệnh hiện tại, trao đổi thẳng thắn mang tính xây dựng với đồng nghiệp liên quan để cả hai cùng rút kinh nghiệm.",
+      4: "Hoàn tất an toàn cho bệnh nhân, trao đổi xây dựng không đổ lỗi với đồng nghiệp và ghi nhận vào kênh báo cáo sự cố tự nguyện (Near-Miss) gửi KHNV/Quản lý Chất lượng để cảnh báo chung.",
+      5: "Chặn sai sót kịp thời và ghi nhận báo cáo tự nguyện Near-Miss theo TT 43/2018/TT-BYT kèm phân tích điểm dễ nhầm lẫn (ví dụ hai phiếu giống nhau đặt sát bàn), đề xuất giải pháp rào chắn đơn giản giúp toàn đội ngũ không lặp lại nguy cơ tương tự.",
+    },
+  },
+
+  // ==================== BỔ SUNG TRỌNG TÂM 3 THÁNG: THAN PHIỀN GIAO TIẾP, THỦ THUẬT CHUYÊN KHOA & ĐÀO TẠO CHÉO ====================
+  {
+    key: "tn-complaint-tone-deescalation",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Một khách hàng tỏ ra không hài lòng và phản ánh trực tiếp tại bàn {position} rằng trước đó khi gọi điện hỏi lịch hẹn hoặc lúc đăng ký ban đầu, họ cảm thấy cách trả lời quá cộc lốc, thiếu giải thích rõ ràng khiến họ phải đi lại nhiều lần.",
+    prompt: "Bạn sẽ xử lý lời than phiền về giao tiếp này như thế nào?",
+    sourceRef: "Thông tư 07/2014/TT-BYT & Kỹ thuật hạ nhiệt phàn nàn LAST (Listen – Apologize – Solve – Thank)",
+    levels: {
+      1: "Giải thích ngay rằng do phòng khám quá đông và nhiều cuộc gọi nên không thể nói dài dòng được.",
+      2: "Nói gọn một câu 'Dạ em xin lỗi' rồi tiếp tục hỏi giấy tờ để làm thủ tục cho xong.",
+      3: "Lắng nghe hết phản ánh không ngắt lời, chân thành xin lỗi vì trải nghiệm chưa tốt và giải thích rõ ràng từng bước tiếp theo để khách không phải đi lại thêm.",
+      4: "Áp dụng chuẩn LAST: giữ ánh mắt thân thiện, lắng nghe trọn vẹn, xin lỗi chân thành thay mặt đơn vị, trực tiếp hỗ trợ hoàn tất nhanh thủ tục đúng hướng và cảm ơn khách đã góp ý thẳng thắn.",
+      5: "Chuyển hóa trọn vẹn sự không hài lòng của khách thành cảm giác được tôn trọng bằng quy trình LAST và theo dõi sát bước chuyển sang khu vực kế tiếp; cuối ca chia sẻ lại tình huống ẩn danh cùng nhóm Tiếp nhận để thống nhất câu chào/cách giải thích ấm áp hơn.",
+    },
+  },
+  {
+    key: "pk-specialty-procedure-care",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat"],
+    scenario:
+      "Tại phòng khám chuyên khoa có thực hiện thủ thuật ({position} – như TMH, RHM, Ngoại thay băng, Phụ khoa hoặc Da liễu), một bệnh nhân vừa lo lắng trước thủ thuật vừa mang thẻ BHYT nhưng chưa rõ thủ thuật hôm nay thực hiện mất bao lâu và cần lưu ý gì sau khi xong.",
+    prompt: "Bạn sẽ chuẩn bị chuyên môn, giao tiếp và hồ sơ thủ thuật ra sao?",
+    sourceRef: "Quy chuẩn thủ thuật ngoại trú vô khuẩn, tư vấn trước–sau thủ thuật & Tuân thủ BHXH",
+    levels: {
+      1: "Chuẩn bị dụng cụ sẵn trên khay rồi mời bệnh nhân vào làm ngay mà không cần giải thích thêm vì bác sĩ đã chỉ định.",
+      2: "Dặn ngắn gọn bệnh nhân nằm/ngồi yên trong lúc làm thủ thuật để bác sĩ thao tác nhanh.",
+      3: "Kiểm tra định danh 2 yếu tố, chuẩn bị dụng cụ vô khuẩn đầy đủ, giải thích ngắn gọn thời gian làm thủ thuật để bệnh nhân yên tâm và đối chiếu đúng chỉ định/vật tư trên HIS.",
+      4: "Kết hợp chuẩn bị vô khuẩn chuẩn xác, trấn an tâm lý và bảo vệ sự riêng tư cho bệnh nhân suốt thủ thuật, kiểm tra khớp danh mục/giờ thực hiện BHXH trên HIS và dặn rõ chăm sóc tại nhà sau thủ thuật.",
+      5: "Vận hành trọn vẹn chuỗi an toàn thủ thuật chuyên khoa (vô khuẩn + trấn an riêng tư + đối chiếu 100% quy định BHXH/vật tư + dặn dò Teach-Back dấu hiệu cần tái khám sớm), tạo trải nghiệm nhẹ nhàng giúp bệnh nhân tin tưởng phòng khám.",
+    },
+  },
+  {
+    key: "cross-training-readiness-leave",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    scenario:
+      "Sắp tới có đồng nghiệp nghỉ phép hoặc đi học dài ngày, bạn được lên kế hoạch đào tạo chéo để có thể kiêm nhiệm hoặc thay thế linh hoạt tại khu vực {adjacent} khi phát sinh nghỉ đột xuất.",
+    prompt: "Bạn sẽ chủ động chuẩn bị cho đợt đào tạo chéo và sẵn sàng thay thế này như thế nào?",
+    sourceRef: "Chiến lược Đào tạo chéo & Dự phòng nhân lực linh hoạt phòng khám ngoại trú (NurseFlow)",
+    levels: {
+      1: "Đợi đến đúng ngày bị phân công sang thay thế rồi mới hỏi đồng nghiệp xung quanh xem cần làm gì.",
+      2: "Sang đứng quan sát qua loa một vài phút khi rảnh nhưng không ghi chú lại các bước quan trọng.",
+      3: "Chủ động sang làm quen quy trình chính, vị trí dụng cụ/phần mềm và hỏi rõ 3–5 lưu ý dễ nhầm nhất tại vị trí lân cận đó.",
+      4: "Tự lập sổ tay/ghi chú ngắn các bước cốt lõi, quy định BHXH và dấu hiệu cảnh báo đỏ của vị trí lân cận, đồng thời xin thực hành vài ca có đồng nghiệp chính quan sát góp ý trước khi đứng độc lập.",
+      5: "Chủ động hoàn thiện năng lực thay thế an toàn tại vị trí lân cận theo lộ trình đào tạo chéo, sẵn sàng bắt nhịp ngay khi có phép đột xuất mà không làm gián đoạn chất lượng phục vụ; đồng thời chia sẻ bộ ghi chú nhanh cho các đồng nghiệp khác cùng học chéo.",
+    },
+  },
+
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT: SIÊU ÂM, ECG, NỘI SOI TMH ====================
+  {
+    key: "sa-privacy-prep-no-read",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["sieu_am"],
+    scenario:
+      "Tại phòng {position}, một bệnh nhân nữ đến siêu âm bụng tổng quát và tuyến giáp tỏ ra lo lắng, liên tục hỏi nhỏ bạn 'Cô ơi trên màn hình thấy có khối u gì nguy hiểm không?' trong khi bác sĩ đang tập trung khảo sát và bên ngoài còn nhiều khách chờ.",
+    prompt: "Bạn sẽ ứng xử, giữ riêng tư và đồng bộ hỗ trợ bác sĩ siêu âm như thế nào?",
+    sourceRef: "Quy chuẩn điều dưỡng phòng Siêu âm (Tiền chuẩn bị, Riêng tư, KSNK đầu dò & Giới hạn tư vấn kết quả)",
+    levels: {
+      1: "Nhìn màn hình và nói phỏng đoán cho bệnh nhân đỡ lo rằng 'nhìn qua chắc không sao đâu chị'.",
+      2: "Im lặng không trả lời để tập trung gõ máy cho nhanh rồi mời bệnh nhân ra ngoài đợi.",
+      3: "Kéo rèm kín đáo, nhẹ nhàng trấn an bệnh nhân yên tâm chờ bác sĩ khảo sát xong sẽ kết luận chính xác, đồng thời nhập liệu đúng từng chỉ số bác sĩ đọc.",
+      4: "Bảo vệ sự riêng tư chu đáo, giao tiếp ấm áp đúng phạm vi (khẳng định bác sĩ sẽ giải thích trực tiếp kết quả), đối chiếu chính xác định danh 2 yếu tố + kích thước/trái-phải trước khi in và vệ sinh đầu dò đúng dung dịch quy định sau ca.",
+      5: "Kết hợp trọn vẹn sự tinh tế riêng tư, kỷ luật không tự ý bình luận kết quả, nhập liệu chuẩn xác 100% không nhầm ảnh/hồ sơ và sát khuẩn đầu dò đúng chuẩn KSNK; đồng thời rà nhanh điều kiện tiền chuẩn bị (nhịn đói/căng bàng quang) của ca kế tiếp để giữ nhịp phòng mượt mà.",
+    },
+  },
+  {
+    key: "ecg-electrode-redflag",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["ecg"],
+    scenario:
+      "Tại phòng {position}, một bệnh nhân nam 62 tuổi vào đo điện tim (ECG) với cảm giác hơi nặng ngực trái. Khi gắn điện cực bạn thấy đường sóng bị nhiễu nhẹ do bệnh nhân hơi run lạnh và chưa tháo đồng hồ kim loại, đồng thời nhịp tim hiển thị khá nhanh.",
+    prompt: "Bạn sẽ thao tác kỹ thuật ECG, giữ riêng tư và xử lý dấu hiệu bất thường như thế nào?",
+    sourceRef: "Quy chuẩn kỹ thuật đo điện tim 12 chuyển đạo, An toàn tim mạch & QĐ 130/QĐ-BYT",
+    levels: {
+      1: "Bấm in luôn bản điện tim hơi nhiễu đó để bệnh nhân cầm lên phòng khám cho bác sĩ tự đọc.",
+      2: "Kéo áo bệnh nhân lên cao mà quên kéo rèm riêng tư, đo lại nhanh một lần nữa rồi cho bệnh nhân tự đi bộ lên lầu 1.",
+      3: "Kéo rèm kín đáo, mời bệnh nhân tháo đồng hồ kim loại, nằm thư giãn ấm áp, kiểm tra đúng vị trí 12 chuyển đạo để lấy bản ghi ECG sắc nét không nhiễu và ghi đúng giờ trên HIS.",
+      4: "Đảm bảo chuẩn kỹ thuật 12 chuyển đạo không nhiễu trong không gian riêng tư, đồng thời nhận diện yếu tố nguy cơ (nặng ngực trái + nhịp nhanh) nên mời bệnh nhân nằm nghỉ tại chỗ và chuyển ngay bản ECG báo SBAR bác sĩ đọc ưu tiên.",
+      5: "Hoàn tất bản ghi ECG 12 chuyển đạo đạt chuẩn chẩn đoán tức thì, giữ bệnh nhân an toàn tại chỗ không tự di chuyển khi đang nặng ngực, báo SBAR trực tiếp cho bác sĩ/phòng Cấp cứu đọc ngay, đồng thời đảm bảo mốc giờ trên HIS khớp thực tế không trùng giờ BHXH.",
+    },
+  },
+  {
+    key: "tmh-endoscopy-sterilization-bhxh",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["noi_soi_tmh"],
+    scenario:
+      "Tại phòng {position}, sáng nay bệnh nhân đăng ký nội soi Tai Mũi Họng rất đông nối tiếp nhau. Có ý kiến muốn rút ngắn thời gian ngâm khử khuẩn mức độ cao ống nội soi để giải phóng nhanh hàng chờ.",
+    prompt: "Bạn sẽ xử lý quy trình Kiểm soát Nhiễm khuẩn và quy định BHXH tại phòng Nội soi TMH ra sao?",
+    sourceRef: "Hướng dẫn Kiểm soát Nhiễm khuẩn ống nội soi Bộ Y tế & Quy định thanh toán thủ thuật BHXH (QĐ 130)",
+    levels: {
+      1: "Lau nhanh ống nội soi bằng gạc cồn rồi dùng tiếp cho bệnh nhân sau để giảm thời gian chờ.",
+      2: "Ngâm ống nội soi vào dung dịch khử khuẩn nhưng lấy ra sớm hơn thời gian quy định khi thấy bên ngoài đông khách.",
+      3: "Kiên quyết tuân thủ đủ thời gian ngâm khử khuẩn mức độ cao theo đúng quy trình KSNK và giải thích nhẹ nhàng cho bệnh nhân chờ thêm ít phút vì an toàn của chính họ.",
+      4: "Tuân thủ 100% quy chuẩn khử khuẩn/tiệt khuẩn ống nội soi giữa từng ca (ghi chép đầy đủ sổ theo dõi dung dịch/thời gian), đồng thời chuẩn bị sẵn tâm lý tư thế cho ca kế tiếp và đối chiếu chuẩn chỉ định/mốc giờ thủ thuật BHXH trên HIS.",
+      5: "Giữ vững kỷ luật KSNK ống nội soi và tính hợp lệ BHXH (đúng chỉ định, vật tư, không trùng khung giờ QĐ 130) trong mọi áp lực đông khách; chủ động luân phiên hợp lý số lượng ống soi sẵn có và báo KHNV nếu cần bổ sung cơ số ống soi cho khung giờ cao điểm.",
+    },
+  },
+  {
+    key: "EXT-P1-5dung-lasa",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["dieu_duong_tong_quat"],
+    scenario:
+      "Trong ca chăm sóc đông người bệnh, bạn chuẩn bị thực hiện y lệnh thuốc tiêm có tên và hình dạng ống gần giống một thuốc nguy cơ cao khác (thuốc LASA) đặt ở ngăn kế bên.",
+    prompt: "Bạn thực hiện kiểm soát an toàn dùng thuốc theo cách nào?",
+    sourceRef: "6 Mục tiêu An toàn Người bệnh (WHO) & Quy chuẩn 5 đúng dùng thuốc",
+    levels: {
+      1: "Lấy nhanh ống thuốc theo vị trí quen tay để kịp giờ tiêm cho người bệnh.",
+      2: "Đọc lướt tên thuốc một lần trước khi rút vào bơm tiêm rồi mang đi tiêm.",
+      3: "Thực hiện đầy đủ 5 đúng và kiểm tra 3 lần (khi lấy, khi pha, trước khi tiêm), đối chiếu định danh 2 yếu tố người bệnh.",
+      4: "Kiểm tra chéo độc lập (double-check) với đồng nghiệp đối với thuốc nguy cơ cao/LASA và giải thích rõ tác dụng, dấu hiệu bất thường cần báo ngay cho người bệnh.",
+      5: "Kiểm tra chéo 5 đúng nghiêm ngặt, đồng thời đề xuất dán nhãn cảnh báo LASA và tách riêng vị trí bảo quản thuốc nguy cơ cao để phòng ngừa nhầm lẫn hệ thống cho toàn đơn vị.",
+    },
+  },
+  {
+    key: "EXT-P3-ksnk-phoi-nhiem",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["dieu_duong_tong_quat"],
+    scenario:
+      "Sau khi thực hiện thủ thuật tiêm truyền cho một người bệnh, bạn vô tình bị kim tiêm đã sử dụng đâm nhẹ xuyên qua găng tay gây trầy xước có rỉ máu đầu ngón tay.",
+    prompt: "Bạn xử trí tình huống phơi nhiễm nghề nghiệp này như thế nào?",
+    sourceRef: "Hướng dẫn Kiểm soát Nhiễm khuẩn & Xử trí Phơi nhiễm Nghề nghiệp (Bộ Y tế)",
+    levels: {
+      1: "Cố nặn mạnh cho hết máu rồi dán băng cá nhân và tiếp tục làm việc bình thường vì thấy vết thương nhỏ.",
+      2: "Rửa tay nhanh bằng dung dịch sát khuẩn chứa cồn và đợi cuối buổi mới hỏi đồng nghiệp xem có cần làm gì không.",
+      3: "Rửa ngay vết thương dưới vòi nước sạch với xà phòng (không nặn bóp), sát khuẩn, băng bảo vệ và báo ngay cho quản lý/bộ phận KSNK để lập biên bản phơi nhiễm.",
+      4: "Xử trí tại chỗ đúng chuẩn (rửa nước sạch + xà phòng, không nặn ép), báo ngay bộ phận KSNK đánh giá nguy cơ phơi nhiễm nguồn bệnh và tư vấn dự phòng sau phơi nhiễm (PEP) trong khung giờ vàng.",
+      5: "Tuân thủ trọn vẹn quy trình xử trí phơi nhiễm và theo dõi xét nghiệm đúng mốc, đồng thời rà soát nguyên nhân (hộp đựng vật sắc nhọn đặt quá xa/quá đầy, thói quen đậy nắp kim) để cải thiện an toàn chung cho cả nhóm.",
+    },
+  },
+  {
+    key: "EXT-C3-sbar-tro-nang",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["dieu_duong_tong_quat"],
+    scenario:
+      "Khi theo dõi người bệnh, bạn nhận thấy người bệnh đột ngột than mệt, vã mồ hôi lạnh, mạch nhanh 118 lần/phút và huyết áp tụt còn 85/55 mmHg so với mức nền 125/75 mmHg trước đó.",
+    prompt: "Bạn hành động và trao đổi thông tin với Bác sĩ như thế nào?",
+    sourceRef: "Mô hình bàn giao lâm sàng SBAR & Nhận định sớm dấu hiệu cảnh báo (NEWS2)",
+    levels: {
+      1: "Ghi chỉ số vào phiếu theo dõi rồi chờ đến lượt bác sĩ đi khám để báo.",
+      2: "Gọi điện báo bác sĩ rằng người bệnh 'hơi mệt và tụt huyết áp' nhưng chưa chuẩn bị sẵn các thông số và tiền sử thuốc.",
+      3: "Cho người bệnh nằm tư thế an toàn, đo lại đầy đủ sinh hiệu/SpO2 và gọi báo ngay cho bác sĩ các chỉ số bất thường.",
+      4: "Ổn định tư thế, kiểm tra đường thở/SpO2/đường huyết mao mạch, chuẩn bị sẵn dụng cụ cấp cứu và báo cáo bác sĩ ngắn gọn theo cấu trúc SBAR kèm đề xuất can thiệp ưu tiên.",
+      5: "Kích hoạt phản ứng nhanh tại chỗ, báo cáo SBAR sắc nét kèm xu hướng diễn tiến và tiền sử dị ứng/thuốc vừa dùng, phân công đồng nghiệp chuẩn bị đường truyền/thuốc cấp cứu và ghi chép mốc thời gian chuẩn xác.",
+    },
+  },
+  {
+    key: "EXT-C1-gdsk-lo-au",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["dieu_duong_tong_quat"],
+    scenario:
+      "Một người bệnh lớn tuổi và người nhà tỏ ra rất lo lắng, bối rối trước hướng dẫn chăm sóc và dùng nhiều loại thuốc tại nhà sau khi được điều trị, liên tục hỏi đi hỏi lại cùng một câu.",
+    prompt: "Bạn giao tiếp và giáo dục sức khỏe theo cách nào?",
+    sourceRef: "Giao tiếp trị liệu AIDET & Phương pháp kiểm chứng hiểu biết Teach-Back",
+    levels: {
+      1: "Nhắc người nhà đọc kỹ lại tờ hướng dẫn và đơn thuốc vì mọi thứ đã ghi đầy đủ trên giấy.",
+      2: "Đọc nhanh lại một lượt các mốc giờ uống thuốc rồi kết thúc để kịp chăm sóc người bệnh khác.",
+      3: "Kiên nhẫn giải thích chậm rãi từng loại thuốc bằng ngôn ngữ dễ hiểu, viết rõ sáng/trưa/chiều lên vỏ thuốc.",
+      4: "Áp dụng AIDET trấn an tâm lý, giải thích từng nhóm thông tin trọng tâm (liều dùng, dấu hiệu cần đi khám lại ngay) và dùng kỹ thuật Teach-Back mời người nhà nhắc lại theo cách hiểu của họ.",
+      5: "Tạo không gian giao tiếp thấu cảm, hệ thống hóa lịch dùng thuốc trực quan theo thói quen sinh hoạt của người bệnh, kiểm chứng bằng Teach-Back và kiểm tra thêm các rào cản tuân thủ tại nhà (khả năng nhìn, người hỗ trợ) để tư vấn trọn vẹn.",
+    },
+  },
 ];
 
 function hydrateText(
@@ -453,7 +1081,19 @@ export function buildFallbackQuestions(
   };
 
   for (const tpl of COMPETENCY_FALLBACK_TEMPLATES) {
+    if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) {
+      continue;
+    }
     byDomain[tpl.domainCode].push(tpl);
+  }
+
+  // Ưu tiên đưa các tình huống chuyên biệt của vị trí hiện tại (ví dụ KHNV) lên đầu danh sách
+  for (const code of COMPETENCY_DOMAIN_CODES) {
+    byDomain[code].sort((a, b) => {
+      const aSpec = a.onlyGroups?.includes(profile.primaryGroup) ? 0 : 1;
+      const bSpec = b.onlyGroups?.includes(profile.primaryGroup) ? 0 : 1;
+      return aSpec - bSpec;
+    });
   }
 
   const questions: CompetencyQuestion[] = [];
@@ -471,8 +1111,18 @@ export function buildFallbackQuestions(
       offsetHash = (offsetHash * 31 + seedStr.charCodeAt(i)) % 100000;
     }
 
+    const specialized = pool.filter((t) => t.onlyGroups?.includes(profile.primaryGroup));
+    const general = pool.filter((t) => !t.onlyGroups?.includes(profile.primaryGroup));
+
     for (let i = 0; i < needed; i++) {
-      const tpl = pool[(offsetHash + i) % pool.length];
+      let tpl: FallbackScenarioTemplate;
+      if (i < specialized.length) {
+        tpl = specialized[i];
+      } else if (general.length > 0) {
+        tpl = general[(offsetHash + (i - specialized.length)) % general.length];
+      } else {
+        tpl = pool[(offsetHash + i) % pool.length];
+      }
       const adjacentName =
         profile.adjacentPositionNames[i % profile.adjacentPositionNames.length] ||
         "Đo sinh hiệu";

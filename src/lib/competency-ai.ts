@@ -10,6 +10,7 @@ import type {
 import {
   COMPETENCY_DOMAIN_CODES,
   COMPETENCY_DOMAINS,
+  POSITION_GROUP_CORE_FOCUS,
   shuffleOptionsDeterministic,
   type AdaptiveSurveyPlan,
   type StaffPositionMatrix,
@@ -192,6 +193,7 @@ export async function generatePersonalizedSurveyQuestions(
   profile: StaffPositionMatrix,
   plan: AdaptiveSurveyPlan,
   weekKey: string,
+  weeklyHotspots: string[] = [],
 ): Promise<{ questions: CompetencyQuestion[]; generatedBy: string }> {
   const magazineDigest = getLatestMagazineDigest();
   const fallbackPool = buildFallbackQuestions(profile, plan, weekKey);
@@ -201,12 +203,43 @@ export async function generatePersonalizedSurveyQuestions(
   const systemPrompt =
     "Bạn là chuyên gia phát triển năng lực điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner. " +
     "Chỉ trả về JSON Array thuần hợp lệ, KHÔNG kèm giải thích hay markdown thừa. " +
-    "Mọi lựa chọn phải mang tính phân tầng tư duy (Bậc 1 Tập sự -> Bậc 5 Chuyên gia), tuyệt đối KHÔNG viết theo kiểu đúng/sai thô thiển.";
+    "Mọi lựa chọn phải mang tính phân tầng tư duy (Bậc 1 Tập sự -> Bậc 5 Chuyên gia), tuyệt đối KHÔNG viết theo kiểu đúng/sai thô thiển. " +
+    "TUYỆT ĐỐI tuân thủ đúng phạm vi công việc thực tế của từng vị trí (ví dụ: Đo sinh hiệu chỉ lấy dấu hiệu sinh tồn và điều hướng lầu 1 / cận lâm sàng, KHÔNG lấy máu; các phòng khám có làm thủ thuật bắt buộc lồng ghép tuân thủ quy định BHXH/BHYT).";
 
-  const userPrompt = `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
+  const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat" || profile.isExternal;
+  const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
+  const coreFocusBlock = coreFocusList
+    ? `\n- Trọng tâm nghiệp vụ ĐẶC THÙ bắt buộc xoay quanh:\n${coreFocusList.map((t) => `  + ${t}`).join("\n")}`
+    : "";
+  const multiPosNote = isExternalGeneral
+    ? "\n- LƯU Ý ĐỐI TƯỢNG ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM (CHƯƠNG TRÌNH PHÁT TRIỂN TỔNG QUÁT): Tuyệt đối KHÔNG đề cập quy trình nội bộ đặc thù của riêng phòng khám (như quầy tiếp nhận lầu 1, máy nội soi phòng khám, BHYT ngoại trú riêng phòng khám). Toàn bộ tình huống phải xoay quanh nghiệp vụ điều dưỡng tổng quát chuẩn mực (Quy trình điều dưỡng 5 bước, An toàn người bệnh WHO, 5 đúng dùng thuốc, KSNK 5 thời điểm vệ sinh tay, xử trí phản vệ TT 51/2017, báo cáo sự cố y khoa TT 43/2018, giao tiếp AIDET/Teach-Back, bàn giao SBAR và phối hợp liên chuyên khoa)."
+    : profile.hasMultiPositionShifts
+      ? "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Nhân sự này thường xuyên KIÊM NHIỀU VỊ TRÍ trong cùng 1 buổi -> bắt buộc có tình huống thực tế về xử lý ưu tiên/chống trùng giờ BHXH khi kiêm nhiệm, tinh thần chủ động hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT)."
+      : "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Lồng ghép tình huống thực tế về kiêm nhiều vị trí trong 1 buổi, tinh thần hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT).";
+
+  const hotspotsBlock =
+    !isExternalGeneral && weeklyHotspots.length > 0
+      ? `\n- SỰ VỤ NỔI BẬT TRONG TUẦN DO QUẢN LÝ GHI NHẬN (bắt buộc chuyển hóa 1-2 sự vụ thành tình huống ẨN DANH, không nêu tên cá nhân/phòng cụ thể, dùng để rèn tư duy xử lý chung):\n${weeklyHotspots.map((h) => `  * ${h}`).join("\n")}`
+      : "";
+  const quarterlyGoalBlock = isExternalGeneral
+    ? "\n- MỤC TIÊU PHÁT TRIỂN ĐIỀU DƯỠNG TỔNG QUÁT: Nâng cao tư duy lâm sàng độc lập, chuẩn hóa an toàn người bệnh & kiểm soát nhiễm khuẩn, rèn phản xạ xử trí cấp cứu ban đầu và giao tiếp chuyên nghiệp với người bệnh/đồng nghiệp/bác sĩ."
+    : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
+  const crossTrainBlock =
+    !isExternalGeneral && profile.crossTrainingTargetPositionName
+      ? `\n- VỊ TRÍ MỤC TIÊU ĐÀO TẠO CHÉO DO QUẢN LÝ CHỈ ĐỊNH CHO NHÂN SỰ NÀY: "${profile.crossTrainingTargetPositionName}" -> BẮT BUỘC tạo ít nhất 2 tình huống thực chiến cụ thể tại vị trí "${profile.crossTrainingTargetPositionName}" để hâm nóng năng lực thay thế linh hoạt.`
+      : "";
+
+  const userPrompt = isExternalGeneral
+    ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
+- Định hướng: ${profile.primaryPositionName} (mốc Benner tham chiếu: Bậc ${profile.anchorBennerLevel})
+- Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}`
+    : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner tham chiếu: Bậc ${profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${crossTrainBlock}`;
+
+  const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
 - Tri thức Tập san Điều dưỡng chính thống cần lồng ghép:
 ${magazineDigest}
@@ -215,10 +248,10 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
 {
   "domainCode": "C1" | "C2" | "C3" | "P1" | "P2" | "P3",
   "positionScope": "primary" | "adjacent" | "support",
-  "positionName": "Tên vị trí cụ thể",
+  "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (TT 32/2023, TT 51/2017, QĐ 130, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },
@@ -227,9 +260,9 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
     { "bennerLevel": 5, "text": "..." }
   ]
 }
-Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDomains.join(", ")}), thực tế hóa vào vị trí chính và vị trí lân cận/hỗ trợ.`;
+Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDomains.join(", ")}).`;
 
-  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "qwen3", 28000);
+  const aiRaw = await callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 28000);
   const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
   const aiQuestions = parsedArr
     ? validateAndNormalizeAIQuestions(parsedArr, weekKey, profile.staffId, 0)
@@ -302,10 +335,15 @@ export async function regenerateSingleQuestionWithAI(
     "Bạn là chuyên gia đào tạo điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner. " +
     "Chỉ trả về một JSON Array chứa ĐÚNG 1 phần tử câu hỏi tình huống hoàn chỉnh.";
 
+  const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
+  const coreFocusLine = coreFocusList
+    ? `\n- Trọng tâm nghiệp vụ đặc thù của vị trí: ${coreFocusList.join("; ")}`
+    : "";
+
   const userPrompt = `Hãy viết lại 1 câu hỏi tình huống MỚI thực tế hơn cho điều dưỡng:
 - Miền năng lực: ${currentQuestion.domainCode} (${COMPETENCY_DOMAINS[currentQuestion.domainCode].fullLabel})
 - Phạm vi vị trí: ${currentQuestion.positionScope} (${currentQuestion.positionName})
-- Vị trí chính của nhân sự: ${profile.primaryPositionName}
+- Vị trí chính của nhân sự: ${profile.primaryPositionName}${coreFocusLine}
 - Ghi chú góp ý của quản lý: ${managerNote || "Làm tình huống sát thực tế phòng khám ngoại trú và phân tầng rõ 5 bậc Benner hơn."}
 - Nguồn Tập san tham khảo:
 ${magazineDigest}

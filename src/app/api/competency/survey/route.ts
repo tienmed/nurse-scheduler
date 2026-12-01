@@ -6,10 +6,14 @@ import {
   computeAdaptivePlan,
   computeRadarFromResponses,
   isWeekendSurveyWindowOpen,
+  resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
   stripBennerLevels,
 } from "@/lib/competency-framework";
 import {
+  addAnonymousFeedback,
+  getCrossTrainingTargets,
+  getWeeklyHotspots,
   loadCompetencyStore,
   saveCompetencyResponse,
   saveCompetencySummary,
@@ -28,17 +32,61 @@ import type {
 
 export const dynamic = "force-dynamic";
 
-function findCurrentStaff(
-  staffList: Awaited<ReturnType<typeof getAppData>>["staff"],
+function resolveCurrentParticipant(
+  appData: Awaited<ReturnType<typeof getAppData>>,
   email: string,
 ) {
-  const lower = email.toLowerCase();
-  return (
-    staffList.find((s) => s.email?.toLowerCase() === lower) ||
-    staffList.find((s) => s.active && s.positionIds.length > 0) ||
-    staffList[0] ||
-    null
+  const lower = email.trim().toLowerCase();
+  const matchedStaff = appData.staff.find((s) => s.email?.trim().toLowerCase() === lower);
+  if (matchedStaff) {
+    return {
+      id: matchedStaff.id,
+      name: matchedStaff.name,
+      isExternal: false,
+      profile: resolveStaffPositionMatrix(
+        matchedStaff,
+        appData.positions,
+        appData.weeklySchedule,
+      ),
+    };
+  }
+
+  const matchedExternal = (appData.externalSubscribers || []).find(
+    (e) =>
+      e.active !== false &&
+      e.email.trim().toLowerCase() === lower &&
+      Array.isArray(e.channels) &&
+      e.channels.map((c) => c.toLowerCase()).includes("competency"),
   );
+  if (matchedExternal) {
+    return {
+      id: matchedExternal.id,
+      name: matchedExternal.name,
+      isExternal: true,
+      profile: resolveExternalNurseProfile(matchedExternal),
+    };
+  }
+
+  if (!lower || lower === "admin@nurseflow.local") {
+    const fallbackStaff =
+      appData.staff.find((s) => s.active && s.positionIds.length > 0) ||
+      appData.staff[0] ||
+      null;
+    if (fallbackStaff) {
+      return {
+        id: fallbackStaff.id,
+        name: fallbackStaff.name,
+        isExternal: false,
+        profile: resolveStaffPositionMatrix(
+          fallbackStaff,
+          appData.positions,
+          appData.weeklySchedule,
+        ),
+      };
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -54,31 +102,33 @@ export async function GET() {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
-    const [appData, store] = await Promise.all([
+    const [appData, store, weeklyHotspots, crossTrainingTargets] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
+      getWeeklyHotspots(windowStatus.weekKey),
+      getCrossTrainingTargets(),
     ]);
 
-    const currentStaff = findCurrentStaff(appData.staff, user?.email || "");
-    if (!currentStaff) {
+    const currentParticipant = resolveCurrentParticipant(appData, user?.email || "");
+    if (!currentParticipant) {
       return NextResponse.json(
-        { ok: false, error: "Không tìm thấy hồ sơ điều dưỡng tương ứng." },
+        { ok: false, error: "Tài khoản chưa được kích hoạt tham gia Chương trình Phát triển bản thân." },
         { status: 404 },
       );
     }
 
-    const profile = resolveStaffPositionMatrix(
-      currentStaff,
-      appData.positions,
-      appData.weeklySchedule,
-    );
+    const profile = currentParticipant.profile;
+    if (!currentParticipant.isExternal && crossTrainingTargets[currentParticipant.id]) {
+      profile.crossTrainingTargetPositionId = crossTrainingTargets[currentParticipant.id].positionId;
+      profile.crossTrainingTargetPositionName = crossTrainingTargets[currentParticipant.id].positionName;
+    }
 
     const historySummaries = store.summaries
-      .filter((sm) => sm.staffId === currentStaff.id)
+      .filter((sm) => sm.staffId === currentParticipant.id)
       .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
 
     let survey = store.surveys.find(
-      (s) => s.staffId === currentStaff.id && s.weekKey === windowStatus.weekKey,
+      (s) => s.staffId === currentParticipant.id && s.weekKey === windowStatus.weekKey,
     );
 
     // Nếu cổng đang mở (T7-CN) mà chưa kịp pre-generate tối T6, sinh ngay tự động (có fallback < 1s)
@@ -88,13 +138,14 @@ export async function GET() {
         profile,
         plan,
         windowStatus.weekKey,
+        currentParticipant.isExternal ? [] : weeklyHotspots,
       );
       const nowIso = new Date().toISOString();
       survey = {
-        id: `cs-${windowStatus.weekKey}-${currentStaff.id}`,
+        id: `cs-${windowStatus.weekKey}-${currentParticipant.id}`,
         weekKey: windowStatus.weekKey,
-        staffId: currentStaff.id,
-        staffName: currentStaff.name,
+        staffId: currentParticipant.id,
+        staffName: currentParticipant.name,
         primaryPositionId: profile.primaryPositionId,
         primaryPositionName: profile.primaryPositionName,
         adjacentPositionIds: profile.adjacentPositionIds,
@@ -124,11 +175,12 @@ export async function GET() {
       ok: true,
       windowStatus,
       staff: {
-        id: currentStaff.id,
-        name: currentStaff.name,
+        id: currentParticipant.id,
+        name: currentParticipant.name,
         primaryPositionName: profile.primaryPositionName,
         adjacentPositionNames: profile.adjacentPositionNames,
         totalHours: profile.totalHours,
+        isExternal: currentParticipant.isExternal,
       },
       survey: survey
         ? {
@@ -192,13 +244,13 @@ export async function POST(request: Request) {
       loadCompetencyStore(),
     ]);
 
-    const currentStaff = findCurrentStaff(appData.staff, user?.email || "");
-    if (!currentStaff) {
+    const currentParticipant = resolveCurrentParticipant(appData, user?.email || "");
+    if (!currentParticipant) {
       return NextResponse.json({ ok: false, error: "Không tìm thấy hồ sơ điều dưỡng." }, { status: 404 });
     }
 
     const survey = store.surveys.find(
-      (s) => s.id === surveyId && s.staffId === currentStaff.id,
+      (s) => s.id === surveyId && s.staffId === currentParticipant.id,
     );
     if (!survey) {
       return NextResponse.json({ ok: false, error: "Không tìm thấy phiên khảo sát." }, { status: 404 });
@@ -220,7 +272,7 @@ export async function POST(request: Request) {
         id: `cr-${survey.id}-q${questionIndex}`,
         surveyId: survey.id,
         weekKey: survey.weekKey,
-        staffId: currentStaff.id,
+        staffId: currentParticipant.id,
         questionIndex,
         domainCode: question.domainCode,
         positionScope: question.positionScope,
@@ -264,7 +316,7 @@ export async function POST(request: Request) {
           id: `cr-${survey.id}-q${q.index}`,
           surveyId: survey.id,
           weekKey: survey.weekKey,
-          staffId: currentStaff.id,
+          staffId: currentParticipant.id,
           questionIndex: q.index,
           domainCode: q.domainCode,
           positionScope: q.positionScope,
@@ -291,7 +343,7 @@ export async function POST(request: Request) {
 
       const currentRadar = computeRadarFromResponses(finalResponses);
       const prevSummaries = store.summaries
-        .filter((sm) => sm.staffId === currentStaff.id && sm.weekKey !== survey.weekKey)
+        .filter((sm) => sm.staffId === currentParticipant.id && sm.weekKey !== survey.weekKey)
         .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
       const prevRadar = prevSummaries[0]?.radar || null;
 
@@ -300,15 +352,11 @@ export async function POST(request: Request) {
         .sort((a, b) => currentRadar[a] - currentRadar[b])
         .slice(0, 2);
 
-      const profile = resolveStaffPositionMatrix(
-        currentStaff,
-        appData.positions,
-        appData.weeklySchedule,
-      );
+      const profile = currentParticipant.profile;
 
       const { aiNarrativeNurse, aiInsightManager } =
         await generateLongitudinalNarrativeWithAI({
-          staffName: currentStaff.name,
+          staffName: currentParticipant.name,
           primaryPositionName: profile.primaryPositionName,
           adjacentPositionNames: profile.adjacentPositionNames,
           currentRadar,
@@ -318,10 +366,10 @@ export async function POST(request: Request) {
         });
 
       const summary: CompetencySummary = {
-        id: `sum-${survey.weekKey}-${currentStaff.id}`,
+        id: `sum-${survey.weekKey}-${currentParticipant.id}`,
         weekKey: survey.weekKey,
-        staffId: currentStaff.id,
-        staffName: currentStaff.name,
+        staffId: currentParticipant.id,
+        staffName: currentParticipant.name,
         radar: currentRadar,
         prevRadar,
         weakDomains,
@@ -330,6 +378,9 @@ export async function POST(request: Request) {
         completedAt: nowIso,
       };
 
+      const anonymousFeedback =
+        typeof body?.anonymousFeedback === "string" ? body.anonymousFeedback.trim() : "";
+
       await Promise.all([
         saveCompetencySummary(summary),
         saveCompetencySurvey({
@@ -337,6 +388,7 @@ export async function POST(request: Request) {
           status: "completed",
           updatedAt: nowIso,
         }),
+        ...(anonymousFeedback ? [addAnonymousFeedback(survey.weekKey, anonymousFeedback)] : []),
       ]);
 
       return NextResponse.json({

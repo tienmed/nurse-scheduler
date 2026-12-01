@@ -214,6 +214,16 @@ export const DEFAULT_EXTERNAL_SUBSCRIBERS: ExternalSubscriber[] = [
     active: true,
     notes: "Điều dưỡng đơn vị Răng Hàm Mặt - Chỉ nhận Tạp chí & CME",
   },
+  {
+    id: "ext-ngoai-pk-nguyen-huu-nhan",
+    name: "Nguyễn Hữu Nhân",
+    email: "huu_nhan@pnt.edu.vn",
+    unit: "Ngoài PK",
+    title: "ĐD.",
+    channels: ["magazine", "cme", "competency"],
+    active: true,
+    notes: "Điều dưỡng ngoài phòng khám - Nhận Tập san & Chương trình Phát triển bản thân tổng quát",
+  },
 ];
 
 export const DEMO_ACCESS_CONTROL: AccessControlEntry[] = [

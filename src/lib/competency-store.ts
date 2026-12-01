@@ -406,3 +406,130 @@ export async function saveCompetencySummary(summary: CompetencySummary): Promise
     serializeSummaryRow(summary),
   );
 }
+
+/**
+ * [QWEN3] Lưu & đọc danh sách 2-3 sự vụ nổi bật trong tuần do Quản lý (KHNV / BS. Tiến) nhập nhanh
+ * để AI nội viện tự động chuyển hóa thành tình huống ẩn danh vào tối Thứ 6.
+ */
+export async function getWeeklyHotspots(weekKey: string): Promise<string[]> {
+  const store = await loadCompetencyStore();
+  const rec = store.surveys.find((s) => s.id === `hotspots-${weekKey}`);
+  if (!rec) return [];
+  return Array.isArray(rec.adjacentPositionIds) ? rec.adjacentPositionIds.filter(Boolean) : [];
+}
+
+export async function saveWeeklyHotspots(weekKey: string, hotspots: string[]): Promise<void> {
+  const cleaned = hotspots.map((h) => h.trim()).filter((h) => h.length > 0).slice(0, 15);
+  const nowIso = new Date().toISOString();
+  const marker: CompetencySurvey = {
+    id: `hotspots-${weekKey}`,
+    weekKey,
+    staffId: "__hotspots__",
+    staffName: "Sự vụ nổi bật tuần",
+    primaryPositionId: "hotspots",
+    primaryPositionName: "Sự vụ nổi bật tuần",
+    adjacentPositionIds: cleaned,
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: [],
+    status: "ready",
+    generatedBy: "manager-hotspot",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await saveCompetencySurvey(marker);
+}
+
+/**
+ * [QWEN3] Vị trí mục tiêu đào tạo chéo do Quản lý chỉ định tay cho từng điều dưỡng.
+ */
+export async function getCrossTrainingTargets(): Promise<
+  Record<string, { positionId: string; positionName: string }>
+> {
+  const store = await loadCompetencyStore();
+  const rec = store.surveys.find((s) => s.id === "crosstrain-targets");
+  if (!rec) return {};
+  try {
+    const raw = (rec.questions as unknown as Array<{ map?: Record<string, { positionId: string; positionName: string }> }>)[0]?.map;
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function saveCrossTrainingTarget(
+  staffId: string,
+  positionId: string,
+  positionName: string,
+): Promise<Record<string, { positionId: string; positionName: string }>> {
+  const current = await getCrossTrainingTargets();
+  if (!positionId) {
+    delete current[staffId];
+  } else {
+    current[staffId] = { positionId, positionName };
+  }
+  const nowIso = new Date().toISOString();
+  const marker: CompetencySurvey = {
+    id: "crosstrain-targets",
+    weekKey: "global",
+    staffId: "__crosstrain__",
+    staffName: "Mục tiêu đào tạo chéo",
+    primaryPositionId: "crosstrain",
+    primaryPositionName: "Mục tiêu đào tạo chéo",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: [{ map: current } as unknown as CompetencyQuestion],
+    status: "ready",
+    generatedBy: "manager-crosstrain",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await saveCompetencySurvey(marker);
+  return current;
+}
+
+/**
+ * [QWEN3] Góp ý ẩn danh hoàn toàn từ điều dưỡng ở cuối bài khảo sát (KHÔNG lưu staffId / staffName).
+ */
+export async function getAnonymousFeedbacks(weekKey: string): Promise<Array<{ text: string; createdAt: string }>> {
+  const store = await loadCompetencyStore();
+  const rec = store.surveys.find((s) => s.id === `anon-fb-${weekKey}`);
+  if (!rec) return [];
+  try {
+    const list = rec.questions as unknown as Array<{ text?: string; createdAt?: string }>;
+    return Array.isArray(list)
+      ? list.filter((x) => typeof x?.text === "string" && x.text.trim().length > 0).map((x) => ({
+          text: x.text!.trim(),
+          createdAt: x.createdAt || rec.updatedAt,
+        }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addAnonymousFeedback(weekKey: string, text: string): Promise<void> {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const existing = await getAnonymousFeedbacks(weekKey);
+  const nowIso = new Date().toISOString();
+  const updated = [...existing, { text: trimmed.slice(0, 600), createdAt: nowIso }].slice(-50);
+  const marker: CompetencySurvey = {
+    id: `anon-fb-${weekKey}`,
+    weekKey,
+    staffId: "__anonymous__",
+    staffName: "Góp ý ẩn danh",
+    primaryPositionId: "anonymous",
+    primaryPositionName: "Góp ý ẩn danh",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: updated as unknown as CompetencyQuestion[],
+    status: "ready",
+    generatedBy: "anonymous-feedback",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await saveCompetencySurvey(marker);
+}

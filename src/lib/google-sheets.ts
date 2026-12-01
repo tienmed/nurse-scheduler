@@ -590,7 +590,10 @@ export async function readAppDataFromSheets(): Promise<AppData> {
             const parsedChannels = (row.channels || "magazine,cme")
               .split(",")
               .map((c) => c.trim().toLowerCase())
-              .filter((c): c is SubscriberChannel => c === "magazine" || c === "cme");
+              .filter(
+                (c): c is SubscriberChannel =>
+                  c === "magazine" || c === "cme" || c === "competency",
+              );
             return {
               id: ensureId("ext", row.id, row.email || row.name || `${index + 1}`, index),
               name: (row.name || "").trim(),

@@ -95,7 +95,7 @@ export interface Holiday {
   note?: string;
 }
 
-export type SubscriberChannel = "magazine" | "cme";
+export type SubscriberChannel = "magazine" | "cme" | "competency";
 
 export interface ExternalSubscriber {
   id: string;

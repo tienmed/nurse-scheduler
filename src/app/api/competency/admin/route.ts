@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
-import { getAppData } from "@/lib/repository";
+import { getAppData, upsertExternalSubscriber } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
   COMPETENCY_DOMAIN_CODES,
   isWeekendSurveyWindowOpen,
+  resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
-import { loadCompetencyStore, saveCompetencySurvey } from "@/lib/competency-store";
+import {
+  getAnonymousFeedbacks,
+  getCrossTrainingTargets,
+  getWeeklyHotspots,
+  loadCompetencyStore,
+  saveCompetencySurvey,
+  saveCrossTrainingTarget,
+  saveWeeklyHotspots,
+} from "@/lib/competency-store";
 import { regenerateSingleQuestionWithAI } from "@/lib/competency-ai";
 import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
 
@@ -45,14 +54,23 @@ export async function GET() {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
-    const [appData, store] = await Promise.all([
+    const [appData, store, weeklyHotspots, crossTrainingTargets, anonymousFeedbacks] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
+      getWeeklyHotspots(windowStatus.weekKey),
+      getCrossTrainingTargets(),
+      getAnonymousFeedbacks(windowStatus.weekKey),
     ]);
 
     const nursingStaff = appData.staff.filter(isAssignableNursingStaff);
+    const externalCompetencyMembers = (appData.externalSubscribers || []).filter(
+      (ext) =>
+        ext.active !== false &&
+        Array.isArray(ext.channels) &&
+        ext.channels.map((c) => c.toLowerCase()).includes("competency"),
+    );
 
-    const staffReports = nursingStaff.map((member) => {
+    const internalReports = nursingStaff.map((member) => {
       const profile = resolveStaffPositionMatrix(
         member,
         appData.positions,
@@ -65,6 +83,7 @@ export async function GET() {
       const currentSurvey = store.surveys.find(
         (s) => s.staffId === member.id && s.weekKey === windowStatus.weekKey,
       );
+      const ct = crossTrainingTargets[member.id];
 
       return {
         staffId: member.id,
@@ -75,6 +94,10 @@ export async function GET() {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         latestSummary: latest,
+        isExternal: false,
+        externalUnit: "",
+        crossTrainingTargetPositionId: ct?.positionId || "",
+        crossTrainingTargetPositionName: ct?.positionName || "",
         currentSurvey: currentSurvey
           ? {
               id: currentSurvey.id,
@@ -89,8 +112,47 @@ export async function GET() {
       };
     });
 
-    // Tính trung bình Radar toàn đội ngũ (cho chế độ họp giao ban ẩn tên)
-    const completedReports = staffReports.filter((r) => r.latestSummary);
+    const externalReports = externalCompetencyMembers.map((ext) => {
+      const profile = resolveExternalNurseProfile(ext);
+      const summaries = store.summaries
+        .filter((sm) => sm.staffId === ext.id)
+        .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+      const latest = summaries[0] || null;
+      const currentSurvey = store.surveys.find(
+        (s) => s.staffId === ext.id && s.weekKey === windowStatus.weekKey,
+      );
+
+      return {
+        staffId: ext.id,
+        staffName: ext.name,
+        primaryPositionName: profile.primaryPositionName,
+        adjacentPositionNames: profile.adjacentPositionNames,
+        totalHours: 0,
+        anchorBennerLevel: profile.anchorBennerLevel,
+        completedWeeksCount: summaries.length,
+        latestSummary: latest,
+        isExternal: true,
+        externalUnit: ext.unit || "Ngoài PK",
+        crossTrainingTargetPositionId: "",
+        crossTrainingTargetPositionName: "",
+        currentSurvey: currentSurvey
+          ? {
+              id: currentSurvey.id,
+              weekKey: currentSurvey.weekKey,
+              status: currentSurvey.status,
+              generatedBy: currentSurvey.generatedBy,
+              focusDomains: currentSurvey.focusDomains,
+              questions: currentSurvey.questions,
+              updatedAt: currentSurvey.updatedAt,
+            }
+          : null,
+      };
+    });
+
+    const staffReports = [...internalReports, ...externalReports];
+
+    // Tính trung bình Radar toàn đội ngũ nội bộ phòng khám (cho chế độ họp giao ban ẩn tên)
+    const completedReports = internalReports.filter((r) => r.latestSummary);
     const teamRadar: CompetencyRadarScores = {
       C1: 0,
       C2: 0,
@@ -141,6 +203,11 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       windowStatus,
+      weeklyHotspots,
+      positions: appData.positions.map((p) => ({ id: p.id, name: p.name })),
+      crossTrainingTargets,
+      anonymousFeedbacks,
+      externalSubscribers: appData.externalSubscribers || [],
       teamOverview: {
         totalNurses: nursingStaff.length,
         participatedCount: completedReports.length,
@@ -173,7 +240,59 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const action = body?.action as "flag_question" | "regenerate_question";
+    const action = body?.action as
+      | "flag_question"
+      | "regenerate_question"
+      | "save_hotspots"
+      | "save_cross_training"
+      | "upsert_external_subscriber";
+
+    if (action === "save_hotspots") {
+      const windowStatus = isWeekendSurveyWindowOpen();
+      const weekKey = typeof body?.weekKey === "string" && body.weekKey ? body.weekKey : windowStatus.weekKey;
+      const hotspots = Array.isArray(body?.hotspots)
+        ? body.hotspots.map((x: unknown) => String(x || ""))
+        : [];
+      await saveWeeklyHotspots(weekKey, hotspots);
+      return NextResponse.json({ ok: true, weekKey, hotspots: hotspots.filter((h: string) => h.trim()) });
+    }
+
+    if (action === "save_cross_training") {
+      const staffId = String(body?.staffId || "").trim();
+      const positionId = String(body?.positionId || "").trim();
+      const positionName = String(body?.positionName || "").trim();
+      if (!staffId) {
+        return NextResponse.json({ ok: false, error: "Thiếu staffId." }, { status: 400 });
+      }
+      await saveCrossTrainingTarget(staffId, positionId, positionName);
+      return NextResponse.json({ ok: true, staffId, positionId, positionName });
+    }
+
+    if (action === "upsert_external_subscriber") {
+      const name = String(body?.name || "").trim();
+      const email = String(body?.email || "").trim().toLowerCase();
+      if (!name || !email || !email.includes("@")) {
+        return NextResponse.json(
+          { ok: false, error: "Vui lòng nhập đầy đủ họ tên và email hợp lệ." },
+          { status: 400 },
+        );
+      }
+      const channels = Array.isArray(body?.channels)
+        ? body.channels.map((c: unknown) => String(c || "").trim().toLowerCase()).filter(Boolean)
+        : ["magazine", "cme", "competency"];
+      const saved = await upsertExternalSubscriber({
+        id: typeof body?.id === "string" ? body.id : undefined,
+        name,
+        email,
+        unit: typeof body?.unit === "string" ? body.unit : "Ngoài PK",
+        title: typeof body?.title === "string" ? body.title : "ĐD.",
+        channels,
+        active: body?.active !== false,
+        notes: typeof body?.notes === "string" ? body.notes : undefined,
+      });
+      return NextResponse.json({ ok: true, subscriber: saved });
+    }
+
     const surveyId = String(body?.surveyId || "");
     const questionIndex = Number(body?.questionIndex);
     const note = typeof body?.note === "string" ? body.note.trim() : "";
@@ -211,14 +330,15 @@ export async function POST(request: Request) {
 
     if (action === "regenerate_question") {
       const member = appData.staff.find((s) => s.id === survey.staffId);
-      if (!member) {
+      const extMember = !member
+        ? (appData.externalSubscribers || []).find((e) => e.id === survey.staffId)
+        : null;
+      if (!member && !extMember) {
         return NextResponse.json({ ok: false, error: "Không tìm thấy hồ sơ nhân sự." }, { status: 404 });
       }
-      const profile = resolveStaffPositionMatrix(
-        member,
-        appData.positions,
-        appData.weeklySchedule,
-      );
+      const profile = member
+        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
+        : resolveExternalNurseProfile(extMember!);
       const newQuestion = await regenerateSingleQuestionWithAI(
         survey.questions[qIdx],
         profile,

@@ -1,5 +1,42 @@
 # NurseFlow Versioning
 
+## v1.10.0 (2026-12-01)
+### Mở Rộng Điều Dưỡng Ngoài Phòng Khám (Tổng Quát), Cận Lâm Sàng (Siêu Âm/ECG/Nội Soi TMH), Đào Tạo Chéo & Góp Ý Ẩn Danh [QWEN3]
+- **Mở Rộng Chương Trình Cho Điều Dưỡng Ngoài Phòng Khám (`dieu_duong_tong_quat`):**
+  - Bổ sung ĐD **Nguyễn Hữu Nhân** (`huu_nhan@pnt.edu.vn`) vào danh sách `external_subscribers` với đủ 3 kênh `magazine, cme, competency` (nhận Tập san + tham gia Chương trình Phát triển bản thân theo định hướng **Điều dưỡng Tổng quát**, tách biệt hoàn toàn với quy trình nội bộ phòng khám).
+  - Bổ sung khối **Quản lý Điều dưỡng ngoài phòng khám** ngay trên Dashboard Quản lý (`/phat-trien`) cho phép Admin thêm mới hoặc bật/tắt kênh Phát triển tổng quát cho nhiều điều dưỡng ngoài phòng khám cùng tham gia.
+  - Bổ sung 4 tình huống thực tế chuẩn hóa chuyên môn điều dưỡng tổng quát (5 đúng dùng thuốc LASA, KSNK & xử trí phơi nhiễm kim tiêm, nhận định trở nặng & SBAR, giáo dục sức khỏe AIDET/Teach-Back) và tách biệt prompt AI nội viện riêng cho nhóm ngoài phòng khám.
+- **Chuyên Sâu Nhóm Cận Lâm Sàng (`sieu_am`, `ecg`, `noi_soi_tmh`):** Bổ sung khung trọng tâm nghiệp vụ và bộ tình huống riêng cho vị trí Siêu âm, Đo điện tim (ECG) và Nội soi Tai Mũi Họng.
+- **Chỉ Định Vị Trí Mục Tiêu Đào Tạo Chéo 1-1:** Quản lý chọn trực tiếp vị trí mục tiêu đào tạo chéo cho từng điều dưỡng nội bộ phòng khám ngay trên Dashboard để AI nội viện lồng ghép ít nhất 2 tình huống thực chiến khi sinh bộ câu hỏi cuối tuần.
+- **Hộp Thư Góp Ý Ẩn Danh 100%:** Bổ sung ô góp ý tùy chọn hoàn toàn ẩn danh (không lưu `staffId`/`staffName`) ở câu cuối bài khảo sát và hiển thị trong Hộp thư Góp ý trên Dashboard Quản lý kèm nút 1 chạm đưa vào Kho tư liệu tuần này.
+
+## v1.9.0 (2026-12-01)
+### Kho Tư Liệu Trường Hợp Thực Tế Cho AI Nội Viện & Trọng Tâm 3 Tháng (Giao Tiếp Tiếp Nhận, Thủ Thuật Chuyên Khoa, Đào Tạo Chéo) [QWEN3]
+- **Kho Tư Liệu Thực Tế Cho Admin/KHNV (`src/components/competency/manager-competency-dashboard.tsx`, `src/lib/competency-store.ts`, `src/app/api/competency/admin/route.ts`):** Cho phép Admin luôn chủ động thêm/xóa các trường hợp thực tế phát sinh (tối đa 15 mục/tuần) để AI nội viện tự động chuyển hóa thành tình huống ẩn danh vào tối Thứ 6 (`/api/competency/pregenerate`).
+- **Trọng Tâm 3 Tháng Tới (`src/lib/competency-fallback-bank.ts`, `src/lib/competency-ai.ts`):** Bổ sung tình huống chuyên sâu về xử lý than phiền giao tiếp tại Tiếp nhận (chuẩn LAST), thủ thuật phòng khám chuyên khoa (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và đào tạo chéo sẵn sàng thay thế khi có phép đột xuất.
+
+## v1.8.3 (2026-12-01)
+### Bổ Sung Trọng Tâm Tuân Thủ Quy Định BHXH (Phòng Khám Thủ Thuật), Kiêm Nhiều Vị Trí & Vị Trí Cấp Cứu [QWEN3]
+- **Khung Năng Lực Phòng Khám & Thủ Thuật (`phong_kham`, `thu_thuat`):** Bổ sung trọng tâm bắt buộc tuân thủ quy định BHXH/BHYT khi thực hiện thủ thuật (đúng danh mục kỹ thuật phê duyệt, khớp chẩn đoán ICD-10, không trùng khung giờ QĐ 130/QĐ-BYT, đúng chứng chỉ hành nghề & không ký thay/ký khống, đối soát vật tư tiêu hao thanh toán BHXH) kèm 3 tình huống chuyên biệt.
+- **Tình Huống Kiêm Nhiều Vị Trí Trong Cùng 1 Buổi (`hasMultiPositionShifts`):** Tự động nhận diện từ `weeklySchedule` những điều dưỡng kiêm $\ge 2$ vị trí trong cùng 1 buổi; bổ sung 3 tình huống thực chiến (phân bổ ưu tiên giữa 2 vị trí, chống trùng khung giờ kỹ thuật BHXH khi chạy nhiều máy/phòng, chủ động kích hoạt hỗ trợ chéo khi quá tải kiêm nhiệm) và ràng buộc trực tiếp vào prompt AI nội viện.
+- **Vị Trí Cấp Cứu (`cap_cuu`):** Bổ sung nhóm chuyên biệt tập trung vào **độ sẵn sàng toàn diện** (tinh thần bình tĩnh/phản ứng nhanh, kiểm tra 100% cơ số xe cấp cứu/thuốc/vật tư/oxy/monitor đầu ca, thuần thục phác đồ phản vệ TT 51/2017 & CPR, và chuẩn bị phối hợp nhanh cùng đồng nghiệp lân cận) kèm 3 tình huống chuyên biệt.
+- **Hỗ Trợ Liên Phòng Khi Quá Tải & Xử Lý Sự Cố Y Khoa (TT 43/2018/TT-BYT):** Bổ sung tình huống hỗ trợ nhau giữa các phòng khi một phòng quá tải và 2 tình huống phát hiện/xử lý sự cố liên quan đến người bệnh, chuyên môn và sự cố suýt xảy ra (`Near-Miss`).
+
+## v1.8.2 (2026-12-01)
+### Chuẩn Hóa Phạm Vi Thực Tế Vị Trí Tiếp Nhận & Đo Sinh Hiệu Trong Khung Khảo Sát Năng Lực [QWEN3]
+- **Vị Trí Tiếp Nhận (`tiep_nhan`):** Cập nhật trọng tâm nghiệp vụ và bộ 4 tình huống chuyên biệt xoay quanh: nghe điện thoại, tư vấn lịch hẹn, đăng ký khám lượt, đăng ký Khám sức khỏe, đăng ký **Âm ngữ trị liệu**, và đăng ký **xét nghiệm do bác sĩ ngoài chỉ định**.
+- **Vị Trí Đo Sinh Hiệu (`sinh_hieu`):** Khóa chặt phạm vi chỉ thực hiện **lấy dấu hiệu sinh tồn** và **điều hướng, hướng dẫn khách hàng** lên **khu vực khám lầu 1** và **khu vực cận lâm sàng** (**tuyệt đối không thực hiện lấy máu**). Bổ sung 3 tình huống chuyên biệt và tách câu hỏi thủ thuật/lấy máu chỉ áp dụng cho phòng khám/thủ thuật.
+
+## v1.8.1 (2026-12-01)
+### Chuyên Biệt Hóa Khung Năng Lực & Bộ Tình Huống Cho Vị Trí Kế Hoạch Nghiệp Vụ (KHNV) [QWEN3]
+- **5 Mảng Trọng Tâm Bắt Buộc Cho KHNV (`src/lib/competency-framework.ts`, `src/lib/competency-ai.ts`):**
+  1. Kiểm soát & rà soát **Hồ sơ BHYT ngoại trú** (phòng ngừa xuất toán QĐ 130/QĐ-BYT).
+  2. Tổ chức & **Triển khai Khám sức khỏe** (đoàn doanh nghiệp, tách luồng, chuẩn hồ sơ TT 32/2023 & TT 25).
+  3. **Giám sát hoạt động chuyên môn** của điều dưỡng tại các vị trí (định danh, vệ sinh tay, tuân thủ quy trình, phản hồi xây dựng).
+  4. **Sắp lịch vận hành cho điều dưỡng** (cân bằng tải, giờ tích lũy `4/n`, xử lý phép đột xuất & đào tạo chéo).
+  5. **Giám sát toàn diện hoạt động điều dưỡng** phòng khám & tham mưu Ban Giám đốc theo SBAR/PDCA.
+- **Bộ 7 Tình Huống Chuyên Biệt KHNV (`src/lib/competency-fallback-bank.ts`):** Phủ đủ 6 miền (`C1–C3`, `P1–P3`), ưu tiên xuất hiện trước trong bộ 24 câu của nhân sự KHNV và không ảnh hưởng tới các vị trí lâm sàng khác.
+
 ## v1.8.0 (2026-12-01)
 ### Ra Mắt Hệ Thống Phát Triển Năng Lực Điều Dưỡng Cuối Tuần (Khung 5 Bậc Benner & Biểu Đồ Radar 6 Trục) Tích Hợp App Cá Nhân Hóa Mobile [QWEN3]
 - **Khung Năng Lực Ngoại Trú & Thích Ứng Liên Tục (`src/lib/competency-framework.ts`, `src/lib/competency-fallback-bank.ts`):**

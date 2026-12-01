@@ -6,6 +6,7 @@ import type {
   CompetencyRadarScores,
   CompetencyResponse,
   CompetencySummary,
+  ExternalSubscriber,
   Position,
   PublicCompetencyQuestion,
   StaffMember,
@@ -143,6 +144,11 @@ export interface StaffPositionMatrix {
   supportPositionNames: string[];
   accumulatedHours: Record<string, number>;
   totalHours: number;
+  hasMultiPositionShifts?: boolean;
+  crossTrainingTargetPositionId?: string;
+  crossTrainingTargetPositionName?: string;
+  isExternal?: boolean;
+  externalUnit?: string;
 }
 
 export type PositionGroupKey =
@@ -150,8 +156,13 @@ export type PositionGroupKey =
   | "sinh_hieu"
   | "phong_kham"
   | "thu_thuat"
+  | "sieu_am"
+  | "ecg"
+  | "noi_soi_tmh"
+  | "cap_cuu"
   | "ksk"
-  | "khnv";
+  | "khnv"
+  | "dieu_duong_tong_quat";
 
 export function classifyPositionGroup(position?: Position | null): PositionGroupKey {
   const raw = `${position?.name ?? ""} ${position?.area ?? ""} ${position?.id ?? ""}`
@@ -159,8 +170,20 @@ export function classifyPositionGroup(position?: Position | null): PositionGroup
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
+  if (raw.includes("cap cuu") || raw.includes("emergency") || raw.includes("hoi suc")) {
+    return "cap_cuu";
+  }
   if (raw.includes("khnv") || raw.includes("ke hoach") || raw.includes("dieu phoi")) {
     return "khnv";
+  }
+  if (raw.includes("sieu am") || raw.includes("ultrasound")) {
+    return "sieu_am";
+  }
+  if (raw.includes("ecg") || raw.includes("dien tim") || raw.includes("dien tam do")) {
+    return "ecg";
+  }
+  if (raw.includes("noi soi") || raw.includes("tmh") || raw.includes("tai mui hong")) {
+    return "noi_soi_tmh";
   }
   if (raw.includes("ksk") || raw.includes("suc khoe")) {
     return "ksk";
@@ -175,7 +198,6 @@ export function classifyPositionGroup(position?: Position | null): PositionGroup
     raw.includes("thu thuat") ||
     raw.includes("tiem") ||
     raw.includes("truyen") ||
-    raw.includes("dien tim") ||
     raw.includes("can lam sang") ||
     raw.includes("lay mau")
   ) {
@@ -186,20 +208,125 @@ export function classifyPositionGroup(position?: Position | null): PositionGroup
 
 const ADJACENT_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = {
   tiep_nhan: ["sinh_hieu", "ksk", "khnv"],
-  sinh_hieu: ["tiep_nhan", "phong_kham", "thu_thuat"],
-  phong_kham: ["sinh_hieu", "thu_thuat", "tiep_nhan"],
-  thu_thuat: ["phong_kham", "sinh_hieu", "khnv"],
+  sinh_hieu: ["tiep_nhan", "phong_kham", "sieu_am", "ecg", "cap_cuu"],
+  phong_kham: ["sinh_hieu", "thu_thuat", "noi_soi_tmh", "cap_cuu"],
+  thu_thuat: ["phong_kham", "cap_cuu", "sinh_hieu"],
+  sieu_am: ["sinh_hieu", "ecg", "phong_kham"],
+  ecg: ["sinh_hieu", "sieu_am", "cap_cuu"],
+  noi_soi_tmh: ["phong_kham", "thu_thuat", "sinh_hieu"],
+  cap_cuu: ["sinh_hieu", "thu_thuat", "ecg", "phong_kham"],
   ksk: ["tiep_nhan", "sinh_hieu", "phong_kham"],
   khnv: ["tiep_nhan", "sinh_hieu", "phong_kham"],
+  dieu_duong_tong_quat: ["dieu_duong_tong_quat"],
 };
 
 const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
-  tiep_nhan: ["Phân loại cảnh báo đỏ (Outpatient Triage)", "Quy định BHYT ngoại trú", "Hỗ trợ điều phối luồng chờ"],
-  sinh_hieu: ["Xử trí cấp cứu & phản vệ ban đầu (TT 51/2017)", "Báo cáo SBAR cho Bác sĩ", "Hỗ trợ Tiếp nhận giờ cao điểm"],
+  tiep_nhan: [
+    "Nghe điện thoại & tư vấn lịch hẹn (khám lượt, KSK, Âm ngữ trị liệu)",
+    "Tiếp nhận đăng ký xét nghiệm theo chỉ định bác sĩ ngoài",
+    "Nhận diện sớm Red Flags ban đầu & điều phối luồng chờ sang Đo sinh hiệu",
+  ],
+  sinh_hieu: [
+    "Lấy dấu hiệu sinh tồn chuẩn xác & phát hiện sớm dấu hiệu cảnh báo đỏ",
+    "Điều hướng, hướng dẫn khách hàng khu vực khám lầu 1 & khu vực cận lâm sàng",
+    "Báo cáo SBAR cho Bác sĩ & hỗ trợ phân luồng (KHÔNG thực hiện lấy máu)",
+  ],
   phong_kham: ["Kiểm soát nhiễm khuẩn ngoại trú", "Đối soát y lệnh & thời gian BHYT (QĐ 130)", "Hỗ trợ Đo sinh hiệu khi ùn ứ"],
   thu_thuat: ["Phác đồ xử trí phản vệ TT 51/2017", "An toàn tiêm truyền & quản lý vật tư BHYT", "Phối hợp phòng lưu theo dõi"],
+  sieu_am: [
+    "Tiền chuẩn bị siêu âm (nhịn đói / nhịn tiểu căng bàng quang) & đối chiếu chỉ định",
+    "Tôn trọng riêng tư, không tự ý đọc kết quả & nhập liệu đồng bộ chính xác với Bác sĩ",
+    "Kiểm soát nhiễm khuẩn, bảo quản đầu dò đúng dung dịch & tách giờ BHXH (QĐ 130)",
+  ],
+  ecg: [
+    "Gắn chuẩn 12 chuyển đạo, giữ riêng tư vùng ngực & loại trừ nhiễu kỹ thuật",
+    "Nhận diện sớm dấu hiệu cảnh báo đỏ (đau ngực, rối loạn nhịp nặng) báo Bác sĩ tức thì",
+    "Tách bạch mốc thời gian thực hiện trên HIS đúng chuẩn BHXH (QĐ 130/QĐ-BYT)",
+  ],
+  noi_soi_tmh: [
+    "Tuân thủ tuyệt đối quy trình khử khuẩn mức độ cao/tiệt khuẩn ống nội soi giữa từng ca",
+    "Chuẩn bị tư thế, trấn an phản xạ buồn nôn/lo âu & theo dõi sau soi",
+    "Tuân thủ quy định BHXH cho thủ thuật nội soi TMH (chỉ định, vật tư, mốc giờ QĐ 130)",
+  ],
+  cap_cuu: [
+    "Sẵn sàng tinh thần bình tĩnh, phản ứng nhanh không hoảng loạn trước ca tối khẩn",
+    "Kiểm soát 100% cơ số xe cấp cứu, thuốc cấp cứu (hạn dùng, niêm phong) & vật tư/oxy/monitor đầu ca",
+    "Thuần thục và kích hoạt tức thì các phác đồ cấp cứu (Phản vệ TT 51/2017, CPR, hạ đường huyết, cơn tăng huyết áp cấp cứu)",
+  ],
   ksk: ["Chuẩn hồ sơ KSK TT 32/TT 25", "Bảo mật thông tin y tế", "Hỗ trợ phân luồng khách đoàn KSK"],
-  khnv: ["Điều phối nhân lực khi có phép đột xuất", "Giám sát tuân thủ & Quản lý chất lượng", "Hỗ trợ Đo sinh hiệu khi quá tải"],
+  khnv: [
+    "Kiểm soát & giám định hồ sơ BHYT ngoại trú (QĐ 130/QĐ-BYT)",
+    "Tổ chức & triển khai quy trình Khám sức khỏe (TT 32/2023 & TT 25)",
+    "Giám sát hoạt động chuyên môn & tuân thủ quy trình điều dưỡng",
+    "Sắp lịch vận hành, cân bằng tải & điều phối thay thế ca trực điều dưỡng",
+    "Giám sát toàn diện hoạt động điều dưỡng & quản lý chất lượng phòng khám",
+  ],
+  dieu_duong_tong_quat: [
+    "Quy trình điều dưỡng 5 bước, nhận định toàn diện & theo dõi diễn tiến người bệnh",
+    "6 mục tiêu An toàn người bệnh (WHO), 5 đúng dùng thuốc & Kiểm soát nhiễm khuẩn (5 thời điểm vệ sinh tay)",
+    "Xử trí cấp cứu cơ bản, phòng ngừa & xử trí phản vệ (TT 51/2017/TT-BYT), báo cáo sự cố y khoa (TT 43/2018/TT-BYT)",
+    "Giao tiếp trị liệu (AIDET, Teach-Back), bàn giao SBAR & phối hợp đa chuyên khoa",
+  ],
+};
+
+export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[]>> = {
+  tiep_nhan: [
+    "Nghe điện thoại tổng đài chuyên nghiệp, tiếp nhận thông tin và tư vấn lịch hẹn rõ ràng (khung giờ, chuẩn bị trước khám)",
+    "Đăng ký khám lượt (BHYT/dịch vụ), đăng ký Khám sức khỏe (cá nhân/đoàn) chính xác thông tin định danh",
+    "Tư vấn và đăng ký lịch dịch vụ Âm ngữ trị liệu (khung giờ chuyên viên, tái hẹn định kỳ, lưu ý cho phụ huynh/người nhà)",
+    "Tiếp nhận đăng ký xét nghiệm do bác sĩ ngoài chỉ định (kiểm tra danh mục thực hiện được tại phòng khám, tư vấn nhịn ăn/lấy mẫu, quy trình thanh toán và hướng dẫn sang khu vực cận lâm sàng)",
+    "Phối hợp chuyển luồng sạch thông tin sang bàn Đo sinh hiệu và các khu vực liên quan",
+  ],
+  sinh_hieu: [
+    "Thực hiện lấy dấu hiệu sinh tồn chuẩn xác (mạch, huyết áp, nhiệt độ, nhịp thở, cân nặng/chiều cao, SpO2 khi cần) và nhận diện sớm dấu hiệu cảnh báo đỏ",
+    "Điều hướng, hướng dẫn khách hàng rõ ràng, mạch lạc lên khu vực khám lầu 1 và khu vực cận lâm sàng (ưu tiên thứ tự hợp lý cho người nhịn đói, người cao tuổi, thai phụ)",
+    "RÀNG BUỘC BẮT BUỘC: Vị trí Đo sinh hiệu CHỈ lấy dấu hiệu sinh tồn và điều hướng, TUYỆT ĐỐI KHÔNG thực hiện lấy máu (mọi yêu cầu lấy máu đều hướng dẫn sang khu vực Cận lâm sàng)",
+  ],
+  phong_kham: [
+    "Hỗ trợ khám chuyên khoa và thực hiện thủ thuật an toàn, kiểm soát nhiễm khuẩn phòng khám",
+    "TUÂN THỦ NGHIÊM QUY ĐỊNH BHXH / BHYT KHI LÀM THỦ THUẬT: đúng danh mục kỹ thuật phê duyệt, khớp chẩn đoán ICD-10, không trùng khung giờ kỹ thuật (QĐ 130/QĐ-BYT), đúng người có chứng chỉ hành nghề thực hiện & ký xác nhận trung thực (không ký khống/ký thay), đối soát đúng vật tư tiêu hao được BHXH thanh toán",
+    "Tư vấn ngắn gọn sau khám/thủ thuật (Teach-Back) và phối hợp nhịp nhàng với Đo sinh hiệu, Cận lâm sàng",
+  ],
+  thu_thuat: [
+    "Thực hiện thủ thuật, tiêm truyền an toàn, vô khuẩn và sẵn sàng xử trí phản vệ theo Thông tư 51/2017/TT-BYT",
+    "TUÂN THỦ NGHIÊM QUY ĐỊNH BHXH / BHYT KHI LÀM THỦ THUẬT: kiểm tra tính hợp lệ của y lệnh điện tử, tách bạch mốc thời gian bắt đầu – kết thúc đúng thực tế theo QĐ 130/QĐ-BYT (tránh trùng giờ xuất toán BHXH), ghi chép đầy đủ phiếu thủ thuật và đối soát chuẩn vật tư tiêu hao/thuốc thuộc phạm vi thanh toán BHXH",
+    "Phối hợp chặt chẽ với các phòng khám chuyên khoa lầu 1 và khu vực theo dõi sau thủ thuật",
+  ],
+  sieu_am: [
+    "Kiểm tra điều kiện tiền chuẩn bị siêu âm (nhịn đói cho siêu âm bụng, nhịn tiểu căng bàng quang cho tiểu khung/sản) và định danh 2 yếu tố chính xác",
+    "Bảo vệ sự riêng tư kín đáo (kéo rèm, che phủ phần không khảo sát), tuyệt đối KHÔNG tự ý đọc/phỏng đoán kết quả siêu âm",
+    "Nhập liệu mô tả đồng bộ chính xác với Bác sĩ siêu âm (đúng kích thước, trái/phải, không nhầm ảnh/phiếu), vệ sinh đầu dò đúng chuẩn KSNK và đúng mốc giờ BHXH",
+  ],
+  ecg: [
+    "Thực hiện đo điện tim (ECG) 12 chuyển đạo đúng vị trí giải phẫu, loại trừ nhiễu sóng (tháo vật kim loại, tư thế nằm thư giãn) và tôn trọng sự riêng tư vùng ngực",
+    "Nhận diện sớm dấu hiệu lâm sàng nguy kịch đi kèm (đau thắt ngực, khó thở, nhịp tim quá nhanh/chậm) để báo Bác sĩ đọc ngay ưu tiên",
+    "Ghi nhận chính xác mốc giờ thực hiện trên HIS theo QĐ 130/QĐ-BYT, không để trùng giờ với kỹ thuật khác",
+  ],
+  noi_soi_tmh: [
+    "Tuân thủ nghiêm ngặt quy trình Kiểm soát Nhiễm khuẩn: khử khuẩn mức độ cao/tiệt khuẩn ống nội soi TMH đúng thời gian ngâm và quy chuẩn giữa từng bệnh nhân",
+    "Chuẩn bị tâm lý, tư thế ngồi vững và hỗ trợ bệnh nhân trong/sau nội soi (tránh phản xạ buồn nôn, theo dõi chảy máu/choáng nhẹ)",
+    "Tuân thủ đầy đủ quy định BHXH cho thủ thuật nội soi TMH (đúng chỉ định, khớp chẩn đoán, vật tư tiêu hao hợp lệ và đúng mốc giờ thực hiện QĐ 130/QĐ-BYT)",
+  ],
+  cap_cuu: [
+    "Sẵn sàng cao độ về tinh thần: bình tĩnh, quyết đoán, làm chủ cảm xúc và phối hợp nhóm nhịp nhàng khi có ca cấp cứu đột ngột tại phòng khám",
+    "Sẵn sàng 100% về vật tư y tế & trang thiết bị: kiểm tra đầu ca bình oxy/áp suất, máy monitor/ECG, máy hút đàm, bóng Ambu, đường truyền tĩnh mạch, băng ca và nguồn điện dự phòng",
+    "Sẵn sàng 100% về cơ số thuốc cấp cứu & hộp chống sốc: rà soát đủ số lượng, đúng quy định bảo quản, cảnh báo sớm thuốc cận hạn và bổ sung ngay sau mỗi ca sử dụng",
+    "Nắm vững và kích hoạt chuẩn xác các phác đồ cấp cứu ngoại trú: Phản vệ (TT 51/2017/TT-BYT), Ngưng tuần hoàn hô hấp (CPR), Hạ đường huyết nặng, Cơn tăng huyết áp/Đau thắt ngực cấp, Chuyển viện an toàn & ghi chép mốc thời gian chuẩn pháp lý",
+  ],
+  khnv: [
+    "Quản lý, rà soát và phòng ngừa xuất toán hồ sơ BHYT ngoại trú (trùng khung giờ kỹ thuật, chữ ký, vật tư tiêu hao theo QĐ 130/QĐ-BYT)",
+    "Tổ chức, điều phối và triển khai quy trình Khám sức khỏe (đoàn doanh nghiệp, cá nhân, liên thông hồ sơ TT 32/2023 & TT 25)",
+    "Giám sát hoạt động chuyên môn của điều dưỡng tại các vị trí (tuân thủ quy trình kỹ thuật, an toàn người bệnh, ghi chép hồ sơ theo TT 32/2023)",
+    "Sắp lịch vận hành cho điều dưỡng (phân bổ theo giờ tích lũy, xoay vòng đào tạo chéo, xử lý phép đột xuất & cân bằng tải các ca)",
+    "Giám sát toàn diện hoạt động điều dưỡng phòng khám (chất lượng phục vụ, kiểm soát nhiễm khuẩn, cơ số cấp cứu/vật tư, tham mưu cải tiến cho Ban Giám đốc)",
+  ],
+  dieu_duong_tong_quat: [
+    "Vận dụng Quy trình điều dưỡng 5 bước (Nhận định - Chẩn đoán - Lập kế hoạch - Thực hiện - Lượng giá) và phát hiện sớm dấu hiệu trở nặng của người bệnh",
+    "Tuân thủ chuẩn An toàn người bệnh: định danh đúng 2 yếu tố, 5 đúng trong dùng thuốc, quản lý thuốc nguy cơ cao/LASA và phòng ngừa té ngã",
+    "Kiểm soát nhiễm khuẩn chuẩn mực: 5 thời điểm vệ sinh tay, vô khuẩn trong thủ thuật/tiêm truyền, quản lý chất thải y tế và xử trí phơi nhiễm vật sắc nhọn",
+    "Sẵn sàng cấp cứu cơ bản: nhận diện và xử trí phản vệ theo Thông tư 51/2017/TT-BYT, hỗ trợ hồi sinh tim phổi cơ bản",
+    "Giao tiếp trị liệu (AIDET, thấu cảm, giáo dục sức khỏe Teach-Back), bàn giao SBAR với bác sĩ/đồng nghiệp và báo cáo sự cố y khoa minh bạch (TT 43/2018/TT-BYT)",
+  ],
 };
 
 export function inferAnchorBennerFromHours(hours: number): BennerLevel {
@@ -249,6 +376,18 @@ export function resolveStaffPositionMatrix(
 
   const adjacentSelected = adjacentCandidates.slice(0, 3);
 
+  // Phát hiện điều dưỡng có từng kiêm >= 2 vị trí trong cùng 1 buổi (date + shift) hay không
+  const positionsPerShift = new Map<string, Set<string>>();
+  for (const w of weeklySchedule) {
+    if (w.staffId !== member.id) continue;
+    const key = `${w.date}|${w.shift}`;
+    if (!positionsPerShift.has(key)) positionsPerShift.set(key, new Set());
+    positionsPerShift.get(key)!.add(w.positionId);
+  }
+  const hasMultiPositionShifts = Array.from(positionsPerShift.values()).some(
+    (set) => set.size >= 2,
+  );
+
   return {
     staffId: member.id,
     staffName: member.name,
@@ -265,6 +404,37 @@ export function resolveStaffPositionMatrix(
     supportPositionNames: SUPPORT_TOPICS_BY_GROUP[primaryGroup],
     accumulatedHours,
     totalHours: stat?.totalHours ?? 0,
+    hasMultiPositionShifts,
+    isExternal: false,
+  };
+}
+
+/**
+ * [QWEN3] Xây dựng hồ sơ năng lực cho Điều dưỡng ngoài phòng khám (ExternalSubscriber)
+ * theo định hướng tổng quát về chuyên môn nghiệp vụ điều dưỡng (không gắn với vị trí nội bộ phòng khám).
+ */
+export function resolveExternalNurseProfile(
+  subscriber: ExternalSubscriber,
+): StaffPositionMatrix {
+  return {
+    staffId: subscriber.id,
+    staffName: subscriber.name,
+    primaryPositionId: "ext-general-nursing",
+    primaryPositionName: "Điều dưỡng Tổng quát (Ngoài PK)",
+    primaryGroup: "dieu_duong_tong_quat",
+    primaryHours: 0,
+    anchorBennerLevel: 3,
+    adjacentPositionIds: [],
+    adjacentPositionNames: [
+      "An toàn người bệnh & Dùng thuốc an toàn",
+      "Kiểm soát nhiễm khuẩn & Cấp cứu cơ bản",
+    ],
+    supportPositionNames: SUPPORT_TOPICS_BY_GROUP.dieu_duong_tong_quat,
+    accumulatedHours: {},
+    totalHours: 0,
+    hasMultiPositionShifts: false,
+    isExternal: true,
+    externalUnit: subscriber.unit || "Ngoài PK",
   };
 }
 

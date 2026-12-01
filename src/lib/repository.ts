@@ -13,12 +13,14 @@ import { isEffectiveApprovedLeave } from "@/lib/leave-logic";
 import type {
   AccessControlEntry,
   AppData,
+  ExternalSubscriber,
   LeaveCancellation,
   PositionRule,
   LeaveRecord,
   Position,
   ScheduleRule,
   StaffMember,
+  SubscriberChannel,
   TemplateAssignment,
   WeeklyAssignment,
 } from "@/lib/types";
@@ -905,6 +907,8 @@ export async function syncWeeklyAssignments({
   await persistData(data, ["weeklySchedule"]);
 }
 
+
+
 export async function syncTemplateAssignments({
   dayOfWeek,
   shift,
@@ -1038,4 +1042,73 @@ export async function syncWeekWeeklyAssignments({
   }
 
   await persistData(data, ["weeklySchedule"]);
+}
+
+/**
+ * [QWEN3] Thêm mới hoặc cập nhật Điều dưỡng ngoài phòng khám (nhận Tập san / Chương trình Phát triển)
+ * vào tab `external_subscribers` trên Google Sheets.
+ */
+export async function upsertExternalSubscriber(input: {
+  id?: string;
+  name: string;
+  email: string;
+  unit?: string;
+  title?: string;
+  channels: string[];
+  active?: boolean;
+  notes?: string;
+}): Promise<ExternalSubscriber> {
+  const data = await getAppData({ ignoreHorizon: true });
+  const list = [...(data.externalSubscribers || [])];
+  const emailLower = input.email.trim().toLowerCase();
+  const existingIdx = list.findIndex(
+    (item) =>
+      (input.id && item.id === input.id) ||
+      item.email.trim().toLowerCase() === emailLower,
+  );
+
+  const validChannels = new Set<SubscriberChannel>(["magazine", "cme", "competency"]);
+  const normalizedChannels: SubscriberChannel[] = Array.from(
+    new Set(
+      (input.channels.length > 0 ? input.channels : ["magazine", "cme"])
+        .map((c) => c.trim().toLowerCase())
+        .filter((c): c is SubscriberChannel => validChannels.has(c as SubscriberChannel)),
+    ),
+  );
+
+  const slug = input.name
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  const record: ExternalSubscriber = {
+    id:
+      existingIdx >= 0
+        ? list[existingIdx].id
+        : input.id?.trim() || `ext-ngoai-pk-${slug || generateId("ext")}`,
+    name: input.name.trim(),
+    email: emailLower,
+    unit: (input.unit || "Ngoài PK").trim(),
+    title: (input.title || "ĐD.").trim(),
+    channels: normalizedChannels,
+    active: input.active !== false,
+    notes:
+      input.notes?.trim() ||
+      (normalizedChannels.includes("competency")
+        ? "Điều dưỡng ngoài phòng khám - Nhận Tập san & Chương trình Phát triển bản thân tổng quát"
+        : "Điều dưỡng ngoài đơn vị - Nhận Tập san & CME"),
+  };
+
+  if (existingIdx >= 0) {
+    list[existingIdx] = record;
+  } else {
+    list.push(record);
+  }
+
+  data.externalSubscribers = list;
+  await persistData(data, ["externalSubscribers"]);
+  return record;
 }

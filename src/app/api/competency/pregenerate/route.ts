@@ -5,9 +5,12 @@ import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
   computeAdaptivePlan,
   isWeekendSurveyWindowOpen,
+  resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
+  getCrossTrainingTargets,
+  getWeeklyHotspots,
   loadCompetencyStore,
   saveCompetencySurvey,
 } from "@/lib/competency-store";
@@ -62,14 +65,46 @@ export async function POST(request: Request) {
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = typeof body.weekKey === "string" && body.weekKey ? body.weekKey : windowInfo.weekKey;
 
-    const [appData, store] = await Promise.all([
+    const [appData, store, weeklyHotspots, crossTrainingTargets] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
+      getWeeklyHotspots(weekKey),
+      getCrossTrainingTargets(),
     ]);
 
-    let targetStaff = appData.staff.filter(isAssignableNursingStaff);
+    const internalTargets = appData.staff
+      .filter(isAssignableNursingStaff)
+      .map((member) => {
+        const profile = resolveStaffPositionMatrix(
+          member,
+          appData.positions,
+          appData.weeklySchedule,
+        );
+        const ct = crossTrainingTargets[member.id];
+        if (ct) {
+          profile.crossTrainingTargetPositionId = ct.positionId;
+          profile.crossTrainingTargetPositionName = ct.positionName;
+        }
+        return { id: member.id, name: member.name, profile, isExternal: false };
+      });
+
+    const externalTargets = (appData.externalSubscribers || [])
+      .filter(
+        (ext) =>
+          ext.active !== false &&
+          Array.isArray(ext.channels) &&
+          ext.channels.map((c) => c.toLowerCase()).includes("competency"),
+      )
+      .map((ext) => ({
+        id: ext.id,
+        name: ext.name,
+        profile: resolveExternalNurseProfile(ext),
+        isExternal: true,
+      }));
+
+    let targetParticipants = [...internalTargets, ...externalTargets];
     if (targetStaffId) {
-      targetStaff = targetStaff.filter((s) => s.id === targetStaffId);
+      targetParticipants = targetParticipants.filter((p) => p.id === targetStaffId);
     }
 
     const results: Array<{
@@ -79,39 +114,36 @@ export async function POST(request: Request) {
       generatedBy?: string;
     }> = [];
 
-    for (const member of targetStaff) {
+    for (const participant of targetParticipants) {
       const existing = store.surveys.find(
-        (s) => s.staffId === member.id && s.weekKey === weekKey,
+        (s) => s.staffId === participant.id && s.weekKey === weekKey,
       );
       if (existing && !force) {
         results.push({
-          staffId: member.id,
-          staffName: member.name,
+          staffId: participant.id,
+          staffName: participant.name,
           status: "skipped_exists",
           generatedBy: existing.generatedBy,
         });
         continue;
       }
 
-      const historySummaries = store.summaries.filter((sm) => sm.staffId === member.id);
-      const profile = resolveStaffPositionMatrix(
-        member,
-        appData.positions,
-        appData.weeklySchedule,
-      );
+      const historySummaries = store.summaries.filter((sm) => sm.staffId === participant.id);
+      const profile = participant.profile;
       const plan = computeAdaptivePlan(historySummaries, 24);
       const { questions, generatedBy } = await generatePersonalizedSurveyQuestions(
         profile,
         plan,
         weekKey,
+        participant.isExternal ? [] : weeklyHotspots,
       );
 
       const nowIso = new Date().toISOString();
       const survey: CompetencySurvey = {
-        id: existing?.id || `cs-${weekKey}-${member.id}`,
+        id: existing?.id || `cs-${weekKey}-${participant.id}`,
         weekKey,
-        staffId: member.id,
-        staffName: member.name,
+        staffId: participant.id,
+        staffName: participant.name,
         primaryPositionId: profile.primaryPositionId,
         primaryPositionName: profile.primaryPositionName,
         adjacentPositionIds: profile.adjacentPositionIds,
@@ -126,8 +158,8 @@ export async function POST(request: Request) {
 
       await saveCompetencySurvey(survey);
       results.push({
-        staffId: member.id,
-        staffName: member.name,
+        staffId: participant.id,
+        staffName: participant.name,
         status: "created",
         generatedBy,
       });

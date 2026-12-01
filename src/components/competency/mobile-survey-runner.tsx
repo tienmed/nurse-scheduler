@@ -82,6 +82,7 @@ export function MobileSurveyRunner() {
   const [inSurvey, setInSurvey] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [anonymousFeedback, setAnonymousFeedback] = useState("");
   const [savingIdx, setSavingIdx] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -150,6 +151,7 @@ export function MobileSurveyRunner() {
           action: "submit",
           surveyId: data.survey.id,
           answers,
+          anonymousFeedback: anonymousFeedback.trim(),
         }),
       });
       const json = await res.json();
@@ -349,6 +351,25 @@ export function MobileSurveyRunner() {
             </button>
           )}
         </div>
+
+        {isLast && (
+          <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-2">
+            <label
+              htmlFor="anonymous-feedback-input"
+              className="block text-xs font-bold text-slate-800"
+            >
+              Góp ý ẩn danh cuối tuần (tùy chọn — hoàn toàn không lưu tên bạn)
+            </label>
+            <textarea
+              id="anonymous-feedback-input"
+              rows={2}
+              value={anonymousFeedback}
+              onChange={(e) => setAnonymousFeedback(e.target.value)}
+              placeholder="Tuần này bạn gặp tình huống khó khăn nào muốn được hỗ trợ thêm? (để trống nếu không có)"
+              className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none"
+            />
+          </div>
+        )}
 
         <p className="text-center text-[11px] text-slate-500">
           Không có đáp án đúng – sai. Hãy chọn phương án gần nhất với cách bạn thường xử lý thực tế.

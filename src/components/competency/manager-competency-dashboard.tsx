@@ -18,6 +18,7 @@ import type {
   CompetencyQuestion,
   CompetencyRadarScores,
   CompetencySummary,
+  ExternalSubscriber,
 } from "@/lib/types";
 
 interface StaffReport {
@@ -28,6 +29,10 @@ interface StaffReport {
   totalHours: number;
   anchorBennerLevel: number;
   completedWeeksCount: number;
+  isExternal?: boolean;
+  externalUnit?: string;
+  crossTrainingTargetPositionId?: string;
+  crossTrainingTargetPositionName?: string;
   latestSummary: CompetencySummary | null;
   currentSurvey: {
     id: string;
@@ -46,6 +51,10 @@ interface AdminApiPayload {
     weekKey: string;
     windowLabel: string;
   };
+  weeklyHotspots?: string[];
+  positions?: Array<{ id: string; name: string }>;
+  anonymousFeedbacks?: Array<{ text: string; createdAt: string }>;
+  externalSubscribers?: ExternalSubscriber[];
   teamOverview: {
     totalNurses: number;
     participatedCount: number;
@@ -73,6 +82,15 @@ export function ManagerCompetencyDashboard() {
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [pregenerating, setPregenerating] = useState(false);
   const [busyQuestionKey, setBusyQuestionKey] = useState<string | null>(null);
+  const [hotspots, setHotspots] = useState<string[]>([]);
+  const [newHotspotText, setNewHotspotText] = useState("");
+  const [savingHotspots, setSavingHotspots] = useState(false);
+  const [savingCrossTrain, setSavingCrossTrain] = useState(false);
+  const [extName, setExtName] = useState("");
+  const [extEmail, setExtEmail] = useState("");
+  const [extUnit, setExtUnit] = useState("Ngoài PK");
+  const [extIncludeCompetency, setExtIncludeCompetency] = useState(true);
+  const [savingExternal, setSavingExternal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   async function loadAdminData() {
@@ -85,6 +103,7 @@ export function ManagerCompetencyDashboard() {
         throw new Error(json.error || "Không thể tải dữ liệu quản lý.");
       }
       setData(json);
+      setHotspots(Array.isArray(json.weeklyHotspots) ? json.weeklyHotspots : []);
       if (!selectedStaffId && json.staffReports?.length > 0) {
         setSelectedStaffId(json.staffReports[0].staffId);
       }
@@ -121,6 +140,95 @@ export function ManagerCompetencyDashboard() {
       setToast(err instanceof Error ? err.message : "Có lỗi khi sinh câu hỏi.");
     } finally {
       setPregenerating(false);
+    }
+  }
+
+  async function handleSaveCrossTraining(staffId: string, positionId: string) {
+    const pos = (data?.positions || []).find((p) => p.id === positionId);
+    try {
+      setSavingCrossTrain(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_cross_training",
+          staffId,
+          positionId,
+          positionName: pos?.name || "",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể lưu vị trí đào tạo chéo.");
+      }
+      setToast(
+        pos
+          ? `Đã chỉ định vị trí đào tạo chéo "${pos.name}". Hệ thống sẽ lồng ghép 2 tình huống thực chiến khi sinh bộ câu hỏi.`
+          : "Đã bỏ chỉ định vị trí đào tạo chéo.",
+      );
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi lưu vị trí đào tạo chéo.");
+    } finally {
+      setSavingCrossTrain(false);
+    }
+  }
+
+  async function handleUpsertExternal(payload: {
+    id?: string;
+    name: string;
+    email: string;
+    unit?: string;
+    channels: string[];
+    active?: boolean;
+  }) {
+    try {
+      setSavingExternal(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_external_subscriber",
+          ...payload,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể lưu Điều dưỡng ngoài phòng khám.");
+      }
+      setExtName("");
+      setExtEmail("");
+      setToast(`Đã lưu thông tin ĐD ${payload.name} (${payload.email}) vào danh sách nhận Tập san & Phát triển.`);
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi lưu Điều dưỡng ngoài PK.");
+    } finally {
+      setSavingExternal(false);
+    }
+  }
+
+  async function handleSaveHotspots(nextList: string[]) {
+    try {
+      setSavingHotspots(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_hotspots",
+          weekKey: data?.windowStatus.weekKey,
+          hotspots: nextList,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể lưu tư liệu thực tế.");
+      }
+      setHotspots(json.hotspots || nextList);
+      setToast("Đã cập nhật Kho Tư Liệu Trường Hợp Thực Tế cho AI nội viện.");
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Lỗi lưu tư liệu thực tế.");
+    } finally {
+      setSavingHotspots(false);
     }
   }
 
@@ -271,6 +379,220 @@ export function ManagerCompetencyDashboard() {
             {toast}
           </p>
         )}
+
+        {/* Kho Tư Liệu Trường Hợp Thực Tế cho AI Nội Viện */}
+        <div className="rounded-2xl border border-teal-100 bg-teal-50/40 p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-teal-900">
+                Kho Tư Liệu Trường Hợp Thực Tế cho AI Nội Viện ({hotspots.length}/15)
+              </p>
+              <p className="text-[11px] text-slate-600">
+                Admin/KHNV bổ sung bất kỳ tình huống phát sinh thực tế nào (than phiền giao tiếp,
+                lỗi BHXH, ca quá tải...) để AI chuyển hóa thành tình huống ẩn danh vào tối Thứ 6.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={newHotspotText}
+              onChange={(e) => setNewHotspotText(e.target.value)}
+              placeholder="Ví dụ: Khách than phiền bàn Tiếp nhận trả lời điện thoại hơi vội khi hỏi lịch Âm ngữ trị liệu..."
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={savingHotspots || !newHotspotText.trim()}
+              onClick={async () => {
+                const next = [...hotspots, newHotspotText.trim()];
+                setNewHotspotText("");
+                await handleSaveHotspots(next);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            >
+              {savingHotspots ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              + Bổ sung tư liệu
+            </button>
+          </div>
+
+          {hotspots.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              {hotspots.map((item, idx) => (
+                <div
+                  key={`${idx}-${item.slice(0, 12)}`}
+                  className="flex items-start justify-between gap-2 rounded-xl bg-white/90 border border-slate-200/70 px-3 py-2 text-xs text-slate-700"
+                >
+                  <span className="leading-relaxed">
+                    <strong className="text-teal-700 mr-1.5">#{idx + 1}</strong>
+                    {item}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={savingHotspots}
+                    onClick={() => handleSaveHotspots(hotspots.filter((_, i) => i !== idx))}
+                    className="shrink-0 text-[11px] font-semibold text-rose-600 hover:underline"
+                  >
+                    Xóa
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* HỘP THƯ GÓP Ý ẨN DANH TUẦN NÀY */}
+        {(data.anonymousFeedbacks?.length || 0) > 0 && (
+          <div className="pt-3 border-t border-slate-200/70 space-y-2">
+            <p className="text-xs font-bold text-slate-800">
+              Hộp thư Góp ý Ẩn danh tuần {windowStatus.weekKey} ({data.anonymousFeedbacks!.length} ý kiến — không lưu danh tính)
+            </p>
+            <div className="space-y-1.5">
+              {data.anonymousFeedbacks!.map((fb, idx) => (
+                <div
+                  key={`${fb.createdAt}-${idx}`}
+                  className="flex items-start justify-between gap-2 rounded-xl bg-amber-50/70 border border-amber-200/70 px-3 py-2 text-xs text-slate-800"
+                >
+                  <span className="leading-relaxed">{fb.text}</span>
+                  <button
+                    type="button"
+                    disabled={savingHotspots}
+                    onClick={() => {
+                      if (!hotspots.includes(fb.text)) {
+                        handleSaveHotspots([...hotspots, fb.text]);
+                      }
+                    }}
+                    className="shrink-0 rounded-lg bg-white border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                  >
+                    + Đưa vào tư liệu
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM (NHẬN TẬP SAN & PHÁT TRIỂN BẢN THÂN TỔNG QUÁT) */}
+        <details className="pt-3 border-t border-slate-200/70 group">
+          <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-800">
+            <span>
+              Điều dưỡng ngoài phòng khám tham gia Tập san &amp; Phát triển tổng quát (
+              {(data.externalSubscribers || []).length})
+            </span>
+            <span className="text-[11px] font-semibold text-teal-700 group-open:hidden">
+              Mở quản lý ▾
+            </span>
+            <span className="text-[11px] font-semibold text-teal-700 hidden group-open:inline">
+              Thu gọn ▴
+            </span>
+          </summary>
+
+          <div className="mt-3 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                value={extName}
+                onChange={(e) => setExtName(e.target.value)}
+                placeholder="Họ và tên (VD: Nguyễn Hữu Nhân)"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+              />
+              <input
+                type="email"
+                value={extEmail}
+                onChange={(e) => setExtEmail(e.target.value)}
+                placeholder="Email (VD: huu_nhan@pnt.edu.vn)"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+              />
+              <input
+                type="text"
+                value={extUnit}
+                onChange={(e) => setExtUnit(e.target.value)}
+                placeholder="Đơn vị (VD: Ngoài PK)"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800"
+              />
+              <button
+                type="button"
+                disabled={savingExternal || !extName.trim() || !extEmail.trim()}
+                onClick={() =>
+                  handleUpsertExternal({
+                    name: extName,
+                    email: extEmail,
+                    unit: extUnit,
+                    channels: extIncludeCompetency
+                      ? ["magazine", "cme", "competency"]
+                      : ["magazine", "cme"],
+                    active: true,
+                  })
+                }
+                className="rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+              >
+                + Thêm Điều dưỡng ngoài PK
+              </button>
+            </div>
+            <label className="inline-flex items-center gap-2 text-[11px] text-slate-600">
+              <input
+                type="checkbox"
+                checked={extIncludeCompetency}
+                onChange={(e) => setExtIncludeCompetency(e.target.checked)}
+                className="rounded border-slate-300 text-teal-600"
+              />
+              Bao gồm Chương trình Phát triển bản thân (hướng Điều dưỡng Tổng quát — ngoài PK)
+            </label>
+
+            {(data.externalSubscribers || []).length > 0 && (
+              <div className="space-y-1.5">
+                {(data.externalSubscribers || []).map((sub) => {
+                  const hasComp = (sub.channels || [])
+                    .map((c) => c.toLowerCase())
+                    .includes("competency");
+                  return (
+                    <div
+                      key={sub.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/80 border border-slate-200/80 px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-slate-800">
+                          {sub.title ? `${sub.title} ` : ""}
+                          {sub.name}{" "}
+                          <span className="font-normal text-slate-500">({sub.email})</span>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Đơn vị: {sub.unit || "Ngoài PK"} • Kênh: {(sub.channels || []).join(", ")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={savingExternal}
+                        onClick={() => {
+                          const base = (sub.channels || ["magazine", "cme"]).filter(
+                            (c) => c.toLowerCase() !== "competency",
+                          );
+                          const nextChannels = hasComp ? base : [...base, "competency"];
+                          handleUpsertExternal({
+                            id: sub.id,
+                            name: sub.name,
+                            email: sub.email,
+                            unit: sub.unit,
+                            channels: nextChannels,
+                            active: sub.active,
+                          });
+                        }}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          hasComp
+                            ? "bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        {hasComp ? "Đang bật Phát triển tổng quát" : "+ Bật Phát triển tổng quát"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </details>
       </div>
 
       {/* CHẾ ĐỘ 1: TỔNG QUAN TOÀN ĐỘI NGŨ (ẨN TÊN PHỤC VỤ HỌP GIAO BAN) */}
@@ -345,7 +667,9 @@ export function ManagerCompetencyDashboard() {
                       selected ? "text-teal-100" : "text-slate-500"
                     }`}
                   >
-                    {rep.primaryPositionName} • {rep.totalHours} giờ • {rep.completedWeeksCount} kỳ
+                    {rep.isExternal
+                      ? `${rep.primaryPositionName} • ${rep.completedWeeksCount} kỳ`
+                      : `${rep.primaryPositionName} • ${rep.totalHours} giờ • ${rep.completedWeeksCount} kỳ`}
                   </p>
                 </button>
               );
@@ -367,9 +691,38 @@ export function ManagerCompetencyDashboard() {
                     </p>
                   </div>
                   <span className="rounded-full bg-teal-50 px-3 py-1 font-mono text-xs font-semibold text-teal-800 border border-teal-100">
-                    Mỏ neo giờ: Bậc {activeStaff.anchorBennerLevel} ({activeStaff.totalHours}h)
+                    {activeStaff.isExternal
+                      ? `Ngoài PK (${activeStaff.externalUnit || "Tổng quát"})`
+                      : `Mỏ neo giờ: Bậc ${activeStaff.anchorBennerLevel} (${activeStaff.totalHours}h)`}
                   </span>
                 </div>
+
+                {!activeStaff.isExternal && (data.positions?.length || 0) > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-teal-50/50 border border-teal-100 px-3.5 py-2.5">
+                    <label
+                      htmlFor="cross-train-select"
+                      className="text-xs font-semibold text-teal-900"
+                    >
+                      Vị trí mục tiêu đào tạo chéo (lồng ghép vào bộ câu hỏi tuần):
+                    </label>
+                    <select
+                      id="cross-train-select"
+                      disabled={savingCrossTrain}
+                      value={activeStaff.crossTrainingTargetPositionId || ""}
+                      onChange={(e) =>
+                        handleSaveCrossTraining(activeStaff.staffId, e.target.value)
+                      }
+                      className="rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+                    >
+                      <option value="">Chưa chỉ định</option>
+                      {(data.positions || []).map((pos) => (
+                        <option key={pos.id} value={pos.id}>
+                          {pos.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {activeStaff.latestSummary ? (
                   <>
