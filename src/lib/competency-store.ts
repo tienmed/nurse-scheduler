@@ -1,0 +1,408 @@
+import fs from "fs";
+import path from "path";
+import { google } from "googleapis";
+import { SHEET_HEADERS, SHEET_NAMES } from "@/lib/constants";
+import type {
+  BennerLevel,
+  CompetencyDomainCode,
+  CompetencyQuestion,
+  CompetencyRadarScores,
+  CompetencyResponse,
+  CompetencySummary,
+  CompetencySurvey,
+  CompetencySurveyStatus,
+  PositionScope,
+} from "@/lib/types";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const LOCAL_STORE_FILE = path.join(DATA_DIR, "competency-store.json");
+
+interface LocalCompetencyStore {
+  surveys: CompetencySurvey[];
+  responses: CompetencyResponse[];
+  summaries: CompetencySummary[];
+}
+
+function getPrivateKey(): string {
+  const rawKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "";
+  return rawKey.replace(/\\n/g, "\n");
+}
+
+function getSheetsClient() {
+  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
+  const privateKey = getPrivateKey();
+  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
+
+  if (!clientEmail || !privateKey || !spreadsheetId) {
+    return null;
+  }
+
+  const auth = new google.auth.JWT({
+    email: clientEmail,
+    key: privateKey,
+    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+  });
+
+  return {
+    sheets: google.sheets({ version: "v4", auth }),
+    spreadsheetId,
+  };
+}
+
+function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function readLocalStore(): LocalCompetencyStore {
+  try {
+    if (!fs.existsSync(LOCAL_STORE_FILE)) {
+      return { surveys: [], responses: [], summaries: [] };
+    }
+    const text = fs.readFileSync(LOCAL_STORE_FILE, "utf8");
+    const parsed = JSON.parse(text) as Partial<LocalCompetencyStore>;
+    return {
+      surveys: Array.isArray(parsed.surveys) ? parsed.surveys : [],
+      responses: Array.isArray(parsed.responses) ? parsed.responses : [],
+      summaries: Array.isArray(parsed.summaries) ? parsed.summaries : [],
+    };
+  } catch {
+    return { surveys: [], responses: [], summaries: [] };
+  }
+}
+
+function writeLocalStore(store: LocalCompetencyStore) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(LOCAL_STORE_FILE, JSON.stringify(store, null, 2), "utf8");
+  } catch {
+    // Môi trường serverless (Vercel) có thể read-only filesystem -> bỏ qua ghi local
+  }
+}
+
+let ensuredTabsPromise: Promise<void> | null = null;
+
+async function ensureCompetencyTabsExist(
+  sheets: ReturnType<typeof google.sheets>,
+  spreadsheetId: string,
+) {
+  if (ensuredTabsPromise) return ensuredTabsPromise;
+
+  ensuredTabsPromise = (async () => {
+    try {
+      const meta = await sheets.spreadsheets.get({ spreadsheetId });
+      const existingTitles = new Set(
+        (meta.data.sheets || []).map((s) => s.properties?.title).filter(Boolean),
+      );
+
+      const tabsToEnsure: Array<{ title: string; headers: readonly string[] }> = [
+        { title: SHEET_NAMES.competencySurveys, headers: SHEET_HEADERS.competencySurveys },
+        { title: SHEET_NAMES.competencyResponses, headers: SHEET_HEADERS.competencyResponses },
+        { title: SHEET_NAMES.competencySummaries, headers: SHEET_HEADERS.competencySummaries },
+      ];
+
+      const missing = tabsToEnsure.filter((t) => !existingTitles.has(t.title));
+      if (missing.length > 0) {
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            requests: missing.map((t) => ({
+              addSheet: {
+                properties: {
+                  title: t.title,
+                  gridProperties: { rowCount: 2000, columnCount: t.headers.length + 2 },
+                },
+              },
+            })),
+          },
+        });
+
+        for (const t of missing) {
+          await sheets.spreadsheets.values.update({
+            spreadsheetId,
+            range: `${t.title}!A1`,
+            valueInputOption: "USER_ENTERED",
+            requestBody: {
+              values: [[...t.headers]],
+            },
+          });
+        }
+      }
+    } catch (err) {
+      ensuredTabsPromise = null;
+      console.warn("⚠️ [CompetencyStore] Không thể khởi tạo tab Google Sheets:", err);
+    }
+  })();
+
+  return ensuredTabsPromise;
+}
+
+function serializeSurveyRow(s: CompetencySurvey): string[] {
+  return [
+    s.id,
+    s.weekKey,
+    s.staffId,
+    s.staffName,
+    s.primaryPositionId,
+    JSON.stringify(s.adjacentPositionIds || []),
+    JSON.stringify(s.accumulatedHours || {}),
+    JSON.stringify(s.focusDomains || []),
+    JSON.stringify({
+      primaryPositionName: s.primaryPositionName,
+      questions: s.questions || [],
+    }),
+    s.status,
+    s.generatedBy,
+    s.createdAt,
+    s.updatedAt,
+  ];
+}
+
+function parseSurveyRow(row: string[]): CompetencySurvey | null {
+  const id = row[0]?.trim();
+  if (!id) return null;
+  const qPayload = safeJsonParse<
+    CompetencyQuestion[] | { primaryPositionName?: string; questions?: CompetencyQuestion[] }
+  >(row[8], []);
+  const questions = Array.isArray(qPayload) ? qPayload : qPayload.questions || [];
+  const primaryPositionName = Array.isArray(qPayload)
+    ? row[4] || "Phòng khám ngoại trú"
+    : qPayload.primaryPositionName || row[4] || "Phòng khám ngoại trú";
+
+  return {
+    id,
+    weekKey: row[1] || "",
+    staffId: row[2] || "",
+    staffName: row[3] || "",
+    primaryPositionId: row[4] || "",
+    primaryPositionName,
+    adjacentPositionIds: safeJsonParse<string[]>(row[5], []),
+    accumulatedHours: safeJsonParse<Record<string, number>>(row[6], {}),
+    focusDomains: safeJsonParse<CompetencyDomainCode[]>(row[7], []),
+    questions,
+    status: (row[9] as CompetencySurveyStatus) || "ready",
+    generatedBy: row[10] || "fallback",
+    createdAt: row[11] || "",
+    updatedAt: row[12] || "",
+  };
+}
+
+function serializeResponseRow(r: CompetencyResponse): string[] {
+  return [
+    r.id,
+    r.surveyId,
+    r.weekKey,
+    r.staffId,
+    String(r.questionIndex),
+    r.domainCode,
+    r.positionScope,
+    r.selectedOptionId,
+    String(r.bennerLevel),
+    r.sourceRef,
+    r.answeredAt,
+  ];
+}
+
+function parseResponseRow(row: string[]): CompetencyResponse | null {
+  const id = row[0]?.trim();
+  if (!id) return null;
+  return {
+    id,
+    surveyId: row[1] || "",
+    weekKey: row[2] || "",
+    staffId: row[3] || "",
+    questionIndex: Number(row[4] || 0),
+    domainCode: (row[5] as CompetencyDomainCode) || "P1",
+    positionScope: (row[6] as PositionScope) || "primary",
+    selectedOptionId: row[7] || "",
+    bennerLevel: (Number(row[8] || 3) as BennerLevel),
+    sourceRef: row[9] || "",
+    answeredAt: row[10] || "",
+  };
+}
+
+function serializeSummaryRow(s: CompetencySummary): string[] {
+  return [
+    s.id,
+    s.weekKey,
+    s.staffId,
+    JSON.stringify(s.radar),
+    s.prevRadar ? JSON.stringify(s.prevRadar) : "",
+    JSON.stringify(s.weakDomains || []),
+    s.aiNarrativeNurse || "",
+    s.aiInsightManager || "",
+    s.completedAt || "",
+  ];
+}
+
+function parseSummaryRow(row: string[]): CompetencySummary | null {
+  const id = row[0]?.trim();
+  if (!id) return null;
+  const defaultRadar: CompetencyRadarScores = {
+    C1: 2.5,
+    C2: 2.5,
+    C3: 2.5,
+    P1: 2.5,
+    P2: 2.5,
+    P3: 2.5,
+  };
+  return {
+    id,
+    weekKey: row[1] || "",
+    staffId: row[2] || "",
+    radar: safeJsonParse<CompetencyRadarScores>(row[3], defaultRadar),
+    prevRadar: row[4] ? safeJsonParse<CompetencyRadarScores | null>(row[4], null) : null,
+    weakDomains: safeJsonParse<CompetencyDomainCode[]>(row[5], []),
+    aiNarrativeNurse: row[6] || "",
+    aiInsightManager: row[7] || "",
+    completedAt: row[8] || "",
+  };
+}
+
+/**
+ * [QWEN3] Đọc toàn bộ dữ liệu khảo sát năng lực (ưu tiên Google Sheets, tự động fallback local JSON).
+ */
+export async function loadCompetencyStore(): Promise<LocalCompetencyStore> {
+  const client = getSheetsClient();
+  if (!client) {
+    return readLocalStore();
+  }
+
+  try {
+    await ensureCompetencyTabsExist(client.sheets, client.spreadsheetId);
+    const res = await client.sheets.spreadsheets.values.batchGet({
+      spreadsheetId: client.spreadsheetId,
+      ranges: [
+        `${SHEET_NAMES.competencySurveys}!A2:M`,
+        `${SHEET_NAMES.competencyResponses}!A2:K`,
+        `${SHEET_NAMES.competencySummaries}!A2:I`,
+      ],
+    });
+
+    const ranges = res.data.valueRanges || [];
+    const surveys = (ranges[0]?.values || [])
+      .map((r) => parseSurveyRow(r as string[]))
+      .filter((x): x is CompetencySurvey => Boolean(x));
+    const responses = (ranges[1]?.values || [])
+      .map((r) => parseResponseRow(r as string[]))
+      .filter((x): x is CompetencyResponse => Boolean(x));
+    const summaries = (ranges[2]?.values || [])
+      .map((r) => parseSummaryRow(r as string[]))
+      .filter((x): x is CompetencySummary => Boolean(x));
+
+    // Khử trùng lặp giữ bản ghi mới nhất theo id
+    const surveyMap = new Map<string, CompetencySurvey>();
+    for (const s of surveys) surveyMap.set(s.id, s);
+
+    const responseMap = new Map<string, CompetencyResponse>();
+    for (const r of responses) responseMap.set(`${r.surveyId}|${r.questionIndex}`, r);
+
+    const summaryMap = new Map<string, CompetencySummary>();
+    for (const sm of summaries) summaryMap.set(sm.id, sm);
+
+    return {
+      surveys: Array.from(surveyMap.values()),
+      responses: Array.from(responseMap.values()),
+      summaries: Array.from(summaryMap.values()),
+    };
+  } catch (err) {
+    console.warn("⚠️ [CompetencyStore] Lỗi đọc Google Sheets, dùng local store:", err);
+    return readLocalStore();
+  }
+}
+
+async function upsertRowInSheet(
+  tabName: string,
+  headersLength: number,
+  id: string,
+  rowValues: string[],
+) {
+  const client = getSheetsClient();
+  if (!client) return false;
+
+  try {
+    await ensureCompetencyTabsExist(client.sheets, client.spreadsheetId);
+    const colRes = await client.sheets.spreadsheets.values.get({
+      spreadsheetId: client.spreadsheetId,
+      range: `${tabName}!A2:A`,
+    });
+    const ids = (colRes.data.values || []).map((r) => String(r[0] || ""));
+    const existingIdx = ids.findIndex((existingId) => existingId === id);
+
+    if (existingIdx >= 0) {
+      const rowNumber = existingIdx + 2;
+      const lastCol = String.fromCharCode(64 + headersLength);
+      await client.sheets.spreadsheets.values.update({
+        spreadsheetId: client.spreadsheetId,
+        range: `${tabName}!A${rowNumber}:${lastCol}${rowNumber}`,
+        valueInputOption: "RAW",
+        requestBody: { values: [rowValues] },
+      });
+    } else {
+      await client.sheets.spreadsheets.values.append({
+        spreadsheetId: client.spreadsheetId,
+        range: `${tabName}!A:A`,
+        valueInputOption: "RAW",
+        insertDataOption: "INSERT_ROWS",
+        requestBody: { values: [rowValues] },
+      });
+    }
+    return true;
+  } catch (err) {
+    console.warn(`⚠️ [CompetencyStore] Lỗi upsert ${tabName}:`, err);
+    return false;
+  }
+}
+
+export async function saveCompetencySurvey(survey: CompetencySurvey): Promise<void> {
+  const local = readLocalStore();
+  const idx = local.surveys.findIndex((s) => s.id === survey.id);
+  if (idx >= 0) local.surveys[idx] = survey;
+  else local.surveys.push(survey);
+  writeLocalStore(local);
+
+  await upsertRowInSheet(
+    SHEET_NAMES.competencySurveys,
+    SHEET_HEADERS.competencySurveys.length,
+    survey.id,
+    serializeSurveyRow(survey),
+  );
+}
+
+export async function saveCompetencyResponse(response: CompetencyResponse): Promise<void> {
+  const local = readLocalStore();
+  const idx = local.responses.findIndex(
+    (r) => r.surveyId === response.surveyId && r.questionIndex === response.questionIndex,
+  );
+  if (idx >= 0) local.responses[idx] = response;
+  else local.responses.push(response);
+  writeLocalStore(local);
+
+  await upsertRowInSheet(
+    SHEET_NAMES.competencyResponses,
+    SHEET_HEADERS.competencyResponses.length,
+    response.id,
+    serializeResponseRow(response),
+  );
+}
+
+export async function saveCompetencySummary(summary: CompetencySummary): Promise<void> {
+  const local = readLocalStore();
+  const idx = local.summaries.findIndex((s) => s.id === summary.id);
+  if (idx >= 0) local.summaries[idx] = summary;
+  else local.summaries.push(summary);
+  writeLocalStore(local);
+
+  await upsertRowInSheet(
+    SHEET_NAMES.competencySummaries,
+    SHEET_HEADERS.competencySummaries.length,
+    summary.id,
+    serializeSummaryRow(summary),
+  );
+}

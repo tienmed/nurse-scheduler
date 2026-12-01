@@ -1,0 +1,363 @@
+import { NextResponse } from "next/server";
+import { getAppData } from "@/lib/repository";
+import { getUserContext } from "@/lib/session";
+import {
+  COMPETENCY_DOMAIN_CODES,
+  computeAdaptivePlan,
+  computeRadarFromResponses,
+  isWeekendSurveyWindowOpen,
+  resolveStaffPositionMatrix,
+  stripBennerLevels,
+} from "@/lib/competency-framework";
+import {
+  loadCompetencyStore,
+  saveCompetencyResponse,
+  saveCompetencySummary,
+  saveCompetencySurvey,
+} from "@/lib/competency-store";
+import {
+  generateLongitudinalNarrativeWithAI,
+  generatePersonalizedSurveyQuestions,
+} from "@/lib/competency-ai";
+import type {
+  CompetencyDomainCode,
+  CompetencyResponse,
+  CompetencySummary,
+  CompetencySurvey,
+} from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+function findCurrentStaff(
+  staffList: Awaited<ReturnType<typeof getAppData>>["staff"],
+  email: string,
+) {
+  const lower = email.toLowerCase();
+  return (
+    staffList.find((s) => s.email?.toLowerCase() === lower) ||
+    staffList.find((s) => s.active && s.positionIds.length > 0) ||
+    staffList[0] ||
+    null
+  );
+}
+
+/**
+ * [QWEN3] GET /api/competency/survey
+ * Lấy phiên khảo sát cuối tuần cá nhân (đã loại bỏ hoàn toàn `bennerLevel` khỏi payload)
+ * kèm lịch sử Biểu đồ Radar diễn tiến và nhận xét AI nội viện.
+ */
+export async function GET() {
+  try {
+    const { authEnabled, user } = await getUserContext({ required: false });
+    if (authEnabled && !user) {
+      return NextResponse.json({ ok: false, error: "Chưa đăng nhập." }, { status: 401 });
+    }
+
+    const windowStatus = isWeekendSurveyWindowOpen();
+    const [appData, store] = await Promise.all([
+      getAppData({ ignoreHorizon: true }),
+      loadCompetencyStore(),
+    ]);
+
+    const currentStaff = findCurrentStaff(appData.staff, user?.email || "");
+    if (!currentStaff) {
+      return NextResponse.json(
+        { ok: false, error: "Không tìm thấy hồ sơ điều dưỡng tương ứng." },
+        { status: 404 },
+      );
+    }
+
+    const profile = resolveStaffPositionMatrix(
+      currentStaff,
+      appData.positions,
+      appData.weeklySchedule,
+    );
+
+    const historySummaries = store.summaries
+      .filter((sm) => sm.staffId === currentStaff.id)
+      .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+
+    let survey = store.surveys.find(
+      (s) => s.staffId === currentStaff.id && s.weekKey === windowStatus.weekKey,
+    );
+
+    // Nếu cổng đang mở (T7-CN) mà chưa kịp pre-generate tối T6, sinh ngay tự động (có fallback < 1s)
+    if (!survey && windowStatus.isOpen) {
+      const plan = computeAdaptivePlan(historySummaries, 24);
+      const { questions, generatedBy } = await generatePersonalizedSurveyQuestions(
+        profile,
+        plan,
+        windowStatus.weekKey,
+      );
+      const nowIso = new Date().toISOString();
+      survey = {
+        id: `cs-${windowStatus.weekKey}-${currentStaff.id}`,
+        weekKey: windowStatus.weekKey,
+        staffId: currentStaff.id,
+        staffName: currentStaff.name,
+        primaryPositionId: profile.primaryPositionId,
+        primaryPositionName: profile.primaryPositionName,
+        adjacentPositionIds: profile.adjacentPositionIds,
+        accumulatedHours: profile.accumulatedHours,
+        focusDomains: plan.weakDomains,
+        questions,
+        status: "ready",
+        generatedBy,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      await saveCompetencySurvey(survey);
+    }
+
+    const draftResponses = survey
+      ? store.responses.filter((r) => r.surveyId === survey!.id)
+      : [];
+
+    const savedAnswers: Record<number, string> = {};
+    for (const r of draftResponses) {
+      savedAnswers[r.questionIndex] = r.selectedOptionId;
+    }
+
+    const latestSummary = historySummaries[0] || null;
+
+    return NextResponse.json({
+      ok: true,
+      windowStatus,
+      staff: {
+        id: currentStaff.id,
+        name: currentStaff.name,
+        primaryPositionName: profile.primaryPositionName,
+        adjacentPositionNames: profile.adjacentPositionNames,
+        totalHours: profile.totalHours,
+      },
+      survey: survey
+        ? {
+            id: survey.id,
+            weekKey: survey.weekKey,
+            status: survey.status,
+            totalQuestions: survey.questions.length,
+            questions: stripBennerLevels(survey.questions),
+          }
+        : null,
+      savedAnswers,
+      latestSummary: latestSummary
+        ? {
+            weekKey: latestSummary.weekKey,
+            radar: latestSummary.radar,
+            prevRadar: latestSummary.prevRadar,
+            aiNarrativeNurse: latestSummary.aiNarrativeNurse,
+            completedAt: latestSummary.completedAt,
+          }
+        : null,
+      completedWeeksCount: historySummaries.length,
+    });
+  } catch (error) {
+    console.error("❌ [API competency/survey GET] Lỗi:", error);
+    return NextResponse.json(
+      { ok: false, error: "Không thể tải dữ liệu khảo sát lúc này." },
+      { status: 500 },
+    );
+  }
+}
+
+/**
+ * [QWEN3] POST /api/competency/survey
+ * - action: "save_answer" -> Lưu nháp tức thì khi điều dưỡng chạm nút khối
+ * - action: "submit" -> Hoàn tất khảo sát, tính Radar 6 trục & sinh nhận xét diễn tiến AI nội viện
+ */
+export async function POST(request: Request) {
+  try {
+    const { authEnabled, user } = await getUserContext({ required: false });
+    if (authEnabled && !user) {
+      return NextResponse.json({ ok: false, error: "Chưa đăng nhập." }, { status: 401 });
+    }
+
+    const windowStatus = isWeekendSurveyWindowOpen();
+    if (!windowStatus.isOpen) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Cổng khảo sát chỉ mở trong khung ${windowStatus.windowLabel}.`,
+        },
+        { status: 403 },
+      );
+    }
+
+    const body = await request.json();
+    const action = body?.action as "save_answer" | "submit";
+    const surveyId = String(body?.surveyId || "");
+
+    const [appData, store] = await Promise.all([
+      getAppData({ ignoreHorizon: true }),
+      loadCompetencyStore(),
+    ]);
+
+    const currentStaff = findCurrentStaff(appData.staff, user?.email || "");
+    if (!currentStaff) {
+      return NextResponse.json({ ok: false, error: "Không tìm thấy hồ sơ điều dưỡng." }, { status: 404 });
+    }
+
+    const survey = store.surveys.find(
+      (s) => s.id === surveyId && s.staffId === currentStaff.id,
+    );
+    if (!survey) {
+      return NextResponse.json({ ok: false, error: "Không tìm thấy phiên khảo sát." }, { status: 404 });
+    }
+
+    if (action === "save_answer") {
+      const questionIndex = Number(body?.questionIndex);
+      const selectedOptionId = String(body?.selectedOptionId || "");
+      const question = survey.questions.find((q) => q.index === questionIndex);
+      if (!question) {
+        return NextResponse.json({ ok: false, error: "Câu hỏi không hợp lệ." }, { status: 400 });
+      }
+      const chosenOpt = question.options.find((o) => o.id === selectedOptionId);
+      if (!chosenOpt) {
+        return NextResponse.json({ ok: false, error: "Lựa chọn không hợp lệ." }, { status: 400 });
+      }
+
+      const responseRecord: CompetencyResponse = {
+        id: `cr-${survey.id}-q${questionIndex}`,
+        surveyId: survey.id,
+        weekKey: survey.weekKey,
+        staffId: currentStaff.id,
+        questionIndex,
+        domainCode: question.domainCode,
+        positionScope: question.positionScope,
+        selectedOptionId: chosenOpt.id,
+        bennerLevel: chosenOpt.bennerLevel,
+        sourceRef: question.sourceRef,
+        answeredAt: new Date().toISOString(),
+      };
+
+      await saveCompetencyResponse(responseRecord);
+
+      if (survey.status === "ready") {
+        await saveCompetencySurvey({
+          ...survey,
+          status: "in_progress",
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
+      return NextResponse.json({ ok: true, saved: true });
+    }
+
+    if (action === "submit") {
+      const answersMap = (body?.answers || {}) as Record<string, string>;
+      const nowIso = new Date().toISOString();
+
+      // Đảm bảo lưu toàn bộ các câu đã chọn
+      const finalResponses: CompetencyResponse[] = [];
+      for (const q of survey.questions) {
+        const optId = answersMap[String(q.index)];
+        const existingResp = store.responses.find(
+          (r) => r.surveyId === survey.id && r.questionIndex === q.index,
+        );
+        const chosenId = optId || existingResp?.selectedOptionId;
+        if (!chosenId) continue;
+
+        const chosenOpt = q.options.find((o) => o.id === chosenId);
+        if (!chosenOpt) continue;
+
+        const rec: CompetencyResponse = {
+          id: `cr-${survey.id}-q${q.index}`,
+          surveyId: survey.id,
+          weekKey: survey.weekKey,
+          staffId: currentStaff.id,
+          questionIndex: q.index,
+          domainCode: q.domainCode,
+          positionScope: q.positionScope,
+          selectedOptionId: chosenOpt.id,
+          bennerLevel: chosenOpt.bennerLevel,
+          sourceRef: q.sourceRef,
+          answeredAt: nowIso,
+        };
+        finalResponses.push(rec);
+        if (!existingResp || existingResp.selectedOptionId !== chosenOpt.id) {
+          await saveCompetencyResponse(rec);
+        }
+      }
+
+      if (finalResponses.length < survey.questions.length) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Bạn còn ${survey.questions.length - finalResponses.length} câu chưa chọn. Vui lòng hoàn thành trước khi gửi nhé!`,
+          },
+          { status: 400 },
+        );
+      }
+
+      const currentRadar = computeRadarFromResponses(finalResponses);
+      const prevSummaries = store.summaries
+        .filter((sm) => sm.staffId === currentStaff.id && sm.weekKey !== survey.weekKey)
+        .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+      const prevRadar = prevSummaries[0]?.radar || null;
+
+      // Xác định 2 miền thấp nhất để thúc đẩy tuần kế tiếp
+      const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
+        .sort((a, b) => currentRadar[a] - currentRadar[b])
+        .slice(0, 2);
+
+      const profile = resolveStaffPositionMatrix(
+        currentStaff,
+        appData.positions,
+        appData.weeklySchedule,
+      );
+
+      const { aiNarrativeNurse, aiInsightManager } =
+        await generateLongitudinalNarrativeWithAI({
+          staffName: currentStaff.name,
+          primaryPositionName: profile.primaryPositionName,
+          adjacentPositionNames: profile.adjacentPositionNames,
+          currentRadar,
+          prevRadar,
+          weakDomains,
+          completedWeeksCount: prevSummaries.length + 1,
+        });
+
+      const summary: CompetencySummary = {
+        id: `sum-${survey.weekKey}-${currentStaff.id}`,
+        weekKey: survey.weekKey,
+        staffId: currentStaff.id,
+        staffName: currentStaff.name,
+        radar: currentRadar,
+        prevRadar,
+        weakDomains,
+        aiNarrativeNurse,
+        aiInsightManager,
+        completedAt: nowIso,
+      };
+
+      await Promise.all([
+        saveCompetencySummary(summary),
+        saveCompetencySurvey({
+          ...survey,
+          status: "completed",
+          updatedAt: nowIso,
+        }),
+      ]);
+
+      return NextResponse.json({
+        ok: true,
+        summary: {
+          weekKey: summary.weekKey,
+          radar: summary.radar,
+          prevRadar: summary.prevRadar,
+          aiNarrativeNurse: summary.aiNarrativeNurse,
+          completedAt: summary.completedAt,
+        },
+        completedWeeksCount: prevSummaries.length + 1,
+      });
+    }
+
+    return NextResponse.json({ ok: false, error: "Hành động không hợp lệ." }, { status: 400 });
+  } catch (error) {
+    console.error("❌ [API competency/survey POST] Lỗi:", error);
+    return NextResponse.json(
+      { ok: false, error: "Không thể lưu kết quả khảo sát lúc này." },
+      { status: 500 },
+    );
+  }
+}

@@ -1,4 +1,10 @@
-import type { MagazineIssue, MagazineArticle, Citation, MagazineSection } from "./magazine-types";
+import type {
+  MagazineIssue,
+  MagazineArticle,
+  Citation,
+  CommunicationScript,
+  MagazineSection,
+} from "./magazine-types";
 
 function escapeHtml(str: string): string {
   return (str || "")
@@ -85,14 +91,73 @@ function renderFeedbackBlockHtml(
   `;
 }
 
+function isSoftSkillBadge(badge?: string): boolean {
+  if (!badge) return false;
+  const normalized = badge.toLowerCase();
+  return (
+    normalized.includes("kỹ năng mềm") ||
+    normalized.includes("giao tiếp") ||
+    normalized.includes("ứng xử") ||
+    normalized.includes("phối hợp") ||
+    normalized.includes("tình huống hay gặp")
+  );
+}
+
+function renderCommunicationScriptsHtml(scripts?: CommunicationScript[]): string {
+  if (!scripts || scripts.length === 0) return "";
+
+  const itemsHtml = scripts
+    .map(
+      (item) => `
+      <div style="background-color: #ffffff; border: 1px solid #bae6fd; border-left: 3px solid #0284c7; border-radius: 6px; padding: 12px 14px; margin-top: 10px;">
+        <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
+          🎯 Tình huống: ${escapeHtml(item.situation)}
+        </div>
+        ${
+          item.avoidPhrase
+            ? `<div style="background-color: #fff1f2; border: 1px solid #fecdd3; border-radius: 5px; padding: 7px 10px; margin-bottom: 8px; font-size: 12.5px; color: #9f1239; line-height: 1.5;">
+                <strong>❌ Nên tránh:</strong> &ldquo;${escapeHtml(item.avoidPhrase)}&rdquo;
+              </div>`
+            : ""
+        }
+        <div style="background-color: #f0fdfa; border: 1px solid #99f6e4; border-radius: 5px; padding: 8px 10px; font-size: 13px; color: #134e4a; line-height: 1.55;">
+          <strong>✅ Mẫu câu / Cách xử lý gợi ý:</strong> &ldquo;${escapeHtml(item.suggestedScript)}&rdquo;
+        </div>
+        ${
+          item.note
+            ? `<div style="margin-top: 6px; font-size: 12px; color: #475569; font-style: italic; line-height: 1.45;">
+                💡 Lưu ý thực hành: ${escapeHtml(item.note)}
+              </div>`
+            : ""
+        }
+      </div>
+    `
+    )
+    .join("");
+
+  return `
+    <div style="background: linear-gradient(135deg, #f0f9ff 0%, #f0fdfa 100%); border: 1px solid #bae6fd; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
+      <div style="font-size: 12px; font-weight: 700; color: #0369a1; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
+        💬 MẪU CÂU &amp; KỊCH BẢN ỨNG XỬ GỢI Ý
+      </div>
+      ${itemsHtml}
+    </div>
+  `;
+}
+
 function renderArticleHtml(
   art: MagazineArticle,
   issue: MagazineIssue,
   baseUrl: string,
   recipientEmail?: string
 ): string {
+  const softSkill = isSoftSkillBadge(art.badge);
+  const badgeStyle = softSkill
+    ? "display: inline-block; background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 9px; border-radius: 12px; margin-bottom: 8px;"
+    : "display: inline-block; background-color: #ccfbf1; color: #0f766e; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 12px; margin-bottom: 8px;";
+
   const badgeHtml = art.badge
-    ? `<span style="display: inline-block; background-color: #ccfbf1; color: #0f766e; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 12px; margin-bottom: 8px;">${escapeHtml(art.badge)}</span>`
+    ? `<span style="${badgeStyle}">${escapeHtml(art.badge)}</span>`
     : "";
 
   const paragraphsHtml = art.content
@@ -101,6 +166,8 @@ function renderArticleHtml(
         `<p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #334155;">${escapeHtml(p)}</p>`
     )
     .join("");
+
+  const communicationScriptsHtml = renderCommunicationScriptsHtml(art.communicationScripts);
 
   const takeawaysHtml =
     art.keyTakeaways && art.keyTakeaways.length > 0
@@ -151,6 +218,7 @@ function renderArticleHtml(
         ${paragraphsHtml}
       </div>
 
+      ${communicationScriptsHtml}
       ${takeawaysHtml}
       ${citationsHtml}
       ${feedbackBlockHtml}

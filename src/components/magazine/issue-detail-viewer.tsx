@@ -44,6 +44,11 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
   const [additionalEmails, setAdditionalEmails] = useState("");
   const [includeStaffSheet, setIncludeStaffSheet] = useState(true);
   const [staffCount, setStaffCount] = useState<number | null>(null);
+  const [recipientBreakdown, setRecipientBreakdown] = useState<{
+    staffCount: number;
+    externalCount: number;
+    externalUnits: string[];
+  } | null>(null);
   const [isLoadingStaff, setIsLoadingStaff] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishResult, setPublishResult] = useState<{ success: boolean; message: string; count?: number } | null>(null);
@@ -57,6 +62,13 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
         .then((data) => {
           if (data.success) {
             setStaffCount(data.totalCount);
+            if (typeof data.externalCount === "number") {
+              setRecipientBreakdown({
+                staffCount: data.staffCount ?? data.totalCount,
+                externalCount: data.externalCount,
+                externalUnits: Array.isArray(data.externalUnits) ? data.externalUnits : [],
+              });
+            }
           }
         })
         .catch((err) => console.error(err))
@@ -324,6 +336,38 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                       {article.summary}
                     </p>
 
+                    {/* Communication Scripts / Soft Skills */}
+                    {article.communicationScripts && article.communicationScripts.length > 0 && (
+                      <div className="bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 rounded p-3 text-xs space-y-2.5">
+                        <div className="font-bold text-sky-800 dark:text-sky-300">
+                          💬 Mẫu câu & Kịch bản ứng xử gợi ý:
+                        </div>
+                        {article.communicationScripts.map((script, sIdx) => (
+                          <div
+                            key={sIdx}
+                            className="bg-white dark:bg-slate-900 border-l-2 border-sky-500 p-2.5 rounded space-y-1.5"
+                          >
+                            <div className="font-semibold text-slate-900 dark:text-white">
+                              🎯 Tình huống: {script.situation}
+                            </div>
+                            {script.avoidPhrase && (
+                              <div className="bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 px-2 py-1 rounded">
+                                <span className="font-semibold">❌ Nên tránh:</span> &ldquo;{script.avoidPhrase}&rdquo;
+                              </div>
+                            )}
+                            <div className="bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 px-2 py-1.5 rounded">
+                              <span className="font-semibold">✅ Mẫu câu gợi ý:</span> &ldquo;{script.suggestedScript}&rdquo;
+                            </div>
+                            {script.note && (
+                              <div className="text-[11px] italic text-slate-500 dark:text-slate-400">
+                                💡 Lưu ý thực hành: {script.note}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Key Takeaways */}
                     {article.keyTakeaways.length > 0 && (
                       <div className="bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded p-3 text-xs">
@@ -500,7 +544,10 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                       </span>
                     ) : staffCount !== null ? (
                       <span className="text-teal-600 dark:text-teal-400 font-medium">
-                        ✓ Đã tìm thấy {staffCount} điều dưỡng viên đang hoạt động
+                        ✓ Đã tìm thấy {staffCount} người nhận đang hoạt động
+                        {recipientBreakdown && recipientBreakdown.externalCount > 0
+                          ? ` (${recipientBreakdown.staffCount} ĐD phòng khám + ${recipientBreakdown.externalCount} ĐD đơn vị ${recipientBreakdown.externalUnits.join(", ") || "liên kết"})`
+                          : ""}
                       </span>
                     ) : (
                       "Tự động đồng bộ với danh sách nhân sự active"

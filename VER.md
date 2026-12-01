@@ -1,5 +1,30 @@
 # NurseFlow Versioning
 
+## v1.8.0 (2026-12-01)
+### Ra Mắt Hệ Thống Phát Triển Năng Lực Điều Dưỡng Cuối Tuần (Khung 5 Bậc Benner & Biểu Đồ Radar 6 Trục) Tích Hợp App Cá Nhân Hóa Mobile [QWEN3]
+- **Khung Năng Lực Ngoại Trú & Thích Ứng Liên Tục (`src/lib/competency-framework.ts`, `src/lib/competency-fallback-bank.ts`):**
+  - 6 miền năng lực (`C1` Giao tiếp Khách hàng, `C2` Phối hợp Đồng nghiệp, `C3` Giao tiếp Cấp trên/Bác sĩ, `P1` Chuyên môn Vị trí chính, `P2` Năng lực Vị trí lân cận, `P3` An toàn & Lĩnh vực hỗ trợ) theo **Khung 5 bậc Patricia Benner** (*Tập sự → Mới vào nghề → Thành thạo → Tinh thông → Chuyên gia*).
+  - Tự động nhận diện 1–2 miền chưa phát triển từ lịch sử để tăng tỷ trọng (~40% trong bộ 24 câu) ở tuần sau, thực tế hóa vào vị trí đang làm, vị trí lân cận và lĩnh vực hỗ trợ dựa trên giờ tích lũy (`calculatePositionExperienceStats`).
+  - Xáo trộn ngẫu nhiên 5 lựa chọn nút khối và ẩn hoàn toàn `bennerLevel` khỏi payload điều dưỡng (không chấm điểm đúng/sai).
+- **100% AI Nội Viện Tầng 1 + Tập San Điều Dưỡng & Lưu Trữ Google Sheets (`src/lib/competency-ai.ts`, `src/lib/competency-store.ts`):**
+  - Bổ sung 3 tab Google Sheets mới độc lập (`competency_surveys`, `competency_responses`, `competency_summaries`), bảo toàn 100% 12 tab cũ.
+  - Kết hợp AI nội viện (`qwen3` / `qwen2.5` / `gemma4`) với tri thức chính thống từ Tập san Điều dưỡng (`magazine-data.ts`), kèm bộ 24 tình huống dự phòng chuẩn hóa an toàn.
+  - Sinh sẵn tự động lúc **21:00 tối Thứ 6** (`/api/competency/pregenerate`, `scripts/pregenerate-weekend-surveys.mjs`, `run-pregenerate-surveys.bat`) để sáng Thứ 7 mở điện thoại làm ngay `< 1 giây`. Cổng mở đúng khung **07:00 Thứ 7 – 23:59 Chủ nhật (`UTC+7`)**.
+- **Biểu Đồ Radar 6 Trục, Dashboard Quản Lý & App Cá Nhân Hóa Mobile 4 Tab:**
+  - Biểu đồ Radar SVG thuần (`src/components/competency/radar-chart.tsx`): Chế độ điều dưỡng ẩn điểm số (chồng 2 lớp trước/hiện tại kèm nhận xét diễn tiến AI); chế độ quản lý hiện đủ 5 vòng Benner kèm cặp 1-1 + chế độ **"Tổng quan toàn đội ngũ (Ẩn tên họp giao ban)"** + màn hình **"Xem trước & Gắn cờ / Sinh lại câu hỏi"**.
+  - Hợp nhất App Cá nhân hóa Mobile 4 tab (`/ca-nhan`, `/dang-ky-phep`, `/phat-trien`, `/magazine`) với thanh điều hướng đáy `MobileBottomNav`.
+
+## v1.7.1 (2026-12-01)
+### Bổ Sung Tab Riêng `external_subscribers` Cho Điều Dưỡng Đơn Vị RHM (Tạp Chí & CME) & Gửi Bù Tập San Số 01
+- **Tách Biệt Dữ Liệu Nhận Tạp Chí & CME Ngoài Đơn Vị (`external_subscribers`):**
+  - Bổ sung tab Google Sheets độc lập `external_subscribers` (8 cột: `id, name, email, unit, title, channels, active, notes`) trong `src/lib/constants.ts`, `src/lib/types.ts`, `src/lib/google-sheets.ts` và `src/lib/repository.ts`.
+  - Đồng bộ danh sách 03 điều dưỡng đơn vị Răng Hàm Mặt (RHM) từ hệ thống nhân sự phòng khám: **ĐD. Lương Thị Ngọc Hân** (`hdk_luongthingochan@pnt.edu.vn`), **ĐD. Vũ Thanh Hiền** (`hienvt@pnt.edu.vn`), **ĐD. Nguyễn Thị Kim Yến** (`yenntk@pnt.edu.vn`).
+  - Bảo toàn tuyệt đối tab `staff` (18 điều dưỡng phòng khám), không ảnh hưởng lịch trực, cổng đăng ký nghỉ phép hay định mức nghỉ phép.
+- **Tích Hợp Phát Hành Tạp Chí, Phân Quyền `viewer` & Gửi Bù Tập San Số 01:**
+  - Cập nhật `src/app/api/magazine/recipients/route.ts`, `src/app/api/magazine/send/route.ts` và modal phát hành tại `src/components/magazine/issue-detail-viewer.tsx` để tự động gộp và hiển thị rõ nhóm đơn vị liên kết (RHM) có kênh `magazine`, đồng thời cộng dồn `recipientCount` khi gửi bù.
+  - Cập nhật `src/auth.ts` (`resolveRole`) cấp quyền `viewer` cho email hợp lệ trong `external_subscribers` để xem và đánh giá Tạp chí/CME.
+  - Hoàn tất gửi bù Tập san Số 01 (`issue-01-2026`) thành công **3/3 email** tới nhóm điều dưỡng RHM (nâng tổng số người nhận Số 01 từ 18 lên 21).
+
 ## v1.7.0 (2026-11-30)
 ### Ra Mắt Phân Hệ Tạp Chí Chuyên Ngành Điều Dưỡng Ngoại Trú (Bi-Weekly E-Bulletin) & Tương Tác 1-Chạm Lưu Trữ Google Sheets
 - **Ấn Phẩm Tạp Chí Điều Dưỡng Ngoại Trú Số Ra Mắt (Issue #01):**

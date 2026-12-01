@@ -1,0 +1,151 @@
+import Link from "next/link";
+import { Compass, HeartPulse, ShieldCheck } from "lucide-react";
+import { signIn } from "@/auth";
+import { getUserContext } from "@/lib/session";
+import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
+import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
+import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
+import { MobileBottomNav } from "@/components/mobile-portal/mobile-bottom-nav";
+
+export const dynamic = "force-dynamic";
+
+const PRIVILEGED_EMAILS = new Set([
+  "tienmed@gmail.com",
+  "bstien@pnt.edu.vn",
+  "nghiadn.pk@pnt.edu.vn",
+  "admin@nurseflow.local",
+]);
+
+interface PageProps {
+  searchParams: Promise<{ view?: string }>;
+}
+
+/**
+ * [QWEN3] Trang Phát triển Năng lực Điều dưỡng (/phat-trien)
+ * Tích hợp vào App Cá nhân hóa Mobile 4 tab (Tuần này • Nghỉ phép • Phát triển • Tập san).
+ */
+export default async function CompetencyDevelopmentPage({ searchParams }: PageProps) {
+  const { view } = await searchParams;
+  const { authEnabled, user } = await getUserContext({ required: false });
+  const windowStatus = isWeekendSurveyWindowOpen();
+
+  if (authEnabled && !user) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl border border-slate-200/80 text-center space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-100 text-teal-700">
+            <HeartPulse className="h-7 w-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-slate-900">Phát triển Năng lực Điều dưỡng</h1>
+            <p className="text-sm text-slate-500">
+              Đăng nhập bằng tài khoản cơ quan để tham gia khảo sát cuối tuần và xem Biểu đồ Radar
+              diễn tiến cá nhân.
+            </p>
+          </div>
+          <form
+            action={async () => {
+              "use server";
+              await signIn("google", { redirectTo: "/phat-trien" });
+            }}
+          >
+            <button
+              type="submit"
+              className="w-full rounded-2xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-600/20 hover:bg-teal-700"
+            >
+              Đăng nhập bằng Google cơ quan
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const isManager =
+    !authEnabled ||
+    user?.role === "admin" ||
+    user?.role === "coordinator" ||
+    PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase());
+
+  const activeView = view === "quan-ly" && isManager ? "quan-ly" : "ca-nhan";
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-teal-50/60 via-slate-50 to-white pb-24 md:pb-12">
+      <header className="sticky top-0 z-30 border-b border-teal-100/80 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
+              <Compass className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+                Phát triển Năng lực
+              </h1>
+              <p className="text-[11px] text-slate-500">
+                Khung 5 bậc Benner • Biểu đồ Radar 6 trục
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/ca-nhan"
+              className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              App Cá nhân
+            </Link>
+            <Link
+              href="/dang-ky-phep"
+              className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Nghỉ phép
+            </Link>
+            <Link
+              href="/magazine"
+              className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Tập san
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
+        {isManager && (
+          <div className="inline-flex rounded-2xl bg-white p-1 border border-slate-200/80 shadow-sm">
+            <Link
+              href="/phat-trien"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeView === "ca-nhan"
+                  ? "bg-teal-600 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Compass className="h-3.5 w-3.5" />
+              Góc nhìn Cá nhân
+            </Link>
+            <Link
+              href="/phat-trien?view=quan-ly"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeView === "quan-ly"
+                  ? "bg-teal-600 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Quản lý & Kiểm duyệt
+            </Link>
+          </div>
+        )}
+
+        {activeView === "quan-ly" ? (
+          <ManagerCompetencyDashboard />
+        ) : (
+          <MobileSurveyRunner />
+        )}
+      </main>
+
+      <MobileBottomNav surveyOpen={windowStatus.isOpen} />
+    </div>
+  );
+}

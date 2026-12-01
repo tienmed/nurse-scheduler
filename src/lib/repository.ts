@@ -36,6 +36,7 @@ export const EMPTY_APP_DATA: AppData = {
   accessControl: [],
   leaveCancellations: [],
   holidays: [],
+  externalSubscribers: [],
 };
 
 async function getHorizonDays(): Promise<number> {
@@ -108,6 +109,7 @@ export async function getAppData(options?: { ignoreHorizon?: boolean }): Promise
   if (!data.positionRules) data.positionRules = [];
   if (!data.leaveCancellations) data.leaveCancellations = [];
   if (!data.holidays) data.holidays = [];
+  if (!data.externalSubscribers) data.externalSubscribers = [];
 
   return data;
 }

@@ -12,6 +12,13 @@ export interface Citation {
   summaryNote?: string;
 }
 
+export interface CommunicationScript {
+  situation: string; // Bối cảnh tình huống cụ thể (VD: Khách hàng bức xúc chờ lâu / Bàn giao ca liên khoa)
+  avoidPhrase?: string; // Cách nói hoặc phản ứng nên tránh (tùy chọn)
+  suggestedScript: string; // Mẫu câu giao tiếp / Kịch bản ứng xử gợi ý áp dụng ngay
+  note?: string; // Lưu ý thái độ, ngôn ngữ cơ thể hoặc nguyên tắc phối hợp (VD: AIDET, SBAR)
+}
+
 export interface MagazineArticle {
   id: string;
   title: string;
@@ -19,9 +26,10 @@ export interface MagazineArticle {
   authorOrCurator?: string;
   summary: string;
   content: string[]; // Các đoạn văn nội dung
+  communicationScripts?: CommunicationScript[]; // Hộp "Mẫu câu & Kịch bản ứng xử gợi ý" (Kỹ năng mềm / Giao tiếp)
   keyTakeaways: string[]; // Hộp "Điểm cốt lõi cho Điều dưỡng Ngoại trú"
   citations: Citation[]; // Danh sách trích dẫn chính thống
-  badge?: string; // Nhãn nổi bật (VD: "Quy định mới", "Thực hành chuẩn", "Y học chứng cứ")
+  badge?: string; // Nhãn nổi bật (VD: "Quy định mới", "Thực hành chuẩn", "Kỹ năng mềm / Giao tiếp", "Phối hợp Liên đơn vị")
 }
 
 export type SectionCategory =

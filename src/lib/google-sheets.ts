@@ -2,9 +2,9 @@ import { parseISO, subDays, isAfter, startOfToday } from "date-fns";
 import { google } from "googleapis";
 import { cache as reactCache } from "react";
 import { revalidateTag } from "next/cache";
-import { SHEET_HEADERS, SHEET_NAMES } from "@/lib/constants";
+import { DEFAULT_EXTERNAL_SUBSCRIBERS, SHEET_HEADERS, SHEET_NAMES } from "@/lib/constants";
 import { env, getServiceAccountPrivateKey, isSheetsConfigured } from "@/lib/env";
-import type { AppData, LeaveRecord } from "@/lib/types";
+import type { AppData, ExternalSubscriber, LeaveRecord, SubscriberChannel } from "@/lib/types";
 
 type SheetName = keyof typeof SHEET_NAMES;
 type SheetRow = Record<string, string>;
@@ -26,6 +26,7 @@ const APP_DATA_TO_SHEET: Record<AppDataKey, SheetName> = {
   accessControl: "accessControl",
   leaveCancellations: "leaveCancellations",
   holidays: "holidays",
+  externalSubscribers: "externalSubscribers",
 };
 
 const sheetSerializers: Record<AppDataKey, (data: AppData) => SheetRow[]> = {
@@ -136,6 +137,17 @@ const sheetSerializers: Record<AppDataKey, (data: AppData) => SheetRow[]> = {
       name: row.name,
       note: row.note ?? "",
     })),
+  externalSubscribers: (data) =>
+    (data.externalSubscribers || []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      unit: row.unit,
+      title: row.title ?? "",
+      channels: (row.channels && row.channels.length > 0 ? row.channels : ["magazine", "cme"]).join(","),
+      active: `${row.active !== false}`,
+      notes: row.notes ?? "",
+    })),
 };
 
 function ensureId(prefix: string, rawId: string | undefined, fallbackSeed: string, index: number) {
@@ -208,6 +220,12 @@ async function ensureCorrectSheetStructure() {
   const holidayTitle = SHEET_NAMES.holidays;
   if (!sheetTitles.includes(holidayTitle)) {
     await createSheetWithHeaders(sheets, holidayTitle, SHEET_HEADERS.holidays);
+  }
+
+  // --- Tạo tab external_subscribers (nhận Tạp chí & CME ngoài đơn vị) nếu chưa có ---
+  const externalSubscribersTitle = SHEET_NAMES.externalSubscribers;
+  if (!sheetTitles.includes(externalSubscribersTitle)) {
+    await createSheetWithHeaders(sheets, externalSubscribersTitle, SHEET_HEADERS.externalSubscribers);
   }
 
   isStructureEnsured = true;
@@ -376,6 +394,7 @@ export async function readAppDataFromSheets(): Promise<AppData> {
     SHEET_NAMES.accessControl,
     SHEET_NAMES.leaveCancellations,
     SHEET_NAMES.holidays,
+    ...(sheetStats.has(SHEET_NAMES.externalSubscribers) ? [SHEET_NAMES.externalSubscribers] : []),
   ];
 
   const ranges: string[] = [];
@@ -564,6 +583,26 @@ export async function readAppDataFromSheets(): Promise<AppData> {
       name: row.name,
       note: row.note,
     })),
+    externalSubscribers: sheetStats.has(SHEET_NAMES.externalSubscribers)
+      ? parseSheetData(SHEET_NAMES.externalSubscribers)
+          .filter((row) => (row.email || "").trim().includes("@"))
+          .map((row, index): ExternalSubscriber => {
+            const parsedChannels = (row.channels || "magazine,cme")
+              .split(",")
+              .map((c) => c.trim().toLowerCase())
+              .filter((c): c is SubscriberChannel => c === "magazine" || c === "cme");
+            return {
+              id: ensureId("ext", row.id, row.email || row.name || `${index + 1}`, index),
+              name: (row.name || "").trim(),
+              email: (row.email || "").trim(),
+              unit: (row.unit || "RHM").trim(),
+              title: (row.title || "").trim() || undefined,
+              channels: parsedChannels.length > 0 ? parsedChannels : ["magazine", "cme"],
+              active: asBoolean(row.active || "true"),
+              notes: (row.notes || "").trim() || undefined,
+            };
+          })
+      : DEFAULT_EXTERNAL_SUBSCRIBERS,
   };
 
   // --- PHẦN 6: Bảo vệ tham chiếu (Reference Protection) ---

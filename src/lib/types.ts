@@ -95,6 +95,19 @@ export interface Holiday {
   note?: string;
 }
 
+export type SubscriberChannel = "magazine" | "cme";
+
+export interface ExternalSubscriber {
+  id: string;
+  name: string;
+  email: string;
+  unit: string;
+  title?: string;
+  channels: SubscriberChannel[];
+  active: boolean;
+  notes?: string;
+}
+
 export interface AccessControlEntry {
   id: string;
   email: string;
@@ -122,6 +135,7 @@ export interface AppData {
   accessControl: AccessControlEntry[];
   leaveCancellations: LeaveCancellation[];
   holidays: Holiday[];
+  externalSubscribers?: ExternalSubscriber[];
 }
 
 export interface SessionUser {
@@ -175,4 +189,98 @@ export interface StaffExperienceSummary {
   totalHours: number;
   positions: Record<string, StaffPositionExperience>;
   topPosition?: { id: string; name: string; hours: number };
+}
+
+/**
+ * [QWEN3] Hệ thống Khảo sát Phát triển Năng lực Điều dưỡng Ngoại trú (Khung 5 bậc Benner & Radar 6 trục)
+ */
+export type CompetencyDomainCode = "C1" | "C2" | "C3" | "P1" | "P2" | "P3";
+
+export type BennerLevel = 1 | 2 | 3 | 4 | 5;
+
+export type PositionScope = "primary" | "adjacent" | "support";
+
+export type CompetencySurveyStatus = "ready" | "in_progress" | "completed" | "flagged";
+
+export interface CompetencyOption {
+  id: string;
+  text: string;
+  bennerLevel: BennerLevel;
+}
+
+export interface PublicCompetencyOption {
+  id: string;
+  text: string;
+}
+
+export interface CompetencyQuestion {
+  id: string;
+  index: number;
+  domainCode: CompetencyDomainCode;
+  positionScope: PositionScope;
+  positionName: string;
+  scenario: string;
+  prompt: string;
+  sourceRef: string;
+  options: CompetencyOption[];
+  flagged?: boolean;
+  flagReason?: string;
+}
+
+export interface PublicCompetencyQuestion {
+  id: string;
+  index: number;
+  domainCode: CompetencyDomainCode;
+  positionScope: PositionScope;
+  positionName: string;
+  scenario: string;
+  prompt: string;
+  sourceRef: string;
+  options: PublicCompetencyOption[];
+}
+
+export interface CompetencySurvey {
+  id: string;
+  weekKey: string;
+  staffId: string;
+  staffName: string;
+  primaryPositionId: string;
+  primaryPositionName: string;
+  adjacentPositionIds: string[];
+  accumulatedHours: Record<string, number>;
+  focusDomains: CompetencyDomainCode[];
+  questions: CompetencyQuestion[];
+  status: CompetencySurveyStatus;
+  generatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CompetencyResponse {
+  id: string;
+  surveyId: string;
+  weekKey: string;
+  staffId: string;
+  questionIndex: number;
+  domainCode: CompetencyDomainCode;
+  positionScope: PositionScope;
+  selectedOptionId: string;
+  bennerLevel: BennerLevel;
+  sourceRef: string;
+  answeredAt: string;
+}
+
+export type CompetencyRadarScores = Record<CompetencyDomainCode, number>;
+
+export interface CompetencySummary {
+  id: string;
+  weekKey: string;
+  staffId: string;
+  staffName?: string;
+  radar: CompetencyRadarScores;
+  prevRadar: CompetencyRadarScores | null;
+  weakDomains: CompetencyDomainCode[];
+  aiNarrativeNurse: string;
+  aiInsightManager: string;
+  completedAt: string;
 }

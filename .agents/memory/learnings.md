@@ -321,6 +321,20 @@
 
 ---
 
+### [P0-MAGAZINE-01] Quy Chuẩn Cơ Cấu Nội Dung Tập San Điều Dưỡng Từ Kỳ 2 Trở Đi
+- **Ngày ghi nhận:** 2026-12-01
+- **Bối cảnh & Nghiệp vụ:** Tập san Chuyên ngành Điều dưỡng Ngoại trú (phát hành định kỳ 2 tuần/lần qua `/magazine` và `scripts/email-magazine-broadcast.mjs`) cần cung cấp song song cả kiến thức chuyên môn và kỹ năng mềm để làm phong phú nội dung, nâng cao trải nghiệm người bệnh và hiệu quả làm việc nhóm tại phòng khám.
+- **Quy tắc bắt buộc (áp dụng từ Kỳ 2 trở đi):**
+  1. **Giữ nguyên 5 chuyên mục cốt lõi** (`policy`, `clinical`, `evidence`, `casestudy`, `qa_survey`) và bảo toàn nguyên vẹn dữ liệu Kỳ 1 (`issue-01-2026`).
+  2. **Bắt buộc lồng ghép 3 nhóm nội dung kỹ năng mềm & thực tế** vào **Mục 4 (`casestudy`)** và **Mục 5 (`qa_survey`)**:
+     - *Ứng xử, giao tiếp với khách hàng / người bệnh & thân nhân* (ưu tiên mô hình AIDET, xử lý chờ đợi, thắc mắc chi phí/quy trình).
+     - *Giao tiếp giữa các đồng nghiệp và phối hợp với các đơn vị/bộ phận khác trong phòng khám* (Tiếp nhận – Lâm sàng – Cận lâm sàng – Dược/Thu ngân, ưu tiên chuẩn SBAR & xác nhận hai chiều).
+     - *Xử lý các tình huống lâm sàng hay gặp hằng ngày* tại phòng khám ngoại trú.
+  3. **Trình bày trực quan dễ áp dụng:** Các bài viết kỹ năng mềm / giao tiếp sử dụng nhãn nổi bật (`Kỹ năng mềm / Giao tiếp`, `Phối hợp Liên đơn vị`, `Tình huống hay gặp`) và ưu tiên điền trường `communicationScripts` (bối cảnh, câu nên tránh, mẫu câu/kịch bản gợi ý, lưu ý thực hành) để hiển thị nổi bật trên cả Email HTML và trang Web.
+- **Phạm vi áp dụng:** [Nursing Magazine | Editorial Policy | Soft Skills & Clinical Scenarios]
+
+---
+
 ## 📝 Mẫu Ghi Nhận Bài Học Mới (Template)
 
 ```markdown

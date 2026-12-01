@@ -74,6 +74,14 @@ async function resolveRole(email: string): Promise<Role | null> {
     return staffMember.role || "viewer";
   }
 
+  // 3. Danh sách nhận Tạp chí & CME ngoài đơn vị (VD: Điều dưỡng RHM) -> chỉ cấp quyền viewer
+  const externalSubscriber = (data.externalSubscribers || []).find(
+    (e) => e.email.trim().toLowerCase() === normalized && e.active !== false
+  );
+  if (externalSubscriber) {
+    return "viewer";
+  }
+
   return null;
 }
 

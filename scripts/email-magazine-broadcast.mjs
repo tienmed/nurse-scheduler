@@ -83,31 +83,79 @@ async function fetchActiveNursesFromSheets() {
   });
 
   const rows = res.data.values || [];
-  if (rows.length < 2) return [];
-
-  const headers = rows[0].map((h) => String(h ?? "").trim());
   const activeNurses = [];
+  const seenEmails = new Set();
 
-  for (let i = 1; i < rows.length; i++) {
-    const row = rows[i];
-    const item = {};
-    headers.forEach((h, idx) => {
-      item[h] = String(row[idx] ?? "").trim();
-    });
-
-    const isActive = String(item.active).toLowerCase() === "true";
-    const email = item.email;
-    const name = item.name || "Điều dưỡng viên";
-
-    if (isActive && email && email.includes("@")) {
-      activeNurses.push({
-        id: item.id || `staff-${i}`,
-        name,
-        email: email.trim(),
-        code: item.code || "",
-        role: item.role || "nurse",
+  if (rows.length >= 2) {
+    const headers = rows[0].map((h) => String(h ?? "").trim());
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const item = {};
+      headers.forEach((h, idx) => {
+        item[h] = String(row[idx] ?? "").trim();
       });
+
+      const isActive = String(item.active).toLowerCase() === "true";
+      const email = item.email;
+      const name = item.name || "Điều dưỡng viên";
+
+      if (isActive && email && email.includes("@")) {
+        const key = email.trim().toLowerCase();
+        if (!seenEmails.has(key)) {
+          seenEmails.add(key);
+          activeNurses.push({
+            id: item.id || `staff-${i}`,
+            name,
+            email: email.trim(),
+            code: item.code || "",
+            role: item.role || "nurse",
+          });
+        }
+      }
     }
+  }
+
+  // Đọc thêm danh sách nhận Tạp chí & CME ngoài đơn vị (VD: Điều dưỡng RHM)
+  try {
+    const extRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `${SHEET_NAMES.externalSubscribers || "external_subscribers"}!A:H`,
+    });
+    const extRows = extRes.data.values || [];
+    if (extRows.length >= 2) {
+      const extHeaders = extRows[0].map((h) => String(h ?? "").trim());
+      for (let i = 1; i < extRows.length; i++) {
+        const row = extRows[i];
+        const item = {};
+        extHeaders.forEach((h, idx) => {
+          item[h] = String(row[idx] ?? "").trim();
+        });
+
+        const isActive = String(item.active || "true").toLowerCase() !== "false";
+        const email = item.email;
+        const name = item.name || "Điều dưỡng viên";
+        const channels = (item.channels || "magazine,cme")
+          .split(",")
+          .map((c) => c.trim().toLowerCase());
+        const hasMagazine = channels.length === 0 || channels.includes("magazine");
+
+        if (isActive && hasMagazine && email && email.includes("@")) {
+          const key = email.trim().toLowerCase();
+          if (!seenEmails.has(key)) {
+            seenEmails.add(key);
+            activeNurses.push({
+              id: item.id || `ext-${i}`,
+              name,
+              email: email.trim(),
+              code: item.unit || "EXT",
+              role: "viewer",
+            });
+          }
+        }
+      }
+    }
+  } catch (extErr) {
+    console.warn("⚠️ Không thể đọc tab external_subscribers (có thể chưa khởi tạo):", extErr?.message || extErr);
   }
 
   return activeNurses;

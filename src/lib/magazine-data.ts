@@ -522,24 +522,66 @@ export function createEmptyIssueTemplate(nextNumber: number): MagazineIssue {
         id: "sec-casestudy",
         category: "casestudy",
         order: 4,
-        title: "4. Tình huống Lâm sàng & Bài học Thực tế",
-        subtitle: "Phân tích tình huống xử trí khẩn nguy, an toàn dùng thuốc & bài học kíp trực",
+        title: "4. Tình huống Lâm sàng Hay gặp & Kỹ năng Giao tiếp Ứng xử",
+        subtitle:
+          "Xử lý tình huống lâm sàng phổ biến tại phòng khám ngoại trú & Ứng xử, giao tiếp với khách hàng/người bệnh",
         iconName: "AlertTriangle",
         articles: [
           {
-            id: `art-casestudy-${nextNumber}`,
-            title: "Tên ca lâm sàng thực tế tại ngoại trú",
-            subtitle: "Diễn biến, quyết định can thiệp và bài học rút ra",
-            badge: "Ca bệnh thực tế",
-            summary: "Tóm tắt tình huống người bệnh gặp sự cố hoặc diễn tiến bất thường...",
-            content: ["Diễn biến chi tiết và xử trí của kíp trực..."],
-            keyTakeaways: ["Bài học kinh nghiệm phòng ngừa sự cố tái diễn..."],
+            id: `art-casestudy-${nextNumber}-1`,
+            title: "Xử lý tình huống lâm sàng hay gặp tại phòng khám ngoại trú",
+            subtitle: "Nhận diện sớm, bước xử trí chuẩn và bài học kinh nghiệm thực tế",
+            badge: "Tình huống hay gặp",
+            summary:
+              "Phân tích một tình huống lâm sàng thường gặp trong ca trực ngoại trú (VD: hạ đường huyết khi chờ xét nghiệm, ngất do sợ kim tiêm, tăng huyết áp đột ngột, nhầm lẫn hồ sơ/thuốc)...",
+            content: [
+              "Bối cảnh tình huống thường gặp tại phòng khám và các dấu hiệu cảnh báo sớm...",
+              "Quy trình xử trí từng bước của điều dưỡng và cách phối hợp nhanh với bác sĩ...",
+            ],
+            keyTakeaways: [
+              "Nhận diện sớm yếu tố nguy cơ ngay từ khâu tiếp đón và đo sinh hiệu.",
+              "Chuẩn hóa bước xử trí ban đầu và ghi nhận đầy đủ diễn biến vào hồ sơ.",
+            ],
             citations: [
               {
-                title: "Phác đồ hoặc hướng dẫn liên quan",
+                title: "Phác đồ hoặc hướng dẫn chuyên môn liên quan",
                 source: "Hội đồng Khoa học Phòng khám",
                 docNumberOrDoi: "Quy trình nội bộ",
                 issueDate: dateStr,
+              },
+            ],
+          },
+          {
+            id: `art-casestudy-${nextNumber}-2`,
+            title: "Kỹ năng Giao tiếp & Ứng xử với Khách hàng / Người bệnh Ngoại trú",
+            subtitle: "Hạ nhiệt bức xúc, giải thích rõ ràng và tạo sự tin tưởng ngay tại sảnh tiếp đón & buồng khám",
+            badge: "Kỹ năng mềm / Giao tiếp",
+            summary:
+              "Tình huống giao tiếp thực tế giữa điều dưỡng với khách hàng/người bệnh (VD: chờ khám lâu, thắc mắc chi phí BHYT, lo lắng trước thủ thuật) và cách ứng xử chuyên nghiệp theo mô hình AIDET.",
+            content: [
+              "Phân tích tâm lý người bệnh ngoại trú khi chờ đợi hoặc gặp vướng mắc quy trình khám chữa bệnh...",
+              "Nguyên tắc giao tiếp thấu cảm 5 bước AIDET (Acknowledge - Introduce - Duration - Explanation - Thank you) giúp giảm khiếu nại và tăng hài lòng khách hàng...",
+            ],
+            communicationScripts: [
+              {
+                situation: "Khách hàng bức xúc vì phải chờ lâu hơn dự kiến tại khu vực khám / cận lâm sàng",
+                avoidPhrase: "Cô/chú chịu khó ngồi chờ đi, hôm nay đông lắm, ai cũng phải đợi hết.",
+                suggestedScript:
+                  "Dạ em xin lỗi anh/chị vì để mình chờ lâu. Hiện bác sĩ đang xử trí một ca cần theo dõi kỹ hơn một chút, dự kiến khoảng 10–15 phút nữa sẽ tới lượt anh/chị. Trong lúc chờ, anh/chị có cần em hỗ trợ kiểm tra lại phiếu hay lấy nước ấm không ạ?",
+                note: "Áp dụng AIDET: giữ ánh mắt thân thiện, hạ tông giọng bình tĩnh, chủ động báo mốc thời gian ước lượng (Duration) và cảm ơn sự hợp tác.",
+              },
+            ],
+            keyTakeaways: [
+              "Luôn lắng nghe trọn vẹn, gọi tên/xưng hô tôn trọng và ghi nhận cảm xúc của người bệnh trước khi giải thích quy trình.",
+              "Chủ động thông báo thời gian chờ ước lượng để khách hàng cảm thấy được quan tâm thay vì bị bỏ quên.",
+            ],
+            citations: [
+              {
+                title: "Thông tư 07/2014/TT-BYT quy định về Quy tắc ứng xử của công chức, viên chức, người lao động làm việc tại các cơ sở y tế",
+                source: "Bộ Y tế",
+                docNumberOrDoi: "Số 07/2014/TT-BYT",
+                issueDate: "25/02/2014",
+                url: "https://moh.gov.vn",
               },
             ],
           },
@@ -549,18 +591,35 @@ export function createEmptyIssueTemplate(nextNumber: number): MagazineIssue {
         id: "sec-qasurvey",
         category: "qa_survey",
         order: 5,
-        title: "5. Góc Hỏi - Đáp & Khảo sát Nhanh Chuyên môn",
-        subtitle: "Giải đáp thắc mắc chuyên môn thường gặp & Thu thập ý kiến cải tiến",
+        title: "5. Góc Hỏi - Đáp, Phối hợp Liên đơn vị & Khảo sát Nhanh",
+        subtitle:
+          "Giao tiếp giữa các đồng nghiệp, phối hợp liên bộ phận trong phòng khám & Giải đáp thắc mắc chuyên môn",
         iconName: "HelpCircle",
         articles: [
           {
             id: `art-qasurvey-${nextNumber}`,
-            title: "Hỏi - Đáp: Giải đáp tình huống vướng mắc thường gặp",
-            subtitle: "Ý kiến từ chuyên gia & Điều dưỡng Trưởng",
-            badge: "Q&A 2 tuần",
-            summary: "Câu hỏi từ đồng nghiệp và giải đáp căn cứ trên quy chuẩn...",
-            content: ["Nội dung trả lời và hướng dẫn xử lý..."],
-            keyTakeaways: ["Ghi nhớ nhanh..."],
+            title: "Giao tiếp Đồng nghiệp & Phối hợp Liên đơn vị Hiệu quả trong Phòng khám",
+            subtitle: "Phối hợp nhịp nhàng giữa Tiếp nhận – Lâm sàng – Cận lâm sàng – Dược/Thu ngân & Giải đáp Q&A",
+            badge: "Phối hợp Liên đơn vị",
+            summary:
+              "Chia sẻ kinh nghiệm giao tiếp nội bộ, bàn giao thông tin ngắn gọn – chính xác giữa các điều dưỡng và giữa các phòng/bộ phận khác trong phòng khám nhằm giảm trễ quy trình và sai sót.",
+            content: [
+              "Những điểm nghẽn giao tiếp thường gặp giữa các bộ phận trong phòng khám (ví dụ: bổ sung chỉ định cận lâm sàng, ưu tiên ca cấp cứu, bàn giao người bệnh có dấu hiệu bất thường)...",
+              "Áp dụng cấu trúc SBAR (Tình huống – Bối cảnh – Đánh giá – Đề xuất) khi trao đổi với bác sĩ, kỹ thuật viên xét nghiệm/chẩn đoán hình ảnh hoặc bộ phận tiếp nhận...",
+            ],
+            communicationScripts: [
+              {
+                situation: "Báo phối hợp nhanh với bộ phận Cận lâm sàng / Bác sĩ khi có người bệnh cần ưu tiên",
+                avoidPhrase: "Phòng này gửi qua ca gấp nha, làm liền giùm đi đang đông lắm!",
+                suggestedScript:
+                  "Chào anh/chị [Tên bộ phận], em là [Tên] ở [Phòng khám]. Em xin gửi ca chú Nguyễn Văn A (68 tuổi, mã BN...) vừa đo HA 175/100 mmHg, có chóng mặt nhẹ; bác sĩ đã chỉ định đo ECG ưu tiên. Nhờ anh/chị hỗ trợ tiếp nhận trước giúp em, em đã dặn người bệnh ngồi nghỉ tại ghế ưu tiên ạ.",
+                note: "Áp dụng SBAR + thái độ tôn trọng đồng nghiệp: nêu rõ định danh người bệnh, lý do ưu tiên cụ thể và xác nhận lại thông tin đã tiếp nhận.",
+              },
+            ],
+            keyTakeaways: [
+              "Giao tiếp nội bộ rõ ràng theo chuẩn SBAR giúp tránh hiểu nhầm và tiết kiệm thời gian cho cả hai bộ phận.",
+              "Luôn phản hồi xác nhận (closed-loop communication) với các yêu cầu khẩn hoặc thay đổi y lệnh/quy trình.",
+            ],
             citations: [],
           },
         ],

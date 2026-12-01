@@ -115,7 +115,7 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
     expect(targetArticle?.appliedCount).toBeGreaterThan(0);
   });
 
-  it("createEmptyIssueTemplate phải khởi tạo khung 5 chuyên mục chuẩn cho số tiếp theo", () => {
+  it("createEmptyIssueTemplate phải khởi tạo khung 5 chuyên mục chuẩn cho số tiếp theo kèm nội dung kỹ năng mềm & giao tiếp", () => {
     const template = createEmptyIssueTemplate(2);
     expect(template.issueNumber).toBe(2);
     expect(template.status).toBe("draft");
@@ -125,6 +125,40 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
     expect(template.sections[2].category).toBe("evidence");
     expect(template.sections[3].category).toBe("casestudy");
     expect(template.sections[4].category).toBe("qa_survey");
+
+    // Mục 4 gồm cả tình huống lâm sàng hay gặp & giao tiếp khách hàng
+    expect(template.sections[3].articles.length).toBeGreaterThanOrEqual(2);
+    const customerCommArticle = template.sections[3].articles.find(
+      (a) => a.badge === "Kỹ năng mềm / Giao tiếp"
+    );
+    expect(customerCommArticle).toBeDefined();
+    expect(customerCommArticle?.communicationScripts?.length).toBeGreaterThan(0);
+
+    // Mục 5 lồng ghép phối hợp đồng nghiệp & liên đơn vị kèm kịch bản mẫu
+    const teamCommArticle = template.sections[4].articles[0];
+    expect(teamCommArticle.badge).toBe("Phối hợp Liên đơn vị");
+    expect(teamCommArticle.communicationScripts?.length).toBeGreaterThan(0);
+  });
+
+  it("renderMagazineEmailHtml phải hiển thị khối Mẫu câu & Kịch bản ứng xử gợi ý cho bài viết kỹ năng mềm", () => {
+    const template = createEmptyIssueTemplate(2);
+    const html = renderMagazineEmailHtml(template, {
+      appBaseUrl: "https://nurseflow.vn",
+      preview: true,
+    });
+
+    expect(html).toContain("MẪU CÂU &amp; KỊCH BẢN ỨNG XỬ GỢI Ý");
+    expect(html).toContain("Kỹ năng mềm / Giao tiếp");
+    expect(html).toContain("Phối hợp Liên đơn vị");
+    expect(html).toContain("Nên tránh:");
+    expect(html).toContain("Mẫu câu / Cách xử lý gợi ý:");
+
+    // Kỳ 1 không có communicationScripts thì không render khối này
+    const issue1Html = renderMagazineEmailHtml(ISSUE_01_LAUNCH, {
+      appBaseUrl: "https://nurseflow.vn",
+      preview: false,
+    });
+    expect(issue1Html).not.toContain("MẪU CÂU &amp; KỊCH BẢN ỨNG XỬ GỢI Ý");
   });
 
   it("getMagazineIssueById phải trả về đúng số khi tìm thấy và null khi không tìm thấy", () => {

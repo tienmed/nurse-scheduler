@@ -57,6 +57,8 @@ export function MobileNav({
           { href: "/staff", label: "Danh sách nhân sự", icon: Users, desc: "Quản lý điều dưỡng và phân quyền" },
         ]
       : []),
+    { href: "/ca-nhan", label: "App Cá nhân", icon: HeartPulse, desc: "Lịch tuần, giờ tích lũy & phát triển cá nhân" },
+    { href: "/phat-trien", label: "Phát triển Năng lực", icon: UserCheck, desc: "Khảo sát cuối tuần & Biểu đồ Radar 6 trục" },
     { href: "/reports", label: "Báo cáo & Thống kê", icon: FileSpreadsheet, desc: "Xuất bảng chấm công & ma trận Excel" },
     { href: "/magazine", label: "Tạp chí Điều dưỡng", icon: BookOpen, desc: "Bản tin y khoa ngoại trú 2 tuần/lần" },
   ];

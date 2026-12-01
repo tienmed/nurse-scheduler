@@ -1,6 +1,7 @@
 import type {
   AccessControlEntry,
   AssignmentStatus,
+  ExternalSubscriber,
   LeaveReason,
   LeaveShift,
   LeaveStatus,
@@ -90,6 +91,10 @@ export const SHEET_NAMES = {
   leaveCancellations: "leave_cancellations",
   holidays: "holidays",
   magazineFeedback: "magazine_feedback",
+  externalSubscribers: "external_subscribers",
+  competencySurveys: "competency_surveys",
+  competencyResponses: "competency_responses",
+  competencySummaries: "competency_summaries",
 } as const;
 
 export const SHEET_HEADERS = {
@@ -127,7 +132,89 @@ export const SHEET_HEADERS = {
     "staffName",
     "comment",
   ],
+  externalSubscribers: [
+    "id",
+    "name",
+    "email",
+    "unit",
+    "title",
+    "channels",
+    "active",
+    "notes",
+  ],
+  competencySurveys: [
+    "id",
+    "weekKey",
+    "staffId",
+    "staffName",
+    "primaryPositionId",
+    "adjacentPositionIds",
+    "accumulatedHoursJson",
+    "focusDomainsJson",
+    "questionsJson",
+    "status",
+    "generatedBy",
+    "createdAt",
+    "updatedAt",
+  ],
+  competencyResponses: [
+    "id",
+    "surveyId",
+    "weekKey",
+    "staffId",
+    "questionIndex",
+    "domainCode",
+    "positionScope",
+    "selectedOptionId",
+    "bennerLevel",
+    "sourceRef",
+    "answeredAt",
+  ],
+  competencySummaries: [
+    "id",
+    "weekKey",
+    "staffId",
+    "radarJson",
+    "prevRadarJson",
+    "weakDomainsJson",
+    "aiNarrativeNurse",
+    "aiInsightManager",
+    "completedAt",
+  ],
 } as const;
+
+export const DEFAULT_EXTERNAL_SUBSCRIBERS: ExternalSubscriber[] = [
+  {
+    id: "ext-rhm-luong-thi-ngoc-han",
+    name: "Lương Thị Ngọc Hân",
+    email: "hdk_luongthingochan@pnt.edu.vn",
+    unit: "RHM",
+    title: "ĐD.",
+    channels: ["magazine", "cme"],
+    active: true,
+    notes: "Điều dưỡng đơn vị Răng Hàm Mặt - Chỉ nhận Tạp chí & CME",
+  },
+  {
+    id: "ext-rhm-vu-thanh-hien",
+    name: "Vũ Thanh Hiền",
+    email: "hienvt@pnt.edu.vn",
+    unit: "RHM",
+    title: "ĐD.",
+    channels: ["magazine", "cme"],
+    active: true,
+    notes: "Điều dưỡng đơn vị Răng Hàm Mặt - Chỉ nhận Tạp chí & CME",
+  },
+  {
+    id: "ext-rhm-nguyen-thi-kim-yen",
+    name: "Nguyễn Thị Kim Yến",
+    email: "yenntk@pnt.edu.vn",
+    unit: "RHM",
+    title: "ĐD.",
+    channels: ["magazine", "cme"],
+    active: true,
+    notes: "Điều dưỡng đơn vị Răng Hàm Mặt - Chỉ nhận Tạp chí & CME",
+  },
+];
 
 export const DEMO_ACCESS_CONTROL: AccessControlEntry[] = [
   {

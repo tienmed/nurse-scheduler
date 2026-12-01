@@ -29,12 +29,21 @@ export async function POST(request: Request) {
       }
       recipientEmails.push(payload.testEmail.trim());
     } else {
-      // Phát hành chính thức: lấy từ Google Sheets nếu bật includeStaffSheet (mặc định true)
+      // Phát hành chính thức: lấy từ Google Sheets (staff + externalSubscribers kênh magazine) nếu bật includeStaffSheet (mặc định true)
       if (payload.includeStaffSheet !== false) {
         try {
           const appData = await readAppDataFromSheets();
           const activeStaff = (appData.staff || []).filter((s) => s.active && s.email && s.email.includes("@"));
           activeStaff.forEach((s) => recipientEmails.push(s.email.trim()));
+
+          const activeExternal = (appData.externalSubscribers || []).filter(
+            (e) =>
+              e.active !== false &&
+              e.email &&
+              e.email.includes("@") &&
+              (!e.channels || e.channels.length === 0 || e.channels.includes("magazine")),
+          );
+          activeExternal.forEach((e) => recipientEmails.push(e.email.trim()));
         } catch (sheetsErr) {
           console.warn("⚠️ [API Magazine Send] Không thể đọc danh sách từ Google Sheets:", sheetsErr);
         }
@@ -74,9 +83,12 @@ export async function POST(request: Request) {
       issue.testSentAt = nowIso;
       saveMagazineIssue(issue);
     } else if (result.success) {
+      const isSupplementalSend = payload.includeStaffSheet === false && issue.status === "published";
       issue.status = "published";
       issue.sentAt = nowIso;
-      issue.recipientCount = result.sentCount;
+      issue.recipientCount = isSupplementalSend
+        ? (issue.recipientCount || 0) + result.sentCount
+        : result.sentCount;
       saveMagazineIssue(issue);
     }
 
