@@ -73,3 +73,45 @@ export async function getUserContext(
 export function canEdit(role: Role) {
   return role === "admin" || role === "coordinator";
 }
+
+/**
+ * [QWEN3] Danh sách email Chủ trì dự án được phép truy cập module Lộ trình kín (/lo-trinh-kin).
+ * Tuyệt đối tách biệt khỏi danh sách admin/coordinator chung (chặn cả nghiadn.pk@pnt.edu.vn và mọi ĐD khác).
+ */
+const DEFAULT_PROJECT_OWNER_EMAILS = [
+  "tienmed@gmail.com",
+  "bstien@pnt.edu.vn",
+];
+
+export function getProjectOwnerEmails(): string[] {
+  const raw = process.env.PROJECT_OWNER_EMAILS || "";
+  const fromEnv = raw
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  return fromEnv.length > 0 ? fromEnv : DEFAULT_PROJECT_OWNER_EMAILS;
+}
+
+export function isProjectOwnerEmail(
+  email: string | null | undefined,
+  options?: { allowDemoLocal?: boolean },
+): boolean {
+  const normalized = (email ?? "").trim().toLowerCase();
+  if (!normalized) return false;
+  if (options?.allowDemoLocal && normalized === "admin@nurseflow.local" && !isAuthConfigured()) {
+    return true;
+  }
+  return getProjectOwnerEmails().includes(normalized);
+}
+
+export async function getProjectOwnerContext(): Promise<
+  | { allowed: true; user: SessionUser }
+  | { allowed: false; user: SessionUser | null }
+> {
+  const ctx = await getUserContext({ required: false });
+  if (!ctx.user) {
+    return { allowed: false, user: null };
+  }
+  const allowed = isProjectOwnerEmail(ctx.user.email, { allowDemoLocal: !ctx.authEnabled });
+  return allowed ? { allowed: true, user: ctx.user } : { allowed: false, user: ctx.user };
+}
