@@ -202,10 +202,23 @@ export type PositionScope = "primary" | "adjacent" | "support";
 
 export type CompetencySurveyStatus = "ready" | "in_progress" | "completed" | "flagged";
 
+export type CareerTrackCode =
+  | "clinical_specialist"
+  | "management_coord"
+  | "education_quality"
+  | "cross_functional"
+  | "stable_outpatient";
+
+export type StrategicQuestionKind = "career_orientation" | "hospital_readiness";
+
+export type CompetencyQuestionKind = "competency" | StrategicQuestionKind;
+
 export interface CompetencyOption {
   id: string;
   text: string;
   bennerLevel: BennerLevel;
+  careerTrack?: CareerTrackCode;
+  readinessLevel?: BennerLevel;
 }
 
 export interface PublicCompetencyOption {
@@ -223,6 +236,8 @@ export interface CompetencyQuestion {
   prompt: string;
   sourceRef: string;
   options: CompetencyOption[];
+  questionKind?: CompetencyQuestionKind;
+  strategicTopic?: string;
   flagged?: boolean;
   flagReason?: string;
 }
@@ -283,6 +298,31 @@ export interface CompetencySummary {
   aiNarrativeNurse: string;
   aiInsightManager: string;
   completedAt: string;
+}
+
+export interface StaffStrategicProfile {
+  dominantCareerTrack: CareerTrackCode | null;
+  dominantCareerLabel: string;
+  careerTrackCounts: Record<CareerTrackCode, number>;
+  careerSamples: number;
+  avgReadinessScore: number | null;
+  latestReadinessScore: BennerLevel | null;
+  readinessTier: "high" | "medium" | "cautious" | "none";
+  readinessSamples: number;
+}
+
+export interface TeamStrategicOverview {
+  currentWeekKind: StrategicQuestionKind;
+  currentIsoWeek: number;
+  careerRespondents: number;
+  readinessRespondents: number;
+  dominantTeamCareerTrack: CareerTrackCode | null;
+  dominantTeamCareerLabel: string;
+  careerDistribution: Record<CareerTrackCode, number>;
+  avgTeamReadiness: number | null;
+  highReadinessCount: number;
+  mediumReadinessCount: number;
+  cautiousReadinessCount: number;
 }
 
 export type ProjectConsentStatus = "invited" | "confirmed" | "withdrawn";

@@ -146,6 +146,7 @@ async function main() {
   const isPreview = args.includes("--preview");
   const useLocal = args.includes("--local");
   const syncAndSend = args.includes("--sync-and-send");
+  const competencyOnly = args.includes("--competency-only");
   const toArg = args.find((a) => a.startsWith("--to="));
   const singleTo = toArg ? toArg.slice("--to=".length).trim().toLowerCase() : "";
   const deadlineArg = args.find((a) => a.startsWith("--deadline="));
@@ -195,6 +196,13 @@ async function main() {
     const active = `${e.active}`.toLowerCase() !== "false";
     const em = (e.email || "").toLowerCase();
     if (!active || !em.includes("@") || candidates.has(em)) continue;
+    if (competencyOnly) {
+      const channels = (e.channels || "")
+        .split(",")
+        .map((c) => c.trim().toLowerCase())
+        .filter(Boolean);
+      if (!channels.includes("competency")) continue;
+    }
     candidates.set(em, {
       email: em,
       unit: e.unit || "Đơn vị thuộc Trường",
@@ -260,24 +268,35 @@ async function main() {
   });
 
   let sent = 0;
-  for (const t of targetsToSend) {
+  let failed = 0;
+  for (let i = 0; i < targetsToSend.length; i++) {
+    const t = targetsToSend[i];
     const verifyUrl = `${baseUrl}/xac-nhan-tham-gia?token=${t.token}`;
     const html = buildHtml(verifyUrl, deadlineText);
     const prefix = singleTo ? "[THỬ NGHIỆM] " : "";
     const subject = `${prefix}Thư mời tham gia Dự án phát triển năng lực nghề nghiệp Điều dưỡng (Phòng khám – Trường – Bệnh viện)`;
 
-    await transporter.sendMail({
-      from: `"Phòng KHNV - Đào tạo - Điều dưỡng" <${smtpUser}>`,
-      to: t.email,
-      replyTo: "bstien@pnt.edu.vn",
-      subject,
-      html,
-    });
-    t.invitedAt = nowVietnamIso();
-    t.updatedAt = t.invitedAt;
-    consentByEmail.set(t.email, t);
-    sent++;
-    console.log(`✅ Đã gửi tới ${t.email}`);
+    try {
+      await transporter.sendMail({
+        from: `"Phòng KHNV - Đào tạo - Điều dưỡng" <${smtpUser}>`,
+        to: t.email,
+        replyTo: "bstien@pnt.edu.vn",
+        subject,
+        html,
+      });
+      t.invitedAt = nowVietnamIso();
+      t.updatedAt = t.invitedAt;
+      consentByEmail.set(t.email, t);
+      sent++;
+      console.log(`✅ [${i + 1}/${targetsToSend.length}] Đã gửi tới ${t.email}`);
+    } catch (sendErr) {
+      failed++;
+      console.error(`❌ [${i + 1}/${targetsToSend.length}] Gửi tới ${t.email} thất bại:`, sendErr?.message || sendErr);
+    }
+
+    if (i < targetsToSend.length - 1) {
+      await new Promise((r) => setTimeout(r, 300));
+    }
   }
 
   // Ghi toàn bộ danh sách đã đồng bộ trở lại Google Sheet tab project_consents
@@ -297,7 +316,7 @@ async function main() {
     requestBody: { values: allRows },
   });
 
-  console.log(`🎉 Hoàn tất: đã gửi ${sent}/${targetsToSend.length} email và cập nhật tab ${TAB_NAME} trên Google Sheets.`);
+  console.log(`🎉 Hoàn tất: đã gửi ${sent}/${targetsToSend.length} email (lỗi: ${failed}) và cập nhật tab ${TAB_NAME} trên Google Sheets.`);
 }
 
 main().catch((err) => {

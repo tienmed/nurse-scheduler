@@ -1,5 +1,18 @@
 # NurseFlow Versioning
 
+## v1.11.0 (2026-12-02)
+### Lồng Ghép Câu Hỏi Định Hướng Phát Triển Nghề Nghiệp & Mức Độ Sẵn Sàng Tham Gia Bệnh Viện Trong Khảo Sát Hàng Tuần [QWEN3]
+- **Cơ Chế Luân Phiên Tuần Chẵn – Tuần Lẻ (25 Câu Hỏi Tự Nhiên):**
+  - Cộng thêm **1 câu hỏi chiến lược duy nhất mỗi tuần** chèn xen kẽ tự nhiên vào bộ 24 câu năng lực (vị trí 14–21, tổng **25 câu**), gắn liền với vị trí việc làm hiện tại của từng điều dưỡng (áp dụng cho cả điều dưỡng nội bộ Phòng khám và nhân sự ngoài PK như RHM).
+  - **Tuần chẵn (ISO):** Định hướng phát triển nghề nghiệp với 5 phương án xáo trộn (ẩn nhãn) ánh xạ về 5 lộ trình chuẩn (*Chuyên sâu lâm sàng*, *Quản lý – Điều phối*, *Đào tạo – QLCL*, *Đa năng – Luân chuyển*, *Ổn định ngoại trú*).
+  - **Tuần lẻ (ISO):** Đo mức độ sẵn sàng tham gia khi hình thành Bệnh viện (thang 1–5) thông qua các tình huống mở rộng dịch vụ gián tiếp (khu lưu bệnh ngắn ngày, kỹ thuật mới, nhóm nòng cốt quy trình, mở rộng khung giờ).
+- **Tách Điểm Radar & Bảo Mật Phía Nhân Viên (`src/lib/competency-framework.ts`, `src/app/api/competency/survey/route.ts`):**
+  - Lưu trữ tương thích ngược 100% trên Google Sheets (`sourceRef` chuẩn hóa `STRATEGIC_CAREER::*` / `STRATEGIC_READINESS::*`), giữ nguyên toàn bộ `SHEET_HEADERS`.
+  - Tách biệt hoàn toàn khỏi điểm Radar 6 trục Benner (`computeRadarFromResponses`) và làm sạch toàn bộ nhãn phân loại khỏi payload điều dưỡng (`stripBennerLevels`).
+- **Tổng Hợp Tích Lũy Trên Dashboard Quản Trị (`src/app/api/competency/admin/route.ts`, `src/components/competency/manager-competency-dashboard.tsx`):**
+  - Bổ sung 2 thẻ tóm tắt nhanh ở đầu trang (*Định hướng nghề nghiệp nổi bật* & *Mức độ sẵn sàng Bệnh viện 1–5* kèm đếm nhóm sẵn sàng cao 4–5/5).
+  - Hiển thị gọn 2 chỉ số tích lũy (*Định hướng nổi bật* và *Sẵn sàng BV 1–5*) cho từng điều dưỡng và gắn nhãn nhận diện riêng trong chế độ *Xem trước & Gắn cờ câu hỏi* của Quản lý.
+
 ## v1.10.0 (2026-12-01)
 ### Mở Rộng Điều Dưỡng Ngoài Phòng Khám (Tổng Quát), Cận Lâm Sàng (Siêu Âm/ECG/Nội Soi TMH), Đào Tạo Chéo & Góp Ý Ẩn Danh [QWEN3]
 - **Mở Rộng Chương Trình Cho Điều Dưỡng Ngoài Phòng Khám (`dieu_duong_tong_quat`):**

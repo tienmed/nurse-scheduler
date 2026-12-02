@@ -5,6 +5,7 @@ import {
   COMPETENCY_DOMAIN_CODES,
   computeAdaptivePlan,
   computeRadarFromResponses,
+  encodeStrategicSourceRef,
   isWeekendSurveyWindowOpen,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
@@ -277,8 +278,8 @@ export async function POST(request: Request) {
         domainCode: question.domainCode,
         positionScope: question.positionScope,
         selectedOptionId: chosenOpt.id,
-        bennerLevel: chosenOpt.bennerLevel,
-        sourceRef: question.sourceRef,
+        bennerLevel: chosenOpt.readinessLevel || chosenOpt.bennerLevel,
+        sourceRef: encodeStrategicSourceRef(question, chosenOpt),
         answeredAt: new Date().toISOString(),
       };
 
@@ -312,6 +313,7 @@ export async function POST(request: Request) {
         const chosenOpt = q.options.find((o) => o.id === chosenId);
         if (!chosenOpt) continue;
 
+        const encodedSourceRef = encodeStrategicSourceRef(q, chosenOpt);
         const rec: CompetencyResponse = {
           id: `cr-${survey.id}-q${q.index}`,
           surveyId: survey.id,
@@ -321,12 +323,16 @@ export async function POST(request: Request) {
           domainCode: q.domainCode,
           positionScope: q.positionScope,
           selectedOptionId: chosenOpt.id,
-          bennerLevel: chosenOpt.bennerLevel,
-          sourceRef: q.sourceRef,
+          bennerLevel: chosenOpt.readinessLevel || chosenOpt.bennerLevel,
+          sourceRef: encodedSourceRef,
           answeredAt: nowIso,
         };
         finalResponses.push(rec);
-        if (!existingResp || existingResp.selectedOptionId !== chosenOpt.id) {
+        if (
+          !existingResp ||
+          existingResp.selectedOptionId !== chosenOpt.id ||
+          existingResp.sourceRef !== encodedSourceRef
+        ) {
           await saveCompetencyResponse(rec);
         }
       }

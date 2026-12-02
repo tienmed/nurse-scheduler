@@ -1,5 +1,6 @@
 import type {
   BennerLevel,
+  CareerTrackCode,
   CompetencyDomainCode,
   CompetencyOption,
   CompetencyQuestion,
@@ -10,6 +11,9 @@ import type {
   Position,
   PublicCompetencyQuestion,
   StaffMember,
+  StaffStrategicProfile,
+  StrategicQuestionKind,
+  TeamStrategicOverview,
   WeeklyAssignment,
 } from "@/lib/types";
 import { calculatePositionExperienceStats } from "@/lib/schedule";
@@ -640,7 +644,7 @@ export function shuffleOptionsDeterministic(
 }
 
 /**
- * Loại bỏ hoàn toàn `bennerLevel` trước khi gửi câu hỏi xuống giao diện điều dưỡng.
+ * Loại bỏ hoàn toàn `bennerLevel` và mọi nhãn phân loại chiến lược trước khi gửi câu hỏi xuống giao diện điều dưỡng.
  */
 export function stripBennerLevels(
   questions: CompetencyQuestion[],
@@ -653,7 +657,9 @@ export function stripBennerLevels(
     positionName: q.positionName,
     scenario: q.scenario,
     prompt: q.prompt,
-    sourceRef: q.sourceRef,
+    sourceRef: isStrategicQuestion(q)
+      ? "Phát triển năng lực thực hành nghề nghiệp điều dưỡng"
+      : q.sourceRef,
     options: q.options.map((opt) => ({
       id: opt.id,
       text: opt.text,
@@ -662,7 +668,315 @@ export function stripBennerLevels(
 }
 
 /**
+ * [QWEN3] Định hướng phát triển nghề nghiệp (Tuần chẵn) & Mức độ sẵn sàng tham gia Bệnh viện (Tuần lẻ).
+ * Lưu tương thích ngược qua `sourceRef` trên tab `competency_responses` — không đổi `SHEET_HEADERS`
+ * và tách biệt hoàn toàn khỏi điểm Radar 6 trục Benner.
+ */
+export const STRATEGIC_CAREER_PREFIX = "STRATEGIC_CAREER::";
+export const STRATEGIC_READINESS_PREFIX = "STRATEGIC_READINESS::";
+
+export interface CareerTrackMeta {
+  code: CareerTrackCode;
+  levelValue: BennerLevel;
+  shortLabel: string;
+  fullLabel: string;
+}
+
+export const CAREER_TRACK_CODES: CareerTrackCode[] = [
+  "clinical_specialist",
+  "management_coord",
+  "education_quality",
+  "cross_functional",
+  "stable_outpatient",
+];
+
+export const CAREER_TRACK_META: Record<CareerTrackCode, CareerTrackMeta> = {
+  clinical_specialist: {
+    code: "clinical_specialist",
+    levelValue: 5,
+    shortLabel: "Chuyên sâu lâm sàng",
+    fullLabel: "Chuyên sâu lâm sàng & kỹ thuật mũi nhọn",
+  },
+  management_coord: {
+    code: "management_coord",
+    levelValue: 4,
+    shortLabel: "Quản lý – Điều phối",
+    fullLabel: "Quản lý – điều phối – trưởng nhóm",
+  },
+  education_quality: {
+    code: "education_quality",
+    levelValue: 3,
+    shortLabel: "Đào tạo – QLCL",
+    fullLabel: "Đào tạo – chuẩn hóa quy trình & QLCL",
+  },
+  cross_functional: {
+    code: "cross_functional",
+    levelValue: 2,
+    shortLabel: "Đa năng – Luân chuyển",
+    fullLabel: "Đa năng – luân chuyển mở rộng vị trí",
+  },
+  stable_outpatient: {
+    code: "stable_outpatient",
+    levelValue: 1,
+    shortLabel: "Ổn định ngoại trú",
+    fullLabel: "Ổn định chuyên môn ngoại trú hiện tại",
+  },
+};
+
+export const HOSPITAL_READINESS_META: Record<
+  BennerLevel,
+  { level: BennerLevel; shortLabel: string; description: string }
+> = {
+  1: {
+    level: 1,
+    shortLabel: "Ổn định ngoại trú",
+    description: "Ưu tiên ổn định công việc ngoại trú hiện tại, chưa sẵn sàng chuyển đổi mô hình.",
+  },
+  2: {
+    level: 2,
+    shortLabel: "Thận trọng",
+    description: "Còn e ngại thay đổi cường độ/giờ giấc, cần điều kiện rõ ràng hơn.",
+  },
+  3: {
+    level: 3,
+    shortLabel: "Sẵn sàng có đào tạo",
+    description: "Sẵn sàng tham gia mở rộng nếu có đào tạo bổ sung và lộ trình chuyển tiếp.",
+  },
+  4: {
+    level: 4,
+    shortLabel: "Sẵn sàng tham gia",
+    description: "Sẵn sàng đảm nhận nhiệm vụ mới theo phân công khi đơn vị mở rộng quy mô.",
+  },
+  5: {
+    level: 5,
+    shortLabel: "Xung phong nòng cốt",
+    description: "Chủ động xung phong tham gia sớm vào đội ngũ nòng cốt khi hình thành Bệnh viện.",
+  },
+};
+
+export function getIsoWeekNumber(weekKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((weekKey || "").trim());
+  const date = match
+    ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+    : new Date();
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+/**
+ * Tuần chẵn (ISO): Định hướng phát triển nghề nghiệp (`career_orientation`).
+ * Tuần lẻ (ISO): Mức độ sẵn sàng tham gia khi hình thành Bệnh viện (`hospital_readiness`).
+ */
+export function getWeeklyStrategicQuestionKind(weekKey: string): StrategicQuestionKind {
+  return getIsoWeekNumber(weekKey) % 2 === 0 ? "career_orientation" : "hospital_readiness";
+}
+
+export function isStrategicQuestion(q?: Pick<CompetencyQuestion, "questionKind" | "sourceRef"> | null): boolean {
+  if (!q) return false;
+  if (q.questionKind === "career_orientation" || q.questionKind === "hospital_readiness") {
+    return true;
+  }
+  const ref = q.sourceRef || "";
+  return ref.startsWith(STRATEGIC_CAREER_PREFIX) || ref.startsWith(STRATEGIC_READINESS_PREFIX);
+}
+
+export function isStrategicResponse(r?: Pick<CompetencyResponse, "sourceRef"> | null): boolean {
+  const ref = r?.sourceRef || "";
+  return ref.startsWith(STRATEGIC_CAREER_PREFIX) || ref.startsWith(STRATEGIC_READINESS_PREFIX);
+}
+
+export function encodeStrategicSourceRef(
+  question: CompetencyQuestion,
+  chosenOption: CompetencyOption,
+): string {
+  const topic = (question.strategicTopic || "general").replace(/[|\r\n]/g, " ").trim();
+  if (question.questionKind === "career_orientation") {
+    const track: CareerTrackCode =
+      chosenOption.careerTrack ||
+      CAREER_TRACK_CODES.find((c) => CAREER_TRACK_META[c].levelValue === chosenOption.bennerLevel) ||
+      "stable_outpatient";
+    return `${STRATEGIC_CAREER_PREFIX}${track}|${topic}`;
+  }
+  if (question.questionKind === "hospital_readiness") {
+    const level: BennerLevel = chosenOption.readinessLevel || chosenOption.bennerLevel || 3;
+    return `${STRATEGIC_READINESS_PREFIX}L${level}|${topic}`;
+  }
+  return question.sourceRef;
+}
+
+export function parseStrategicResponse(r: CompetencyResponse): {
+  kind: StrategicQuestionKind;
+  careerTrack?: CareerTrackCode;
+  readinessLevel?: BennerLevel;
+  topic: string;
+} | null {
+  const ref = r.sourceRef || "";
+  if (ref.startsWith(STRATEGIC_CAREER_PREFIX)) {
+    const payload = ref.slice(STRATEGIC_CAREER_PREFIX.length);
+    const [trackRaw, topic = "general"] = payload.split("|");
+    const track = CAREER_TRACK_CODES.includes(trackRaw as CareerTrackCode)
+      ? (trackRaw as CareerTrackCode)
+      : CAREER_TRACK_CODES.find((c) => CAREER_TRACK_META[c].levelValue === r.bennerLevel) ||
+        "stable_outpatient";
+    return { kind: "career_orientation", careerTrack: track, topic };
+  }
+  if (ref.startsWith(STRATEGIC_READINESS_PREFIX)) {
+    const payload = ref.slice(STRATEGIC_READINESS_PREFIX.length);
+    const [lvlRaw, topic = "general"] = payload.split("|");
+    const parsedNum = Number((lvlRaw || "").replace(/^L/i, ""));
+    const level = (
+      parsedNum >= 1 && parsedNum <= 5 ? parsedNum : r.bennerLevel >= 1 && r.bennerLevel <= 5 ? r.bennerLevel : 3
+    ) as BennerLevel;
+    return { kind: "hospital_readiness", readinessLevel: level, topic };
+  }
+  return null;
+}
+
+export function aggregateStaffStrategicProfile(
+  responses: CompetencyResponse[],
+): StaffStrategicProfile {
+  const careerCounts: Record<CareerTrackCode, number> = {
+    clinical_specialist: 0,
+    management_coord: 0,
+    education_quality: 0,
+    cross_functional: 0,
+    stable_outpatient: 0,
+  };
+  let careerSamples = 0;
+  let latestCareerTrack: CareerTrackCode | null = null;
+  let latestCareerAt = "";
+
+  const readinessScores: Array<{ level: BennerLevel; at: string }> = [];
+
+  for (const r of responses) {
+    const parsed = parseStrategicResponse(r);
+    if (!parsed) continue;
+    const at = r.answeredAt || r.weekKey || "";
+    if (parsed.kind === "career_orientation" && parsed.careerTrack) {
+      careerCounts[parsed.careerTrack]++;
+      careerSamples++;
+      if (!latestCareerAt || at >= latestCareerAt) {
+        latestCareerAt = at;
+        latestCareerTrack = parsed.careerTrack;
+      }
+    } else if (parsed.kind === "hospital_readiness" && parsed.readinessLevel) {
+      readinessScores.push({ level: parsed.readinessLevel, at });
+    }
+  }
+
+  let dominantCareerTrack: CareerTrackCode | null = null;
+  if (careerSamples > 0) {
+    let bestCount = -1;
+    for (const code of CAREER_TRACK_CODES) {
+      const count = careerCounts[code];
+      if (
+        count > bestCount ||
+        (count === bestCount && count > 0 && code === latestCareerTrack)
+      ) {
+        bestCount = count;
+        dominantCareerTrack = code;
+      }
+    }
+  }
+
+  readinessScores.sort((a, b) => b.at.localeCompare(a.at));
+  const readinessSamples = readinessScores.length;
+  const avgReadinessScore =
+    readinessSamples > 0
+      ? Math.round(
+          (readinessScores.reduce((sum, item) => sum + item.level, 0) / readinessSamples) * 10,
+        ) / 10
+      : null;
+  const latestReadinessScore = readinessSamples > 0 ? readinessScores[0].level : null;
+  const readinessTier: StaffStrategicProfile["readinessTier"] =
+    avgReadinessScore === null
+      ? "none"
+      : avgReadinessScore >= 4.0
+        ? "high"
+        : avgReadinessScore >= 3.0
+          ? "medium"
+          : "cautious";
+
+  return {
+    dominantCareerTrack,
+    dominantCareerLabel: dominantCareerTrack
+      ? CAREER_TRACK_META[dominantCareerTrack].shortLabel
+      : "Chưa có dữ liệu",
+    careerTrackCounts: careerCounts,
+    careerSamples,
+    avgReadinessScore,
+    latestReadinessScore,
+    readinessTier,
+    readinessSamples,
+  };
+}
+
+export function aggregateTeamStrategicOverview(
+  profiles: StaffStrategicProfile[],
+  weekKey: string,
+): TeamStrategicOverview {
+  const careerDistribution: Record<CareerTrackCode, number> = {
+    clinical_specialist: 0,
+    management_coord: 0,
+    education_quality: 0,
+    cross_functional: 0,
+    stable_outpatient: 0,
+  };
+  let careerRespondents = 0;
+  let readinessRespondents = 0;
+  let readinessSum = 0;
+  let highReadinessCount = 0;
+  let mediumReadinessCount = 0;
+  let cautiousReadinessCount = 0;
+
+  for (const p of profiles) {
+    if (p.dominantCareerTrack) {
+      careerRespondents++;
+      careerDistribution[p.dominantCareerTrack]++;
+    }
+    if (p.avgReadinessScore !== null) {
+      readinessRespondents++;
+      readinessSum += p.avgReadinessScore;
+      if (p.readinessTier === "high") highReadinessCount++;
+      else if (p.readinessTier === "medium") mediumReadinessCount++;
+      else if (p.readinessTier === "cautious") cautiousReadinessCount++;
+    }
+  }
+
+  let dominantTeamCareerTrack: CareerTrackCode | null = null;
+  let maxTrackCount = 0;
+  for (const code of CAREER_TRACK_CODES) {
+    if (careerDistribution[code] > maxTrackCount) {
+      maxTrackCount = careerDistribution[code];
+      dominantTeamCareerTrack = code;
+    }
+  }
+
+  return {
+    currentWeekKind: getWeeklyStrategicQuestionKind(weekKey),
+    currentIsoWeek: getIsoWeekNumber(weekKey),
+    careerRespondents,
+    readinessRespondents,
+    dominantTeamCareerTrack,
+    dominantTeamCareerLabel: dominantTeamCareerTrack
+      ? CAREER_TRACK_META[dominantTeamCareerTrack].shortLabel
+      : "Chưa có dữ liệu",
+    careerDistribution,
+    avgTeamReadiness:
+      readinessRespondents > 0
+        ? Math.round((readinessSum / readinessRespondents) * 10) / 10
+        : null,
+    highReadinessCount,
+    mediumReadinessCount,
+    cautiousReadinessCount,
+  };
+}
+
+/**
  * Tính giá trị trung bình 6 trục Radar (1.0 .. 5.0) từ danh sách câu trả lời.
+ * Tự động loại trừ câu hỏi chiến lược (Định hướng nghề nghiệp / Sẵn sàng Bệnh viện).
  */
 export function computeRadarFromResponses(
   responses: CompetencyResponse[],
@@ -677,6 +991,7 @@ export function computeRadarFromResponses(
   };
 
   for (const r of responses) {
+    if (isStrategicResponse(r)) continue;
     if (buckets[r.domainCode] && r.bennerLevel >= 1 && r.bennerLevel <= 5) {
       buckets[r.domainCode].push(r.bennerLevel);
     }

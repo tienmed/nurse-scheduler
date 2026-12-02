@@ -1,21 +1,30 @@
 import type {
   BennerLevel,
+  CareerTrackCode,
   CompetencyDomainCode,
   CompetencyOption,
   CompetencyQuestion,
   CompetencyRadarScores,
   CompetencySummary,
   PositionScope,
+  StrategicQuestionKind,
 } from "@/lib/types";
 import {
+  CAREER_TRACK_CODES,
+  CAREER_TRACK_META,
   COMPETENCY_DOMAIN_CODES,
   COMPETENCY_DOMAINS,
+  getWeeklyStrategicQuestionKind,
+  isStrategicQuestion,
   POSITION_GROUP_CORE_FOCUS,
   shuffleOptionsDeterministic,
   type AdaptiveSurveyPlan,
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
-import { buildFallbackQuestions } from "@/lib/competency-fallback-bank";
+import {
+  buildFallbackQuestions,
+  buildFallbackStrategicQuestion,
+} from "@/lib/competency-fallback-bank";
 import { getAllMagazineIssues } from "@/lib/magazine-data";
 
 /**
@@ -186,8 +195,178 @@ function validateAndNormalizeAIQuestions(
 }
 
 /**
- * Sinh bộ 24 câu hỏi cá nhân hóa kết hợp AI nội viện + Tập san điều dưỡng.
- * Nếu AI nội viện trả về chưa đủ 24 câu hoặc gián đoạn, tự động bù khít bằng bộ mẫu chuẩn hóa.
+ * [QWEN3] Sinh 1 câu hỏi chiến lược khéo léo bằng AI nội viện Tầng 1:
+ * - Tuần chẵn: Định hướng phát triển nghề nghiệp (5 lộ trình chuẩn).
+ * - Tuần lẻ: Mức độ sẵn sàng tham gia khi hình thành Bệnh viện qua tình huống mở rộng dịch vụ gián tiếp (thang 1-5).
+ * Luôn fallback an toàn sang ngân hàng xoay vòng nếu AI nội viện bận hoặc thiếu cấu trúc.
+ */
+export async function generateStrategicQuestionWithAI(
+  profile: StaffPositionMatrix,
+  weekKey: string,
+  forcedKind?: StrategicQuestionKind,
+  managerNote?: string,
+  fallbackVariantOffset = 0,
+): Promise<CompetencyQuestion> {
+  const kind = forcedKind || getWeeklyStrategicQuestionKind(weekKey);
+  const posLabel = profile.isExternal
+    ? `${profile.primaryPositionName}${profile.externalUnit ? ` (${profile.externalUnit})` : ""}`
+    : profile.primaryPositionName;
+
+  const systemPrompt =
+    kind === "career_orientation"
+      ? "Bạn là chuyên gia phát triển nhân lực điều dưỡng. Chỉ trả về JSON Array thuần gồm ĐÚNG 1 câu hỏi tình huống thực tế bằng tiếng Việt gắn với vị trí việc làm hiện tại để tìm hiểu định hướng phát triển nghề nghiệp. Văn phong tự nhiên, tôn trọng, 5 phương án đều tích cực và không mang tính đánh giá đúng/sai."
+      : "Bạn là chuyên gia phát triển nhân lực điều dưỡng. Chỉ trả về JSON Array thuần gồm ĐÚNG 1 câu hỏi tình huống mở rộng dịch vụ gián tiếp bằng tiếng Việt gắn với vị trí việc làm hiện tại (ví dụ: mở khu lưu bệnh ngắn ngày/nội trú, mở rộng khung giờ, kỹ thuật mới hoặc lập nhóm nòng cốt chuẩn bị quy trình). TUYỆT ĐỐI KHÔNG hỏi thẳng 'bạn có muốn sang bệnh viện không'. Văn phong tự nhiên, tôn trọng mọi lựa chọn.";
+
+  const userPrompt =
+    kind === "career_orientation"
+      ? `Tạo 1 câu hỏi tình huống định hướng phát triển nghề nghiệp gắn với vị trí "${posLabel}"${managerNote ? ` (Ghi chú quản lý: ${managerNote})` : ""}.
+Trả về JSON Array gồm đúng 1 phần tử:
+{
+  "strategicTopic": "chu_de_ngan",
+  "scenario": "Tình huống thực tế 2 câu gắn với vị trí ${posLabel}",
+  "prompt": "Câu hỏi mở trung lập",
+  "options": [
+    { "careerTrack": "clinical_specialist", "text": "Hướng chuyên sâu lâm sàng / kỹ thuật..." },
+    { "careerTrack": "management_coord", "text": "Hướng quản lý – điều phối – trưởng nhóm..." },
+    { "careerTrack": "education_quality", "text": "Hướng đào tạo – chuẩn hóa quy trình / QLCL..." },
+    { "careerTrack": "cross_functional", "text": "Hướng đa năng – luân chuyển mở rộng vị trí..." },
+    { "careerTrack": "stable_outpatient", "text": "Hướng ổn định chuyên môn ngoại trú hiện tại..." }
+  ]
+}`
+      : `Tạo 1 câu hỏi tình huống mở rộng dịch vụ gián tiếp gắn với vị trí "${posLabel}" để đo mức độ sẵn sàng thích ứng khi đơn vị mở rộng quy mô${managerNote ? ` (Ghi chú quản lý: ${managerNote})` : ""}.
+Trả về JSON Array gồm đúng 1 phần tử:
+{
+  "strategicTopic": "chu_de_ngan",
+  "scenario": "Tình huống giả định mở rộng dịch vụ/quy mô chuyên môn 2 câu gắn với vị trí ${posLabel} (KHÔNG hỏi thẳng có sang bệnh viện không)",
+  "prompt": "Câu hỏi mở trung lập",
+  "options": [
+    { "readinessLevel": 1, "text": "Ưu tiên ổn định công việc ngoại trú hiện tại..." },
+    { "readinessLevel": 2, "text": "Thận trọng, cần thêm thời gian/điều kiện rõ ràng..." },
+    { "readinessLevel": 3, "text": "Sẵn sàng tham gia nếu có đào tạo và lộ trình chuyển tiếp..." },
+    { "readinessLevel": 4, "text": "Sẵn sàng tham gia theo phân công khi mở rộng..." },
+    { "readinessLevel": 5, "text": "Chủ động xung phong tham gia sớm cùng nhóm nòng cốt..." }
+  ]
+}`;
+
+  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "qwen3", 18000);
+  const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
+  const item = parsedArr?.[0] as Record<string, unknown> | undefined;
+
+  if (item && typeof item.scenario === "string" && typeof item.prompt === "string" && Array.isArray(item.options)) {
+    const scenario = item.scenario.trim();
+    const prompt = item.prompt.trim();
+    if (scenario.length >= 20 && prompt.length >= 10) {
+      if (kind === "career_orientation") {
+        const byTrack = new Map<CareerTrackCode, CompetencyOption>();
+        for (const rawOpt of item.options) {
+          const o = rawOpt as Record<string, unknown>;
+          const track = String(o.careerTrack || "").trim() as CareerTrackCode;
+          const text = String(o.text || "").trim();
+          if (CAREER_TRACK_CODES.includes(track) && text.length >= 12 && !byTrack.has(track)) {
+            byTrack.set(track, {
+              id: `q-strat-opt-${track}`,
+              text,
+              bennerLevel: CAREER_TRACK_META[track].levelValue,
+              careerTrack: track,
+            });
+          }
+        }
+        if (byTrack.size === 5) {
+          const ordered = CAREER_TRACK_CODES.map((t) => byTrack.get(t)!);
+          return {
+            id: `q-${weekKey}-strategic`,
+            index: 0,
+            domainCode: "P1",
+            positionScope: "primary",
+            positionName: profile.primaryPositionName,
+            scenario,
+            prompt,
+            sourceRef: "Phát triển năng lực thực hành nghề nghiệp điều dưỡng",
+            questionKind: "career_orientation",
+            strategicTopic: String(item.strategicTopic || "ai_career_orientation").trim(),
+            options: shuffleOptionsDeterministic(
+              ordered,
+              `${weekKey}-${profile.staffId}-ai-career-${fallbackVariantOffset}`,
+            ),
+          };
+        }
+      } else {
+        const byLevel = new Map<BennerLevel, CompetencyOption>();
+        for (const rawOpt of item.options) {
+          const o = rawOpt as Record<string, unknown>;
+          const lvl = Number(o.readinessLevel ?? o.bennerLevel) as BennerLevel;
+          const text = String(o.text || "").trim();
+          if (lvl >= 1 && lvl <= 5 && text.length >= 12 && !byLevel.has(lvl)) {
+            byLevel.set(lvl, {
+              id: `q-strat-opt-r${lvl}`,
+              text,
+              bennerLevel: lvl,
+              readinessLevel: lvl,
+            });
+          }
+        }
+        if (byLevel.size === 5) {
+          const ordered = ([1, 2, 3, 4, 5] as BennerLevel[]).map((l) => byLevel.get(l)!);
+          return {
+            id: `q-${weekKey}-strategic`,
+            index: 0,
+            domainCode: "P1",
+            positionScope: "primary",
+            positionName: profile.primaryPositionName,
+            scenario,
+            prompt,
+            sourceRef: "Phát triển năng lực thực hành nghề nghiệp điều dưỡng",
+            questionKind: "hospital_readiness",
+            strategicTopic: String(item.strategicTopic || "ai_hospital_readiness").trim(),
+            options: shuffleOptionsDeterministic(
+              ordered,
+              `${weekKey}-${profile.staffId}-ai-readiness-${fallbackVariantOffset}`,
+            ),
+          };
+        }
+      }
+    }
+  }
+
+  return buildFallbackStrategicQuestion(profile, weekKey, kind, fallbackVariantOffset);
+}
+
+/**
+ * Chèn xen kẽ tự nhiên 1 câu chiến lược vào vùng giữa-sau (index 13..20) của bộ 24 câu năng lực
+ * rồi đánh lại chỉ số 0..24 liên tục để tạo trải nghiệm hoàn toàn tự nhiên.
+ */
+function insertStrategicQuestionNaturally(
+  baseQuestions: CompetencyQuestion[],
+  strategicQuestion: CompetencyQuestion,
+  weekKey: string,
+  staffId: string,
+): CompetencyQuestion[] {
+  const seed = `${weekKey}:${staffId}:strategic-slot`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 100000;
+  }
+  const minSlot = Math.min(13, baseQuestions.length);
+  const maxSlot = Math.min(20, baseQuestions.length);
+  const span = Math.max(1, maxSlot - minSlot + 1);
+  const insertAt = minSlot + (hash % span);
+
+  const combined = [
+    ...baseQuestions.slice(0, insertAt),
+    strategicQuestion,
+    ...baseQuestions.slice(insertAt),
+  ];
+
+  return combined.map((q, idx) => ({
+    ...q,
+    id: `q-${weekKey}-${idx + 1}`,
+    index: idx,
+  }));
+}
+
+/**
+ * Sinh bộ 25 câu hỏi cá nhân hóa (24 câu năng lực Benner + 1 câu chiến lược xen kẽ tự nhiên).
+ * Nếu AI nội viện trả về chưa đủ hoặc gián đoạn, tự động bù khít bằng bộ mẫu chuẩn hóa.
  */
 export async function generatePersonalizedSurveyQuestions(
   profile: StaffPositionMatrix,
@@ -262,15 +441,24 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
 }
 Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDomains.join(", ")}).`;
 
-  const aiRaw = await callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 28000);
+  const [aiRaw, strategicQuestion] = await Promise.all([
+    callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 28000),
+    generateStrategicQuestionWithAI(profile, weekKey),
+  ]);
   const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
   const aiQuestions = parsedArr
     ? validateAndNormalizeAIQuestions(parsedArr, weekKey, profile.staffId, 0)
     : [];
 
   if (aiQuestions.length === 0) {
+    const withStrategic = insertStrategicQuestionNaturally(
+      fallbackPool.slice(0, plan.totalQuestions),
+      strategicQuestion,
+      weekKey,
+      profile.staffId,
+    );
     return {
-      questions: fallbackPool,
+      questions: withStrategic,
       generatedBy: "fallback-standard-bank",
     };
   }
@@ -309,11 +497,12 @@ Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDom
     }
   }
 
-  const reindexed = merged.slice(0, plan.totalQuestions).map((q, idx) => ({
-    ...q,
-    id: `q-${weekKey}-${idx + 1}`,
-    index: idx,
-  }));
+  const reindexed = insertStrategicQuestionNaturally(
+    merged.slice(0, plan.totalQuestions),
+    strategicQuestion,
+    weekKey,
+    profile.staffId,
+  );
 
   return {
     questions: reindexed,
@@ -330,6 +519,27 @@ export async function regenerateSingleQuestionWithAI(
   weekKey: string,
   managerNote?: string,
 ): Promise<CompetencyQuestion> {
+  if (isStrategicQuestion(currentQuestion)) {
+    const forcedKind: StrategicQuestionKind =
+      currentQuestion.questionKind === "career_orientation" ||
+      currentQuestion.questionKind === "hospital_readiness"
+        ? currentQuestion.questionKind
+        : getWeeklyStrategicQuestionKind(weekKey);
+    const regen = await generateStrategicQuestionWithAI(
+      profile,
+      weekKey,
+      forcedKind,
+      managerNote,
+      (Date.now() % 3) + 1,
+    );
+    return {
+      ...regen,
+      id: currentQuestion.id,
+      index: currentQuestion.index,
+      flagged: false,
+      flagReason: undefined,
+    };
+  }
   const magazineDigest = getLatestMagazineDigest();
   const systemPrompt =
     "Bạn là chuyên gia đào tạo điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner. " +

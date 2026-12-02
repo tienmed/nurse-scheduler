@@ -1,12 +1,18 @@
 import type {
   BennerLevel,
+  CareerTrackCode,
   CompetencyDomainCode,
   CompetencyOption,
   CompetencyQuestion,
   PositionScope,
+  StrategicQuestionKind,
 } from "@/lib/types";
 import {
+  CAREER_TRACK_CODES,
+  CAREER_TRACK_META,
   COMPETENCY_DOMAIN_CODES,
+  getIsoWeekNumber,
+  getWeeklyStrategicQuestionKind,
   shuffleOptionsDeterministic,
   type AdaptiveSurveyPlan,
   type PositionGroupKey,
@@ -1177,4 +1183,243 @@ export function buildFallbackQuestions(
   }
 
   return questions;
+}
+
+interface CareerOrientationTemplate {
+  key: string;
+  topic: string;
+  scenario: string;
+  prompt: string;
+  tracks: Record<CareerTrackCode, string>;
+}
+
+interface HospitalReadinessTemplate {
+  key: string;
+  topic: string;
+  scenario: string;
+  prompt: string;
+  levels: Record<BennerLevel, string>;
+}
+
+/**
+ * [QWEN3] Kho tình huống xoay vòng tuần chẵn: Định hướng phát triển nghề nghiệp gắn vị trí việc làm.
+ */
+const CAREER_ORIENTATION_TEMPLATES: CareerOrientationTemplate[] = [
+  {
+    key: "career-role-growth",
+    topic: "career_12m_focus",
+    scenario:
+      "Trong kế hoạch phát triển chuyên môn 12 tháng tới xuất phát từ vị trí {position}, đơn vị dự kiến tạo điều kiện để mỗi điều dưỡng chọn một hướng đầu tư chiều sâu phù hợp với thế mạnh cá nhân.",
+    prompt: "Nếu được chọn ngay lúc này, hướng phát triển nào khiến bạn thấy phù hợp và hứng thú nhất?",
+    tracks: {
+      clinical_specialist:
+        "Đi sâu nâng cao tay nghề lâm sàng, làm chủ các kỹ thuật chuyên sâu và xử trí ca phức tạp gắn với mảng {position}.",
+      management_coord:
+        "Rèn luyện kỹ năng điều phối vận hành, phân bổ nguồn lực và phụ trách nhóm công việc tại khu vực {position}.",
+      education_quality:
+        "Tham gia xây dựng quy trình chuẩn (SOP), kiểm soát chất lượng chăm sóc và hướng dẫn điều dưỡng mới tại {position}.",
+      cross_functional:
+        "Mở rộng trải nghiệm sang nhiều vị trí chuyên môn khác nhau để trở thành điều dưỡng đa năng, linh hoạt hỗ trợ liên khu vực.",
+      stable_outpatient:
+        "Tập trung làm thật chắc, chuẩn mực và ổn định các quy trình chăm sóc ngoại trú thường quy tại vị trí {position} hiện tại.",
+    },
+  },
+  {
+    key: "career-project-lead",
+    topic: "improvement_role",
+    scenario:
+      "Đơn vị sắp triển khai một dự án nâng cấp chất lượng phục vụ và chuẩn hóa chuyên môn liên quan trực tiếp đến luồng công việc tại {position}.",
+    prompt: "Bạn cảm thấy mình sẽ phát huy tốt nhất và muốn đóng góp ở vai trò nào trong dự án này?",
+    tracks: {
+      clinical_specialist:
+        "Trực tiếp thực hành thử nghiệm các kỹ thuật/chăm sóc chuyên khoa mới và phản hồi góc nhìn lâm sàng thực tế.",
+      management_coord:
+        "Phối hợp điều phối tiến độ giữa các bộ phận, tháo gỡ điểm nghẽn lịch trình và kết nối nhân sự thực hiện.",
+      education_quality:
+        "Biên soạn tài liệu hướng dẫn ngắn gọn, thiết kế bảng kiểm an toàn và tập huấn lại cho đồng nghiệp.",
+      cross_functional:
+        "Đảm nhận vai trò cầu nối luân phiên giữa {position} và các khu vực liên quan để đồng bộ quy trình liên khoa.",
+      stable_outpatient:
+        "Đảm bảo vận hành ổn định, chính xác từng bước công việc hàng ngày tại {position} để dự án triển khai thuận lợi.",
+    },
+  },
+  {
+    key: "career-training-choice",
+    topic: "training_priority",
+    scenario:
+      "Giả sử trong năm tới bạn được ưu tiên cử tham gia một khóa bồi dưỡng nâng cao (có hỗ trợ thời gian làm việc) để bổ trợ trực tiếp cho công việc từ nền tảng {position}.",
+    prompt: "Bạn sẽ ưu tiên đăng ký nhóm khóa học nào trước tiên?",
+    tracks: {
+      clinical_specialist:
+        "Chứng chỉ chuyên sâu về kỹ thuật lâm sàng, chăm sóc chuyên khoa nâng cao và nhận diện sớm biến chứng.",
+      management_coord:
+        "Kỹ năng quản lý nhóm điều dưỡng, điều phối vận hành, giải quyết vấn đề và lập kế hoạch nhân sự.",
+      education_quality:
+        "Quản lý chất lượng bệnh viện/phòng khám, an toàn người bệnh và phương pháp kèm cặp, đào tạo thực hành.",
+      cross_functional:
+        "Đào tạo chéo đa chuyên khoa để tự tin đảm nhận nhiều vị trí từ tiếp nhận, khám bệnh đến thủ thuật và cận lâm sàng.",
+      stable_outpatient:
+        "Cập nhật kỹ năng chăm sóc ngoại trú thực tiễn, giao tiếp thấu cảm và tối ưu thao tác tại vị trí {position} hiện tại.",
+    },
+  },
+  {
+    key: "career-3year-vision",
+    topic: "vision_2_3_years",
+    scenario:
+      "Nhìn về chặng đường 2–3 năm tới từ kinh nghiệm tích lũy được tại {position}, mỗi điều dưỡng đều có một hình mẫu nghề nghiệp riêng mà mình muốn hướng tới.",
+    prompt: "Bức tranh công việc nào dưới đây gần với mong muốn phát triển lâu dài của bạn nhất?",
+    tracks: {
+      clinical_specialist:
+        "Trở thành điều dưỡng chuyên sâu có tay nghề vững, được đồng nghiệp tin cậy ở các ca lâm sàng đòi hỏi kỹ thuật cao.",
+      management_coord:
+        "Đảm nhận vai trò điều dưỡng trưởng nhóm hoặc phụ trách điều phối hoạt động chuyên môn của một khu vực/đơn vị.",
+      education_quality:
+        "Phụ trách mảng đào tạo nội bộ, chuẩn hóa quy trình chuyên môn và nâng cao tiêu chuẩn an toàn người bệnh.",
+      cross_functional:
+        "Là nhân sự linh hoạt am hiểu nhiều khâu, sẵn sàng đảm nhận các vị trí mới khi đơn vị mở rộng thêm mảng dịch vụ.",
+      stable_outpatient:
+        "Gắn bó ổn định, làm việc chuẩn xác và cân bằng tốt giữa công việc chuyên môn ngoại trú với cuộc sống cá nhân.",
+    },
+  },
+];
+
+/**
+ * [QWEN3] Kho tình huống xoay vòng tuần lẻ: Đo mức độ sẵn sàng tham gia khi hình thành Bệnh viện
+ * thông qua tình huống mở rộng dịch vụ gián tiếp gắn với vị trí việc làm (thang ngầm 1–5).
+ */
+const HOSPITAL_READINESS_TEMPLATES: HospitalReadinessTemplate[] = [
+  {
+    key: "readiness-inpatient-extension",
+    topic: "service_inpatient_scale",
+    scenario:
+      "Giả sử thời gian tới đơn vị mở rộng thêm khu lưu bệnh ngắn ngày và theo dõi chuyên sâu gắn liền với mảng {position} (có thể cần bàn giao liên ca và mở rộng phạm vi chăm sóc so với ngoại trú hiện tại).",
+    prompt: "Với nền tảng hiện có tại {position}, bạn nhìn nhận mức độ sẵn sàng tham gia của mình theo hướng nào?",
+    levels: {
+      1: "Mình ưu tiên giữ ổn định công việc ngoại trú theo khung giờ hiện tại tại {position}, chưa có kế hoạch chuyển sang mô hình lưu bệnh.",
+      2: "Mình còn khá thận trọng vì lo ảnh hưởng nhịp sinh hoạt và cường độ mới; cần xem cụ thể chế độ, lịch ca rồi mới cân nhắc.",
+      3: "Mình sẵn sàng tham gia nếu được đào tạo bổ sung kỹ năng chăm sóc lưu bệnh và có giai đoạn chuyển tiếp rõ ràng.",
+      4: "Mình sẵn sàng nhận phân công tham gia khu vực mở rộng để phát huy kinh nghiệm từ {position} và học hỏi thêm môi trường mới.",
+      5: "Mình rất hào hứng và sẵn sàng xung phong tham gia ngay từ giai đoạn đầu để cùng xây dựng quy trình vận hành cho khu mở rộng.",
+    },
+  },
+  {
+    key: "readiness-new-tech-scale",
+    topic: "service_new_techniques",
+    scenario:
+      "Khi đơn vị nâng quy mô hoạt động lên mức toàn diện hơn, mảng {position} dự kiến triển khai thêm các kỹ thuật chuyên sâu, trang thiết bị hiện đại và tiêu chuẩn thực hành khắt khe hơn kèm đợt tập huấn tập trung.",
+    prompt: "Bạn sẽ đón nhận bước chuyển đổi quy mô chuyên môn này như thế nào?",
+    levels: {
+      1: "Mình thấy phù hợp nhất với các quy trình ngoại trú quen thuộc hiện nay, không ưu tiên mở rộng sang kỹ thuật quá phức tạp.",
+      2: "Mình hơi e ngại áp lực tiêu chuẩn mới, sẽ cân nhắc thêm tùy khối lượng công việc thực tế khi triển khai.",
+      3: "Mình sẵn sàng tiếp cận kỹ thuật mới nếu có người hướng dẫn thực hành sát sao và lộ trình làm quen từng bước.",
+      4: "Mình sẵn sàng tham gia đầy đủ chương trình tập huấn và áp dụng ngay vào công việc khi đơn vị triển khai mở rộng.",
+      5: "Mình chủ động đăng ký học sớm, mong muốn làm nhóm nòng cốt tiếp nhận chuyển giao kỹ thuật và hỗ trợ lại đồng nghiệp.",
+    },
+  },
+  {
+    key: "readiness-setup-core-team",
+    topic: "service_core_setup",
+    scenario:
+      "Để chuẩn bị cho giai đoạn phát triển quy mô lớn hơn trong tương lai, đơn vị dự kiến lập một nhóm điều dưỡng nòng cốt từ các vị trí như {position} tham gia góp ý thiết kế quy trình, danh mục vật tư và vận hành thử nghiệm.",
+    prompt: "Nếu có lời mời tham gia nhóm chuẩn bị này, phản ứng tự nhiên của bạn sẽ gần với phương án nào nhất?",
+    levels: {
+      1: "Mình ưu tiên tập trung làm tốt công việc hằng ngày tại {position}, nhường phần chuẩn bị mô hình mới cho các bạn khác.",
+      2: "Mình chỉ muốn dừng ở mức đóng góp ý kiến khi được hỏi, chưa sẵn sàng tham gia sâu vào nhóm triển khai.",
+      3: "Mình có thể tham gia hỗ trợ một phần công việc cụ thể nếu được phân định rõ nhiệm vụ và sắp xếp thời gian phù hợp.",
+      4: "Mình sẵn sàng tham gia nhóm triển khai theo phân công để vừa đóng góp kinh nghiệm thực tế vừa làm quen sớm với mô hình mới.",
+      5: "Mình chủ động xung phong tham gia sâu từ đầu, sẵn sàng gánh vác đầu việc thiết lập quy trình cho giai đoạn mở rộng.",
+    },
+  },
+  {
+    key: "readiness-shift-flexibility",
+    topic: "service_extended_hours",
+    scenario:
+      "Khi số lượng người bệnh tăng cao và đơn vị mở rộng khung giờ hoạt động hoặc tổ chức ca trực tăng cường cho mảng liên quan đến {position} (đi kèm chính sách phụ cấp và sắp xếp nghỉ bù minh bạch).",
+    prompt: "Bạn đánh giá khả năng thích ứng và mức độ sẵn sàng đồng hành của bản thân ở mức nào?",
+    levels: {
+      1: "Mình cần giữ cố định khung giờ hành chính ngoại trú như hiện nay nên khó sắp xếp tham gia ca mở rộng/trực.",
+      2: "Mình còn phân vân khá nhiều về thời gian cá nhân, chỉ có thể cân nhắc trong trường hợp thật sự cần thiết và báo trước sớm.",
+      3: "Mình có thể tham gia luân phiên ở tần suất vừa phải nếu lịch được thông báo sớm và có thời gian thích nghi dần.",
+      4: "Mình sẵn sàng sắp xếp thời gian để tham gia đều đặn theo phân công chung khi đơn vị mở rộng quy mô phục vụ.",
+      5: "Mình hoàn toàn sẵn sàng linh hoạt lịch ca, chủ động nhận phần việc tăng cường để hỗ trợ đơn vị vận hành trơn tru giai đoạn mở rộng.",
+    },
+  },
+];
+
+/**
+ * [QWEN3] Sinh 1 câu hỏi chiến lược dự phòng xoay vòng theo tuần chẵn/tuần lẻ và vị trí việc làm.
+ */
+export function buildFallbackStrategicQuestion(
+  profile: StaffPositionMatrix,
+  weekKey: string,
+  forcedKind?: StrategicQuestionKind,
+  variantOffset = 0,
+): CompetencyQuestion {
+  const kind = forcedKind || getWeeklyStrategicQuestionKind(weekKey);
+  const isoWeek = getIsoWeekNumber(weekKey);
+  const adjacentName = profile.adjacentPositionNames[0] || "các khu vực lân cận";
+  const posLabel = profile.isExternal
+    ? `${profile.primaryPositionName}${profile.externalUnit ? ` (${profile.externalUnit})` : ""}`
+    : profile.primaryPositionName;
+
+  const hydrateStrategic = (text: string) =>
+    text
+      .replaceAll("{position}", posLabel)
+      .replaceAll("{adjacent}", adjacentName);
+
+  if (kind === "career_orientation") {
+    const idx = Math.abs(Math.floor(isoWeek / 2) + variantOffset) % CAREER_ORIENTATION_TEMPLATES.length;
+    const tpl = CAREER_ORIENTATION_TEMPLATES[idx];
+    const rawOptions: CompetencyOption[] = CAREER_TRACK_CODES.map((trackCode) => ({
+      id: `q-strat-opt-${trackCode}`,
+      text: hydrateStrategic(tpl.tracks[trackCode]),
+      bennerLevel: CAREER_TRACK_META[trackCode].levelValue,
+      careerTrack: trackCode,
+    }));
+    const shuffled = shuffleOptionsDeterministic(
+      rawOptions,
+      `${weekKey}-${profile.staffId}-${tpl.key}-${variantOffset}`,
+    );
+
+    return {
+      id: `q-${weekKey}-strategic`,
+      index: 0,
+      domainCode: "P1",
+      positionScope: "primary",
+      positionName: profile.primaryPositionName,
+      scenario: hydrateStrategic(tpl.scenario),
+      prompt: tpl.prompt,
+      sourceRef: "Phát triển năng lực thực hành nghề nghiệp điều dưỡng",
+      questionKind: "career_orientation",
+      strategicTopic: tpl.topic,
+      options: shuffled,
+    };
+  }
+
+  const idx = Math.abs(Math.floor(isoWeek / 2) + variantOffset) % HOSPITAL_READINESS_TEMPLATES.length;
+  const tpl = HOSPITAL_READINESS_TEMPLATES[idx];
+  const rawOptions: CompetencyOption[] = ([1, 2, 3, 4, 5] as BennerLevel[]).map((lvl) => ({
+    id: `q-strat-opt-r${lvl}`,
+    text: hydrateStrategic(tpl.levels[lvl]),
+    bennerLevel: lvl,
+    readinessLevel: lvl,
+  }));
+  const shuffled = shuffleOptionsDeterministic(
+    rawOptions,
+    `${weekKey}-${profile.staffId}-${tpl.key}-${variantOffset}`,
+  );
+
+  return {
+    id: `q-${weekKey}-strategic`,
+    index: 0,
+    domainCode: "P1",
+    positionScope: "primary",
+    positionName: profile.primaryPositionName,
+    scenario: hydrateStrategic(tpl.scenario),
+    prompt: tpl.prompt,
+    sourceRef: "Phát triển năng lực thực hành nghề nghiệp điều dưỡng",
+    questionKind: "hospital_readiness",
+    strategicTopic: tpl.topic,
+    options: shuffled,
+  };
 }

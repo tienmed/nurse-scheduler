@@ -3,6 +3,8 @@ import { getAppData, upsertExternalSubscriber } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
+  aggregateStaffStrategicProfile,
+  aggregateTeamStrategicOverview,
   COMPETENCY_DOMAIN_CODES,
   isWeekendSurveyWindowOpen,
   resolveExternalNurseProfile,
@@ -84,6 +86,8 @@ export async function GET() {
         (s) => s.staffId === member.id && s.weekKey === windowStatus.weekKey,
       );
       const ct = crossTrainingTargets[member.id];
+      const staffResponses = store.responses.filter((r) => r.staffId === member.id);
+      const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
 
       return {
         staffId: member.id,
@@ -94,6 +98,7 @@ export async function GET() {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         latestSummary: latest,
+        strategicProfile,
         isExternal: false,
         externalUnit: "",
         crossTrainingTargetPositionId: ct?.positionId || "",
@@ -121,6 +126,8 @@ export async function GET() {
       const currentSurvey = store.surveys.find(
         (s) => s.staffId === ext.id && s.weekKey === windowStatus.weekKey,
       );
+      const staffResponses = store.responses.filter((r) => r.staffId === ext.id);
+      const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
 
       return {
         staffId: ext.id,
@@ -131,6 +138,7 @@ export async function GET() {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         latestSummary: latest,
+        strategicProfile,
         isExternal: true,
         externalUnit: ext.unit || "Ngoài PK",
         crossTrainingTargetPositionId: "",
@@ -200,6 +208,11 @@ export async function GET() {
         ? [...COMPETENCY_DOMAIN_CODES].sort((a, b) => teamRadar[a] - teamRadar[b]).slice(0, 2)
         : [];
 
+    const strategicOverview = aggregateTeamStrategicOverview(
+      staffReports.map((r) => r.strategicProfile),
+      windowStatus.weekKey,
+    );
+
     return NextResponse.json({
       ok: true,
       windowStatus,
@@ -215,6 +228,7 @@ export async function GET() {
         teamRadar: completedReports.length > 0 ? teamRadar : null,
         teamPrevRadar: prevCount > 0 ? teamPrevRadar : null,
         teamWeakDomains,
+        strategicOverview,
       },
       staffReports,
     });

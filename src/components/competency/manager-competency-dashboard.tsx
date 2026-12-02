@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
+  Building2,
+  Compass,
   Eye,
   EyeOff,
   Flag,
@@ -12,13 +14,19 @@ import {
   Users,
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
-import { COMPETENCY_DOMAINS } from "@/lib/competency-framework";
+import {
+  CAREER_TRACK_CODES,
+  CAREER_TRACK_META,
+  COMPETENCY_DOMAINS,
+} from "@/lib/competency-framework";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
   CompetencyRadarScores,
   CompetencySummary,
   ExternalSubscriber,
+  StaffStrategicProfile,
+  TeamStrategicOverview,
 } from "@/lib/types";
 
 interface StaffReport {
@@ -34,6 +42,7 @@ interface StaffReport {
   crossTrainingTargetPositionId?: string;
   crossTrainingTargetPositionName?: string;
   latestSummary: CompetencySummary | null;
+  strategicProfile?: StaffStrategicProfile;
   currentSurvey: {
     id: string;
     weekKey: string;
@@ -62,6 +71,7 @@ interface AdminApiPayload {
     teamRadar: CompetencyRadarScores | null;
     teamPrevRadar: CompetencyRadarScores | null;
     teamWeakDomains: CompetencyDomainCode[];
+    strategicOverview?: TeamStrategicOverview;
   };
   staffReports: StaffReport[];
 }
@@ -327,6 +337,87 @@ export function ManagerCompetencyDashboard() {
             Sinh sẵn bộ câu hỏi tuần này
           </button>
         </div>
+
+        {/* 2 thẻ tóm tắt nhanh: Định hướng nghề nghiệp & Mức độ sẵn sàng Bệnh viện */}
+        {teamOverview.strategicOverview && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-teal-100 bg-teal-50/50 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-900">
+                  <Compass className="h-4 w-4 text-teal-600" />
+                  Định hướng nghề nghiệp nổi bật
+                </span>
+                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-700 border border-teal-100">
+                  {teamOverview.strategicOverview.careerRespondents}/{staffReports.length} NV
+                </span>
+              </div>
+              <p className="text-sm font-bold text-slate-900">
+                {teamOverview.strategicOverview.dominantTeamCareerLabel}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {CAREER_TRACK_CODES.map((code) => {
+                  const count = teamOverview.strategicOverview?.careerDistribution[code] ?? 0;
+                  return (
+                    <span
+                      key={code}
+                      className="rounded-lg bg-white/90 border border-slate-200/80 px-2 py-0.5 text-[11px] text-slate-600"
+                    >
+                      {CAREER_TRACK_META[code].shortLabel}:{" "}
+                      <strong className="font-mono text-slate-900">{count}</strong>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950">
+                  <Building2 className="h-4 w-4 text-indigo-600" />
+                  Mức độ sẵn sàng Bệnh viện (1–5)
+                </span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-indigo-700 border border-indigo-100">
+                  Tuần ISO {teamOverview.strategicOverview.currentIsoWeek} •{" "}
+                  {teamOverview.strategicOverview.currentWeekKind === "career_orientation"
+                    ? "Hỏi định hướng"
+                    : "Hỏi sẵn sàng"}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-lg font-bold text-slate-900">
+                  {teamOverview.strategicOverview.avgTeamReadiness !== null
+                    ? `${teamOverview.strategicOverview.avgTeamReadiness.toFixed(1)} / 5.0`
+                    : "Chưa có dữ liệu"}
+                </span>
+                {teamOverview.strategicOverview.readinessRespondents > 0 && (
+                  <span className="text-[11px] text-slate-500">
+                    ({teamOverview.strategicOverview.readinessRespondents} NV đã ghi nhận)
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="rounded-lg bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 font-semibold text-emerald-800">
+                  Sẵn sàng cao (4–5):{" "}
+                  <span className="font-mono">
+                    {teamOverview.strategicOverview.highReadinessCount}
+                  </span>
+                </span>
+                <span className="rounded-lg bg-amber-50 border border-amber-200/80 px-2 py-0.5 font-semibold text-amber-800">
+                  Trung bình (3–3.9):{" "}
+                  <span className="font-mono">
+                    {teamOverview.strategicOverview.mediumReadinessCount}
+                  </span>
+                </span>
+                <span className="rounded-lg bg-white border border-slate-200 px-2 py-0.5 font-semibold text-slate-600">
+                  Thận trọng (&lt;3):{" "}
+                  <span className="font-mono">
+                    {teamOverview.strategicOverview.cautiousReadinessCount}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 3 nút chế độ xem */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -671,6 +762,41 @@ export function ManagerCompetencyDashboard() {
                       ? `${rep.primaryPositionName} • ${rep.completedWeeksCount} kỳ`
                       : `${rep.primaryPositionName} • ${rep.totalHours} giờ • ${rep.completedWeeksCount} kỳ`}
                   </p>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5 pt-1.5 border-t border-current/10 text-[10px]">
+                    <div className="min-w-0">
+                      <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
+                        Định hướng:
+                      </span>
+                      <p
+                        className={`font-semibold leading-snug break-words ${
+                          selected ? "text-white" : "text-slate-700"
+                        }`}
+                      >
+                        {rep.strategicProfile?.dominantCareerLabel || "Chưa có dữ liệu"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
+                        Sẵn sàng BV:
+                      </span>
+                      <p
+                        className={`font-mono font-bold ${
+                          selected
+                            ? "text-white"
+                            : rep.strategicProfile?.readinessTier === "high"
+                              ? "text-emerald-700"
+                              : rep.strategicProfile?.readinessTier === "medium"
+                                ? "text-amber-700"
+                                : "text-slate-500"
+                        }`}
+                      >
+                        {rep.strategicProfile?.avgReadinessScore !== null &&
+                        rep.strategicProfile?.avgReadinessScore !== undefined
+                          ? `${rep.strategicProfile.avgReadinessScore.toFixed(1)}/5`
+                          : "—"}
+                      </p>
+                    </div>
+                  </div>
                 </button>
               );
             })}
@@ -696,6 +822,31 @@ export function ManagerCompetencyDashboard() {
                       : `Mỏ neo giờ: Bậc ${activeStaff.anchorBennerLevel} (${activeStaff.totalHours}h)`}
                   </span>
                 </div>
+
+                {/* 2 cột chỉ số tích lũy Định hướng nghề nghiệp & Sẵn sàng Bệnh viện (chỉ Quản lý thấy) */}
+                {activeStaff.strategicProfile && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="rounded-2xl border border-teal-100 bg-teal-50/40 px-3.5 py-2.5">
+                      <p className="text-[11px] font-semibold text-teal-800">
+                        Định hướng nghề nghiệp nổi bật ({activeStaff.strategicProfile.careerSamples}{" "}
+                        kỳ)
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-slate-900">
+                        {activeStaff.strategicProfile.dominantCareerLabel}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 px-3.5 py-2.5">
+                      <p className="text-[11px] font-semibold text-indigo-800">
+                        Mức sẵn sàng Bệnh viện ({activeStaff.strategicProfile.readinessSamples} kỳ)
+                      </p>
+                      <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+                        {activeStaff.strategicProfile.avgReadinessScore !== null
+                          ? `${activeStaff.strategicProfile.avgReadinessScore.toFixed(1)} / 5.0`
+                          : "Chưa có dữ liệu"}
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 {!activeStaff.isExternal && (data.positions?.length || 0) > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-teal-50/50 border border-teal-100 px-3.5 py-2.5">
@@ -813,6 +964,16 @@ export function ManagerCompetencyDashboard() {
                           <span className="rounded-full bg-teal-50 px-2 py-0.5 font-semibold text-teal-700">
                             {q.domainCode} • {COMPETENCY_DOMAINS[q.domainCode].shortLabel}
                           </span>
+                          {q.questionKind === "career_orientation" && (
+                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-800">
+                              Định hướng nghề nghiệp • Tuần chẵn (Không tính Radar)
+                            </span>
+                          )}
+                          {q.questionKind === "hospital_readiness" && (
+                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-800">
+                              Sẵn sàng mở rộng • Tuần lẻ (Không tính Radar)
+                            </span>
+                          )}
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
                             {q.positionName}
                           </span>
@@ -868,7 +1029,11 @@ export function ManagerCompetencyDashboard() {
                               className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
                             >
                               <span className="mr-1.5 font-mono font-bold text-teal-700">
-                                [B{opt.bennerLevel}]
+                                {q.questionKind === "career_orientation" && opt.careerTrack
+                                  ? `[${CAREER_TRACK_META[opt.careerTrack].shortLabel}]`
+                                  : q.questionKind === "hospital_readiness"
+                                    ? `[Mức ${opt.readinessLevel || opt.bennerLevel}/5]`
+                                    : `[B${opt.bennerLevel}]`}
                               </span>
                               {opt.text}
                             </div>
