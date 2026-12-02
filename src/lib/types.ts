@@ -284,3 +284,22 @@ export interface CompetencySummary {
   aiInsightManager: string;
   completedAt: string;
 }
+
+export type ProjectConsentStatus = "invited" | "confirmed" | "withdrawn";
+export type ProjectConsentChannel = "magazine" | "competency" | "roadmap";
+export type ProjectConsentSource = "staff" | "external" | "manual";
+
+export interface ProjectConsentRecord {
+  id: string;
+  email: string;
+  unit: string;
+  positionLabel: string;
+  sourceType: ProjectConsentSource;
+  token: string;
+  status: ProjectConsentStatus;
+  channels: ProjectConsentChannel[];
+  invitedAt: string;
+  confirmedAt: string;
+  withdrawnAt: string;
+  updatedAt: string;
+}

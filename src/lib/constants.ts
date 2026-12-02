@@ -95,6 +95,7 @@ export const SHEET_NAMES = {
   competencySurveys: "competency_surveys",
   competencyResponses: "competency_responses",
   competencySummaries: "competency_summaries",
+  projectConsents: "project_consents",
 } as const;
 
 export const SHEET_HEADERS = {
@@ -180,6 +181,20 @@ export const SHEET_HEADERS = {
     "aiNarrativeNurse",
     "aiInsightManager",
     "completedAt",
+  ],
+  projectConsents: [
+    "id",
+    "email",
+    "unit",
+    "positionLabel",
+    "sourceType",
+    "token",
+    "status",
+    "channels",
+    "invitedAt",
+    "confirmedAt",
+    "withdrawnAt",
+    "updatedAt",
   ],
 } as const;
 

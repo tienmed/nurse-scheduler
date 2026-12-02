@@ -1114,3 +1114,211 @@ export async function sendMagazineIssueEmail({
     errors,
   };
 }
+
+export interface SendProjectConsentInvitationParams {
+  to: string;
+  verifyUrl: string;
+  deadlineText?: string;
+  isTest?: boolean;
+}
+
+/**
+ * Tạo nội dung HTML ưu tiên hiển thị di động (Mobile-first) cho Thư mời tham gia
+ * Dự án phát triển năng lực nghề nghiệp Điều dưỡng năm 2027.
+ */
+export function renderProjectConsentInvitationHtml({
+  verifyUrl,
+  deadlineText = "07/12/2026",
+}: {
+  verifyUrl: string;
+  deadlineText?: string;
+}): string {
+  const safeUrl = verifyUrl.replace(/"/g, "&quot;");
+  const safeDeadline = deadlineText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  return `<!DOCTYPE html>
+<html lang="vi" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
+  <title>Thư mời tham gia Dự án phát triển năng lực nghề nghiệp Điều dưỡng</title>
+  <style type="text/css">
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #f1f5f9; }
+    @media only screen and (max-width: 600px) {
+      .email-container { width: 100% !important; max-width: 100% !important; }
+      .mobile-pad { padding: 20px 16px !important; }
+      .mobile-header-pad { padding: 22px 16px !important; }
+      .mobile-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+      .mobile-title { font-size: 19px !important; line-height: 1.35 !important; }
+    }
+  </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
+  <div style="display: none; font-size: 1px; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
+    Thư mời tham gia tự nguyện (100% qua email, 01 email/tuần, không hội họp, bảo mật tuyệt đối) trong Dự án phát triển năng lực nghề nghiệp Điều dưỡng năm 2027.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f1f5f9; margin: 0; padding: 0;">
+    <tr>
+      <td align="center" style="padding: 16px 8px;">
+        <table role="presentation" class="email-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+          <tr>
+            <td class="mobile-header-pad" style="background-color: #0d9488; padding: 24px 28px; text-align: left;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #ccfbf1;">
+                Phòng khám Đa khoa Trường ĐHYK Phạm Ngọc Thạch
+              </p>
+              <h1 class="mobile-title" style="margin: 0; font-size: 20px; line-height: 1.35; font-weight: 700; color: #ffffff;">
+                THƯ MỜI THAM GIA DỰ ÁN PHÁT TRIỂN NĂNG LỰC NGHỀ NGHIỆP ĐIỀU DƯỠNG
+              </h1>
+              <p style="margin: 8px 0 0 0; font-size: 13px; line-height: 1.45; color: #e2e8f0;">
+                Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td class="mobile-pad" style="padding: 26px 28px 20px 28px; font-size: 15px; line-height: 1.65; color: #1e293b;">
+              <p style="margin: 0 0 14px 0;">
+                <strong>Kính gửi:</strong> Quý Anh/Chị có bằng cấp nghề nghiệp Điều dưỡng đang công tác tại Phòng khám Đa khoa và các đơn vị thuộc Trường Đại học Y khoa Phạm Ngọc Thạch,
+              </p>
+              <p style="margin: 0 0 14px 0;">
+                Hướng tới mục tiêu nâng cao chất lượng chuyên môn tại Phòng khám Đa khoa và từng bước chuẩn bị nguồn nhân lực nghề nghiệp vững vàng cho định hướng phát triển của Trường cũng như <strong>Bệnh viện Trường Đại học Y khoa Phạm Ngọc Thạch</strong> sắp triển khai, <strong>Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng</strong> đang tổ chức triển khai một dự án thiết thực về <strong>phát triển bản thân nghề nghiệp cho đội ngũ điều dưỡng theo suốt vòng đời công việc</strong>.
+              </p>
+              <p style="margin: 0 0 18px 0;">
+                Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng trân trọng kính mời Quý Anh/Chị đồng hành cùng dự án với vai trò là <strong>nhân tố tích cực</strong>. Sự tham gia của Quý Anh/Chị — dù đang trực tiếp công tác chuyên môn tại Phòng khám hay đang đảm nhiệm vị trí công tác tại các khoa, phòng, bộ môn khác thuộc Trường — đều có ý nghĩa hết sức quan trọng, vừa giúp bản thân duy trì và phát triển liên tục năng lực nghề nghiệp gắn với công việc hiện tại, vừa chủ động tạo nền tảng vững chắc cho lộ trình phát triển tương lai tại Phòng khám, Trường và Bệnh viện Trường.
+              </p>
+              <p style="margin: 0 0 12px 0; font-size: 15px; font-weight: 700; color: #0f766e;">
+                Các nguyên tắc bảo đảm khi Quý Anh/Chị tham gia:
+              </p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 12px 0; background-color: #f8fafc; border-left: 4px solid #0d9488; border-radius: 6px;">
+                <tr>
+                  <td style="padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: #334155;">
+                    <strong style="color: #0f172a; display: block; margin-bottom: 4px;">1. Hoàn toàn tự nguyện (có xác thực)</strong>
+                    Việc tham gia dựa trên tinh thần tự nguyện và được xác thực đơn giản bằng cách <strong>tick chọn nút xác nhận</strong> bên dưới. Quý Anh/Chị có toàn quyền tạm ngưng hoặc rút khỏi dự án bất cứ lúc nào mà không ảnh hưởng đến công việc hay đánh giá thi đua. Dù vậy, Phòng rất trân trọng và mong nhận được sự đồng ý đồng hành từ Quý Anh/Chị.
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 12px 0; background-color: #f0fdfa; border-left: 4px solid #0d9488; border-radius: 6px;">
+                <tr>
+                  <td style="padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: #334155;">
+                    <strong style="color: #0f172a; display: block; margin-bottom: 4px;">2. Bảo mật tuyệt đối – Không thu thập thông tin cá nhân, đời tư</strong>
+                    Dự án <strong>hoàn toàn không thu thập thông tin cá nhân, đời tư</strong>; chỉ ghi nhận thông tin công việc tối thiểu (email và vị trí công tác hiện tại) phục vụ duy nhất mục tiêu phát triển vòng đời nghề nghiệp. Toàn bộ quá trình tham gia và tiến trình phát triển của từng cá nhân được <strong>bảo mật tuyệt đối</strong>, chỉ phục vụ riêng cho bản thân Quý Anh/Chị và bộ phận điều phối chuyên môn (Phòng KHNV–ĐT–ĐD) hỗ trợ nghề nghiệp; không chia sẻ sang khoa, phòng, đơn vị khác và không dùng cho đánh giá thi đua.
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 22px 0; background-color: #f8fafc; border-left: 4px solid #0d9488; border-radius: 6px;">
+                <tr>
+                  <td style="padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: #334155;">
+                    <strong style="color: #0f172a; display: block; margin-bottom: 4px;">3. Gọn nhẹ – Xuyên suốt năm 2027, 100% qua Email (01 email/tuần, hoàn toàn không hội họp)</strong>
+                    Dự án triển khai kéo dài trong năm 2027. Toàn bộ quá trình tham gia được thực hiện linh hoạt <strong>qua email công vụ</strong> với tần suất <strong>01 email/tuần</strong> vào khung thời gian thuận tiện của mỗi cá nhân, <strong>hoàn toàn không hội họp</strong> và không ảnh hưởng đến ca trực hay công việc chuyên môn hàng ngày.
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 20px 0; background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;">
+                <tr>
+                  <td style="padding: 18px 16px; text-align: center;">
+                    <p style="margin: 0 0 12px 0; font-size: 14.5px; line-height: 1.55; color: #1e293b;">
+                      Kính đề nghị Quý Anh/Chị nhấn vào nút bên dưới để <strong>tick xác nhận tự nguyện tham gia</strong> trước ngày <strong>${safeDeadline}</strong>:
+                    </p>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 0 auto;">
+                      <tr>
+                        <td align="center" bgcolor="#0d9488" style="border-radius: 8px;">
+                          <a class="mobile-btn" href="${safeUrl}" target="_blank" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #0d9488; mso-padding-alt: 0;">
+                            &#9745; Xác nhận tự nguyện tham gia
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                    <p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.5; color: #64748b; word-break: break-all;">
+                      Nếu nút không hiển thị, vui lòng mở đường dẫn:<br>
+                      <a href="${safeUrl}" target="_blank" style="color: #0d9488; text-decoration: underline;">${safeUrl}</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 18px 0; background-color: #fffbeb; border-left: 4px solid #d97706; border-radius: 6px;">
+                <tr>
+                  <td style="padding: 12px 14px; font-size: 13.5px; line-height: 1.6; color: #78350f;">
+                    <strong style="color: #92400e; display: block; margin-bottom: 4px;">Lưu ý về nút xác thực định danh:</strong>
+                    Do email này có nút xác thực định danh riêng, kính mong Quý Anh/Chị <strong>vui lòng không chia sẻ hoặc chuyển tiếp email này cho người khác</strong>. Trường hợp cần đề xuất tham gia từ các nhân sự có bằng cấp Điều dưỡng thuộc Trường, vui lòng gửi email cho <strong>BS.CKII. Trịnh Trung Tiến</strong> (<a href="mailto:bstien@pnt.edu.vn" style="color: #92400e; font-weight: 600; text-decoration: underline;">bstien@pnt.edu.vn</a>).
+                  </td>
+                </tr>
+              </table>
+              <p style="margin: 0 0 14px 0; font-size: 14.5px; line-height: 1.6;">
+                Nếu Quý Anh/Chị cần trao đổi thêm bất kỳ nội dung nào trước khi xác nhận, xin vui lòng phản hồi trực tiếp email này hoặc liên hệ đầu mối của Phòng: <strong>BS.CKII. Trịnh Trung Tiến</strong> (email: <a href="mailto:bstien@pnt.edu.vn" style="color: #0d9488; text-decoration: underline;">bstien@pnt.edu.vn</a>).
+              </p>
+              <p style="margin: 0 0 6px 0; font-size: 15px; line-height: 1.6;">
+                Rất mong nhận được sự hưởng ứng và đồng hành quý báu từ Quý Anh/Chị.
+              </p>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6;">
+                Trân trọng kính chào./.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td class="mobile-pad" style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px 28px; font-size: 13px; line-height: 1.6; color: #475569;">
+              <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a;">
+                PHÒNG KẾ HOẠCH NGHIỆP VỤ – ĐÀO TẠO – ĐIỀU DƯỠNG
+              </p>
+              <p style="margin: 0;">
+                Phòng khám Đa khoa Trường Đại học Y khoa Phạm Ngọc Thạch
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+/**
+ * Gửi thư mời xác thực tự nguyện tham gia Dự án Điều dưỡng 2027 cho từng cá nhân
+ * (gửi riêng lẻ vì mỗi email mang nút xác thực định danh token riêng).
+ */
+export async function sendProjectConsentInvitationEmail({
+  to,
+  verifyUrl,
+  deadlineText = "07/12/2026",
+  isTest = false,
+}: SendProjectConsentInvitationParams): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const transporter = getSmtpTransporter();
+  const smtpUser = process.env.SMTP_USER_NV;
+
+  if (!transporter || !smtpUser) {
+    return {
+      success: false,
+      error: "Thiếu cấu hình SMTP_USER_NV hoặc SMTP_PASS_NV để gửi email mời tham gia dự án.",
+    };
+  }
+
+  const recipient = to.trim().toLowerCase();
+  if (!recipient || !recipient.includes("@")) {
+    return { success: false, error: "Địa chỉ email người nhận không hợp lệ." };
+  }
+
+  const prefix = isTest ? "[THỬ NGHIỆM] " : "";
+  const subject = `${prefix}Thư mời tham gia Dự án phát triển năng lực nghề nghiệp Điều dưỡng (Phòng khám – Trường – Bệnh viện)`;
+  const html = renderProjectConsentInvitationHtml({ verifyUrl, deadlineText });
+
+  try {
+    await transporter.sendMail({
+      from: `"Phòng KHNV - Đào tạo - Điều dưỡng" <${smtpUser}>`,
+      to: recipient,
+      replyTo: "bstien@pnt.edu.vn",
+      subject,
+      html,
+    });
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi gửi email không xác định";
+    return { success: false, error: message };
+  }
+}
