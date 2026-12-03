@@ -136,3 +136,98 @@ export function isOffDay(
   return false;
 }
 
+const VIETNAM_TIMEZONE = "Asia/Ho_Chi_Minh";
+const VIETNAM_WEEKDAY_NAMES = [
+  "Chủ Nhật",
+  "Thứ Hai",
+  "Thứ Ba",
+  "Thứ Tư",
+  "Thứ Năm",
+  "Thứ Sáu",
+  "Thứ Bảy",
+] as const;
+
+export interface VietnamDateParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  /** 0 = Chủ Nhật, 1 = Thứ Hai, ..., 6 = Thứ Bảy */
+  weekday: number;
+  isoDate: string;
+}
+
+/**
+ * [QWEN3] Trích xuất ngày/giờ chuẩn theo múi giờ Việt Nam (Asia/Ho_Chi_Minh / UTC+7),
+ * độc lập hoàn toàn với múi giờ hệ điều hành của server (UTC trên Vercel/GitHub Actions).
+ */
+export function getVietnamDateParts(referenceDate: Date = new Date()): VietnamDateParts {
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: VIETNAM_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+
+  const parts = formatter.formatToParts(referenceDate);
+  const getNum = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value ?? 0);
+
+  const year = getNum("year");
+  const month = getNum("month");
+  const day = getNum("day");
+  const hour = getNum("hour");
+  const minute = getNum("minute");
+  const isoDate = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const weekday = new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
+
+  return { year, month, day, hour, minute, weekday, isoDate };
+}
+
+/**
+ * [QWEN3] Trả về ngày Thứ Hai (yyyy-MM-dd) cần sinh/chốt lịch tự động theo giờ Việt Nam:
+ * - Nếu hôm nay là Chủ Nhật (weekday === 0): trả về Thứ Hai tuần TỚI (ngày mai).
+ * - Các ngày khác (T2–T7): trả về Thứ Hai tuần HIỆN TẠI.
+ */
+export function getAutoScheduleWeekStart(referenceDate: Date = new Date()): string {
+  const vn = getVietnamDateParts(referenceDate);
+  const baseUtc = new Date(Date.UTC(vn.year, vn.month - 1, vn.day, 12, 0, 0));
+  const diffToTargetMonday = vn.weekday === 0 ? 1 : -(vn.weekday - 1);
+  baseUtc.setUTCDate(baseUtc.getUTCDate() + diffToTargetMonday);
+
+  const y = baseUtc.getUTCFullYear();
+  const m = String(baseUtc.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(baseUtc.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * [QWEN3] Lấy thông tin ngày mai theo múi giờ Việt Nam (dùng cho email báo cáo nghỉ phép 19:00).
+ */
+export function getVietnamTomorrowInfo(referenceDate: Date = new Date()) {
+  const vn = getVietnamDateParts(referenceDate);
+  const tomorrowUtc = new Date(Date.UTC(vn.year, vn.month - 1, vn.day + 1, 12, 0, 0));
+
+  const y = tomorrowUtc.getUTCFullYear();
+  const m = String(tomorrowUtc.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(tomorrowUtc.getUTCDate()).padStart(2, "0");
+  const tomorrowWeekday = tomorrowUtc.getUTCDay();
+  const tomorrowDayName = VIETNAM_WEEKDAY_NAMES[tomorrowWeekday];
+  const tomorrowDisplay = `${d}/${m}/${y}`;
+
+  return {
+    todayIso: vn.isoDate,
+    todayWeekday: vn.weekday,
+    tomorrowIso: `${y}-${m}-${d}`,
+    tomorrowDisplay,
+    tomorrowWeekday,
+    tomorrowDayName,
+    fullDateLabel: `${tomorrowDayName}, ngày ${tomorrowDisplay}`,
+  };
+}
+
+

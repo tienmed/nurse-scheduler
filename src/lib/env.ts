@@ -16,6 +16,7 @@ const envSchema = z.object({
   AUTHORIZED_COORDINATOR_EMAILS: z.string().optional(),
   AUTHORIZED_VIEWER_EMAILS: z.string().optional(),
   AI_API_TOKEN: z.string().optional(),
+  CRON_SECRET: z.string().optional(),
 });
 
 const parsed = envSchema.parse({
@@ -32,6 +33,7 @@ const parsed = envSchema.parse({
   AUTHORIZED_COORDINATOR_EMAILS: process.env.AUTHORIZED_COORDINATOR_EMAILS,
   AUTHORIZED_VIEWER_EMAILS: process.env.AUTHORIZED_VIEWER_EMAILS,
   AI_API_TOKEN: process.env.AI_API_TOKEN,
+  CRON_SECRET: process.env.CRON_SECRET,
 });
 
 const splitEmails = (value?: string) =>

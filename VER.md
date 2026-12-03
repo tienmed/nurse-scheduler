@@ -1,5 +1,20 @@
 # NurseFlow Versioning
 
+## v1.11.1 (2026-12-03)
+### Chuyển Đổi 4 Tác Vụ Lập Lịch Tự Động Lên Vercel API & GitHub Actions Cron (Tương Thích Gói Vercel Hobby) [QWEN3]
+- **Kiến Trúc Tự Động Hóa Cloud Thay Thế Windows Task Scheduler:**
+  - Triển khai 4 API Route bảo mật bằng `CRON_SECRET` (`src/lib/cron-auth.ts`) trên Vercel với `maxDuration = 60`:
+    - `/api/cron/weekly-schedule-email`: Gửi email lịch tuần gợi ý (08:00 Chủ nhật VN).
+    - `/api/cron/generate-week`: Tự động sinh/chốt lịch tuần mới nếu chưa có (18:00 Chủ nhật VN).
+    - `/api/cron/daily-leave-email`: Gửi email báo cáo nhân sự nghỉ phép ngày mai (19:00 hằng ngày trừ tối T6/T7).
+    - `/api/cron/monthly-timesheet`: Xuất file Excel và gửi email bảng chấm công tháng trước (08:00 ngày 1 hằng tháng VN).
+  - Tích hợp workflow `.github/workflows/scheduled-tasks.yml` kích hoạt tự động đúng 4 khung giờ Việt Nam (quy đổi UTC) cùng chế độ `workflow_dispatch` chạy thử/chạy bù thủ công, vượt qua giới hạn 2 cron job của gói Vercel Hobby miễn phí.
+- **Chuẩn Hóa Múi Giờ Việt Nam (`src/lib/date.ts`) & Dịch Vụ Email (`src/lib/email-service.ts`):**
+  - Bổ sung `getVietnamDateParts`, `getAutoScheduleWeekStart`, `getVietnamTomorrowInfo` dùng `Intl.DateTimeFormat` (`Asia/Ho_Chi_Minh`) chống lệch ngày trên máy chủ UTC.
+  - Bổ sung `sendDailyLeaveEmail` và `sendMonthlyTimesheetEmail` vào `src/lib/email-service.ts`, nâng cấp SMTP transporter với `family: 4` và timeout ổn định.
+- **Kiểm Thử & Bảo Đảm Chất Lượng:**
+  - Bổ sung `tests/unit/cron-tasks.test.ts` kiểm thử xác thực `CRON_SECRET`, quy đổi múi giờ VN và quy tắc bỏ qua cuối tuần.
+
 ## v1.11.0 (2026-12-02)
 ### Lồng Ghép Câu Hỏi Định Hướng Phát Triển Nghề Nghiệp & Mức Độ Sẵn Sàng Tham Gia Bệnh Viện Trong Khảo Sát Hàng Tuần [QWEN3]
 - **Cơ Chế Luân Phiên Tuần Chẵn – Tuần Lẻ (25 Câu Hỏi Tự Nhiên):**
@@ -150,6 +165,8 @@
   - Vitest Unit Tests: **102 passed / 102 tests (6 test files)**.
   - TypeScript Typecheck: **0 lỗi** (`tsc --noEmit`).
   - Graphify Knowledge Graph: **Đồng bộ toàn bộ 982 nodes, 2981 edges, 57 communities**.
+
+## v1.5.5 (2026-11-26)
 ### Tái Cấu Trúc Bảng Thống Kê Quỹ Phép & Ngày Vắng Mặt Thực Tế, Tự Động Tính Ca Pending Quá Khứ
 - **Tự Động Công Nhận Ca Nghỉ Quá Khứ (`src/lib/leave-logic.ts`, `src/lib/repository.ts`):**
   - Bổ sung hàm tiện ích `isEffectiveApprovedLeave`: Các ca có trạng thái `pending` (Chờ duyệt) nhưng ngày nghỉ thuộc **quá khứ** (`date < hôm nay` theo giờ Việt Nam) được mặc nhiên xem như đã duyệt trên thực tế, triệt tiêu việc bỏ sót các ca nghỉ thực tế của nhân sự khi tính công/quỹ phép.

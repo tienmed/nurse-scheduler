@@ -1,0 +1,130 @@
+name: Scheduled Tasks (Vercel Cron Triggers)
+
+on:
+  schedule:
+    # 08:00 Chủ nhật (Giờ VN = UTC+7) -> Email lịch tuần gợi ý
+    - cron: "0 1 * * 0"
+    # 18:00 Chủ nhật (Giờ VN = UTC+7) -> Tự động sinh/chốt lịch tuần mới nếu chưa có
+    - cron: "0 11 * * 0"
+    # 19:00 Chủ nhật đến Thứ Năm (Giờ VN = UTC+7, bỏ tối Thứ 6 & Thứ 7) -> Email nghỉ phép ngày mai
+    - cron: "0 12 * * 0,1,2,3,4"
+    # 08:00 ngày 1 hằng tháng (Giờ VN = UTC+7) -> Email bảng chấm công tháng trước (kèm Excel)
+    - cron: "0 1 1 * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Chọn tác vụ cần chạy thủ công"
+        required: true
+        type: choice
+        options:
+          - weekly-schedule-email
+          - generate-week
+          - daily-leave-email
+          - monthly-timesheet
+      week:
+        description: "Tùy chọn ngày tuần (YYYY-MM-DD, chỉ dùng cho weekly-schedule-email / generate-week)"
+        required: false
+        type: string
+      month:
+        description: "Tùy chọn tháng (YYYY-MM, chỉ dùng cho monthly-timesheet)"
+        required: false
+        type: string
+      force:
+        description: "Ép chạy ngay cả tối Thứ 6/Thứ 7 (chỉ dùng cho daily-leave-email)"
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  trigger-vercel-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kiểm tra biến bí mật bắt buộc (APP_BASE_URL, CRON_SECRET)
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_BASE_URL" ]; then
+            echo "::error::Thiếu GitHub Secret APP_BASE_URL (địa chỉ Vercel production, ví dụ https://ten-app.vercel.app)"
+            exit 1
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Thiếu GitHub Secret CRON_SECRET (phải khớp với CRON_SECRET trên Vercel)"
+            exit 1
+          fi
+
+      - name: Xác định endpoint và gọi API trên Vercel
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE_EXPR: ${{ github.event.schedule }}
+          MANUAL_TASK: ${{ inputs.task }}
+          INPUT_WEEK: ${{ inputs.week }}
+          INPUT_MONTH: ${{ inputs.month }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          BASE_URL="${APP_BASE_URL%/}"
+          TASK=""
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TASK="$MANUAL_TASK"
+          else
+            case "$SCHEDULE_EXPR" in
+              "0 1 * * 0")
+                TASK="weekly-schedule-email"
+                ;;
+              "0 11 * * 0")
+                TASK="generate-week"
+                ;;
+              "0 12 * * 0,1,2,3,4")
+                TASK="daily-leave-email"
+                ;;
+              "0 1 1 * *")
+                TASK="monthly-timesheet"
+                ;;
+              *)
+                echo "::error::Không nhận diện được lịch cron: $SCHEDULE_EXPR"
+                exit 1
+                ;;
+            esac
+          fi
+
+          PAYLOAD="{}"
+          if [ "$TASK" = "weekly-schedule-email" ] || [ "$TASK" = "generate-week" ]; then
+            if [ -n "$INPUT_WEEK" ]; then
+              PAYLOAD="{\"week\":\"${INPUT_WEEK}\"}"
+            fi
+          elif [ "$TASK" = "monthly-timesheet" ]; then
+            if [ -n "$INPUT_MONTH" ]; then
+              PAYLOAD="{\"month\":\"${INPUT_MONTH}\"}"
+            fi
+          elif [ "$TASK" = "daily-leave-email" ]; then
+            if [ "$INPUT_FORCE" = "true" ]; then
+              PAYLOAD="{\"force\":true}"
+            fi
+          fi
+
+          ENDPOINT="${BASE_URL}/api/cron/${TASK}"
+          echo "🚀 Đang kích hoạt tác vụ '${TASK}' tại: ${ENDPOINT}"
+
+          RESPONSE_FILE=$(mktemp)
+          HTTP_CODE=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            --max-time 65 \
+            "$ENDPOINT")
+
+          echo "HTTP Status: ${HTTP_CODE}"
+          cat "$RESPONSE_FILE"
+          echo ""
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Kích hoạt tác vụ '${TASK}' thất bại với HTTP ${HTTP_CODE}"
+            exit 1
+          fi
+
+          echo "✅ Kích hoạt tác vụ '${TASK}' hoàn tất thành công!"

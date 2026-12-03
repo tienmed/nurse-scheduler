@@ -6,6 +6,18 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-05] Tự Động Hóa 4 Tác Vụ Cron Trên Vercel Hobby + GitHub Actions
+- **Ngày ghi nhận:** 2026-12-03
+- **Bối cảnh & Nghiệp vụ:** Khi máy cài Windows Task Scheduler gặp sự cố hoặc tắt nguồn, 4 tác vụ tự động (Email lịch tuần 08:00 CN, Sinh lịch tuần 18:00 CN, Email nghỉ phép 19:00 trừ T6/T7, Email chấm công tháng 08:00 ngày 1) bị gián đoạn. Gói Vercel Hobby miễn phí chỉ giới hạn tối đa 2 cron job với sai số ±59 phút.
+- **Giải pháp chuẩn hóa:**
+  1. Đặt toàn bộ 4 endpoint bảo mật bằng `CRON_SECRET` (`src/lib/cron-auth.ts`, `maxDuration = 60`) tại `/api/cron/{weekly-schedule-email,generate-week,daily-leave-email,monthly-timesheet}`.
+  2. Hẹn giờ chính xác bằng GitHub Actions (`.github/workflows/scheduled-tasks.yml`) quy đổi UTC+7 → UTC, gửi `POST` (tránh redirect 308 của `src/proxy.ts`) kèm `Authorization: Bearer $CRON_SECRET` và tích hợp `workflow_dispatch` chạy tay khi cần.
+  3. Mọi tính toán ngày/thứ/tuần trong cron bắt buộc dùng `getVietnamDateParts`, `getAutoScheduleWeekStart`, `getVietnamTomorrowInfo` (`Asia/Ho_Chi_Minh`) để không bị lệch ngày trên server UTC, và `sendMonthlyTimesheetEmail` bắt buộc gọi `getAppData({ ignoreHorizon: true })`.
+  4. Module `cron-auth.ts` dùng chuẩn Web `Request`/`Response` (không import `next/server`) để tương thích 100% với Vitest Node environment.
+- **Phạm vi áp dụng:** [DevOps | Vercel Cron | GitHub Actions | Email Service | Timezone]
+
+---
+
 ### [P0-OPS-04] Đồng Bộ Lịch Nhanh Qua Vercel API Khi Môi Trường Local Thiếu Env / Node Modules
 - **Ngày ghi nhận:** 2026-11-29
 - **Bối cảnh & Nghiệp vụ:** Trong môi trường đa máy (multi-machine) đồng bộ qua OneDrive, thư mục `node_modules` và file `.env.local` thường được cách ly hoặc bị gitignore, khiến máy local phụ không thể chạy trực tiếp các kịch bản Node.js kết nối Google Sheets (`BLOCKED_MISSING_ENV`).

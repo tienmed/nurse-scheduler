@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { format, parseISO, addDays, isWithinInterval, startOfToday } from "date-fns";
 import { vi } from "date-fns/locale";
 import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS, SHIFT_LABELS, EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
@@ -9,6 +10,20 @@ import { renderMagazineEmailHtml } from "@/lib/magazine-template";
 
 export const ADMIN_APPROVER_EMAIL = "tienmed@gmail.com";
 export const NOTIFY_BCC_EMAIL = "nghiadn.pk@pnt.edu.vn";
+export const DAILY_LEAVE_DEFAULT_BCC = [
+  "tienmed@gmail.com",
+  "nghiadn.pk@pnt.edu.vn",
+  "thientrang250392pnt@gmail.com",
+];
+
+function escapeEmailHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 function getSmtpTransporter() {
   const smtpUser = process.env.SMTP_USER_NV;
@@ -21,15 +36,21 @@ function getSmtpTransporter() {
     return null;
   }
 
-  return nodemailer.createTransport({
+  const transportOptions: SMTPTransport.Options & { family?: number } = {
     host: smtpHost,
     port: smtpPort,
     secure: smtpPort === 465,
+    family: 4,
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 30000,
     auth: {
       user: smtpUser,
       pass: smtpPass,
     },
-  });
+  };
+
+  return nodemailer.createTransport(transportOptions);
 }
 
 /**
@@ -735,15 +756,23 @@ export async function sendWeeklyScheduleEmail(options?: {
 }): Promise<{ success: boolean; messageId?: string; error?: string; stats?: any }> {
   try {
     const { getAppData } = await import("@/lib/repository");
-    const { getNextWeekStart, getWeekStartFromInput } = await import("@/lib/date");
+    const {
+      getAutoScheduleWeekStart,
+      getNextWeekStart,
+      getVietnamDateParts,
+      getWeekStartFromInput,
+    } = await import("@/lib/date");
     const { getWeeklyAssignments, buildSmartWeeklyAssignments } = await import("@/lib/schedule");
     const { fetchEffectivePositionRulesForWeek } = await import("@/lib/clinic-schedule-api");
     const { createScheduleConfirmToken } = await import("@/lib/schedule-confirm-token");
     const { buildWeeklyScheduleEmailHtml } = await import("@/lib/weekly-email-html");
 
+    const vnToday = getVietnamDateParts();
     const targetWeekStart = options?.weekStart
       ? getWeekStartFromInput(options.weekStart)
-      : getNextWeekStart();
+      : vnToday.weekday === 0
+        ? getAutoScheduleWeekStart()
+        : getNextWeekStart();
 
     const data = await getAppData();
 
@@ -1319,6 +1348,349 @@ export async function sendProjectConsentInvitationEmail({
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Lỗi gửi email không xác định";
+    return { success: false, error: message };
+  }
+}
+
+function formatDailyLeaveReason(rawReason?: string) {
+  const r = (rawReason || "").toLowerCase().trim();
+  if (r === "personal" || r === "viec-rieng" || r === "rieng" || r === "khac") {
+    return { text: "Việc riêng", bg: "#f1f5f9", color: "#334155" };
+  }
+  if (r === "sick" || r === "om" || r === "nghi-om") {
+    return { text: "Nghỉ ốm", bg: "#fef2f2", color: "#991b1b" };
+  }
+  if (r === "vacation" || r === "phep" || r === "annual" || r === "phep-nam") {
+    return { text: "Phép năm", bg: "#f0fdf4", color: "#166534" };
+  }
+  if (r === "dihoc" || r === "hoc" || r === "study") {
+    return { text: "Đi học", bg: "#eff6ff", color: "#1d4ed8" };
+  }
+  return { text: rawReason || "Khác", bg: "#f8fafc", color: "#475569" };
+}
+
+function formatDailyLeaveShift(rawShift?: string) {
+  const s = (rawShift || "").toLowerCase().trim();
+  if (s === "morning" || s === "sang") {
+    return { text: "Ca Sáng", bg: "#ecfdf5", color: "#065f46", border: "#a7f3d0" };
+  }
+  if (s === "afternoon" || s === "chieu") {
+    return { text: "Ca Chiều", bg: "#f0f9ff", color: "#075985", border: "#bae6fd" };
+  }
+  return { text: "Cả Ngày", bg: "#fef3c7", color: "#92400e", border: "#fde68a" };
+}
+
+export interface SendDailyLeaveEmailResult {
+  success: boolean;
+  skipped?: boolean;
+  reason?: string;
+  date?: string;
+  count?: number;
+  messageId?: string;
+  error?: string;
+}
+
+/**
+ * [QWEN3] Gửi email báo cáo nhân sự nghỉ phép NGÀY MAI (19:00 hằng ngày, trừ tối Thứ 6 & Thứ 7).
+ * Chuyển hóa hoàn toàn từ scripts/email-leaves.mjs để chạy trên Vercel Serverless.
+ */
+export async function sendDailyLeaveEmail(options?: {
+  referenceDate?: Date;
+  force?: boolean;
+  bcc?: string[];
+}): Promise<SendDailyLeaveEmailResult> {
+  try {
+    const { getAppData, getEffectiveLeaveRequests, generateWeekIfEmpty } = await import("@/lib/repository");
+    const { getAutoScheduleWeekStart, getVietnamTomorrowInfo } = await import("@/lib/date");
+
+    const refDate = options?.referenceDate ?? new Date();
+    const tomorrowInfo = getVietnamTomorrowInfo(refDate);
+
+    // Không gửi email vào tối Thứ 6 (5) và tối Thứ 7 (6) trừ khi ép chạy thủ công
+    if (!options?.force && (tomorrowInfo.todayWeekday === 5 || tomorrowInfo.todayWeekday === 6)) {
+      return {
+        success: true,
+        skipped: true,
+        reason: "Bỏ qua gửi email vào tối Thứ 6 và Thứ 7 theo quy định vận hành.",
+        date: tomorrowInfo.tomorrowIso,
+        count: 0,
+      };
+    }
+
+    // Đảm bảo lịch tuần mới đã được sinh nếu chưa có (tương đương bước gọi /api/schedule/generate cũ)
+    try {
+      const targetWeekStart = getAutoScheduleWeekStart(refDate);
+      await generateWeekIfEmpty(targetWeekStart);
+    } catch (genErr) {
+      console.warn("⚠️ [EmailService] Không thể kiểm tra/sinh lịch tuần trước khi gửi email nghỉ phép:", genErr);
+    }
+
+    const data = await getAppData();
+    const effectiveLeaves = getEffectiveLeaveRequests(data);
+    const staffMap = new Map(data.staff.map((member) => [member.id, member.name]));
+
+    const tomorrowLeavesList = effectiveLeaves
+      .filter((leave) => leave.date === tomorrowInfo.tomorrowIso)
+      .map((leave) => ({
+        name: staffMap.get(leave.staffId) || "Nhân sự không xác định",
+        shift: formatDailyLeaveShift(leave.shift),
+        reason: formatDailyLeaveReason(leave.reason),
+        note: (leave.note || "").trim(),
+      }));
+
+    if (tomorrowLeavesList.length === 0) {
+      return {
+        success: true,
+        skipped: true,
+        reason: `Ngày mai (${tomorrowInfo.tomorrowDisplay}) không có nhân sự nào nghỉ phép.`,
+        date: tomorrowInfo.tomorrowIso,
+        count: 0,
+      };
+    }
+
+    const leaveCardsHtml = tomorrowLeavesList
+      .map(
+        (item) => `
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #0d9488;border-radius:8px;padding:12px 14px;margin-bottom:10px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:none;border-collapse:collapse;">
+            <tr>
+              <td style="font-size:15px;font-weight:600;color:#0f172a;vertical-align:middle;">
+                ${escapeEmailHtml(item.name)}
+              </td>
+              <td style="text-align:right;vertical-align:middle;">
+                <span style="display:inline-block;padding:3px 10px;font-size:12px;font-weight:600;border-radius:12px;background:${item.shift.bg};color:${item.shift.color};border:1px solid ${item.shift.border};white-space:nowrap;">
+                  ${escapeEmailHtml(item.shift.text)}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding-top:6px;font-size:13px;color:#475569;">
+                <span style="display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border-radius:4px;background:${item.reason.bg};color:${item.reason.color};">
+                  ${escapeEmailHtml(item.reason.text)}
+                </span>
+                ${
+                  item.note
+                    ? `<span style="margin-left:8px;color:#64748b;font-size:12px;font-style:italic;">💬 ${escapeEmailHtml(item.note)}</span>`
+                    : ""
+                }
+              </td>
+            </tr>
+          </table>
+        </div>
+      `,
+      )
+      .join("");
+
+    const htmlContent = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Thông báo nghỉ phép ngày mai (${escapeEmailHtml(tomorrowInfo.tomorrowDisplay)})</title>
+  <style>
+    body, table, td, p, a, li, blockquote {
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    }
+    table, td {
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:20px 10px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+          <tr>
+            <td style="background:linear-gradient(135deg, #0d9488 0%, #0f766e 100%);padding:22px 18px;text-align:center;">
+              <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.85);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">
+                HỆ THỐNG ĐIỀU PHỐI ĐIỀU DƯỠNG NUSRES
+              </div>
+              <h1 style="margin:0 0 10px 0;font-size:19px;font-weight:700;color:#ffffff;line-height:1.3;">
+                Thông Báo Nghỉ Phép Ngày Mai
+              </h1>
+              <div style="display:inline-block;background:rgba(255,255,255,0.2);padding:4px 14px;border-radius:20px;font-size:13px;font-weight:500;color:#ffffff;">
+                📅 ${escapeEmailHtml(tomorrowInfo.fullDateLabel)}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 16px 10px 16px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;border-bottom:1px solid #f1f5f9;">
+                <tr>
+                  <td style="padding-bottom:10px;font-size:14px;font-weight:700;color:#0f766e;">
+                    📋 Danh sách nghỉ phép (${tomorrowLeavesList.length} lượt)
+                  </td>
+                </tr>
+              </table>
+              ${leaveCardsHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#f8fafc;padding:16px 18px 20px 18px;border-top:1px solid #f1f5f9;text-align:center;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#64748b;font-weight:500;">
+                Nusres System &bull; Lịch trực &amp; Điều phối y tế
+              </p>
+              <p style="margin:0;font-size:11px;color:#94a3b8;font-style:italic;">
+                Lưu ý: Đây là email tự động từ hệ thống, vui lòng không phản hồi.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    const transporter = getSmtpTransporter();
+    if (!transporter) {
+      throw new Error("Chưa kết nối được SMTP. Vui lòng kiểm tra SMTP_USER_NV và SMTP_PASS_NV trên Vercel.");
+    }
+
+    const envBcc = process.env.DAILY_LEAVE_EMAIL_BCC
+      ?.split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const bccRecipients =
+      options?.bcc && options.bcc.length > 0
+        ? options.bcc
+        : envBcc && envBcc.length > 0
+          ? envBcc
+          : DAILY_LEAVE_DEFAULT_BCC;
+
+    const smtpUser = process.env.SMTP_USER_NV;
+    const info = await transporter.sendMail({
+      from: `"Nusres System" <${smtpUser}>`,
+      bcc: bccRecipients,
+      subject: `[Nusres] Danh sách nghỉ phép ngày mai - ${tomorrowInfo.tomorrowDayName} (${tomorrowInfo.tomorrowDisplay})`,
+      html: htmlContent,
+    });
+
+    console.log(
+      `✅ [EmailService] Đã gửi email nghỉ phép ngày ${tomorrowInfo.tomorrowDisplay} (${tomorrowLeavesList.length} lượt):`,
+      info.messageId,
+    );
+
+    return {
+      success: true,
+      date: tomorrowInfo.tomorrowIso,
+      count: tomorrowLeavesList.length,
+      messageId: info.messageId,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi khi gửi email nghỉ phép hằng ngày.";
+    console.error("❌ [EmailService] Lỗi khi gửi email nghỉ phép hằng ngày:", err);
+    return { success: false, error: message };
+  }
+}
+
+export interface SendMonthlyTimesheetEmailResult {
+  success: boolean;
+  monthKey?: string;
+  recipients?: string[];
+  messageId?: string;
+  stats?: unknown;
+  error?: string;
+}
+
+/**
+ * [QWEN3] Xuất file Excel và gửi email Bảng chấm công tháng (08:00 ngày 1 hằng tháng).
+ * Tái sử dụng toàn bộ module monthly-timesheet-excel và monthly-email-html trên Vercel Serverless.
+ */
+export async function sendMonthlyTimesheetEmail(options?: {
+  monthKey?: string;
+  recipients?: string[];
+  referenceDate?: Date;
+}): Promise<SendMonthlyTimesheetEmailResult> {
+  try {
+    const { getAppData, getEffectiveLeaveRequests } = await import("@/lib/repository");
+    const { buildMonthlyTimesheet } = await import("@/lib/schedule");
+    const { generateMonthlyTimesheetExcelBuffer } = await import("@/lib/monthly-timesheet-excel");
+    const {
+      buildMonthlyTimesheetEmailHtml,
+      getMonthlyTimesheetRecipients,
+      getPreviousMonthKey,
+    } = await import("@/lib/monthly-email-html");
+
+    const targetMonthKey =
+      options?.monthKey && /^\d{4}-\d{2}$/.test(options.monthKey)
+        ? options.monthKey
+        : getPreviousMonthKey(options?.referenceDate);
+
+    // Bắt buộc ignoreHorizon: true để bảo toàn toàn bộ dữ liệu tháng trước ([P0-LEAVE-01])
+    const data = await getAppData({ ignoreHorizon: true });
+    const effectiveLeaves = getEffectiveLeaveRequests(data);
+
+    const timesheet = buildMonthlyTimesheet(
+      data.weeklySchedule,
+      effectiveLeaves,
+      data.staff,
+      data.positions,
+      data.scheduleRules,
+      data.positionRules || [],
+      targetMonthKey,
+      data.holidays || [],
+    );
+
+    const excelBuffer = await generateMonthlyTimesheetExcelBuffer({
+      monthKey: targetMonthKey,
+      timesheet,
+      holidays: data.holidays || [],
+    });
+
+    const { subject, html, stats } = buildMonthlyTimesheetEmailHtml({
+      monthKey: targetMonthKey,
+      timesheet,
+      holidays: data.holidays || [],
+    });
+
+    const recipients =
+      options?.recipients && options.recipients.length > 0
+        ? options.recipients
+        : getMonthlyTimesheetRecipients();
+
+    const transporter = getSmtpTransporter();
+    if (!transporter) {
+      throw new Error("Chưa kết nối được SMTP. Vui lòng kiểm tra SMTP_USER_NV và SMTP_PASS_NV trên Vercel.");
+    }
+
+    const smtpUser = process.env.SMTP_USER_NV;
+    const excelFileName = `bao-cao-thang-${targetMonthKey}.xlsx`;
+
+    const info = await transporter.sendMail({
+      from: `"NurseFlow Hệ Thống" <${smtpUser}>`,
+      to: recipients.join(", "),
+      subject,
+      html,
+      attachments: [
+        {
+          filename: excelFileName,
+          content: excelBuffer,
+          contentType:
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        },
+      ],
+    });
+
+    console.log(
+      `✅ [EmailService] Đã gửi email bảng chấm công tháng ${targetMonthKey} tới ${recipients.join(", ")}:`,
+      info.messageId,
+    );
+
+    return {
+      success: true,
+      monthKey: targetMonthKey,
+      recipients,
+      messageId: info.messageId,
+      stats,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi khi gửi email bảng chấm công tháng.";
+    console.error("❌ [EmailService] Lỗi khi gửi email bảng chấm công tháng:", err);
     return { success: false, error: message };
   }
 }
