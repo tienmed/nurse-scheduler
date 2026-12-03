@@ -6,14 +6,14 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
-### [P0-OPS-05] Tự Động Hóa 4 Tác Vụ Cron Trên Vercel Hobby + GitHub Actions
+### [P0-OPS-05] Tự Động Hóa 9 Tác Vụ Cron Trên Vercel Hobby + GitHub Actions
 - **Ngày ghi nhận:** 2026-12-03
-- **Bối cảnh & Nghiệp vụ:** Khi máy cài Windows Task Scheduler gặp sự cố hoặc tắt nguồn, 4 tác vụ tự động (Email lịch tuần 09:00 CN, Sinh lịch tuần 18:00 CN, Email nghỉ phép 19:00 trừ T6/T7, Email chấm công tháng 08:00 ngày 1) bị gián đoạn. Gói Vercel Hobby miễn phí chỉ giới hạn tối đa 2 cron job với sai số ±59 phút.
+- **Bối cảnh & Nghiệp vụ:** Khi máy cài Windows Task Scheduler gặp sự cố hoặc tắt nguồn, toàn bộ 9 tác vụ tự động (Email lịch tuần 09:00 CN, Sinh lịch tuần 18:00 CN, Email nghỉ phép 19:00 trừ T6/T7, Email chấm công tháng 08:00 ngày 1, Tập san Điều dưỡng 11:00 ngày 1 & 15, Sinh khảo sát năng lực 16:45 T6, Email nhắc duyệt khảo sát 17:00 T6, Email mời khảo sát 07:00 sáng T7, Thư mời Dự án 12:00 ngày 04/12/2026) bị gián đoạn. Gói Vercel Hobby miễn phí chỉ giới hạn tối đa 2 cron job với sai số ±59 phút.
 - **Giải pháp chuẩn hóa:**
-  1. Đặt toàn bộ 4 endpoint bảo mật bằng `CRON_SECRET` (`src/lib/cron-auth.ts`, `maxDuration = 60`) tại `/api/cron/{weekly-schedule-email,generate-week,daily-leave-email,monthly-timesheet}`.
-  2. Hẹn giờ chính xác bằng GitHub Actions (`.github/workflows/scheduled-tasks.yml`) quy đổi UTC+7 → UTC, gửi `POST` (tránh redirect 308 của `src/proxy.ts`) kèm `Authorization: Bearer $CRON_SECRET` và tích hợp `workflow_dispatch` chạy tay khi cần.
+  1. Đặt toàn bộ các endpoint bảo mật bằng `CRON_SECRET` (`src/lib/cron-auth.ts`, `maxDuration = 60`) tại `/api/cron/{weekly-schedule-email,generate-week,daily-leave-email,monthly-timesheet,magazine-broadcast,survey-review-email,survey-saturday-invite,project-invite}` và `/api/competency/pregenerate`.
+  2. Hẹn giờ chính xác bằng GitHub Actions (`.github/workflows/scheduled-tasks.yml`) quy đổi UTC+7 → UTC, gửi `POST` (tránh redirect 308 của `src/proxy.ts`) kèm `Authorization: Bearer $CRON_SECRET` và tích hợp `workflow_dispatch` (kèm cờ `dryRun`/`force`) để kiểm thử an toàn bất kỳ lúc nào.
   3. Mọi tính toán ngày/thứ/tuần trong cron bắt buộc dùng `getVietnamDateParts`, `getAutoScheduleWeekStart`, `getVietnamTomorrowInfo` (`Asia/Ho_Chi_Minh`) để không bị lệch ngày trên server UTC, và `sendMonthlyTimesheetEmail` bắt buộc gọi `getAppData({ ignoreHorizon: true })`.
-  4. Module `cron-auth.ts` dùng chuẩn Web `Request`/`Response` (không import `next/server`) để tương thích 100% với Vitest Node environment.
+  4. Module `cron-auth.ts` dùng chuẩn Web `Request`/`Response` (không import `next/server`) để tương thích 100% với Vitest Node environment; riêng `project-invite` khóa năm 2026 và kiểm tra `invitedAt` để chống gửi trùng tuyệt đối.
 - **Phạm vi áp dụng:** [DevOps | Vercel Cron | GitHub Actions | Email Service | Timezone]
 
 ---

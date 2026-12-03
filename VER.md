@@ -1,5 +1,14 @@
 # NurseFlow Versioning
 
+## v1.11.2 (2026-12-03)
+### Mở Rộng Hệ Thống Tự Động Hóa Cloud Lên Đủ 9 Tác Vụ (Tập San 2 Tuần/Lần, Khảo Sát Năng Lực Thứ 6–Thứ 7 & Thư Mời Dự Án 2027) [QWEN3]
+- **Bổ Sung 5 Tác Vụ Tự Động Hóa Trên Vercel & GitHub Actions (`.github/workflows/scheduled-tasks.yml`):**
+  - **11:00 Ngày 1 & Ngày 15 hằng tháng (`/api/cron/magazine-broadcast`):** Phát hành tự động Tập san Điều dưỡng Ngoại trú tới toàn bộ điều dưỡng phòng khám và danh sách ngoài đơn vị đăng ký kênh `magazine` (hỗ trợ `dryRun` và chọn `issueId`).
+  - **16:45 Thứ Sáu hằng tuần (`/api/competency/pregenerate`):** Tự động sinh sẵn bộ 25 câu khảo sát năng lực cá nhân hóa cho cuối tuần.
+  - **17:00 Thứ Sáu hằng tuần (`/api/cron/survey-review-email`):** Đồng bộ kiểm tra bộ đề và gửi email nhắc duyệt (`sendSurveyReviewReminderEmail`) tới BS. Tiến.
+  - **07:00 sáng Thứ Bảy hằng tuần (`/api/cron/survey-saturday-invite`):** Gửi email mời làm Khảo sát Phát triển Năng lực cuối tuần (`sendWeekendSurveyInviteEmail`) tới toàn bộ điều dưỡng tham gia (bỏ qua người đã hoàn thành tuần này hoặc đã rút `withdrawn`).
+  - **12:00 trưa Thứ Sáu 04/12/2026 (`/api/cron/project-invite`):** Đồng bộ tab `project_consents` và gửi thư mời xác thực Dự án Điều dưỡng 2027 (chống gửi trùng qua `invitedAt` và tự bỏ qua từ năm 2027).
+
 ## v1.11.1 (2026-12-03)
 ### Chuyển Đổi 4 Tác Vụ Lập Lịch Tự Động Lên Vercel API & GitHub Actions Cron (Tương Thích Gói Vercel Hobby) [QWEN3]
 - **Kiến Trúc Tự Động Hóa Cloud Thay Thế Windows Task Scheduler:**

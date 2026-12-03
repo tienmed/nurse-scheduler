@@ -1691,3 +1691,292 @@ export async function sendMonthlyTimesheetEmail(options?: {
     return { success: false, error: message };
   }
 }
+
+export interface SurveyReviewResultRow {
+  staffName: string;
+  status: string;
+  generatedBy?: string;
+}
+
+export interface SendSurveyReviewReminderOptions {
+  weekKey: string;
+  totalProcessed: number;
+  createdCount: number;
+  results?: SurveyReviewResultRow[];
+  recipient?: string;
+}
+
+function getIsoWeekNumberForSurvey(weekKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((weekKey || "").trim());
+  const date = match
+    ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+    : new Date();
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+/**
+ * [QWEN3] Gửi email nhắc duyệt bộ khảo sát năng lực cuối tuần (17:00 Thứ Sáu hằng tuần) tới BS. Tiến.
+ */
+export async function sendSurveyReviewReminderEmail(
+  options: SendSurveyReviewReminderOptions,
+): Promise<{ success: boolean; recipient?: string; messageId?: string; error?: string }> {
+  try {
+    const transporter = getSmtpTransporter();
+    const smtpUser = process.env.SMTP_USER_NV;
+
+    if (!transporter || !smtpUser) {
+      throw new Error("Thiếu cấu hình SMTP_USER_NV hoặc SMTP_PASS_NV trên Vercel.");
+    }
+
+    const recipient = (
+      options.recipient ||
+      process.env.SURVEY_REVIEW_EMAIL ||
+      ADMIN_APPROVER_EMAIL
+    ).trim();
+
+    const baseUrl = getBaseUrl();
+    const reviewUrl = `${baseUrl}/phat-trien`;
+    const isoWeek = getIsoWeekNumberForSurvey(options.weekKey);
+    const isEvenWeek = isoWeek % 2 === 0;
+    const strategicLabel = isEvenWeek
+      ? "Tuần chẵn — Câu hỏi Định hướng phát triển nghề nghiệp (5 lộ trình)"
+      : "Tuần lẻ — Câu hỏi Mức độ sẵn sàng mở rộng dịch vụ / Bệnh viện (thang 1–5)";
+
+    const readyRows = (options.results || [])
+      .slice(0, 30)
+      .map((item) => {
+        const badge =
+          item.status === "created"
+            ? '<span style="background:#ccfbf1;color:#0f766e;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;">Mới sinh</span>'
+            : '<span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;">Đã sẵn sàng</span>';
+        return `<tr>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;font-weight:600;">${escapeEmailHtml(item.staffName)}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;">${escapeEmailHtml(item.generatedBy || "chuẩn hóa")}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;">${badge}</td>
+      </tr>`;
+      })
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+    <div style="background:linear-gradient(135deg,#0d9488,#0f766e);padding:20px 24px;color:#ffffff;">
+      <p style="margin:0;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.9;">NurseFlow • Nhắc duyệt bộ khảo sát cuối tuần</p>
+      <h1 style="margin:6px 0 0;font-size:20px;line-height:1.35;">Bộ khảo sát cá nhân hóa tuần ${escapeEmailHtml(options.weekKey)} đã sẵn sàng rà soát</h1>
+    </div>
+
+    <div style="padding:20px 24px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">
+        Kính chào BS. Tiến,<br/>
+        Hệ thống đã tự động sinh sẵn <strong>${options.totalProcessed} bộ khảo sát cá nhân hóa</strong> (mỗi bộ <strong>25 câu</strong> = 24 câu năng lực Benner + 1 câu chiến lược xen kẽ) để anh rà soát, gắn cờ hoặc sinh lại câu chưa ưng ý trước khi cổng khảo sát tự động mở vào <strong>07:00 sáng Thứ 7</strong>.
+      </p>
+
+      <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+        <p style="margin:0 0 6px;font-size:13px;color:#0f766e;font-weight:700;">Tóm tắt kỳ tuần ${escapeEmailHtml(options.weekKey)} (Tuần ISO ${isoWeek})</p>
+        <p style="margin:0 0 4px;font-size:13px;color:#1e293b;">• Tổng bộ đề đã sẵn sàng: <strong>${options.totalProcessed}</strong> điều dưỡng (tạo mới đợt này: <strong>${options.createdCount}</strong>)</p>
+        <p style="margin:0;font-size:13px;color:#1e293b;">• Câu chiến lược lồng ghép tuần này: <strong>${escapeEmailHtml(strategicLabel)}</strong></p>
+      </div>
+
+      <div style="text-align:center;margin:20px 0;">
+        <a href="${escapeEmailHtml(reviewUrl)}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:12px;">
+          Mở màn hình Xem trước &amp; Duyệt bộ câu hỏi →
+        </a>
+        <p style="margin:8px 0 0;font-size:12px;color:#64748b;">
+          Chọn tab <strong>"Xem trước &amp; Gắn cờ câu hỏi"</strong> trên trang Quản trị Phát triển Đội ngũ.
+        </p>
+      </div>
+
+      ${
+        readyRows
+          ? `<table style="width:100%;border-collapse:collapse;margin-top:16px;">
+        <thead>
+          <tr style="background:#f8fafc;">
+            <th style="padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase;color:#64748b;border-bottom:1px solid #cbd5e1;">Điều dưỡng</th>
+            <th style="padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase;color:#64748b;border-bottom:1px solid #cbd5e1;">Nguồn sinh</th>
+            <th style="padding:8px 10px;text-align:right;font-size:11px;text-transform:uppercase;color:#64748b;border-bottom:1px solid #cbd5e1;">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>${readyRows}</tbody>
+      </table>`
+          : ""
+      }
+
+      <p style="margin:18px 0 0;font-size:12px;color:#64748b;line-height:1.5;">
+        Email nhắc tự động lúc 17:00 Thứ 6 hằng tuần từ hệ thống NurseFlow.<br/>
+        Cổng khảo sát điều dưỡng sẽ mở từ <strong>07:00 Thứ 7 đến 23:59 Chủ nhật</strong> (giờ Việt Nam).
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const subject = `[NurseFlow] Nhắc duyệt bộ khảo sát cuối tuần ${options.weekKey} (${options.totalProcessed} bộ đề đã sẵn sàng)`;
+
+    const info = await transporter.sendMail({
+      from: `"NurseFlow Điều Phối" <${smtpUser}>`,
+      to: recipient,
+      subject,
+      html,
+    });
+
+    console.log(
+      `✅ [EmailService] Đã gửi email nhắc duyệt khảo sát tuần ${options.weekKey} tới ${recipient}:`,
+      info.messageId,
+    );
+
+    return {
+      success: true,
+      recipient,
+      messageId: info.messageId,
+    };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Lỗi khi gửi email nhắc duyệt khảo sát cuối tuần.";
+    console.error("❌ [EmailService] Lỗi khi gửi email nhắc duyệt khảo sát:", err);
+    return { success: false, error: message };
+  }
+}
+
+export interface SendWeekendSurveyInviteOptions {
+  weekKey: string;
+  recipients: string[];
+  isTest?: boolean;
+}
+
+/**
+ * [QWEN3] Gửi email mời điều dưỡng thực hiện Khảo sát Phát triển Năng lực cuối tuần
+ * lúc 07:00 sáng Thứ Bảy hằng tuần (gửi theo batch BCC tối đa 20 người để bảo mật danh tính).
+ */
+export async function sendWeekendSurveyInviteEmail(
+  options: SendWeekendSurveyInviteOptions,
+): Promise<{
+  success: boolean;
+  sentCount: number;
+  failedCount: number;
+  errors: string[];
+}> {
+  const transporter = getSmtpTransporter();
+  const smtpUser = process.env.SMTP_USER_NV;
+
+  if (!transporter || !smtpUser) {
+    const msg = "Thiếu cấu hình SMTP_USER_NV hoặc SMTP_PASS_NV trên Vercel.";
+    return {
+      success: false,
+      sentCount: 0,
+      failedCount: options.recipients.length,
+      errors: [msg],
+    };
+  }
+
+  const validRecipients = Array.from(
+    new Set(
+      options.recipients
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email.length > 5 && email.includes("@")),
+    ),
+  );
+
+  if (validRecipients.length === 0) {
+    return {
+      success: false,
+      sentCount: 0,
+      failedCount: 0,
+      errors: ["Không có địa chỉ email người nhận hợp lệ."],
+    };
+  }
+
+  const baseUrl = getBaseUrl();
+  const surveyUrl = `${baseUrl}/phat-trien`;
+  const prefix = options.isTest ? "[THỬ NGHIỆM] " : "";
+  const subject = `${prefix}[NurseFlow] Mời tham gia Khảo sát Phát triển Năng lực cuối tuần (${options.weekKey})`;
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+</head>
+<body style="margin:0;padding:16px;background:#f8fafc;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+    <div style="background:linear-gradient(135deg,#0d9488,#0f766e);padding:22px 24px;color:#ffffff;text-align:center;">
+      <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">
+        NurseFlow &bull; Phát Triển Năng Lực Điều Dưỡng
+      </p>
+      <h1 style="margin:8px 0 6px;font-size:20px;line-height:1.35;font-weight:700;">
+        Cổng Khảo Sát Cuối Tuần Đã Mở
+      </h1>
+      <span style="display:inline-block;background:rgba(255,255,255,0.2);padding:4px 14px;border-radius:999px;font-size:12px;font-weight:600;">
+        Tuần ${escapeEmailHtml(options.weekKey)} &bull; 07:00 Thứ 7 – 23:59 Chủ nhật
+      </span>
+    </div>
+
+    <div style="padding:22px 24px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#334155;">
+        Chào Anh/Chị Điều dưỡng,<br/>
+        Bộ câu hỏi <strong>tình huống thực hành cá nhân hóa tuần ${escapeEmailHtml(options.weekKey)}</strong> dành riêng cho vị trí công tác của Anh/Chị đã sẵn sàng trên hệ thống NurseFlow.
+      </p>
+
+      <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.6;color:#1e293b;">
+        <p style="margin:0 0 6px;font-weight:700;color:#0f766e;">Thông tin nhanh:</p>
+        <p style="margin:0 0 4px;">• <strong>Thời lượng:</strong> Khoảng 3–5 phút (thao tác chạm trực tiếp trên điện thoại).</p>
+        <p style="margin:0 0 4px;">• <strong>Tính chất:</strong> Hoàn toàn <strong>không chấm điểm đúng/sai</strong>, chỉ phục vụ đồng hành đào tạo và hỗ trợ phát triển chuyên môn.</p>
+        <p style="margin:0;">• <strong>Thời gian mở cổng:</strong> Từ <strong>07:00 sáng Thứ 7</strong> và tự động đóng lúc <strong>00:00 Thứ Hai</strong> (23:59 Chủ nhật).</p>
+      </div>
+
+      <div style="text-align:center;margin:22px 0;">
+        <a href="${escapeEmailHtml(surveyUrl)}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:12px;box-shadow:0 4px 12px rgba(13,148,136,0.25);">
+          Mở Cổng Khảo Sát Cuối Tuần →
+        </a>
+        <p style="margin:10px 0 0;font-size:12px;color:#64748b;">
+          Đăng nhập bằng tài khoản Google công vụ/cá nhân đã đăng ký trên NurseFlow.
+        </p>
+      </div>
+
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.5;text-align:center;">
+        Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng &bull; NurseFlow System<br/>
+        <em>Email mời tự động lúc 07:00 sáng Thứ 7 hằng tuần.</em>
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  let sentCount = 0;
+  let failedCount = 0;
+  const errors: string[] = [];
+
+  const BATCH_SIZE = 20;
+  for (let i = 0; i < validRecipients.length; i += BATCH_SIZE) {
+    const batch = validRecipients.slice(i, i + BATCH_SIZE);
+    try {
+      await transporter.sendMail({
+        from: `"NurseFlow Phát Triển Năng Lực" <${smtpUser}>`,
+        to: smtpUser,
+        bcc: batch,
+        subject,
+        html,
+      });
+      sentCount += batch.length;
+    } catch (err: unknown) {
+      failedCount += batch.length;
+      const errMsg = err instanceof Error ? err.message : "Lỗi gửi email không xác định";
+      errors.push(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: ${errMsg}`);
+    }
+  }
+
+  console.log(
+    `✅ [EmailService] Hoàn tất gửi lời mời khảo sát cuối tuần ${options.weekKey}: ${sentCount} thành công, ${failedCount} thất bại.`,
+  );
+
+  return {
+    success: sentCount > 0,
+    sentCount,
+    failedCount,
+    errors,
+  };
+}

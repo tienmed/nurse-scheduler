@@ -10,6 +10,16 @@ on:
     - cron: "0 12 * * 0,1,2,3,4"
     # 08:00 ngày 1 hằng tháng (Giờ VN = UTC+7) -> Email bảng chấm công tháng trước (kèm Excel)
     - cron: "0 1 1 * *"
+    # 11:00 ngày 1 & ngày 15 hằng tháng (Giờ VN = UTC+7) -> Phát hành Tập san Điều dưỡng (2 tuần/lần)
+    - cron: "0 4 1,15 * *"
+    # 16:45 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Sinh sẵn bộ 25 câu khảo sát năng lực cuối tuần
+    - cron: "45 9 * * 5"
+    # 17:00 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Gửi email nhắc duyệt bộ khảo sát tới BS. Tiến
+    - cron: "0 10 * * 5"
+    # 07:00 sáng Thứ Bảy hằng tuần (Giờ VN = UTC+7) -> Gửi email mời điều dưỡng làm khảo sát cuối tuần
+    - cron: "0 0 * * 6"
+    # 12:00 trưa Thứ Sáu 04/12/2026 (chạy 1 lần duy nhất, tự động bỏ qua từ năm 2027) -> Thư mời Dự án Điều dưỡng 2027
+    - cron: "0 5 4 12 *"
   workflow_dispatch:
     inputs:
       task:
@@ -21,16 +31,30 @@ on:
           - generate-week
           - daily-leave-email
           - monthly-timesheet
+          - magazine-broadcast
+          - survey-pregenerate
+          - survey-review-email
+          - survey-saturday-invite
+          - project-invite
       week:
-        description: "Tùy chọn ngày tuần (YYYY-MM-DD, chỉ dùng cho weekly-schedule-email / generate-week)"
+        description: "Tùy chọn ngày tuần (YYYY-MM-DD, cho weekly-schedule-email / generate-week)"
         required: false
         type: string
       month:
-        description: "Tùy chọn tháng (YYYY-MM, chỉ dùng cho monthly-timesheet)"
+        description: "Tùy chọn tháng (YYYY-MM, cho monthly-timesheet)"
         required: false
         type: string
+      issueId:
+        description: "Tùy chọn mã số Tập san (cho magazine-broadcast, bỏ trống để lấy số mới nhất)"
+        required: false
+        type: string
+      dryRun:
+        description: "Chế độ kiểm tra thử không gửi email thật (cho magazine-broadcast / survey-review-email / project-invite)"
+        required: false
+        type: boolean
+        default: false
       force:
-        description: "Ép chạy ngay cả tối Thứ 6/Thứ 7 (chỉ dùng cho daily-leave-email)"
+        description: "Ép chạy bỏ qua điều kiện ngày/năm (cho daily-leave-email / survey-pregenerate / project-invite)"
         required: false
         type: boolean
         default: false
@@ -63,6 +87,8 @@ jobs:
           MANUAL_TASK: ${{ inputs.task }}
           INPUT_WEEK: ${{ inputs.week }}
           INPUT_MONTH: ${{ inputs.month }}
+          INPUT_ISSUE_ID: ${{ inputs.issueId }}
+          INPUT_DRY_RUN: ${{ inputs.dryRun }}
           INPUT_FORCE: ${{ inputs.force }}
         run: |
           BASE_URL="${APP_BASE_URL%/}"
@@ -84,6 +110,21 @@ jobs:
               "0 1 1 * *")
                 TASK="monthly-timesheet"
                 ;;
+              "0 4 1,15 * *")
+                TASK="magazine-broadcast"
+                ;;
+              "45 9 * * 5")
+                TASK="survey-pregenerate"
+                ;;
+              "0 10 * * 5")
+                TASK="survey-review-email"
+                ;;
+              "0 0 * * 6")
+                TASK="survey-saturday-invite"
+                ;;
+              "0 5 4 12 *")
+                TASK="project-invite"
+                ;;
               *)
                 echo "::error::Không nhận diện được lịch cron: $SCHEDULE_EXPR"
                 exit 1
@@ -91,23 +132,37 @@ jobs:
             esac
           fi
 
-          PAYLOAD="{}"
-          if [ "$TASK" = "weekly-schedule-email" ] || [ "$TASK" = "generate-week" ]; then
-            if [ -n "$INPUT_WEEK" ]; then
-              PAYLOAD="{\"week\":\"${INPUT_WEEK}\"}"
-            fi
-          elif [ "$TASK" = "monthly-timesheet" ]; then
-            if [ -n "$INPUT_MONTH" ]; then
-              PAYLOAD="{\"month\":\"${INPUT_MONTH}\"}"
-            fi
-          elif [ "$TASK" = "daily-leave-email" ]; then
-            if [ "$INPUT_FORCE" = "true" ]; then
-              PAYLOAD="{\"force\":true}"
-            fi
+          API_PATH="/api/cron/${TASK}"
+          if [ "$TASK" = "survey-pregenerate" ]; then
+            API_PATH="/api/competency/pregenerate"
           fi
 
-          ENDPOINT="${BASE_URL}/api/cron/${TASK}"
+          PAYLOAD=$(node -e '
+            const task = process.env.TASK;
+            const body = {};
+            if (task === "weekly-schedule-email" || task === "generate-week") {
+              if (process.env.INPUT_WEEK) body.week = process.env.INPUT_WEEK;
+            } else if (task === "monthly-timesheet") {
+              if (process.env.INPUT_MONTH) body.month = process.env.INPUT_MONTH;
+            } else if (task === "daily-leave-email") {
+              if (process.env.INPUT_FORCE === "true") body.force = true;
+            } else if (task === "magazine-broadcast") {
+              if (process.env.INPUT_ISSUE_ID) body.issueId = process.env.INPUT_ISSUE_ID;
+              if (process.env.INPUT_DRY_RUN === "true") body.dryRun = true;
+            } else if (task === "survey-pregenerate") {
+              body.force = process.env.INPUT_FORCE === "true";
+            } else if (task === "survey-review-email" || task === "survey-saturday-invite") {
+              if (process.env.INPUT_DRY_RUN === "true") body.dryRun = true;
+            } else if (task === "project-invite") {
+              if (process.env.INPUT_DRY_RUN === "true") body.dryRun = true;
+              if (process.env.INPUT_FORCE === "true") body.force = true;
+            }
+            process.stdout.write(JSON.stringify(body));
+          ' TASK="$TASK")
+
+          ENDPOINT="${BASE_URL}${API_PATH}"
           echo "🚀 Đang kích hoạt tác vụ '${TASK}' tại: ${ENDPOINT}"
+          echo "📦 Payload: ${PAYLOAD}"
 
           RESPONSE_FILE=$(mktemp)
           HTTP_CODE=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" \
