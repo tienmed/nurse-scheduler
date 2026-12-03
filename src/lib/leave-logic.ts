@@ -2,6 +2,41 @@ import type { LeaveRecord, LeaveShift, LeaveReason, StaffMember } from "./types"
 
 export const LEAVE_QUOTA_LIMIT = 2; // Định mức nghỉ phép thông thường: tối đa 2 người/buổi
 export const STUDY_QUOTA_LIMIT = 3; // Định mức đi học: tối đa 3 người/buổi
+export const ADVANCE_LEAVE_LOCK_DAYS = 7; // [QWEN3] Ngưỡng ngày đăng ký trước (>= 7 ngày) khóa đơn nghỉ phép vượt định mức
+
+/**
+ * [QWEN3] Lấy chuỗi ngày hiện tại (YYYY-MM-DD) theo chuẩn múi giờ Việt Nam (Asia/Ho_Chi_Minh),
+ * độc lập với múi giờ hệ điều hành / trình duyệt.
+ */
+export function getVietnamTodayDateString(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/**
+ * [QWEN3] Tính số ngày đăng ký trước giữa ngày nghỉ (slotDate) và ngày hiện tại (referenceDate)
+ * theo đơn vị ngày lịch (YYYY-MM-DD).
+ */
+export function getDaysInAdvance(
+  slotDate: string,
+  referenceDate: string = getVietnamTodayDateString(),
+): number {
+  const parseYmdUtc = (ymd: string): number | null => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((ymd || "").trim());
+    if (!match) return null;
+    return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  };
+
+  const slotMs = parseYmdUtc(slotDate);
+  const refMs = parseYmdUtc(referenceDate);
+  if (slotMs === null || refMs === null) return 0;
+
+  return Math.round((slotMs - refMs) / 86_400_000);
+}
 
 /**
  * [QWEN3] Danh sách email của các nhân sự đặc thù được miễn tính vào cơ số giới hạn nghỉ phép
@@ -57,6 +92,8 @@ export interface SlotEvaluationResult {
   isAutoApprovedLeave: boolean;
   isAutoApprovedStudy: boolean;
   isQuotaExceeded: boolean;
+  daysInAdvance: number;
+  isBlockedByAdvanceQuota: boolean;
   morningCount: number;
   afternoonCount: number;
   relevantCount: number;
@@ -69,7 +106,10 @@ export interface SlotEvaluationResult {
  * Quy tắc cốt lõi:
  * - Nghỉ phép ("phep"): Nếu là người đầu tiên hoặc người thứ 2 của buổi (morningCount hoặc afternoonCount < 2),
  *   hệ thống TỰ ĐỘNG DUYỆT NGAY (status = "approved").
- * - Nếu buổi đó đã có từ 2 người trở lên (người mới là người thứ 3 trở đi), chuyển sang "pending" (yêu cầu giải trình cấp thiết).
+ * - Nếu buổi đó đã có từ 2 người trở lên (người mới là người thứ 3 trở đi):
+ *   + Nếu đăng ký trước >= 7 ngày (daysInAdvance >= ADVANCE_LEAVE_LOCK_DAYS): KHÓA ĐĂNG KÝ (isBlockedByAdvanceQuota = true)
+ *     do không thuộc diện việc khẩn để gửi duyệt.
+ *   + Nếu đăng ký trong vòng < 7 ngày: chuyển sang "pending" (yêu cầu giải trình cấp thiết).
  * - Ca đi học ("dihoc"): Áp dụng định mức tối đa 3 người/buổi (buổi < 3 người tự động duyệt).
  * - Ca do Quản trị viên đăng ký hộ: Luôn được duyệt chính thức ngay lập tức.
  * - Ca bị từ chối ("rejected") hoặc ca của chính nhân sự mục tiêu không được tính vào định mức.
@@ -81,8 +121,18 @@ export function evaluateSlotQuota(params: {
   targetStaffId: string;
   allStaff?: StaffMember[];
   isRegisteredByAdmin?: boolean;
+  referenceDate?: string;
 }): SlotEvaluationResult {
-  const { slot, existingLeaves, targetStaffId, allStaff = [], isRegisteredByAdmin = false } = params;
+  const {
+    slot,
+    existingLeaves,
+    targetStaffId,
+    allStaff = [],
+    isRegisteredByAdmin = false,
+    referenceDate = getVietnamTodayDateString(),
+  } = params;
+
+  const daysInAdvance = getDaysInAdvance(slot.date, referenceDate);
 
   // [QWEN3] Kiểm tra nếu nhân sự mục tiêu là người được miễn cơ số (BS. Trịnh Trung Tiến / Bác sĩ):
   // Luôn tự động duyệt chính thức, không bao giờ bị tính vượt định mức hay chặn đăng ký.
@@ -96,6 +146,8 @@ export function evaluateSlotQuota(params: {
       isAutoApprovedLeave: isTargetExempt && slot.reason !== "dihoc",
       isAutoApprovedStudy: isTargetExempt && slot.reason === "dihoc",
       isQuotaExceeded: false,
+      daysInAdvance,
+      isBlockedByAdvanceQuota: false,
       morningCount: 0,
       afternoonCount: 0,
       relevantCount: 0,
@@ -162,6 +214,7 @@ export function evaluateSlotQuota(params: {
     existingStaffNames = Array.from(new Set([...morningStaffNames, ...afternoonStaffNames]));
   }
 
+  const isBlockedByAdvanceQuota = !isStudy && isQuotaExceeded && daysInAdvance >= ADVANCE_LEAVE_LOCK_DAYS;
   const isAutoApproved = !isQuotaExceeded;
   const isAutoApprovedLeave = !isStudy && isAutoApproved;
   const isAutoApprovedStudy = isStudy && isAutoApproved;
@@ -172,6 +225,8 @@ export function evaluateSlotQuota(params: {
     isAutoApprovedLeave,
     isAutoApprovedStudy,
     isQuotaExceeded,
+    daysInAdvance,
+    isBlockedByAdvanceQuota,
     morningCount,
     afternoonCount,
     relevantCount,
@@ -191,9 +246,7 @@ export function isEffectiveApprovedLeave(leave: { date: string; status?: string;
   if (leave.status === "rejected") return false;
   if (leave.status === "approved" || !leave.status) return true;
   if (leave.status === "pending") {
-    const vnToday = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }))
-      .toISOString()
-      .split("T")[0];
+    const vnToday = getVietnamTodayDateString();
     return leave.date < vnToday;
   }
   return false;
