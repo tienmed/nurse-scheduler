@@ -4,7 +4,7 @@
 ### Chuyển Đổi 4 Tác Vụ Lập Lịch Tự Động Lên Vercel API & GitHub Actions Cron (Tương Thích Gói Vercel Hobby) [QWEN3]
 - **Kiến Trúc Tự Động Hóa Cloud Thay Thế Windows Task Scheduler:**
   - Triển khai 4 API Route bảo mật bằng `CRON_SECRET` (`src/lib/cron-auth.ts`) trên Vercel với `maxDuration = 60`:
-    - `/api/cron/weekly-schedule-email`: Gửi email lịch tuần gợi ý (08:00 Chủ nhật VN).
+    - `/api/cron/weekly-schedule-email`: Gửi email lịch tuần gợi ý (09:00 Chủ nhật VN).
     - `/api/cron/generate-week`: Tự động sinh/chốt lịch tuần mới nếu chưa có (18:00 Chủ nhật VN).
     - `/api/cron/daily-leave-email`: Gửi email báo cáo nhân sự nghỉ phép ngày mai (19:00 hằng ngày trừ tối T6/T7).
     - `/api/cron/monthly-timesheet`: Xuất file Excel và gửi email bảng chấm công tháng trước (08:00 ngày 1 hằng tháng VN).

@@ -2,8 +2,8 @@ name: Scheduled Tasks (Vercel Cron Triggers)
 
 on:
   schedule:
-    # 08:00 Chủ nhật (Giờ VN = UTC+7) -> Email lịch tuần gợi ý
-    - cron: "0 1 * * 0"
+    # 09:00 Chủ nhật (Giờ VN = UTC+7) -> Email lịch tuần gợi ý
+    - cron: "0 2 * * 0"
     # 18:00 Chủ nhật (Giờ VN = UTC+7) -> Tự động sinh/chốt lịch tuần mới nếu chưa có
     - cron: "0 11 * * 0"
     # 19:00 Chủ nhật đến Thứ Năm (Giờ VN = UTC+7, bỏ tối Thứ 6 & Thứ 7) -> Email nghỉ phép ngày mai
@@ -72,7 +72,7 @@ jobs:
             TASK="$MANUAL_TASK"
           else
             case "$SCHEDULE_EXPR" in
-              "0 1 * * 0")
+              "0 2 * * 0")
                 TASK="weekly-schedule-email"
                 ;;
               "0 11 * * 0")

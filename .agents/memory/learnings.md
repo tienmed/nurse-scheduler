@@ -8,7 +8,7 @@
 
 ### [P0-OPS-05] Tự Động Hóa 4 Tác Vụ Cron Trên Vercel Hobby + GitHub Actions
 - **Ngày ghi nhận:** 2026-12-03
-- **Bối cảnh & Nghiệp vụ:** Khi máy cài Windows Task Scheduler gặp sự cố hoặc tắt nguồn, 4 tác vụ tự động (Email lịch tuần 08:00 CN, Sinh lịch tuần 18:00 CN, Email nghỉ phép 19:00 trừ T6/T7, Email chấm công tháng 08:00 ngày 1) bị gián đoạn. Gói Vercel Hobby miễn phí chỉ giới hạn tối đa 2 cron job với sai số ±59 phút.
+- **Bối cảnh & Nghiệp vụ:** Khi máy cài Windows Task Scheduler gặp sự cố hoặc tắt nguồn, 4 tác vụ tự động (Email lịch tuần 09:00 CN, Sinh lịch tuần 18:00 CN, Email nghỉ phép 19:00 trừ T6/T7, Email chấm công tháng 08:00 ngày 1) bị gián đoạn. Gói Vercel Hobby miễn phí chỉ giới hạn tối đa 2 cron job với sai số ±59 phút.
 - **Giải pháp chuẩn hóa:**
   1. Đặt toàn bộ 4 endpoint bảo mật bằng `CRON_SECRET` (`src/lib/cron-auth.ts`, `maxDuration = 60`) tại `/api/cron/{weekly-schedule-email,generate-week,daily-leave-email,monthly-timesheet}`.
   2. Hẹn giờ chính xác bằng GitHub Actions (`.github/workflows/scheduled-tasks.yml`) quy đổi UTC+7 → UTC, gửi `POST` (tránh redirect 308 của `src/proxy.ts`) kèm `Authorization: Bearer $CRON_SECRET` và tích hợp `workflow_dispatch` chạy tay khi cần.
