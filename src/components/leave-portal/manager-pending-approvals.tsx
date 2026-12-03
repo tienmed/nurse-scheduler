@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 import {
@@ -10,10 +11,18 @@ import {
   AlertTriangle,
   User,
   Calendar,
+  Trash2,
+  X,
 } from "lucide-react";
 import type { LeaveRecord, StaffMember } from "@/lib/types";
-import { approveLeaveFromWebAction, rejectLeaveFromWebAction } from "@/app/dang-ky-phep/actions";
+import {
+  approveLeaveFromWebAction,
+  rejectLeaveFromWebAction,
+  cancelPendingLeaveAction,
+} from "@/app/dang-ky-phep/actions";
 import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS } from "@/lib/constants";
+import { isEffectiveApprovedLeave } from "@/lib/leave-logic";
+import { CancelPendingLeaveModal } from "./cancel-pending-leave-modal";
 
 interface ManagerPendingApprovalsProps {
   pendingLeaves: LeaveRecord[];
@@ -24,11 +33,18 @@ export function ManagerPendingApprovals({
   pendingLeaves,
   allStaff,
 }: ManagerPendingApprovalsProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null,
   );
+  const [cancelTarget, setCancelTarget] = useState<{
+    approveToken?: string;
+    leaveId?: string;
+    staffName: string;
+    items: LeaveRecord[];
+  } | null>(null);
 
   // Nhóm các ca pending theo approveToken hoặc staffId + ngày tạo (để hiển thị theo đợt nộp)
   const groupedRequests = pendingLeaves.reduce<
@@ -81,6 +97,7 @@ export function ManagerPendingApprovals({
       setProcessingId(null);
       if (res.success) {
         setFeedback({ type: "success", message: res.message });
+        router.refresh();
       } else {
         setFeedback({ type: "error", message: res.message });
       }
@@ -102,6 +119,31 @@ export function ManagerPendingApprovals({
       setProcessingId(null);
       if (res.success) {
         setFeedback({ type: "success", message: res.message });
+        router.refresh();
+      } else {
+        setFeedback({ type: "error", message: res.message });
+      }
+    });
+  };
+
+  // [QWEN3] Hủy hẳn phiếu/ca nghỉ đang ở trạng thái Chờ duyệt khỏi Google Sheets
+  const handleConfirmCancel = (reason: string) => {
+    if (!cancelTarget) return;
+    const targetKey = cancelTarget.approveToken || cancelTarget.leaveId || "cancel";
+    setProcessingId(targetKey);
+    setFeedback(null);
+
+    startTransition(async () => {
+      const res = await cancelPendingLeaveAction({
+        approveToken: cancelTarget.approveToken,
+        leaveId: cancelTarget.leaveId,
+        reason,
+      });
+      setProcessingId(null);
+      setCancelTarget(null);
+      if (res.success) {
+        setFeedback({ type: "success", message: res.message });
+        router.refresh();
       } else {
         setFeedback({ type: "error", message: res.message });
       }
@@ -210,8 +252,29 @@ export function ManagerPendingApprovals({
                   </div>
                 </div>
 
-                {/* Nút Duyệt toàn bộ phiếu (Touch-Friendly cho Mobile) */}
-                <div className="flex items-center gap-2 self-end sm:self-auto">
+                {/* Nút Duyệt / Từ chối / Hủy toàn bộ phiếu (Touch-Friendly cho Mobile) */}
+                <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
+                  {group.items.some((i) => i.status === "pending" && !isEffectiveApprovedLeave(i)) && (
+                    <button
+                      type="button"
+                      disabled={isGroupProcessing}
+                      onClick={() =>
+                        setCancelTarget({
+                          approveToken: group.token || undefined,
+                          leaveId: group.token ? undefined : group.items[0]?.id,
+                          staffName: group.staffName,
+                          items: group.items.filter(
+                            (i) => i.status === "pending" && !isEffectiveApprovedLeave(i),
+                          ),
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Hủy
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     disabled={isGroupProcessing}
@@ -266,11 +329,32 @@ export function ManagerPendingApprovals({
                           <Calendar className="h-3.5 w-3.5 text-slate-400" />
                           {dateLabel}
                         </span>
-                        <span
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${shiftBadgeBg}`}
-                        >
-                          {shiftLabel}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${shiftBadgeBg}`}
+                          >
+                            {shiftLabel}
+                          </span>
+                          {group.items.length > 1 &&
+                            item.status === "pending" &&
+                            !isEffectiveApprovedLeave(item) && (
+                              <button
+                                type="button"
+                                disabled={isGroupProcessing}
+                                title="Hủy riêng ca này"
+                                onClick={() =>
+                                  setCancelTarget({
+                                    leaveId: item.id,
+                                    staffName: group.staffName,
+                                    items: [item],
+                                  })
+                                }
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                        </div>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                         <span className="font-semibold text-slate-700">{reasonLabel}</span>
@@ -288,6 +372,17 @@ export function ManagerPendingApprovals({
           );
         })}
       </div>
+
+      <CancelPendingLeaveModal
+        open={Boolean(cancelTarget)}
+        title="Xác nhận hủy phiếu nghỉ phép"
+        subtitle="Thao tác hủy bởi người duyệt"
+        staffName={cancelTarget?.staffName}
+        items={cancelTarget?.items || []}
+        isSubmitting={isPending}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={handleConfirmCancel}
+      />
     </div>
   );
 }

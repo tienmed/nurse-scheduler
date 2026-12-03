@@ -10,6 +10,7 @@ import { LeaveStatsTabContainer } from "@/components/leave-portal/leave-stats-ta
 import { MyPersonalScheduleView } from "@/components/leave-portal/my-personal-schedule-view";
 import { SmartAdjustTriggerButton } from "@/components/leave-portal/smart-adjust-trigger-button";
 import { ManagerPendingApprovals } from "@/components/leave-portal/manager-pending-approvals";
+import { MyPendingLeavesCard } from "@/components/leave-portal/my-pending-leaves-card";
 import { MobileNav } from "@/components/mobile-nav";
 import { isStudyStaff } from "@/lib/study-staff";
 
@@ -345,14 +346,21 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
             isManager={isManager}
           />
         ) : activeTab === "register" ? (
-          <FlexibleLeaveForm
-            currentStaff={currentStaff}
-            allStaff={activeStaffList}
-            existingLeaves={data.leaveRequests}
-            yearlyStats={yearlyStats}
-            isAdmin={user?.role === "admin" || user?.role === "coordinator" || user?.email?.toLowerCase() === "admin@nurseflow.local"}
-            isStudyStaff={isStudyStaff(currentStaff)}
-          />
+          <div className="space-y-5">
+            <MyPendingLeavesCard
+              staffId={currentStaff.id}
+              staffName={currentStaff.name}
+              allLeaves={data.leaveRequests}
+            />
+            <FlexibleLeaveForm
+              currentStaff={currentStaff}
+              allStaff={activeStaffList}
+              existingLeaves={data.leaveRequests}
+              yearlyStats={yearlyStats}
+              isAdmin={user?.role === "admin" || user?.role === "coordinator" || user?.email?.toLowerCase() === "admin@nurseflow.local"}
+              isStudyStaff={isStudyStaff(currentStaff)}
+            />
+          </div>
         ) : (
           <MyPersonalScheduleView
             currentStaff={currentStaff}

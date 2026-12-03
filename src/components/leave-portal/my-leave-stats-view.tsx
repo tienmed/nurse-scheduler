@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 import {
@@ -14,10 +15,14 @@ import {
   Info,
   Calendar,
   Sparkles,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
 import type { LeaveRecord, StaffMember } from "@/lib/types";
 import { isEffectiveApprovedLeave } from "@/lib/leave-logic";
+import { cancelPendingLeaveAction } from "@/app/dang-ky-phep/actions";
+import { CancelPendingLeaveModal } from "./cancel-pending-leave-modal";
 
 interface MyLeaveStatsViewProps {
   currentStaff: StaffMember;
@@ -35,6 +40,31 @@ export function MyLeaveStatsView({
   allLeaves,
   yearlyStats,
 }: MyLeaveStatsViewProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [cancelTarget, setCancelTarget] = useState<LeaveRecord | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
+    null,
+  );
+
+  const handleConfirmCancel = (reason: string) => {
+    if (!cancelTarget) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await cancelPendingLeaveAction({
+        leaveId: cancelTarget.id,
+        reason,
+      });
+      setCancelTarget(null);
+      if (res.success) {
+        setFeedback({ type: "success", message: res.message });
+        router.refresh();
+      } else {
+        setFeedback({ type: "error", message: res.message });
+      }
+    });
+  };
+
   const currentYear = yearlyStats.year;
   const yearPrefix = `${currentYear}-`;
 
@@ -223,6 +253,32 @@ export function MyLeaveStatsView({
           </div>
         </div>
 
+        {feedback && (
+          <div
+            className={`mb-4 rounded-2xl p-3.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shadow-sm border ${
+              feedback.type === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                : "bg-rose-50 border-rose-200 text-rose-900"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {feedback.type === "success" ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+              )}
+              <span>{feedback.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-xs font-bold underline opacity-70 hover:opacity-100 shrink-0"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
+
         {displayPaidLeaves.length > 0 ? (
           <div className="space-y-4">
             {/* Bảng trên Desktop & Tablet */}
@@ -236,6 +292,7 @@ export function MyLeaveStatsView({
                     <th className="py-3 px-4 text-center">Số ngày tính phép</th>
                     <th className="py-3 px-4 text-center">Trạng thái</th>
                     <th className="py-3 px-4">Ghi chú</th>
+                    <th className="py-3 px-4 text-center">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -295,6 +352,21 @@ export function MyLeaveStatsView({
                         <td className="py-3 px-4 text-slate-500 italic max-w-xs truncate">
                           {leave.note || "—"}
                         </td>
+                        <td className="py-3 px-4 text-center">
+                          {!isEffectiveApproved && leave.status === "pending" ? (
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => setCancelTarget(leave)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 hover:border-rose-300 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Hủy
+                            </button>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -307,7 +379,7 @@ export function MyLeaveStatsView({
                     <td className="py-3 px-4 text-center text-teal-800 text-base font-black">
                       {yearlyStats.totalDays} ngày ({yearlyStats.totalSessions} buổi)
                     </td>
-                    <td colSpan={2}></td>
+                    <td colSpan={3}></td>
                   </tr>
                 </tfoot>
               </table>
@@ -386,6 +458,20 @@ export function MyLeaveStatsView({
                         Ghi chú: {leave.note}
                       </p>
                     )}
+
+                    {!isEffectiveApproved && leave.status === "pending" && (
+                      <div className="mt-2.5 pt-2 border-t border-amber-200/70 flex justify-end">
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => setCancelTarget(leave)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Hủy phiếu chờ duyệt
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -433,6 +519,17 @@ export function MyLeaveStatsView({
           </li>
         </ul>
       </div>
+
+      <CancelPendingLeaveModal
+        open={Boolean(cancelTarget)}
+        title="Xác nhận hủy ca nghỉ phép"
+        subtitle="Bạn đang hủy ca nghỉ phép chờ duyệt của chính mình"
+        staffName={currentStaff.name}
+        items={cancelTarget ? [cancelTarget] : []}
+        isSubmitting={isPending}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={handleConfirmCancel}
+      />
     </div>
   );
 }

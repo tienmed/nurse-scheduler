@@ -10,7 +10,7 @@ import {
   sendLeaveApprovedNotificationEmail,
   getUpcoming7DaysApprovedLeaves,
 } from "@/lib/email-service";
-import { evaluateSlotQuota } from "@/lib/leave-logic";
+import { ADVANCE_LEAVE_LOCK_DAYS, evaluateSlotQuota, isEffectiveApprovedLeave } from "@/lib/leave-logic";
 import { generateLeaveSubstitutionPlan } from "@/lib/substitution-logic";
 import { isStudyStaff } from "@/lib/study-staff";
 import type { LeaveReason, LeaveShift } from "@/lib/types";
@@ -163,18 +163,30 @@ export async function submitLeavePortalAction(formData: FormData) {
 
     let hasLeaveQuotaExceeded = false;
     const exceededLeaveDates: string[] = [];
+    const blockedAdvanceDates: string[] = [];
 
     slots.forEach((slot, index) => {
       const evalRes = slotEvaluations[index];
-      if (slot.reason !== "dihoc" && evalRes.isQuotaExceeded) {
+      const shiftLabel = slot.shift === "morning" ? "Sáng" : slot.shift === "afternoon" ? "Chiều" : "Cả ngày";
+      const formattedDate = format(parseISO(slot.date), "dd/MM/yyyy");
+
+      if (evalRes.isBlockedByAdvanceQuota) {
+        blockedAdvanceDates.push(`${formattedDate} (${shiftLabel} - trước ${evalRes.daysInAdvance} ngày)`);
+      } else if (slot.reason !== "dihoc" && evalRes.isQuotaExceeded) {
         hasLeaveQuotaExceeded = true;
         slot.isUrgent = true;
-        const shiftLabel = slot.shift === "morning" ? "Sáng" : slot.shift === "afternoon" ? "Chiều" : "Cả ngày";
-        exceededLeaveDates.push(`${slot.date} (${shiftLabel})`);
+        exceededLeaveDates.push(`${formattedDate} (${shiftLabel})`);
       }
     });
 
-    // Nếu ca nghỉ phép vượt quota 2 người/ca mà chưa xác nhận cấp thiết hoặc chưa điền lý do
+    // [QWEN3] Khóa đăng ký cứng nếu nghỉ phép đăng ký trước >= 7 ngày và buổi đã đủ >= 2 người (không thuộc diện việc khẩn)
+    if (blockedAdvanceDates.length > 0 && !isRegisteredByAdmin) {
+      throw new Error(
+        `Đã từ chối và khóa đăng ký đối với các ca: ${blockedAdvanceDates.join(", ")} do đăng ký trước từ ${ADVANCE_LEAVE_LOCK_DAYS} ngày trở lên và đã đủ 2 người/buổi (không phải việc khẩn để duyệt). Vui lòng xóa hoặc đổi các ngày bị khóa; các ngày hợp lệ còn lại vẫn được hệ thống tự động duyệt.`,
+      );
+    }
+
+    // Nếu ca nghỉ phép thường (< 7 ngày) vượt quota 2 người/ca mà chưa xác nhận cấp thiết hoặc chưa điền lý do
     if (hasLeaveQuotaExceeded && (!isUrgent || !urgentNote) && !isRegisteredByAdmin) {
       throw new Error(
         `Các ca nghỉ phép sau đã có từ 2 nhân sự đăng ký: ${exceededLeaveDates.join(", ")}. Vui lòng đánh dấu "Nghỉ cấp thiết" và điền lý do giải trình để gửi duyệt.`,
@@ -579,6 +591,125 @@ export async function rejectLeaveFromWebAction(params: {
     return {
       success: false,
       message: error instanceof Error ? error.message : "Đã có lỗi xảy ra khi từ chối.",
+    };
+  }
+}
+
+/**
+ * [QWEN3] Hủy phiếu/ca nghỉ phép đang ở trạng thái Chờ duyệt (pending)
+ * - Cá nhân chỉ được hủy phiếu Chờ duyệt của chính mình
+ * - Người duyệt (Quản lý/Admin/Coordinator) được hủy mọi phiếu Chờ duyệt
+ * - Xóa hẳn dòng phiếu tương ứng khỏi tab `leave_requests` trên Google Sheets
+ * - Hỗ trợ lý do hủy tùy chọn (ghi log hệ thống)
+ */
+export async function cancelPendingLeaveAction(params: {
+  leaveId?: string;
+  approveToken?: string;
+  reason?: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const { user } = await getUserContext({ required: false });
+    if (!user) {
+      return { success: false, message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+    }
+
+    const userEmail = (user.email || "").trim().toLowerCase();
+    const privilegedEmails = [
+      "tienmed@gmail.com",
+      "nghiadn.pk@pnt.edu.vn",
+      "bstien@pnt.edu.vn",
+      "admin@nurseflow.local",
+    ];
+
+    const leaveId = params.leaveId?.trim() || undefined;
+    const approveToken = params.approveToken?.trim() || undefined;
+    const cancelReason = params.reason?.trim() || "";
+
+    if (!leaveId && !approveToken) {
+      return { success: false, message: "Không tìm thấy thông tin phiếu nghỉ phép cần hủy." };
+    }
+
+    const data = await getAppData();
+    const ownStaff = data.staff.find(
+      (s) => s.email && s.email.trim().toLowerCase() === userEmail,
+    );
+
+    const isManager =
+      user.role === "admin" ||
+      user.role === "coordinator" ||
+      ownStaff?.role === "admin" ||
+      ownStaff?.role === "coordinator" ||
+      ownStaff?.code === "BS" ||
+      ownStaff?.code === "ADMIN" ||
+      privilegedEmails.includes(userEmail);
+
+    // Nếu truyền approveToken (không kèm riêng lẻ), gom cả đợt; nếu chỉ truyền leaveId, xử lý đúng 1 ca
+    const matchingLeaves = data.leaveRequests.filter((l) => {
+      if (approveToken && l.approveToken === approveToken) return true;
+      if (!approveToken && leaveId && l.id === leaveId) return true;
+      if (approveToken && !l.approveToken && leaveId && l.id === leaveId) return true;
+      return false;
+    });
+
+    if (matchingLeaves.length === 0) {
+      return { success: false, message: "Phiếu nghỉ phép không tồn tại hoặc đã bị xóa." };
+    }
+
+    // Chỉ cho phép hủy các ca đang thực sự ở trạng thái Chờ duyệt (không thuộc quá khứ đã mặc nhiên tính duyệt)
+    const pendingLeaves = matchingLeaves.filter(
+      (l) => l.status === "pending" && !isEffectiveApprovedLeave(l),
+    );
+
+    if (pendingLeaves.length === 0) {
+      return {
+        success: false,
+        message: "Chỉ có thể hủy các phiếu đăng ký nghỉ phép đang ở trạng thái Chờ duyệt.",
+      };
+    }
+
+    // Phân quyền: Cá nhân chỉ được hủy phiếu của chính mình
+    if (!isManager) {
+      const isOwner = Boolean(ownStaff) && pendingLeaves.every((l) => l.staffId === ownStaff!.id);
+      if (!isOwner) {
+        return {
+          success: false,
+          message: "Bạn chỉ có quyền hủy phiếu nghỉ phép đang chờ duyệt của chính mình.",
+        };
+      }
+    }
+
+    const targetStaffId = pendingLeaves[0].staffId;
+    const targetStaff = data.staff.find((s) => s.id === targetStaffId);
+    const staffName = targetStaff?.name || targetStaffId;
+
+    const pendingIds = new Set(pendingLeaves.map((l) => l.id));
+    data.leaveRequests = data.leaveRequests.filter((l) => !pendingIds.has(l.id));
+
+    await writeAppDataKeysToSheets(data, ["leaveRequests"]);
+    invalidateAppDataCache();
+
+    ["/", "/schedule", "/leave", "/dang-ky-phep", "/ca-nhan", "/reports"].forEach((p) => {
+      revalidatePath(p);
+    });
+
+    const actorRole = isManager && (!ownStaff || ownStaff.id !== targetStaffId) ? "manager" : "self";
+    console.info(
+      `[QWEN3][cancelPendingLeaveAction] actor=${userEmail} (${actorRole}) target=${staffName} deletedCount=${pendingLeaves.length} slots=${pendingLeaves.map((l) => `${l.date}:${l.shift}`).join(",")}${cancelReason ? ` reason="${cancelReason}"` : ""}`,
+    );
+
+    const reasonSuffix = cancelReason ? ` (Lý do: ${cancelReason})` : "";
+    return {
+      success: true,
+      message:
+        actorRole === "self"
+          ? `Đã hủy ${pendingLeaves.length} ca nghỉ chờ duyệt của bạn và xóa khỏi hệ thống.${reasonSuffix}`
+          : `Đã hủy ${pendingLeaves.length} ca nghỉ chờ duyệt của ${staffName} và xóa khỏi hệ thống.${reasonSuffix}`,
+    };
+  } catch (error: unknown) {
+    console.error("🚨 [cancelPendingLeaveAction] Lỗi:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Đã có lỗi xảy ra khi hủy phiếu nghỉ phép.",
     };
   }
 }
