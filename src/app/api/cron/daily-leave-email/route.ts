@@ -31,9 +31,8 @@ async function handleDailyLeaveEmailCron(req: NextRequest) {
     }
 
     return NextResponse.json({
-      success: true,
-      task: "daily-leave-email",
       ...result,
+      task: "daily-leave-email",
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Lỗi gửi email nghỉ phép hằng ngày.";

@@ -1,5 +1,4 @@
 import nodemailer from "nodemailer";
-import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { format, parseISO, addDays, isWithinInterval, startOfToday } from "date-fns";
 import { vi } from "date-fns/locale";
 import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS, SHIFT_LABELS, EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
@@ -36,7 +35,7 @@ function getSmtpTransporter() {
     return null;
   }
 
-  const transportOptions: SMTPTransport.Options & { family?: number } = {
+  return nodemailer.createTransport({
     host: smtpHost,
     port: smtpPort,
     secure: smtpPort === 465,
@@ -48,9 +47,7 @@ function getSmtpTransporter() {
       user: smtpUser,
       pass: smtpPass,
     },
-  };
-
-  return nodemailer.createTransport(transportOptions);
+  } as any);
 }
 
 /**
