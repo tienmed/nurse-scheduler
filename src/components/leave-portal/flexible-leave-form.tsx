@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import { format, parseISO, isBefore, eachDayOfInterval } from "date-fns";
 import { vi } from "date-fns/locale";
-import { Calendar, Plus, Trash2, AlertTriangle, CheckCircle2, Clock, Send, Sparkles, UserCog, ExternalLink, FileText } from "lucide-react";
+import { Calendar, Plus, Trash2, AlertTriangle, CheckCircle2, Clock, Send, Sparkles, UserCog, ExternalLink, FileText, Lock } from "lucide-react";
 import { LEAVE_SHIFT_LABELS, EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
 import type { LeaveReason, LeaveRecord, LeaveShift, StaffMember } from "@/lib/types";
 import { submitLeavePortalAction } from "@/app/dang-ky-phep/actions";
-import { evaluateSlotQuota } from "@/lib/leave-logic";
+import { ADVANCE_LEAVE_LOCK_DAYS, evaluateSlotQuota } from "@/lib/leave-logic";
 import { isStudyStaff as checkIsStudyStaff } from "@/lib/study-staff";
 
 interface SlotItem {
@@ -105,7 +105,19 @@ export function FlexibleLeaveForm({
   // Helper tính số lượng người đã nghỉ cho 1 ca cụ thể (loại trừ chính nhân sự mục tiêu) dựa trên evaluateSlotQuota
   function checkSlotQuota(date: string, shift: LeaveShift, reason: LeaveReason = "phep") {
     const isStudy = reason === "dihoc";
-    if (!date) return { count: 0, exceeded: false, maxQuota: isStudy ? 3 : 2, isStudy };
+    const isSick = reason === "om";
+    // [QWEN3] Đi học và Nghỉ ốm không ràng buộc quota khi đăng ký
+    if (!date || isStudy || isSick) {
+      return {
+        count: 0,
+        exceeded: false,
+        maxQuota: isStudy || isSick ? 0 : 2,
+        isStudy,
+        isSick,
+        daysInAdvance: 0,
+        isBlockedByAdvanceQuota: false,
+      };
+    }
 
     const evalRes = evaluateSlotQuota({
       slot: { date, shift, reason },
@@ -120,6 +132,9 @@ export function FlexibleLeaveForm({
       exceeded: evalRes.isQuotaExceeded,
       maxQuota: evalRes.quotaLimit,
       isStudy,
+      isSick,
+      daysInAdvance: evalRes.daysInAdvance,
+      isBlockedByAdvanceQuota: evalRes.isBlockedByAdvanceQuota,
     };
   }
 
@@ -196,14 +211,42 @@ export function FlexibleLeaveForm({
     }
   }
 
-  // Kiểm tra xem danh sách có ca nào vượt định mức không
+  // Kiểm tra xem danh sách có ca nào vượt định mức hoặc bị khóa đăng ký trước >= 7 ngày không
   const slotsWithQuota = slots.map((s) => ({
     ...s,
     quota: checkSlotQuota(s.date, s.shift, s.reason),
   }));
 
-  const hasExceededQuota = slotsWithQuota.some((s) => s.quota.exceeded);
-  const hasLeaveQuotaExceeded = slotsWithQuota.some((s) => s.reason !== "dihoc" && s.quota.exceeded);
+  const blockedAdvanceSlots = slotsWithQuota.filter((s) => s.quota.isBlockedByAdvanceQuota);
+  const hasBlockedAdvanceSlot = blockedAdvanceSlots.length > 0;
+  const validSlotsCount = slotsWithQuota.length - blockedAdvanceSlots.length;
+  const hasUrgentEligibleExceeded = slotsWithQuota.some(
+    (s) => s.reason !== "dihoc" && s.reason !== "om" && s.quota.exceeded && !s.quota.isBlockedByAdvanceQuota,
+  );
+  const hasExceededQuota = slotsWithQuota.some(
+    (s) => s.reason !== "dihoc" && s.reason !== "om" && s.quota.exceeded && !s.quota.isBlockedByAdvanceQuota,
+  );
+  const hasSickSlot = slotsWithQuota.some((s) => s.reason === "om");
+
+  // [QWEN3] Xóa nhanh các ngày bị khóa để giữ lại những ngày hợp lệ (tự động duyệt)
+  function handleRemoveBlockedSlots() {
+    setClientError(null);
+    const blockedIds = new Set(blockedAdvanceSlots.map((s) => s.id));
+    const remaining = slots.filter((s) => !blockedIds.has(s.id));
+    if (remaining.length > 0) {
+      setSlots(remaining);
+    } else {
+      setSlots([
+        {
+          id: `slot-${Date.now()}`,
+          date: "",
+          shift: "full-day",
+          reason: effectiveIsStudyStaff ? "dihoc" : "phep",
+          note: "",
+        },
+      ]);
+    }
+  }
 
   // Tính tổng số buổi và ngày phép đăng ký trong phiếu này
   let pendingSessions = 0;
@@ -244,8 +287,16 @@ export function FlexibleLeaveForm({
       return;
     }
 
-    // Nếu ca nghỉ phép thường vượt định mức (≥ 2 người)
-    if (hasLeaveQuotaExceeded && (!isUrgent || !urgentNote.trim()) && !isRegisteringForOther) {
+    // [QWEN3] Chặn gửi ngay từ client nếu có ca nghỉ phép trước >= 7 ngày và đã đủ >= 2 người/buổi
+    if (hasBlockedAdvanceSlot && !isRegisteringForOther) {
+      setClientError(
+        `Phiếu có ${blockedAdvanceSlots.length} ca bị khóa đăng ký (đăng ký trước từ ${ADVANCE_LEAVE_LOCK_DAYS} ngày trở lên và đã đủ 2 người/buổi, không phải việc khẩn để duyệt). Vui lòng xóa hoặc đổi sang ngày khác; các ngày hợp lệ còn lại vẫn được hệ thống tự động duyệt.`,
+      );
+      return;
+    }
+
+    // Nếu ca nghỉ phép thường (< 7 ngày) vượt định mức (≥ 2 người)
+    if (hasUrgentEligibleExceeded && (!isUrgent || !urgentNote.trim()) && !isRegisteringForOther) {
       setClientError("Phiếu có ca nghỉ phép vượt định mức (≥ 2 người). Vui lòng đánh dấu 'Nghỉ cấp thiết' và nhập nội dung giải trình để gửi quản lý duyệt.");
       return;
     }
@@ -480,7 +531,7 @@ export function FlexibleLeaveForm({
                   {(isAdmin || effectiveIsStudyStaff) && (
                     <option value="dihoc">{isAdmin && !effectiveIsStudyStaff ? "Đi học (Admin)" : "Đi học"}</option>
                   )}
-                  {isAdmin && <option value="om">Nghỉ ốm (Admin)</option>}
+                  <option value="om">Nghỉ ốm</option>
                 </select>
               </label>
             </div>
@@ -596,7 +647,7 @@ export function FlexibleLeaveForm({
                         {(isAdmin || effectiveIsStudyStaff) && (
                           <option value="dihoc">{isAdmin && !effectiveIsStudyStaff ? "Đi học (Admin)" : "Đi học"}</option>
                         )}
-                        {isAdmin && <option value="om">Nghỉ ốm (Admin)</option>}
+                        <option value="om">Nghỉ ốm</option>
                       </select>
                     </div>
 
@@ -623,17 +674,22 @@ export function FlexibleLeaveForm({
                         Thứ 7 / CN không áp dụng nghỉ phép
                       </span>
                     ) : slot.reason === "dihoc" ? (
-                      slot.quota.exceeded ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
-                          <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                          Đã có {slot.quota.count}/3 người nghỉ buổi này (Chuyển sang Quản lý duyệt)
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                          Định mức đi học: {slot.quota.count}/3 người đã nghỉ (Tự động duyệt ngay)
-                        </span>
-                      )
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        Đi học — Miễn quota ngày (Tự động duyệt ngay)
+                      </span>
+                    ) : slot.reason === "om" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                        <Clock className="h-3.5 w-3.5 text-amber-600" />
+                        {isRegisteringForOther
+                          ? "Nghỉ ốm — Không giới hạn quota (Admin duyệt ngay)"
+                          : "Nghỉ ốm — Không giới hạn quota (Gửi Quản lý duyệt)"}
+                      </span>
+                    ) : slot.quota.isBlockedByAdvanceQuota ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+                        <Lock className="h-3.5 w-3.5 shrink-0" />
+                        Khóa đăng ký: Trước {slot.quota.daysInAdvance} ngày &amp; đã đủ {slot.quota.count}/2 người (Không phải việc khẩn để duyệt)
+                      </span>
                     ) : slot.quota.exceeded ? (
                       <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-800">
                         <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
@@ -669,8 +725,52 @@ export function FlexibleLeaveForm({
             </div>
           </div>
 
-          {/* KHỐI CẢNH BÁO NGHỈ CẤP THIẾT KHI VƯỢT ĐỊNH MỨC */}
-          {hasExceededQuota && (
+          {/* [QWEN3] KHỐI CẢNH BÁO KHÓA ĐĂNG KÝ KHI ĐĂNG KÝ TRƯỚC >= 7 NGÀY & ĐÃ ĐỦ 2 NGƯỜI/BUỔI */}
+          {hasBlockedAdvanceSlot && !isRegisteringForOther && (
+            <div className="rounded-2xl border-2 border-rose-400 bg-rose-50/90 p-4 sm:p-5 space-y-3 shadow-sm">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow-sm">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-sm font-bold text-rose-950">
+                    Khóa đăng ký: Không chấp nhận vượt định mức khi xin nghỉ trước từ {ADVANCE_LEAVE_LOCK_DAYS} ngày trở lên
+                  </h4>
+                  <p className="text-xs text-rose-800 leading-relaxed">
+                    Có <strong>{blockedAdvanceSlots.length} ca</strong> đăng ký trước ≥ {ADVANCE_LEAVE_LOCK_DAYS} ngày nhưng đã đủ <strong>2 người/buổi</strong> nên bị từ chối ngay từ khâu đăng ký (không thuộc diện việc khẩn để gửi duyệt).
+                    {validSlotsCount > 0
+                      ? ` ${validSlotsCount} ca hợp lệ còn lại trong phiếu vẫn sẽ được hệ thống tự động duyệt sau khi bạn loại bỏ các ca bị khóa.`
+                      : " Vui lòng đổi sang ngày/buổi khác còn trống định mức."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-200">
+                <div className="flex flex-wrap gap-1.5">
+                  {blockedAdvanceSlots.map((s) => (
+                    <span
+                      key={s.id}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white border border-rose-300 px-2.5 py-1 text-[11px] font-bold text-rose-900"
+                    >
+                      <Lock className="h-3 w-3 text-rose-600" />
+                      {s.date ? format(parseISO(s.date), "dd/MM/yyyy") : ""} ({LEAVE_SHIFT_LABELS[s.shift]}) · trước {s.quota.daysInAdvance} ngày
+                    </span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveBlockedSlots}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 transition"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {validSlotsCount > 0 ? `Xóa ${blockedAdvanceSlots.length} ca bị khóa (giữ ${validSlotsCount} ca hợp lệ)` : "Xóa ca bị khóa"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* KHỐI CẢNH BÁO NGHỈ CẤP THIẾT KHI VƯỢT ĐỊNH MỨC (< 7 NGÀY) */}
+          {hasUrgentEligibleExceeded && (
             <div className="rounded-2xl border-2 border-orange-300 bg-orange-50/80 p-4 sm:p-5 space-y-4">
               <div className="flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
@@ -732,7 +832,11 @@ export function FlexibleLeaveForm({
           <div className="pt-2">
             <button
               type="submit"
-              disabled={isPending || (hasExceededQuota && (!isUrgent || !urgentNote.trim()) && !isRegisteringForOther)}
+              disabled={
+                isPending ||
+                (hasBlockedAdvanceSlot && !isRegisteringForOther) ||
+                (hasUrgentEligibleExceeded && (!isUrgent || !urgentNote.trim()) && !isRegisteringForOther)
+              }
               className={`w-full min-h-[48px] sm:min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-6 py-3.5 sm:py-4 text-sm font-bold text-white shadow-lg transition disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none ${
                 isRegisteringForOther
                   ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/25"
@@ -744,9 +848,14 @@ export function FlexibleLeaveForm({
                   <Clock className="h-4 w-4 animate-spin" />
                   {isRegisteringForOther
                     ? "Đang ghi nhận và duyệt chính thức..."
-                    : hasExceededQuota
+                    : hasExceededQuota || hasSickSlot
                       ? "Đang ghi nhận tạm và gửi email duyệt..."
                       : "Đang ghi nhận và tự động duyệt..."}
+                </>
+              ) : hasBlockedAdvanceSlot && !isRegisteringForOther ? (
+                <>
+                  <Lock className="h-4 w-4" />
+                  Khóa đăng ký (Vui lòng xóa hoặc đổi ca bị khóa)
                 </>
               ) : (
                 <>
@@ -755,16 +864,22 @@ export function FlexibleLeaveForm({
                     ? `Đăng ký & Duyệt chính thức cho ĐD ${activeTargetStaff.name}`
                     : hasExceededQuota
                       ? "Gửi phiếu xin nghỉ cấp thiết (Chờ duyệt)"
-                      : "Gửi phiếu xin nghỉ phép (Tự động duyệt)"}
+                      : hasSickSlot
+                        ? "Gửi phiếu nghỉ ốm (Chờ Quản lý duyệt)"
+                        : "Gửi phiếu xin nghỉ phép (Tự động duyệt)"}
                 </>
               )}
             </button>
             <p className="mt-2 text-center text-[11px] sm:text-xs text-slate-500 leading-relaxed">
               {isRegisteringForOther
                 ? "Đơn do Quản trị viên tạo hộ sẽ duyệt ngay trên hệ thống điều phối; nhân sự vẫn cần hoàn tất phiếu nghỉ trên E-Office PNT theo quy định (không dùng bảng giấy)."
-                : hasExceededQuota
-                  ? "Đơn có ca vượt định mức (≥ 2 người/buổi) sẽ chuyển email tới Quản lý xem xét. Sau khi gửi, vui lòng lên E-Office PNT để làm phiếu nghỉ (không dùng bảng giấy)."
-                  : "Ca nghỉ thứ 1 hoặc thứ 2 trong buổi sẽ được hệ thống TỰ ĐỘNG DUYỆT. Vui lòng lên hệ thống E-Office PNT để hoàn tất phiếu nghỉ theo quy định (không thực hiện bảng giấy)."}
+                : hasBlockedAdvanceSlot
+                  ? `Đơn đăng ký trước từ ${ADVANCE_LEAVE_LOCK_DAYS} ngày trở lên và đã đủ 2 người/buổi sẽ bị khóa ngay từ khâu đăng ký. Xóa hoặc đổi các ngày bị khóa để gửi các ngày hợp lệ còn lại.`
+                  : hasExceededQuota
+                    ? "Đơn có ca vượt định mức (≥ 2 người/buổi) sẽ chuyển email tới Quản lý xem xét. Sau khi gửi, vui lòng lên E-Office PNT để làm phiếu nghỉ (không dùng bảng giấy)."
+                    : hasSickSlot
+                      ? "Đơn nghỉ ốm không bị ràng buộc quota ngày và sẽ được gửi email tới Quản lý phê duyệt. Sau khi gửi, vui lòng lên E-Office PNT để làm phiếu nghỉ (không dùng bảng giấy)."
+                      : "Ca nghỉ thứ 1 hoặc thứ 2 trong buổi sẽ được hệ thống TỰ ĐỘNG DUYỆT. Vui lòng lên hệ thống E-Office PNT để hoàn tất phiếu nghỉ theo quy định (không thực hiện bảng giấy)."}
             </p>
           </div>
         </form>

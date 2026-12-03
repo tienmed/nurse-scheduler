@@ -115,17 +115,16 @@ export async function submitLeavePortalAction(formData: FormData) {
     }
 
     // [QWEN3] Phân quyền loại nghỉ:
-    // - Nhân sự thuộc diện Đi học hoặc Quản trị viên được phép đăng ký loại "dihoc".
-    // - Điều dưỡng tự làm chỉ được đăng ký "phep" hoặc "dihoc" (nếu thuộc diện đi học).
-    // - Loại "om" chỉ do Quản trị viên trực tiếp ghi nhận.
+    // - Nhân sự thuộc diện Đi học hoặc Quản trị viên được phép đăng ký loại "dihoc" (miễn hoàn toàn quota).
+    // - Điều dưỡng được đăng ký "phep", "om" (không ràng buộc quota, bắt buộc chờ Quản lý duyệt), hoặc "dihoc" (nếu thuộc diện đi học).
     // - Loại "khac" (Việc riêng / Khác) đã bị loại bỏ hoàn toàn.
     for (const slot of slots) {
       if (!isEditorOrAdmin) {
         if (slot.reason === "dihoc" && !isTargetStaffStudy) {
           throw new Error("Chỉ nhân sự thuộc diện Đi học hoặc Quản trị viên mới được đăng ký loại Đi học.");
         }
-        if (slot.reason !== "phep" && slot.reason !== "dihoc") {
-          throw new Error("Điều dưỡng chỉ được đăng ký loại Nghỉ phép hoặc Đi học (nếu thuộc diện đi học). Các trường hợp Nghỉ ốm do Quản trị viên trực tiếp ghi nhận.");
+        if (slot.reason !== "phep" && slot.reason !== "om" && slot.reason !== "dihoc") {
+          throw new Error("Điều dưỡng chỉ được đăng ký loại Nghỉ phép, Nghỉ ốm hoặc Đi học (nếu thuộc diện đi học).");
         }
       }
       if (slot.reason === "khac") {
@@ -172,7 +171,7 @@ export async function submitLeavePortalAction(formData: FormData) {
 
       if (evalRes.isBlockedByAdvanceQuota) {
         blockedAdvanceDates.push(`${formattedDate} (${shiftLabel} - trước ${evalRes.daysInAdvance} ngày)`);
-      } else if (slot.reason !== "dihoc" && evalRes.isQuotaExceeded) {
+      } else if (slot.reason !== "dihoc" && slot.reason !== "om" && evalRes.isQuotaExceeded) {
         hasLeaveQuotaExceeded = true;
         slot.isUrgent = true;
         exceededLeaveDates.push(`${formattedDate} (${shiftLabel})`);
@@ -210,9 +209,11 @@ export async function submitLeavePortalAction(formData: FormData) {
       if (isRegisteredByAdmin) {
         noteContent = `[Admin ${currentStaff.name} đăng ký hộ] ${noteContent}`.trim();
       } else if (evalRes.isAutoApprovedStudy) {
-        noteContent = `[Tự động duyệt đi học - Định mức ≤ 3 người/buổi] ${noteContent}`.trim();
+        noteContent = `[Tự động duyệt đi học - Miễn quota ngày] ${noteContent}`.trim();
       } else if (evalRes.isAutoApprovedLeave) {
         noteContent = `[Tự động duyệt nghỉ phép - Định mức ≤ 2 người/buổi] ${noteContent}`.trim();
+      } else if (slot.reason === "om") {
+        noteContent = `[Nghỉ ốm - Chờ Quản lý duyệt] ${noteContent}`.trim();
       }
 
       return {
@@ -306,7 +307,7 @@ export async function submitLeavePortalAction(formData: FormData) {
         emailStatusNote = ` (Lưu ý: Chưa gửi được email xác nhận cá nhân do: ${emailResult.error || "Lỗi cấu hình SMTP"})`;
       }
 
-      const msg = `Lịch nghỉ đi học (${slots.length} ca) đã được HỆ THỐNG TỰ ĐỘNG XÁC NHẬN THÀNH CÔNG (định mức ≤ 3 người/buổi). Vui lòng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không dùng bảng giấy). Đã gửi email xác nhận riêng tới ${targetStaff.email}.${emailStatusNote}`;
+      const msg = `Lịch nghỉ đi học (${slots.length} ca) đã được HỆ THỐNG TỰ ĐỘNG XÁC NHẬN THÀNH CÔNG (miễn quota ngày). Vui lòng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không dùng bảng giấy). Đã gửi email xác nhận riêng tới ${targetStaff.email}.${emailStatusNote}`;
       redirect(`/dang-ky-phep?tab=calendar&message=${encodeURIComponent(msg)}`);
     }
 

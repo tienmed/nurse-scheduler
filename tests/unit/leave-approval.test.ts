@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ADMIN_APPROVER_EMAIL, NOTIFY_BCC_EMAIL } from "@/lib/email-service";
-import { evaluateSlotQuota, isQuotaExemptStaff, LEAVE_QUOTA_LIMIT, STUDY_QUOTA_LIMIT } from "@/lib/leave-logic";
+import {
+  ADVANCE_LEAVE_LOCK_DAYS,
+  evaluateSlotQuota,
+  getDaysInAdvance,
+  isQuotaExemptStaff,
+  LEAVE_QUOTA_LIMIT,
+  STUDY_QUOTA_LIMIT,
+} from "@/lib/leave-logic";
 import type { LeaveRecord, StaffMember } from "@/lib/types";
 
 describe("[QWEN3] Leave Auto-Approval & Notification Rules (leave-logic.ts)", () => {
@@ -264,27 +271,8 @@ describe("[QWEN3] Leave Auto-Approval & Notification Rules (leave-logic.ts)", ()
     });
   });
 
-  describe("Quy tắc định mức ca đi học (dihoc - tối đa 3 người/buổi)", () => {
-    it("Tự động duyệt khi là người thứ 1, 2, 3 đi học trong buổi", () => {
-      const existing: LeaveRecord[] = [
-        { id: "l1", staffId: "nurse-01", date: testDate, shift: "morning", reason: "phep", status: "approved" },
-        { id: "l2", staffId: "nurse-02", date: testDate, shift: "morning", reason: "dihoc", status: "approved" },
-      ];
-
-      const result = evaluateSlotQuota({
-        slot: { date: testDate, shift: "morning", reason: "dihoc" },
-        existingLeaves: existing,
-        targetStaffId: "nurse-new",
-      });
-
-      // Đã có 2 người nghỉ, người mới là người thứ 3 (<= 3) -> Tự động duyệt
-      expect(result.status).toBe("approved");
-      expect(result.isAutoApprovedStudy).toBe(true);
-      expect(result.morningCount).toBe(2);
-      expect(result.isQuotaExceeded).toBe(false);
-    });
-
-    it("Chuyển sang pending khi buổi đó đã có đủ 3 người nghỉ (người mới là người thứ 4 trở đi)", () => {
+  describe("Quy tắc ca đi học (dihoc) và nghỉ ốm (om) [QWEN3]", () => {
+    it("Đi học (dihoc) hoàn toàn không tính quota khi đăng ký (kể cả khi buổi đã có 3+ người nghỉ/đi học)", () => {
       const existing: LeaveRecord[] = [
         { id: "l1", staffId: "nurse-01", date: testDate, shift: "morning", reason: "phep", status: "approved" },
         { id: "l2", staffId: "nurse-02", date: testDate, shift: "morning", reason: "dihoc", status: "approved" },
@@ -297,10 +285,61 @@ describe("[QWEN3] Leave Auto-Approval & Notification Rules (leave-logic.ts)", ()
         targetStaffId: "nurse-new",
       });
 
-      expect(result.status).toBe("pending");
-      expect(result.isAutoApprovedStudy).toBe(false);
-      expect(result.morningCount).toBe(3);
+      expect(result.status).toBe("approved");
+      expect(result.isAutoApprovedStudy).toBe(true);
+      expect(result.isQuotaExceeded).toBe(false);
+      expect(result.isBlockedByAdvanceQuota).toBe(false);
+      expect(result.quotaLimit).toBe(0);
+    });
+
+    it("Nghỉ ốm (om) không ràng buộc quota khi đăng ký nhưng BẮT BUỘC chờ Quản lý duyệt (pending), kể cả ngày trống", () => {
+      const resultEmptyDay = evaluateSlotQuota({
+        slot: { date: testDate, shift: "morning", reason: "om" },
+        existingLeaves: [],
+        targetStaffId: "nurse-new",
+      });
+
+      expect(resultEmptyDay.status).toBe("pending");
+      expect(resultEmptyDay.isAutoApproved).toBe(false);
+      expect(resultEmptyDay.isQuotaExceeded).toBe(false);
+      expect(resultEmptyDay.isBlockedByAdvanceQuota).toBe(false);
+
+      const fullExisting: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: testDate, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: testDate, shift: "morning", reason: "phep", status: "approved" },
+      ];
+
+      const resultFullDay = evaluateSlotQuota({
+        slot: { date: testDate, shift: "morning", reason: "om" },
+        existingLeaves: fullExisting,
+        targetStaffId: "nurse-new",
+        referenceDate: "2026-04-01",
+      });
+
+      expect(resultFullDay.status).toBe("pending");
+      expect(resultFullDay.isAutoApproved).toBe(false);
+      expect(resultFullDay.isQuotaExceeded).toBe(false);
+      expect(resultFullDay.isBlockedByAdvanceQuota).toBe(false);
+    });
+
+    it("Nghỉ ốm (om) VẪN được tính vào nhân sự nghỉ trong ngày khi xét quota cho đơn nghỉ phép (phep)", () => {
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: testDate, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: testDate, shift: "morning", reason: "om", status: "pending" },
+        { id: "l3", staffId: "nurse-03", date: testDate, shift: "morning", reason: "dihoc", status: "approved" },
+      ];
+
+      const result = evaluateSlotQuota({
+        slot: { date: testDate, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-new",
+      });
+
+      // Tính nurse-01 (phep) + nurse-02 (om) = 2 người; bỏ qua nurse-03 (dihoc) -> vượt quota 2 người/buổi
+      expect(result.morningCount).toBe(2);
+      expect(result.relevantCount).toBe(2);
       expect(result.isQuotaExceeded).toBe(true);
+      expect(result.status).toBe("pending");
     });
   });
 
@@ -466,6 +505,158 @@ describe("[QWEN3] Leave Auto-Approval & Notification Rules (leave-logic.ts)", ()
       expect(resultCuong.isQuotaExceeded).toBe(true);
       expect(resultCuong.morningCount).toBe(2); // Chỉ đếm Hoa và Lan (2 người), không phải 3
       expect(resultCuong.existingStaffNames).toEqual(["Nguyễn Thị Hoa", "Trần Thị Lan"]);
+    });
+  });
+
+  describe("[QWEN3] Quy tắc khóa đăng ký khi xin nghỉ phép trước >= 7 ngày và đã đủ 2 người/buổi", () => {
+    const referenceDate = "2026-05-01"; // Giả lập ngày hiện tại theo giờ VN
+    const day6Advance = "2026-05-07"; // Trước 6 ngày (< 7 ngày)
+    const day7Advance = "2026-05-08"; // Trước đúng 7 ngày (>= 7 ngày)
+    const day12Advance = "2026-05-13"; // Trước 12 ngày (>= 7 ngày)
+
+    it("Hằng số ADVANCE_LEAVE_LOCK_DAYS là 7 ngày và getDaysInAdvance tính đúng ngày lịch", () => {
+      expect(ADVANCE_LEAVE_LOCK_DAYS).toBe(7);
+      expect(getDaysInAdvance(day6Advance, referenceDate)).toBe(6);
+      expect(getDaysInAdvance(day7Advance, referenceDate)).toBe(7);
+      expect(getDaysInAdvance(day12Advance, referenceDate)).toBe(12);
+    });
+
+    it("Khóa đăng ký ngay khi đăng ký trước đúng 7 ngày và buổi đã có 2 người (Chờ duyệt + Đã duyệt)", () => {
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: day7Advance, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: day7Advance, shift: "morning", reason: "phep", status: "pending" },
+      ];
+
+      const result = evaluateSlotQuota({
+        slot: { date: day7Advance, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-03",
+        referenceDate,
+      });
+
+      expect(result.daysInAdvance).toBe(7);
+      expect(result.isQuotaExceeded).toBe(true);
+      expect(result.isBlockedByAdvanceQuota).toBe(true);
+      expect(result.isAutoApproved).toBe(false);
+    });
+
+    it("Khóa đăng ký khi đăng ký trước 12 ngày và buổi đã có >= 2 người", () => {
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: day12Advance, shift: "full-day", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: day12Advance, shift: "afternoon", reason: "phep", status: "approved" },
+      ];
+
+      const result = evaluateSlotQuota({
+        slot: { date: day12Advance, shift: "full-day", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-03",
+        referenceDate,
+      });
+
+      expect(result.daysInAdvance).toBe(12);
+      expect(result.isQuotaExceeded).toBe(true);
+      expect(result.isBlockedByAdvanceQuota).toBe(true);
+    });
+
+    it("KHÔNG khóa khi đăng ký trong vòng 6 ngày (< 7 ngày) dù đã đủ 2 người — vẫn cho gửi duyệt khẩn (pending)", () => {
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: day6Advance, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: day6Advance, shift: "morning", reason: "phep", status: "approved" },
+      ];
+
+      const result = evaluateSlotQuota({
+        slot: { date: day6Advance, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-03",
+        referenceDate,
+      });
+
+      expect(result.daysInAdvance).toBe(6);
+      expect(result.isQuotaExceeded).toBe(true);
+      expect(result.isBlockedByAdvanceQuota).toBe(false);
+      expect(result.status).toBe("pending");
+    });
+
+    it("Phiếu nhiều ngày: chỉ khóa ngày vượt ngưỡng (>= 7 ngày & đủ 2 người), ngày khác đạt chuẩn vẫn tự động duyệt", () => {
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: day7Advance, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: day7Advance, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l3", staffId: "nurse-01", date: day12Advance, shift: "morning", reason: "phep", status: "approved" },
+      ];
+
+      const blockedDay = evaluateSlotQuota({
+        slot: { date: day7Advance, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-03",
+        referenceDate,
+      });
+      const autoApprovedDay = evaluateSlotQuota({
+        slot: { date: day12Advance, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-03",
+        referenceDate,
+      });
+
+      expect(blockedDay.isBlockedByAdvanceQuota).toBe(true);
+      expect(autoApprovedDay.isBlockedByAdvanceQuota).toBe(false);
+      expect(autoApprovedDay.status).toBe("approved");
+      expect(autoApprovedDay.isAutoApprovedLeave).toBe(true);
+    });
+
+    it("Admin đăng ký hộ và nhân sự miễn cơ số (BS) KHÔNG bị khóa dù trước >= 7 ngày và đã đủ 2 người", () => {
+      const bsStaff: StaffMember = {
+        id: "st-bs-tien",
+        code: "BS",
+        name: "BS. Trịnh Trung Tiến",
+        email: "tienmed@gmail.com",
+        role: "admin",
+        positionIds: [],
+        active: true,
+        prefersOvertime: false,
+      };
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: day12Advance, shift: "morning", reason: "phep", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: day12Advance, shift: "morning", reason: "phep", status: "approved" },
+      ];
+
+      const adminResult = evaluateSlotQuota({
+        slot: { date: day12Advance, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-03",
+        isRegisteredByAdmin: true,
+        referenceDate,
+      });
+      const bsResult = evaluateSlotQuota({
+        slot: { date: day12Advance, shift: "morning", reason: "phep" },
+        existingLeaves: existing,
+        targetStaffId: "st-bs-tien",
+        allStaff: [bsStaff],
+        referenceDate,
+      });
+
+      expect(adminResult.isBlockedByAdvanceQuota).toBe(false);
+      expect(adminResult.status).toBe("approved");
+      expect(bsResult.isBlockedByAdvanceQuota).toBe(false);
+      expect(bsResult.status).toBe("approved");
+    });
+
+    it("Ca đi học (dihoc) hoàn toàn miễn quota và không bị khóa dù đăng ký trước >= 7 ngày", () => {
+      const existing: LeaveRecord[] = [
+        { id: "l1", staffId: "nurse-01", date: day12Advance, shift: "morning", reason: "dihoc", status: "approved" },
+        { id: "l2", staffId: "nurse-02", date: day12Advance, shift: "morning", reason: "dihoc", status: "approved" },
+        { id: "l3", staffId: "nurse-03", date: day12Advance, shift: "morning", reason: "dihoc", status: "approved" },
+      ];
+
+      const studyResult = evaluateSlotQuota({
+        slot: { date: day12Advance, shift: "morning", reason: "dihoc" },
+        existingLeaves: existing,
+        targetStaffId: "nurse-04",
+        referenceDate,
+      });
+
+      expect(studyResult.isQuotaExceeded).toBe(false);
+      expect(studyResult.isBlockedByAdvanceQuota).toBe(false);
+      expect(studyResult.status).toBe("approved");
     });
   });
 });

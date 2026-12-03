@@ -151,21 +151,58 @@ export function evaluateSlotQuota(params: {
       morningCount: 0,
       afternoonCount: 0,
       relevantCount: 0,
-      quotaLimit: slot.reason === "dihoc" ? STUDY_QUOTA_LIMIT : LEAVE_QUOTA_LIMIT,
+      quotaLimit: slot.reason === "dihoc" || slot.reason === "om" ? 0 : LEAVE_QUOTA_LIMIT,
       existingStaffNames: [],
     };
   }
 
-  const isStudy = slot.reason === "dihoc";
-  const quotaLimit = isStudy ? STUDY_QUOTA_LIMIT : LEAVE_QUOTA_LIMIT;
+  // [QWEN3] Đi học được xét riêng: hoàn toàn không tính quota cả khi đăng ký lẫn quota ngày
+  if (slot.reason === "dihoc") {
+    return {
+      status: "approved",
+      isAutoApproved: true,
+      isAutoApprovedLeave: false,
+      isAutoApprovedStudy: true,
+      isQuotaExceeded: false,
+      daysInAdvance,
+      isBlockedByAdvanceQuota: false,
+      morningCount: 0,
+      afternoonCount: 0,
+      relevantCount: 0,
+      quotaLimit: 0,
+      existingStaffNames: [],
+    };
+  }
+
+  // [QWEN3] Nghỉ ốm: không ràng buộc quota khi đăng ký, nhưng bắt buộc gửi Quản lý duyệt (pending)
+  // Lưu ý: khi tính nhân sự nghỉ trong ngày cho các đơn "phep" khác, các ca "om" vẫn được tính vào quota ngày.
+  if (slot.reason === "om") {
+    return {
+      status: "pending",
+      isAutoApproved: false,
+      isAutoApprovedLeave: false,
+      isAutoApprovedStudy: false,
+      isQuotaExceeded: false,
+      daysInAdvance,
+      isBlockedByAdvanceQuota: false,
+      morningCount: 0,
+      afternoonCount: 0,
+      relevantCount: 0,
+      quotaLimit: 0,
+      existingStaffNames: [],
+    };
+  }
+
+  const isStudy = false;
+  const quotaLimit = LEAVE_QUOTA_LIMIT;
 
   // Lọc các bản ghi nghỉ của nhân sự khác trong cùng ngày (loại bỏ rejected, chính staff, và nhân sự được miễn quota như BS. Tiến)
-  // Với ca nghỉ phép: không tính ca đi học vào định mức 2 người
+  // [QWEN3] Với ca nghỉ phép: loại trừ hoàn toàn ca đi học ("dihoc"), nhưng VẪN TÍNH ca nghỉ ốm ("om") vào nhân sự nghỉ trong ngày
   const sameDayLeaves = existingLeaves.filter((l) => {
     if (l.date !== slot.date) return false;
     if (l.staffId === targetStaffId) return false;
     if (l.status === "rejected") return false;
-    if (!isStudy && l.reason === "dihoc") return false;
+    if (l.reason === "dihoc") return false;
     // [QWEN3] Không tính ca nghỉ của BS. Trịnh Trung Tiến / Bác sĩ vào cơ số giới hạn
     if (isQuotaExemptStaff(undefined, l.staffId, allStaff)) return false;
     return true;
