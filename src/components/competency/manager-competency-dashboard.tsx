@@ -90,6 +90,7 @@ export function ManagerCompetencyDashboard() {
   );
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [pregenerating, setPregenerating] = useState(false);
+  const [regeneratingStaffId, setRegeneratingStaffId] = useState<string | null>(null);
   const [busyQuestionKey, setBusyQuestionKey] = useState<string | null>(null);
   const [questionNotes, setQuestionNotes] = useState<Record<string, string>>({});
   const [hotspots, setHotspots] = useState<string[]>([]);
@@ -150,6 +151,30 @@ export function ManagerCompetencyDashboard() {
       setToast(err instanceof Error ? err.message : "Có lỗi khi sinh câu hỏi.");
     } finally {
       setPregenerating(false);
+    }
+  }
+
+  async function handleRegenerateStaffSurvey(staffId: string, staffName: string) {
+    try {
+      setRegeneratingStaffId(staffId);
+      setToast(null);
+      const res = await fetch("/api/competency/pregenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ staffId, force: true }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || `Không thể sinh lại bộ câu hỏi cho ${staffName}.`);
+      }
+      setToast(
+        `Đã sinh lại toàn bộ bộ câu hỏi mới cho ${staffName} (tuần ${json.weekKey}) theo đúng quy chuẩn hiện hành.`,
+      );
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi sinh lại bộ câu hỏi cho nhân sự.");
+    } finally {
+      setRegeneratingStaffId(null);
     }
   }
 
@@ -921,17 +946,36 @@ export function ManagerCompetencyDashboard() {
                 &ldquo;Sinh lại theo ghi chú&rdquo; để AI nội viện viết lại sát thực tế phòng khám.
               </p>
             </div>
-            <select
-              value={activeStaff?.staffId || ""}
-              onChange={(e) => setSelectedStaffId(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-            >
-              {staffReports.map((r) => (
-                <option key={r.staffId} value={r.staffId}>
-                  {r.staffName} ({r.primaryPositionName})
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={activeStaff?.staffId || ""}
+                onChange={(e) => setSelectedStaffId(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              >
+                {staffReports.map((r) => (
+                  <option key={r.staffId} value={r.staffId}>
+                    {r.staffName} ({r.primaryPositionName})
+                  </option>
+                ))}
+              </select>
+              {activeStaff && (
+                <button
+                  type="button"
+                  disabled={regeneratingStaffId === activeStaff.staffId || pregenerating}
+                  onClick={() =>
+                    handleRegenerateStaffSurvey(activeStaff.staffId, activeStaff.staffName)
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+                >
+                  {regeneratingStaffId === activeStaff.staffId ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  Sinh lại bộ câu hỏi người này
+                </button>
+              )}
+            </div>
           </div>
 
           {activeStaff?.currentSurvey ? (

@@ -383,7 +383,13 @@ export async function generatePersonalizedSurveyQuestions(
     "Bạn là chuyên gia phát triển năng lực điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner. " +
     "Chỉ trả về JSON Array thuần hợp lệ, KHÔNG kèm giải thích hay markdown thừa. " +
     "Mọi lựa chọn phải mang tính phân tầng tư duy (Bậc 1 Tập sự -> Bậc 5 Chuyên gia), tuyệt đối KHÔNG viết theo kiểu đúng/sai thô thiển. " +
-    "TUYỆT ĐỐI tuân thủ đúng phạm vi công việc thực tế của từng vị trí (ví dụ: Đo sinh hiệu chỉ lấy dấu hiệu sinh tồn và điều hướng lầu 1 / cận lâm sàng, KHÔNG lấy máu; các phòng khám có làm thủ thuật bắt buộc lồng ghép tuân thủ quy định BHXH/BHYT).";
+    "TUYỆT ĐỐI tuân thủ ranh giới nghiệp vụ thực tế của phòng khám ngoại trú: " +
+    "(1) Phòng KHNV KHÔNG can thiệp trực tiếp với người bệnh hằng ngày — cấm gán tư vấn thuốc, kê đơn, đo sinh hiệu, thủ thuật, chờ khám hay 'khu vực chờ quanh KHNV'; tập trung BHYT, giấy nghỉ hưởng BHXH, KSK, điều phối lịch, giám sát chuyên môn & chứng chỉ hành nghề, giải quyết phản ánh, báo cáo BGD. " +
+    "(2) Khu vực Đo sinh hiệu CHỈ lấy dấu hiệu sinh tồn và hướng dẫn điều phối tới khu khám hoặc xét nghiệm — TUYỆT ĐỐI KHÔNG làm thủ thuật/lấy máu. " +
+    "(3) Khu chờ thực tế là sảnh Đo sinh hiệu, trước Tiếp nhận, Thu ngân, Siêu âm, khu chờ kết quả xét nghiệm và các Phòng khám chuyên khoa; luồng chuyển ngoại trú là chuyển sang khu cận lâm sàng (lấy máu, chờ gọi X-quang hoặc siêu âm), KHÔNG bịa cảnh bàn giao hồ sơ giữa 2 phòng khám. " +
+    "(4) Tư vấn thuốc, rà soát chỉ định/dị ứng, bàn giao giữa điều dưỡng ca sáng và ca chiều (khi 2 ca là 2 người khác nhau), hỗ trợ quá tải/điều chuyển tăng cường là nghiệp vụ của các Phòng khám chuyên khoa. " +
+    "(5) Ghi chép thời gian thực kỹ thuật điều dưỡng áp dụng cho Đo sinh hiệu, Đo ECG, hoặc thủ thuật điều dưỡng (tiêm thuốc, thay băng). " +
+    "(6) Mọi chuyên khoa lâm sàng phải gọi là 'Phòng khám ...' (VD: 'Phòng khám Dị ứng - Miễn dịch'), KHÔNG gọi 'khu vực Dị ứng - Miễn dịch'.";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat" || profile.isExternal;
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
@@ -543,7 +549,10 @@ export async function regenerateSingleQuestionWithAI(
   const magazineDigest = getLatestMagazineDigest();
   const systemPrompt =
     "Bạn là chuyên gia đào tạo điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner. " +
-    "Chỉ trả về một JSON Array chứa ĐÚNG 1 phần tử câu hỏi tình huống hoàn chỉnh.";
+    "Chỉ trả về một JSON Array chứa ĐÚNG 1 phần tử câu hỏi tình huống hoàn chỉnh. " +
+    "TUYỆT ĐỐI tuân thủ ranh giới nghiệp vụ thực tế: Phòng KHNV không can thiệp lâm sàng trực tiếp hằng ngày (không tư vấn thuốc, đo sinh hiệu, thủ thuật, khu chờ quanh KHNV); " +
+    "Đo sinh hiệu chỉ lấy sinh hiệu và điều hướng (không lấy máu/thủ thuật); luồng chuyển ngoại trú là sang khu cận lâm sàng (lấy máu, X-quang, siêu âm); " +
+    "các chuyên khoa gọi chuẩn là 'Phòng khám ...' (VD: 'Phòng khám Dị ứng - Miễn dịch'); và BẮT BUỘC chỉnh sửa bám sát ghi chú góp ý của quản lý.";
 
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusLine = coreFocusList

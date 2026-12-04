@@ -319,10 +319,11 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
   ],
   khnv: [
     "Quản lý, rà soát và phòng ngừa xuất toán hồ sơ BHYT ngoại trú (trùng khung giờ kỹ thuật, chữ ký, vật tư tiêu hao theo QĐ 130/QĐ-BYT)",
+    "Cải tiến quy trình lập giấy chứng nhận nghỉ việc hưởng BHXH (giảm sai sót hành chính/mã bệnh dẫn tới phải nhập và in lại gây lãng phí và kéo dài thời gian chờ của người bệnh)",
     "Tổ chức, điều phối và triển khai quy trình Khám sức khỏe (đoàn doanh nghiệp, cá nhân, liên thông hồ sơ TT 32/2023 & TT 25)",
-    "Giám sát hoạt động chuyên môn của điều dưỡng tại các vị trí (tuân thủ quy trình kỹ thuật, an toàn người bệnh, ghi chép hồ sơ theo TT 32/2023)",
-    "Sắp lịch vận hành cho điều dưỡng (phân bổ theo giờ tích lũy, xoay vòng đào tạo chéo, xử lý phép đột xuất & cân bằng tải các ca)",
-    "Giám sát toàn diện hoạt động điều dưỡng phòng khám (chất lượng phục vụ, kiểm soát nhiễm khuẩn, cơ số cấp cứu/vật tư, tham mưu cải tiến cho Ban Giám đốc)",
+    "Giám sát hoạt động chuyên môn của điều dưỡng tại các vị trí, rà soát chứng chỉ hành nghề/đăng ký nhân lực BHXH và giải quyết phản ánh/khiếu nại",
+    "Sắp lịch vận hành cho điều dưỡng (phân bổ theo giờ tích lũy, xoay vòng đào tạo chéo, xử lý phép đột xuất & cân bằng tải các ca) và báo cáo tham mưu Ban Giám đốc",
+    "RÀNG BUỘC CẤM TUYỆT ĐỐI: Phòng KHNV KHÔNG can thiệp lâm sàng trực tiếp với người bệnh hằng ngày — TUYỆT ĐỐI KHÔNG tạo tình huống KHNV tư vấn thuốc/kê đơn, đo sinh hiệu, làm thủ thuật/tiêm truyền, tiếp nhận bệnh nhân chờ khám, vãn khách hay 'khu vực chờ quanh KHNV'",
   ],
   dieu_duong_tong_quat: [
     "Vận dụng Quy trình điều dưỡng 5 bước (Nhận định - Chẩn đoán - Lập kế hoạch - Thực hiện - Lượng giá) và phát hiện sớm dấu hiệu trở nặng của người bệnh",

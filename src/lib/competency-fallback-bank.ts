@@ -94,7 +94,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     defaultScope: "support",
     excludeGroups: ["khnv"],
     scenario:
-      "Trong lúc khu vực chờ quanh {position} khá đông, một bệnh nhân đến hỏi về kết quả xét nghiệm có tính nhạy cảm cá nhân và trông rất ngại ngùng khi có người đứng sát phía sau.",
+      "Trong lúc khu chờ kết quả xét nghiệm khá đông, một bệnh nhân đến hỏi về kết quả xét nghiệm có tính nhạy cảm cá nhân và trông rất ngại ngùng khi có người đứng sát phía sau.",
     prompt: "Bạn sẽ giao tiếp và xử lý tình huống này ra sao?",
     sourceRef: "Luật Khám bệnh, chữa bệnh 2023 – Quyền bảo mật thông tin người bệnh",
     levels: {
