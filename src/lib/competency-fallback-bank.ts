@@ -232,6 +232,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c3-clinical-change",
     domainCode: "C3",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv"],
     scenario:
       "Một bệnh nhân đang chờ khám lại sau khi có kết quả xét nghiệm tại khu vực {adjacent} bỗng than chóng mặt nhẹ, vã mồ hôi trán. Bạn cần báo ngay cho bác sĩ phụ trách.",
     prompt: "Cách bạn trình bày thông tin với bác sĩ sẽ như thế nào?",
@@ -337,7 +338,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-clean-handoff",
     domainCode: "P2",
     defaultScope: "adjacent",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "tiep_nhan"],
     scenario:
       "Trước khi chuyển bệnh nhân từ {position} sang {adjacent}, bạn thấy phiếu chuyển còn thiếu 1 thông tin nền quan trọng (ví dụ cân nặng/tiền sử dị ứng hoặc ghi chú ưu tiên) mà khâu bên kia chắc chắn sẽ cần.",
     prompt: "Bạn xử lý thế nào để khâu lân cận vận hành thuận lợi?",
@@ -354,6 +355,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-cross-coverage",
     domainCode: "P2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv"],
     scenario:
       "Sáng nay một điều dưỡng ở khu vực {adjacent} xin nghỉ phép đột xuất, bạn được điều phối nhờ hỗ trợ tạm thời 1 buổi tại vị trí đó dù đây không phải vị trí trực chính hàng ngày của bạn.",
     prompt: "Bạn sẽ tiếp cận ca hỗ trợ tại vị trí lân cận này ra sao?",
@@ -389,7 +391,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-anaphylaxis-tt51",
     domainCode: "P3",
     defaultScope: "support",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "tiep_nhan"],
     scenario:
       "Tại khu vực chờ sau thủ thuật gần {position}, sau tiêm 7 phút một bệnh nhân đột ngột nổi mề đay nhanh vùng cổ, ngứa họng và hơi tức ngực. Bác sĩ phụ trách đang bận trong buồng khám kế bên.",
     prompt: "Bạn sẽ xử trí khẩn cấp theo hướng nào?",
@@ -406,7 +408,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-infection-control",
     domainCode: "P3",
     defaultScope: "support",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "tiep_nhan"],
     scenario:
       "Vào giờ cao điểm liên tục tại phòng khám (liên quan khu vực {position}), bạn tiếp xúc lần lượt nhiều bệnh nhân có triệu chứng hô hấp trong khi dung dịch sát khuẩn tay nhanh tại bàn vừa cạn bình.",
     prompt: "Bạn xử lý vấn đề kiểm soát nhiễm khuẩn này ra sao?",
@@ -423,6 +425,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-fall-prevention",
     domainCode: "P3",
     defaultScope: "support",
+    excludeGroups: ["khnv"],
     scenario:
       "Sàn hành lang gần lối di chuyển giữa {position} và {adjacent} vừa bị đổ một ít nước từ ly của khách, trong khi có một sản phụ và một cụ già chống gậy đang đi tới.",
     prompt: "Bạn sẽ phản ứng thế nào để bảo đảm an toàn người bệnh?",
@@ -1078,6 +1081,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "multi-pos-priority-juggling",
     domainCode: "P2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv", "tiep_nhan", "sinh_hieu"],
     scenario:
       "Trong cùng 1 buổi sáng bạn được phân công kiêm 2 vị trí ({position} và {adjacent}). Cả hai nơi đột ngột cùng cần xử lý một lúc: một bên có bệnh nhân lớn tuổi đang mệt cần ưu tiên kiểm tra sớm, bên kia có 3 khách đang chờ làm thủ tục thường quy.",
     prompt: "Khi kiêm nhiều vị trí trong cùng 1 buổi như vậy, bạn sẽ phân bổ ưu tiên và giữ nhịp ra sao?",
@@ -1094,6 +1098,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "multi-pos-bhxh-time-overlap",
     domainCode: "P3",
     defaultScope: "support",
+    excludeGroups: ["khnv", "tiep_nhan", "ksk"],
     scenario:
       "Trong ca làm việc phải kiêm cùng lúc 2 vị trí ({position} và {adjacent}), bạn thực hiện liên tiếp các thao tác chuyên môn/kỹ thuật có ghi nhận lên hệ thống HIS cho nhiều bệnh nhân ở cả hai nơi.",
     prompt: "Bạn sẽ kiểm soát việc ghi nhận thời gian và tuân thủ quy định BHXH như thế nào khi kiêm nhiều vị trí?",
@@ -1110,6 +1115,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "multi-pos-overload-escalation",
     domainCode: "C2",
     defaultScope: "support",
+    excludeGroups: ["khnv", "tiep_nhan", "sinh_hieu"],
     scenario:
       "Bạn đang kiêm 2 vị trí trong cùng 1 buổi sáng ({position} và {adjacent}), nhưng đến 09:30 cả hai khu vực đồng loạt tăng đột biến lượng khách khiến bạn bắt đầu thấy quá tải và có nguy cơ bỏ sót bước an toàn.",
     prompt: "Bạn sẽ phối hợp với đồng nghiệp và điều phối KHNV như thế nào trong tình huống quá tải kiêm nhiệm này?",
@@ -1200,6 +1206,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "incident-patient-safety-response",
     domainCode: "P3",
     defaultScope: "support",
+    excludeGroups: ["khnv", "tiep_nhan"],
     scenario:
       "Trong ca trực tại {position}, bạn vừa phát hiện một sự cố liên quan đến người bệnh/chuyên môn (ví dụ: thực hiện nhầm bước kỹ thuật/phiếu chỉ định hoặc bệnh nhân bị trượt ngã nhẹ tại khu vực phòng khám) nhưng hiện tại người bệnh vẫn tỉnh táo.",
     prompt: "Khi phát hiện sự cố liên quan đến người bệnh và chuyên môn, bạn sẽ xử lý theo trình tự nào?",
@@ -1216,6 +1223,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "incident-near-miss-reporting",
     domainCode: "C3",
     defaultScope: "support",
+    excludeGroups: ["khnv"],
     scenario:
       "Trước khi tiến hành bước chuyên môn tại {position}, bạn kịp thời phát hiện ra một sai sót nguy hiểm suýt xảy ra (Near-Miss: ví dụ nhầm tên bệnh nhân trùng họ trên phiếu chỉ định hoặc nhầm loại thuốc/vật tư chuẩn bị sẵn) và đã chặn đứng trước khi tác động đến người bệnh.",
     prompt: "Sau khi đã chặn kịp sự cố suýt xảy ra này, bạn sẽ làm gì tiếp theo?",
@@ -1268,6 +1276,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "cross-training-readiness-leave",
     domainCode: "P2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv"],
     scenario:
       "Sắp tới có đồng nghiệp nghỉ phép hoặc đi học dài ngày, bạn được lên kế hoạch đào tạo chéo để có thể kiêm nhiệm hoặc thay thế linh hoạt tại khu vực {adjacent} khi phát sinh nghỉ đột xuất.",
     prompt: "Bạn sẽ chủ động chuẩn bị cho đợt đào tạo chéo và sẵn sàng thay thế này như thế nào?",

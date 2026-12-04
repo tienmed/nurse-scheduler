@@ -90,6 +90,11 @@ export function ManagerCompetencyDashboard() {
   );
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [pregenerating, setPregenerating] = useState(false);
+  const [forceRegenProgress, setForceRegenProgress] = useState<{
+    current: number;
+    total: number;
+    currentName: string;
+  } | null>(null);
   const [regeneratingStaffId, setRegeneratingStaffId] = useState<string | null>(null);
   const [busyQuestionKey, setBusyQuestionKey] = useState<string | null>(null);
   const [questionNotes, setQuestionNotes] = useState<Record<string, string>>({});
@@ -175,6 +180,55 @@ export function ManagerCompetencyDashboard() {
       setToast(err instanceof Error ? err.message : "Có lỗi khi sinh lại bộ câu hỏi cho nhân sự.");
     } finally {
       setRegeneratingStaffId(null);
+    }
+  }
+
+  async function handleForceRegenerateAll() {
+    if (!data?.staffReports?.length) return;
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn sinh lại và GHI ĐÈ toàn bộ bộ câu hỏi tuần ${data.windowStatus.weekKey} cho tất cả ${data.staffReports.length} điều dưỡng theo quy chuẩn mới nhất không?`,
+    );
+    if (!confirmed) return;
+
+    const targets = data.staffReports;
+    let successCount = 0;
+    const failedNames: string[] = [];
+
+    try {
+      setPregenerating(true);
+      setToast(null);
+      for (let i = 0; i < targets.length; i++) {
+        const staff = targets[i];
+        setForceRegenProgress({
+          current: i + 1,
+          total: targets.length,
+          currentName: staff.staffName,
+        });
+        try {
+          const res = await fetch("/api/competency/pregenerate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ staffId: staff.staffId, force: true }),
+          });
+          const json = await res.json();
+          if (res.ok && json.ok) {
+            successCount++;
+          } else {
+            failedNames.push(staff.staffName);
+          }
+        } catch {
+          failedNames.push(staff.staffName);
+        }
+      }
+      setToast(
+        failedNames.length === 0
+          ? `Đã sinh lại và làm mới toàn bộ ${successCount}/${targets.length} bộ câu hỏi tuần ${data.windowStatus.weekKey} theo quy chuẩn mới.`
+          : `Đã làm mới ${successCount}/${targets.length} bộ câu hỏi. Chưa hoàn tất: ${failedNames.join(", ")}.`,
+      );
+      await loadAdminData();
+    } finally {
+      setForceRegenProgress(null);
+      setPregenerating(false);
     }
   }
 
@@ -353,19 +407,37 @@ export function ManagerCompetencyDashboard() {
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={pregenerating}
-            onClick={() => handlePregenerateAll(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-          >
-            {pregenerating ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5" />
-            )}
-            Sinh sẵn bộ câu hỏi tuần này
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={pregenerating || Boolean(regeneratingStaffId)}
+              onClick={() => handlePregenerateAll(false)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            >
+              {pregenerating && !forceRegenProgress ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              Sinh sẵn bộ câu hỏi tuần này
+            </button>
+
+            <button
+              type="button"
+              disabled={pregenerating || Boolean(regeneratingStaffId) || staffReports.length === 0}
+              onClick={handleForceRegenerateAll}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+            >
+              {forceRegenProgress ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              {forceRegenProgress
+                ? `Đang sinh lại ${forceRegenProgress.current}/${forceRegenProgress.total}: ${forceRegenProgress.currentName}`
+                : "Sinh lại toàn bộ (ghi đè đề cũ)"}
+            </button>
+          </div>
         </div>
 
         {/* 2 thẻ tóm tắt nhanh: Định hướng nghề nghiệp & Mức độ sẵn sàng Bệnh viện */}

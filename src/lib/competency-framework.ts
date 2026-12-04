@@ -264,7 +264,7 @@ function inferClinicCluster(position?: Position | null): string {
 }
 
 const ADJACENT_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = {
-  tiep_nhan: ["sinh_hieu", "ksk", "khnv"],
+  tiep_nhan: ["sinh_hieu", "ksk"],
   sinh_hieu: ["cap_cuu", "ecg", "tiep_nhan", "sieu_am"],
   phong_kham: ["thu_thuat", "noi_soi_tmh", "cap_cuu", "sinh_hieu"],
   thu_thuat: ["phong_kham", "cap_cuu", "sinh_hieu"],
@@ -328,11 +328,12 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
 
 export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[]>> = {
   tiep_nhan: [
+    "Làm thủ tục hành chính, đăng ký khám lượt (BHYT/dịch vụ), đăng ký Khám sức khỏe (cá nhân/đoàn) chính xác thông tin định danh",
     "Nghe điện thoại tổng đài chuyên nghiệp, tiếp nhận thông tin và tư vấn lịch hẹn rõ ràng (khung giờ, chuẩn bị trước khám)",
-    "Đăng ký khám lượt (BHYT/dịch vụ), đăng ký Khám sức khỏe (cá nhân/đoàn) chính xác thông tin định danh",
-    "Tư vấn và đăng ký lịch dịch vụ Âm ngữ trị liệu (khung giờ chuyên viên, tái hẹn định kỳ, lưu ý cho phụ huynh/người nhà)",
-    "Tiếp nhận đăng ký xét nghiệm do bác sĩ ngoài chỉ định (kiểm tra danh mục thực hiện được tại phòng khám, tư vấn nhịn ăn/lấy mẫu, quy trình thanh toán và hướng dẫn sang khu vực cận lâm sàng)",
+    "Tư vấn và đặt lịch hẹn dịch vụ Âm ngữ trị liệu (khung giờ chuyên viên, tái hẹn định kỳ, lưu ý cho phụ huynh/người nhà)",
+    "Tiếp nhận đăng ký xét nghiệm/chỉ định từ bác sĩ đối tác bên ngoài gửi tới (kiểm tra danh mục thực hiện được tại phòng khám, tư vấn nhịn ăn/lấy mẫu, quy trình thanh toán và hướng dẫn sang khu vực cận lâm sàng)",
     "Phối hợp chuyển luồng sạch thông tin sang bàn Đo sinh hiệu và các khu vực liên quan",
+    "RÀNG BUỘC CẤM: Vị trí Tiếp nhận CHỈ làm thủ tục hành chính, đăng ký khám, trả lời điện thoại, nhận chỉ định từ bác sĩ đối tác gửi tới và tư vấn đặt lịch hẹn Âm ngữ trị liệu — KHÔNG tư vấn uống thuốc sau khám, KHÔNG đo sinh hiệu hay thực hiện thủ thuật lâm sàng",
   ],
   sinh_hieu: [
     "Thực hiện lấy dấu hiệu sinh tồn chuẩn xác (mạch, huyết áp, nhiệt độ, nhịp thở, cân nặng/chiều cao, SpO2 khi cần) và nhận diện sớm dấu hiệu cảnh báo đỏ",
