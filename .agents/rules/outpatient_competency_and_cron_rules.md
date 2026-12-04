@@ -52,3 +52,8 @@ Mọi tình huống khảo sát năng lực (dù biên tập trong `competency-f
 3. **Cổng Cấu trúc & Chống Lặp (Integrity & Dedup Gate):**
    - Câu hỏi AI sinh ra chỉ được giữ lại khi **cả Điều dưỡng trưởng VÀ Bác sĩ Phòng KHNV đều đồng thuận duyệt** (`auditAndFilterRealisticQuestions`, chạy song song AI Tầng 1 Local `0đ`).
    - Bắt buộc xác nhận **11/11 nhóm vị trí đều đạt `>= 24` tình huống duy nhất** (`0%` lặp câu), chuẩn gọi tên *"Phòng khám ..."* (chuẩn hóa `đ → d`, không lặp từ).
+
+## 5. Nguyên Tắc Thiết Kế 5 Phương Án Chống Bẫy Đáp Án (SJT Balance)
+- **Xáo trộn thứ tự & ẩn bậc Benner:** Luôn xáo trộn vị trí 5 đáp án (`shuffleOptionsDeterministic`) và loại bỏ `bennerLevel` (`stripBennerLevels`) trước khi hiển thị cho điều dưỡng làm bài.
+- **Cân bằng độ dài 5 phương án:** Cả 5 lựa chọn phải có độ dài tương đương nhau (~20–32 từ/lựa chọn), tránh tình trạng B4/B5 luôn dài gấp 2–3 lần B1/B2.
+- **Không lộ đáp án "đúng nhất" hay "khác biệt nhất":** Cả 5 lựa chọn đều viết bằng giọng điệu trung lập, chuyên nghiệp và có lý do thực tế riêng trong bối cảnh phòng khám (không viết B1/B2 theo kiểu vô trách nhiệm/cộc lốc và không viết B5 theo kiểu khẩu hiệu hoàn hảo lộ liễu).
