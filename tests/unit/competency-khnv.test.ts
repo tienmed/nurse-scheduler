@@ -38,9 +38,11 @@ describe("[QWEN3] Competency Fallback Bank - Phân tách nghiệp vụ KHNV vs L
     focusReason: "Test phân tách nghiệp vụ",
   };
 
-  it("không bao giờ gán tình huống tư vấn thuốc tăng huyết áp hoặc lâm sàng cho phòng KHNV", () => {
+  it("không bao giờ gán tình huống tư vấn thuốc tăng huyết áp hoặc lâm sàng cho phòng KHNV và không lặp câu hỏi", () => {
     const questions = buildFallbackQuestions(khnvProfile, balancedPlan, "2026-11-30");
     expect(questions.length).toBe(24);
+    const uniqueScenarios = new Set(questions.map((q) => q.scenario));
+    expect(uniqueScenarios.size).toBe(24);
     for (const q of questions) {
       expect(q.scenario).not.toContain("3 loại thuốc");
       expect(q.scenario).not.toContain("đau thượng vị âm ỉ");

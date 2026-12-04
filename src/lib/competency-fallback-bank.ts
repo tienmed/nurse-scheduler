@@ -658,6 +658,244 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
       5: "Biến đợt kiểm tra thành cơ hội chuẩn hóa vận hành bền vững: hoàn thiện bộ checklist định kỳ hàng tháng, tổ chức tự đánh giá chéo không đổ lỗi và duy trì trạng thái sẵn sàng kiểm tra mọi thời điểm thay vì làm đối phó.",
     },
   },
+  {
+    key: "khnv-c1-bhxh-cert-inquiry",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Một người bệnh quay lại phòng {position} sau 2 ngày khám để xin điều chỉnh lại thông tin đơn vị công tác bị ghi nhầm trên giấy chứng nhận nghỉ việc hưởng BHXH và tỏ ra lo lắng sợ không được cơ quan bảo hiểm thanh toán.",
+    prompt: "Bạn sẽ tiếp đón và xử lý yêu cầu điều chỉnh giấy nghỉ hưởng BHXH này như thế nào?",
+    sourceRef: "Thông tư 18/2022/TT-BYT & Quy trình cấp lại/điều chỉnh giấy nghỉ hưởng BHXH tại KHNV",
+    levels: {
+      1: "Nói rằng giấy đã in và ký rồi nên rất khó sửa, đề nghị người bệnh tự về hỏi lại cơ quan bảo hiểm.",
+      2: "Nhận lại tờ giấy cũ và hẹn người bệnh vài ngày sau quay lại lấy mà chưa kiểm tra xem cần xác nhận gì.",
+      3: "Giải thích nhẹ nhàng quy định thu hồi bản cũ – cấp lại đúng thông tin, kiểm tra đối chiếu CCCD/thẻ BHYT và hướng dẫn người bệnh chờ hoàn tất thủ tục.",
+      4: "Trấn an người bệnh yên tâm về quyền lợi BHXH, rà soát chính xác toàn bộ trường thông tin trên HIS trước khi trình ký cấp lại đúng quy định hủy tờ cũ, đồng thời báo mốc thời gian nhận rõ ràng.",
+      5: "Giải quyết nhanh gọn, minh bạch quyền lợi cho người bệnh trong một lần đi lại; đồng thời ghi nhận lỗi hay sai ở khâu nhập tên đơn vị để bổ sung hướng dẫn kiểm tra chéo cho khu Tiếp nhận và các phòng khám.",
+    },
+  },
+  {
+    key: "khnv-c1-ksk-contract-consult",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Một công ty mới liên hệ phòng {position} hỏi thông tin tổ chức gói Khám Sức Khỏe định kỳ cho 80 nhân viên, đồng thời đặt nhiều câu hỏi chi tiết về danh mục Thông tư 32/2023, thời gian trả hồ sơ và cách xếp khung giờ không ảnh hưởng ca làm.",
+    prompt: "Bạn sẽ tư vấn và phối hợp thông tin với đại diện doanh nghiệp như thế nào?",
+    sourceRef: "Thông tư 32/2023/TT-BYT & Kỹ năng giao tiếp đối tác KSK doanh nghiệp (KHNV)",
+    levels: {
+      1: "Gửi vội một bảng giá chung và bảo doanh nghiệp tự chọn danh mục rồi báo lại ngày muốn khám.",
+      2: "Trả lời rời rạc từng câu hỏi qua điện thoại mà không ghi chú lại nhu cầu đặc thù của doanh nghiệp.",
+      3: "Giải thích rõ danh mục bắt buộc theo TT 32/2023, thời gian dự kiến trả kết quả và hẹn gửi bảng kế hoạch sơ bộ qua email.",
+      4: "Lắng nghe đặc thù ngành nghề/ca kíp của doanh nghiệp, tư vấn gói danh mục đúng quy định pháp lý, đề xuất chia khung giờ hợp lý để không ùn ứ và chốt rõ mốc giao hồ sơ tổng hợp.",
+      5: "Cung cấp bản đề xuất lịch trình trọn gói rõ ràng (danh mục TT 32, hướng dẫn chuẩn bị trước khám, mốc trả hồ sơ và đầu mối hỗ trợ trực tiếp), đồng thời phối hợp sớm các bộ phận nội bộ để bảo đảm cam kết chất lượng với đối tác.",
+    },
+  },
+  {
+    key: "khnv-c1-hotline-feedback",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Phòng {position} nhận được một phản ánh qua hòm thư góp ý/đường dây nóng về việc bảng chỉ dẫn khu cận lâm sàng và khu chờ kết quả xét nghiệm chưa dễ nhìn đối với người cao tuổi.",
+    prompt: "Bạn sẽ phản hồi người góp ý và điều phối xử lý thông tin này như thế nào?",
+    sourceRef: "Quản trị trải nghiệm người bệnh ngoại trú & Văn hóa tiếp thu phản hồi (KHNV)",
+    levels: {
+      1: "Lưu lại tờ góp ý vào hồ sơ cuối tháng mà không cần liên hệ lại vì đây chỉ là góp ý nhỏ.",
+      2: "Trả lời ngắn gọn cảm ơn người góp ý đã quan tâm và hứa sẽ xem xét khi có điều kiện.",
+      3: "Gọi điện/nhắn tin cảm ơn người góp ý một cách trân trọng và trực tiếp đi khảo sát lại vị trí bảng chỉ dẫn được nhắc tới.",
+      4: "Phản hồi cảm ơn chân thành, khảo sát thực tế tầm nhìn tại hành lang cùng bộ phận hành chính/tiếp nhận và đề xuất điều chỉnh cỡ chữ, mũi tên hướng dẫn rõ ràng hơn.",
+      5: "Biến góp ý của người bệnh thành cải tiến thực tế nhanh chóng: phản hồi kết quả khắc phục để người bệnh thấy ý kiến được tôn trọng và thiết lập lịch kiểm tra định kỳ hệ thống biển báo – luồng di chuyển toàn phòng khám.",
+    },
+  },
+  {
+    key: "khnv-c2-leave-quota-coordination",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Trong cùng một buổi sáng giữa tuần tới, có 3 điều dưỡng cùng nộp đơn xin nghỉ phép năm và đi học, vượt định mức cơ số nghỉ cho phép của phòng khám và có nguy cơ thiếu người trực các phòng khám chuyên khoa.",
+    prompt: "Bạn sẽ trao đổi và điều phối cùng các điều dưỡng như thế nào?",
+    sourceRef: "Quy định cơ số nghỉ phép điều dưỡng NurseFlow & Điều phối công bằng tải",
+    levels: {
+      1: "Từ chối đồng loạt tất cả các đơn xin nghỉ để bảo đảm đủ người trực mà không trao đổi thêm.",
+      2: "Duyệt theo cảm tính người nộp quen biết trước, các trường hợp còn lại để tự xoay xở.",
+      3: "Thông báo rõ định mức cơ số nghỉ phép của buổi đó, ưu tiên trường hợp đi học/đăng ký sớm và trao đổi xem ai có thể dời sang buổi khác phù hợp hơn.",
+      4: "Minh bạch lịch đăng ký phép toàn đơn vị, lắng nghe lý do cấp thiết của từng người để thống nhất phương án hoán đổi ca/dời ngày công bằng mà vẫn giữ vững an toàn vận hành.",
+      5: "Phối hợp khéo léo giữ trọn quyền lợi chính đáng của nhân sự lẫn cơ số trực an toàn (kết hợp rà nguồn điều dưỡng dự phòng/xoay vòng), đồng thời nhắc lịch khóa đăng ký phép sớm định kỳ giúp cả đội ngũ chủ động kế hoạch hơn.",
+    },
+  },
+  {
+    key: "khnv-c2-cross-dept-his-sync",
+    domainCode: "C2",
+    defaultScope: "adjacent",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Bộ phận CNTT/Dược vừa cập nhật danh mục vật tư tiêu hao BHYT mới trên phần mềm HIS vào đầu tuần, nhưng nhiều điều dưỡng ở các phòng khám chưa nắm kịp cách chọn mã mới dẫn tới chậm thao tác.",
+    prompt: "Với vai trò điều phối tại phòng {position}, bạn sẽ phối hợp truyền đạt và hỗ trợ đội ngũ ra sao?",
+    sourceRef: "Phối hợp liên bộ phận KHNV – Dược – CNTT & Chuẩn hóa hướng dẫn nhanh",
+    levels: {
+      1: "Chuyển tiếp nguyên văn công văn/bảng Excel danh mục dài lên nhóm chat để mọi người tự tra cứu.",
+      2: "Chờ phòng nào gặp lỗi gọi lên hỏi thì mới hướng dẫn riêng cho phòng đó.",
+      3: "Tóm tắt 3–4 thay đổi quan trọng nhất thành tin nhắn ngắn gọn kèm ảnh chụp màn hình thao tác đúng trên HIS gửi trước giờ làm việc.",
+      4: "Phối hợp CNTT/Dược kiểm thử trước trên 1 ca mẫu, gửi bảng hướng dẫn nhanh 1 trang theo từng nhóm phòng khám và đi rà nhanh 10 phút đầu ca sáng ở các phòng có nhiều thủ thuật.",
+      5: "Thiết lập quy trình đồng bộ thay đổi HIS chuẩn: kiểm thử trước – phát hành hướng dẫn trực quan ngắn gọn – hỗ trợ trực tiếp đầu ca và theo dõi lỗi phát sinh trong 48 giờ đầu để kịp thời hiệu chỉnh cùng CNTT/Dược.",
+    },
+  },
+  {
+    key: "khnv-c2-onboarding-new-nurse",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Phòng khám chuẩn bị tiếp nhận một điều dưỡng mới về công tác. Bạn được phân công xây dựng lộ trình làm quen quy trình ngoại trú và bố trí người kèm cặp trong 2 tuần đầu.",
+    prompt: "Bạn sẽ phối hợp với các điều dưỡng kỳ cựu để tổ chức tiếp nhận nhân sự mới như thế nào?",
+    sourceRef: "Quy trình hội nhập & Đào tạo kèm cặp điều dưỡng mới (Preceptorship)",
+    levels: {
+      1: "Xếp ngay nhân sự mới vào trực độc lập một vị trí đang thiếu người để tự học qua thực tế.",
+      2: "Đưa bộ quy trình giấy cho nhân sự mới tự đọc 1 ngày rồi phân ngẫu nhiên đi theo ai rảnh.",
+      3: "Phân công rõ một điều dưỡng có kinh nghiệm kèm cặp trong tuần đầu, bắt đầu từ các vị trí cơ bản trước khi xoay sang phòng chuyên khoa.",
+      4: "Lập lộ trình 2 tuần theo từng mốc rõ ràng (quy chuẩn định danh, HIS, BHYT, KSNK, an toàn cấp cứu), trao đổi thống nhất mục tiêu với người kèm cặp và kiểm tra tiến độ cuối mỗi tuần.",
+      5: "Thiết kế lộ trình hội nhập chuẩn hóa theo khung Benner kết hợp bảng kiểm thực hành, điều chỉnh tải ca hợp lý cho cả người kèm lẫn người mới, và ghi nhận năng lực ban đầu vào ma trận phân công xoay vòng của phòng khám.",
+    },
+  },
+  {
+    key: "khnv-c3-bhyt-deduction-brief",
+    domainCode: "C3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Cơ quan BHXH vừa gửi thông báo đề nghị giải trình một nhóm hồ sơ ngoại trú tháng trước có nguy cơ bị xuất toán do ghi nhận thời gian thực hiện kỹ thuật chưa khớp quy định QĐ 130/QĐ-BYT.",
+    prompt: "Bạn sẽ tổng hợp và báo cáo Ban Giám đốc để xử lý đợt giải trình này như thế nào?",
+    sourceRef: "Quyết định 130/QĐ-BYT & Quy trình giải trình giám định BHYT (KHNV)",
+    levels: {
+      1: "Chuyển nguyên văn danh sách lỗi của BHXH lên Ban Giám đốc chờ chỉ đạo cách trả lời.",
+      2: "Chỉ báo tổng số tiền có nguy cơ bị xuất toán mà chưa phân tách rõ nguyên nhân thuộc nhóm kỹ thuật nào.",
+      3: "Rà soát lại từng hồ sơ trong danh sách, phân nhóm lỗi cụ thể và báo cáo Ban Giám đốc kèm đề xuất các ca đủ căn cứ giải trình.",
+      4: "Trình bày báo cáo SBAR rõ ràng (số lượng ca, giá trị, nguyên nhân gốc rễ theo từng nhóm kỹ thuật), chuẩn bị sẵn bộ hồ sơ minh chứng giải trình cho các ca hợp lệ và đề xuất biện pháp chặn lặp lỗi tháng tới.",
+      5: "Chủ động hoàn thiện trọn gói hồ sơ giải trình đúng hạn pháp lý kèm phân tích xu hướng lỗi theo từng tháng cho Ban Giám đốc, đồng thời đề xuất thiết lập quy tắc kiểm tra tự động trước khi đẩy cổng XML hằng tuần.",
+    },
+  },
+  {
+    key: "khnv-c3-equipment-budget-proposal",
+    domainCode: "C3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Qua tổng hợp giám sát vật tư/thiết bị định kỳ từ các khu vực, bạn thấy một số thiết bị đo sinh hiệu và phụ kiện đầu đo đã cũ, thường xuyên phải hiệu chuẩn lại gây gián đoạn giờ cao điểm.",
+    prompt: "Bạn sẽ tham mưu đề xuất thay thế/bổ sung trang thiết bị lên Ban Giám đốc như thế nào?",
+    sourceRef: "Quản trị trang thiết bị y tế & Kỹ năng tham mưu điều hành KHNV",
+    levels: {
+      1: "Nhắn miệng với lãnh đạo rằng máy móc dạo này hay hỏng và xin mua thêm máy mới.",
+      2: "Chờ đến khi máy hỏng hẳn không dùng được nữa mới làm tờ trình mua gấp.",
+      3: "Lập danh sách các thiết bị đang xuống cấp, nêu số lần phải sửa chữa/hiệu chuẩn gần đây và đề xuất số lượng cần mua bổ sung.",
+      4: "Tổng hợp số liệu thực tế (tuổi đời thiết bị, tần suất trục trặc, tác động đến thời gian chờ người bệnh) kèm phương án ưu tiên thay thế theo thứ tự cấp thiết và dự toán tham khảo để Ban Giám đốc dễ quyết định.",
+      5: "Xây dựng đề xuất đầu tư – bảo trì theo lộ trình rõ ràng (ưu tiên thiết bị trọng yếu trước, phương án dự phòng trong lúc chờ mua sắm và lịch kiểm định định kỳ hằng năm) giúp bảo đảm chất lượng chuyên môn lẫn tối ưu ngân sách.",
+    },
+  },
+  {
+    key: "khnv-p1-schedule-fairness-audit",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Khi rà soát ma trận lịch phân công điều dưỡng trong 4 tuần liên tiếp tại {position}, bạn nhận thấy một số nhân sự thường xuyên phải kiêm nhiệm 3–4 vị trí trong cùng ca sáng, trong khi một số vị trí khác còn thiếu người dự phòng khi có phép đột xuất.",
+    prompt: "Bạn sẽ điều chỉnh kế hoạch phân bổ lịch và xoay vòng đào tạo chéo như thế nào?",
+    sourceRef: "Nguyên tắc cân bằng tải & Đào tạo chéo điều dưỡng NurseFlow",
+    levels: {
+      1: "Giữ nguyên cách xếp lịch cũ vì những người đang kiêm nhiều vị trí làm việc nhanh và quen tay nhất.",
+      2: "Đổi ngẫu nhiên vài vị trí cho người khác mà không xem xét họ đã từng làm vị trí đó hay chưa.",
+      3: "Rà soát số buổi kiêm nhiệm của từng điều dưỡng để san bớt tải trong tuần tới và lên danh sách các vị trí đang thiếu người dự phòng.",
+      4: "Dựa vào dữ liệu giờ tích lũy chuyên môn và giới hạn tải ca để tái cân bằng phân công công bằng, đồng thời bố trí 1–2 buổi kèm cặp đào tạo chéo ở các vị trí mỏng nguồn dự phòng.",
+      5: "Thiết lập cơ chế đánh giá độ cân bằng tải định kỳ hằng tháng kết hợp kế hoạch xoay vòng đào tạo chéo có chủ đích (gắn với mục tiêu phát triển cá nhân), bảo đảm mọi vị trí trọng yếu đều có ít nhất 2–3 nhân sự sẵn sàng thay thế an toàn.",
+    },
+  },
+  {
+    key: "khnv-p1-cme-training-plan",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Đầu quý mới, phòng {position} cần lập kế hoạch cập nhật kiến thức y khoa liên tục (CME) và sinh hoạt chuyên môn định kỳ cho đội ngũ điều dưỡng nhưng vẫn phải bảo đảm không làm gián đoạn lịch khám bệnh hằng ngày.",
+    prompt: "Bạn sẽ xây dựng và triển khai kế hoạch đào tạo chuyên môn này như thế nào?",
+    sourceRef: "Thông tư 32/2023/TT-BYT (cập nhật kiến thức y khoa liên tục) & Quản trị đào tạo KHNV",
+    levels: {
+      1: "Để từng điều dưỡng tự tìm lớp học bên ngoài khi nào gần hết hạn chứng chỉ hành nghề thì tự bổ sung.",
+      2: "Chọn ngẫu nhiên vài chủ đề lý thuyết chung để tổ chức sinh hoạt vào cuối giờ hành chính.",
+      3: "Rà soát hạn giờ CME của từng điều dưỡng, tổng hợp nhu cầu đào tạo và xếp lịch học luân phiên theo nhóm để không thiếu người trực.",
+      4: "Kết hợp kết quả khảo sát năng lực 6 miền (Radar) và các lỗi hay gặp trong tháng (BHYT, giao tiếp, KSNK) để chọn chủ đề đào tạo thiết thực, tổ chức luân phiên 2 đợt và theo dõi đầy đủ hồ sơ CME.",
+      5: "Xây dựng bản đồ đào tạo theo quý gắn chặt nhu cầu thực chiến phòng khám + hạn CME từng cá nhân (kết hợp Tập san Điều dưỡng nội bộ và thực hành tình huống ngắn), đo lường hiệu quả cải thiện trước – sau đào tạo để báo cáo Ban Giám đốc.",
+    },
+  },
+  {
+    key: "khnv-p2-ksk-cls-bottleneck",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Trong buổi sáng có đoàn Khám Sức Khỏe 70 người, khâu lấy mẫu xét nghiệm và siêu âm bắt đầu bị dồn khách cục bộ trong khi các phòng khám lâm sàng khác đang có khoảng trống.",
+    prompt: "Với vai trò điều phối KHNV, bạn sẽ điều tiết liên bộ phận giữa KSK và các khu vực chuyên khoa thế nào?",
+    sourceRef: "Điều phối luồng KSK – Cận lâm sàng & Tối ưu hóa thời gian chờ ngoại trú",
+    levels: {
+      1: "Để đoàn khách tiếp tục xếp hàng lần lượt theo thứ tự mục in sẵn trên tờ phiếu KSK từ trên xuống dưới.",
+      2: "Nhắc khách kiên nhẫn ngồi chờ vì khâu xét nghiệm và siêu âm lúc nào cũng lâu hơn.",
+      3: "Trao đổi nhanh với đầu mối dẫn đoàn để tạm chuyển một nửa nhóm chưa tới lượt sang khám các chuyên khoa đang trống trước.",
+      4: "Chủ động điều phối đảo thứ tự luồng khám linh hoạt (ưu tiên nhóm cần nhịn đói làm xét nghiệm/siêu âm trước, nhóm đã ăn hoặc khám mắt/TMH/nội đi trước) và thống nhất tín hiệu với đầu mối các khu vực liên quan.",
+      5: "Vận hành bảng điều phối luồng động theo thời gian thực giữa Tiếp nhận – CLS – Phòng khám chuyên khoa, vừa giải tỏa dồn ứ nhanh cho đoàn KSK vừa không ảnh hưởng người bệnh khám BHYT thường quy, đồng thời rút gọn kịch bản chia tốp cho các đoàn kế tiếp.",
+    },
+  },
+  {
+    key: "khnv-p2-bhxh-sick-leave-audit",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Khi kiểm tra chéo hồ sơ cuối tuần giữa phòng {position} và các khu vực tiếp nhận/phòng khám, bạn phát hiện một số giấy chứng nhận nghỉ việc hưởng BHXH ghi sai số ngày nghỉ tối đa hoặc thiếu thông tin đối chiếu mã thẻ/CCCD trước khi đẩy cổng.",
+    prompt: "Bạn sẽ phối hợp rà soát và khắc phục liên khâu như thế nào?",
+    sourceRef: "Thông tư 18/2022/TT-BYT & Kiểm soát chất lượng hồ sơ liên thông BHXH (KHNV)",
+    levels: {
+      1: "Đợi khi nào cổng BHXH báo lỗi đẩy dữ liệu thì mới gọi phòng khám kiểm tra lại từng tờ.",
+      2: "Gửi danh sách lỗi lên nhóm chung nhắc các phòng tự rút kinh nghiệm cho tuần sau.",
+      3: "Liên hệ trực tiếp phòng khám và khâu tiếp nhận liên quan để rà soát chỉnh đúng quy định trước thời hạn đẩy dữ liệu lên cổng BHXH.",
+      4: "Phân loại rõ lỗi phát sinh ở khâu nhập hành chính hay khâu chỉ định ngày nghỉ, phối hợp khắc phục ngay trong ngày và thống nhất 3 điểm kiểm tra nhanh trước khi bấm in giấy.",
+      5: "Hoàn tất làm sạch 100% hồ sơ trước khi liên thông BHXH, đồng thời xây dựng bảng hướng dẫn chuẩn ngắn gọn (mức ngày nghỉ tối đa, trường thông tin bắt buộc) dán tại bàn làm việc và rà lại sau 2 tuần để giảm tỷ lệ sai sót về gần 0%.",
+    },
+  },
+  {
+    key: "khnv-p3-emergency-drill-plan",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Phòng khám chuẩn bị tổ chức buổi diễn tập nhanh 15 phút về quy trình kích hoạt cấp cứu phản vệ (TT 51/2017) và kiểm tra cơ số hộp chống sốc liên khu vực cho toàn bộ điều dưỡng.",
+    prompt: "Với vai trò đầu mối KHNV, bạn sẽ tổ chức và đánh giá buổi diễn tập này như thế nào?",
+    sourceRef: "Thông tư 51/2017/TT-BYT & Quản trị an toàn người bệnh ngoại trú (KHNV)",
+    levels: {
+      1: "Phát tài liệu phác đồ phản vệ bản in cho mọi người tự đọc và ký xác nhận đã phổ biến.",
+      2: "Chỉ tổ chức riêng cho điều dưỡng phòng cấp cứu và phòng thủ thuật, các vị trí khác không cần tham gia.",
+      3: "Lên lịch diễn tập ngắn vào đầu hoặc cuối buổi, phân vai rõ người phát hiện – người gọi hỗ trợ – người mang hộp chống sốc và kiểm tra hạn dùng thuốc cấp cứu.",
+      4: "Tổ chức diễn tập tình huống sát thực tế ngoại trú có bấm giờ phản ứng, kiểm tra đồng bộ cơ số thuốc/oxy tại các khu vực và họp rút kinh nghiệm 5 phút ngay sau diễn tập theo tinh thần xây dựng.",
+      5: "Chuẩn hóa lịch diễn tập nhanh định kỳ hằng quý kết hợp bảng kiểm tự kiểm tra cơ số cấp cứu hàng tuần, cập nhật các điểm còn lúng túng vào chương trình kèm cặp và Tập san Điều dưỡng để toàn phòng khám duy trì phản xạ an toàn ở mức cao nhất.",
+    },
+  },
+  {
+    key: "khnv-p3-incident-learning-system",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Trong tháng có 2 sự cố suýt xảy ra (Near-Miss) được điều dưỡng chủ động báo cáo về phòng {position} nhưng nhân sự tỏ ra e ngại sợ bị trừ điểm thi đua hoặc phê bình công khai.",
+    prompt: "Bạn sẽ xử lý báo cáo sự cố tự nguyện và xây dựng văn hóa an toàn người bệnh như thế nào?",
+    sourceRef: "Thông tư 43/2018/TT-BYT – Báo cáo sự cố y khoa tự nguyện & Văn hóa không đổ lỗi",
+    levels: {
+      1: "Đưa tên cụ thể người liên quan ra nhắc nhở trong cuộc họp giao ban để cả phòng khám rút kinh nghiệm.",
+      2: "Ghi nhận vào sổ sự cố rồi cất lưu hồ sơ theo quy định mà không có phản hồi hay hành động cải tiến nào.",
+      3: "Bảo mật danh tính người báo cáo, cảm ơn tinh thần trung thực và trao đổi riêng để nắm rõ diễn biến sự cố suýt xảy ra.",
+      4: "Phân tích nguyên nhân hệ thống (quy trình, bố trí nhãn/màn hình, áp lực giờ cao điểm) thay vì quy lỗi cá nhân, ẩn danh hoàn toàn khi chia sẻ bài học phòng tránh chung cho toàn đội ngũ.",
+      5: "Khẳng định rõ nguyên tắc bảo vệ người báo cáo tự nguyện theo TT 43/2018, chuyển hóa mỗi báo cáo Near-Miss thành biện pháp phòng ngừa hệ thống cụ thể và ghi nhận tinh thần vì an toàn người bệnh để khuyến khích đội ngũ chủ động báo cáo sớm.",
+    },
+  },
 
   // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ TIẾP NHẬN ====================
   {
@@ -1253,6 +1491,12 @@ export function buildFallbackQuestions(
   }
 
   const questions: CompetencyQuestion[] = [];
+  const usedKeys = new Set<string>();
+  const allEligibleTemplates = COMPETENCY_FALLBACK_TEMPLATES.filter((tpl) => {
+    if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) return false;
+    if (tpl.excludeGroups && tpl.excludeGroups.includes(profile.primaryGroup)) return false;
+    return true;
+  });
   let qIndex = 0;
 
   for (const domainCode of COMPETENCY_DOMAIN_CODES) {
@@ -1270,20 +1514,34 @@ export function buildFallbackQuestions(
     const specialized = pool.filter((t) => t.onlyGroups?.includes(profile.primaryGroup));
     const general = pool.filter((t) => !t.onlyGroups?.includes(profile.primaryGroup));
 
+    // Xây dựng danh sách ứng viên đã xoay vòng và tuyệt đối KHÔNG trùng key
+    const rotatedSpec =
+      specialized.length > 0
+        ? specialized.map((_, idx) => specialized[(offsetHash + idx) % specialized.length])
+        : [];
+    const rotatedGen =
+      general.length > 0
+        ? general.map((_, idx) => general[(offsetHash + idx) % general.length])
+        : [];
+    const domainCandidates = [...rotatedSpec, ...rotatedGen];
+
     for (let i = 0; i < needed; i++) {
-      let tpl: FallbackScenarioTemplate;
-      if (i < specialized.length) {
-        tpl = specialized[i];
-      } else if (general.length > 0) {
-        tpl = general[(offsetHash + (i - specialized.length)) % general.length];
-      } else {
-        tpl = pool[(offsetHash + i) % pool.length];
+      let tpl = domainCandidates.find((c) => !usedKeys.has(c.key));
+      let isExtraVariant = false;
+      if (!tpl) {
+        // Nếu miền hiện tại đã dùng hết mọi mẫu duy nhất, lấy mẫu khác chưa dùng của cùng nhóm vị trí để tránh lặp y hệt
+        tpl = allEligibleTemplates.find((c) => !usedKeys.has(c.key));
       }
+      if (!tpl) {
+        tpl = domainCandidates[i % domainCandidates.length];
+        isExtraVariant = true;
+      }
+      usedKeys.add(tpl.key);
+
       const adjacentName =
         profile.adjacentPositionNames[i % profile.adjacentPositionNames.length] ||
         "Đo sinh hiệu";
 
-      const isExtraVariant = i >= pool.length;
       const scope: PositionScope = isExtraVariant
         ? domainCode === "P1"
           ? "primary"
