@@ -472,7 +472,7 @@ async function auditAndFilterRealisticQuestions(
         isCore: true,
         systemPrompt:
           "Bạn là Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV) phòng khám ngoại trú. " +
-          "Hãy thẩm định nội dung chuyên môn, pháp lý y tế (TT 25/2026/TT-BYT cho KSK định kỳ, QĐ 130/QĐ-BYT BHYT & điều kiện BS/ĐD thực hiện ca BHYT, TT 18/2022 giấy nghỉ hưởng BHXH, TT 32/2023 phạm vi hành nghề, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và ĐÚNG CHỨC NĂNG NHIỆM VỤ điều dưỡng theo đúng vị trí (không vượt thẩm quyền bác sĩ; KHNV không can thiệp lâm sàng trực tiếp hằng ngày; Tiếp nhận không tư vấn thuốc/đo sinh hiệu; Đo sinh hiệu không lấy máu/thủ thuật). " +
+          "Hãy thẩm định nội dung chuyên môn, pháp lý y tế (Bộ tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0 theo CV 3120/SYT-NVY, Nghị định 96/2023/NĐ-CP, TT 16/2018/TT-BYT KSNK, TT 20/2021/TT-BYT chất thải y tế, TT 25/2026/TT-BYT KSK định kỳ, QĐ 130/QĐ-BYT BHYT, TT 18/2022 giấy nghỉ hưởng BHXH, TT 32/2023 phạm vi hành nghề, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và ĐÚNG CHỨC NĂNG NHIỆM VỤ điều dưỡng theo đúng vị trí (không vượt thẩm quyền bác sĩ; KHNV không can thiệp lâm sàng trực tiếp hằng ngày; Tiếp nhận không tư vấn thuốc/đo sinh hiệu; Đo sinh hiệu không lấy máu/thủ thuật). " +
           scoreInstruction,
       },
       {
@@ -488,7 +488,7 @@ async function auditAndFilterRealisticQuestions(
         isCore: false,
         systemPrompt:
           "Bạn là Chuyên gia Quản lý Chất lượng Bệnh viện & An toàn Người bệnh (QLCL / IPSG). " +
-          "Hãy thẩm định khía cạnh 6 mục tiêu An toàn người bệnh quốc tế (định danh 2 yếu tố, giao tiếp hiệu quả, thuốc nguy cơ cao, KSNK, phòng ngừa té ngã), văn hóa báo cáo sự cố tự nguyện không đổ lỗi (TT 43/2018/TT-BYT) và tư duy cải tiến PDCA. " +
+          "Hãy thẩm định khía cạnh Bộ tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM Phiên bản 2.0 (23 tiêu chí / 297 tiểu mục theo CV 3120/SYT-NVY), 6 mục tiêu An toàn người bệnh quốc tế (IPSG), KSNK & xử trí phơi nhiễm (TT 16/2018/TT-BYT), phân loại chất thải y tế tại nguồn (TT 20/2021/TT-BYT), kiểm định thiết bị (NĐ 96/2023/NĐ-CP), văn hóa báo cáo sự cố tự nguyện không đổ lỗi (TT 43/2018/TT-BYT) và tư duy cải tiến PDCA. " +
           scoreInstruction,
       },
       {
@@ -592,7 +592,8 @@ export async function generatePersonalizedSurveyQuestions(
     "(4) Tư vấn thuốc, rà soát chỉ định/dị ứng, bàn giao giữa điều dưỡng ca sáng và ca chiều (khi 2 ca là 2 người khác nhau), hỗ trợ quá tải/điều chuyển tăng cường là nghiệp vụ của các Phòng khám chuyên khoa. " +
     "(5) Ghi chép thời gian thực kỹ thuật điều dưỡng áp dụng cho Đo sinh hiệu, Đo ECG, hoặc thủ thuật điều dưỡng (tiêm thuốc, thay băng). " +
     "(6) Mọi chuyên khoa lâm sàng phải gọi là 'Phòng khám ...' (VD: 'Phòng khám Dị ứng - Miễn dịch'), KHÔNG gọi 'khu vực Dị ứng - Miễn dịch'. " +
-    "(7) Khám sức khỏe định kỳ áp dụng mới theo Thông tư 25/2026/TT-BYT (KHÔNG trích dẫn TT 32 cho quy trình/danh mục KSK định kỳ).";
+    "(7) Khám sức khỏe định kỳ áp dụng mới theo Thông tư 25/2026/TT-BYT (KHÔNG trích dẫn TT 32 cho quy trình/danh mục KSK định kỳ). " +
+    "(8) Lồng ghép tự nhiên các tiêu chí chất lượng phòng khám đa khoa của Sở Y tế TP.HCM (Phiên bản 2.0 — 23 tiêu chí theo CV 3120/SYT-NVY) và Bộ Y tế (NĐ 96/2023/NĐ-CP kiểm định thiết bị & GPHN, TT 16/2018/TT-BYT KSNK/vô khuẩn/xử trí phơi nhiễm, TT 20/2021/TT-BYT phân loại chất thải y tế tại nguồn, công khai giá/quy trình).";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat" || profile.isExternal;
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
@@ -639,7 +640,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
   "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (TT 25/2026 cho KSK định kỳ, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },

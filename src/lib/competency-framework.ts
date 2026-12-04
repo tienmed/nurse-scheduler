@@ -316,7 +316,7 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
     "Tổ chức & triển khai quy trình Khám sức khỏe định kỳ (TT 25/2026/TT-BYT)",
     "Giám sát hoạt động chuyên môn & tuân thủ quy trình điều dưỡng",
     "Sắp lịch vận hành, cân bằng tải & điều phối thay thế ca trực điều dưỡng",
-    "Giám sát toàn diện hoạt động điều dưỡng & quản lý chất lượng phòng khám",
+    "Giám sát toàn diện hoạt động điều dưỡng & tự đánh giá 23 tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0 (CV 3120/SYT-NVY), NĐ 96/2023, TT 16/2018, TT 20/2021",
   ],
   dieu_duong_tong_quat: [
     "Quy trình điều dưỡng 5 bước, nhận định toàn diện & theo dõi diễn tiến người bệnh",

@@ -1580,6 +1580,109 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     },
   },
 
+  // ==================== TIÊU CHÍ CHẤT LƯỢNG PHÒNG KHÁM ĐA KHOA SYT 2.0 (CV 3120/SYT-NVY) & BYT ====================
+  {
+    key: "syt-p3-medical-waste-tt20",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am", "noi_soi_tmh", "cap_cuu"],
+    scenario:
+      "Giữa buổi sáng đông khách tại {position}, bạn nhận thấy hộp đựng vật sắc nhọn đã gần đầy vượt vạch 3/4 và có vài miếng gạc dính dịch tiết bị bỏ nhầm sang thùng rác sinh hoạt màu xanh đặt cạnh bàn.",
+    prompt: "Bạn sẽ ưu tiên xử lý tình huống quản lý chất thải y tế này theo hướng nào?",
+    sourceRef: "Thông tư 20/2021/TT-BYT & Bộ tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0 (CV 3120/SYT-NVY)",
+    levels: {
+      1: "Tạm nén nhẹ nắp hộp sắc nhọn để dùng nốt đến cuối buổi sáng rồi giao hộ lý gom một lượt nhằm không làm gián đoạn nhịp tiếp nhận người bệnh đang chờ.",
+      2: "Tiếp tục thực hiện xong thêm vài ca đang chờ trước cửa, sau đó nhắc hộ lý thay hộp sắc nhọn mới và gom riêng túi rác xanh có lẫn bông gạc dính dịch tiết.",
+      3: "Đóng khóa niêm phong hộp sắc nhọn ngay khi chạm vạch 3/4, thay hộp mới đúng chuẩn và dùng kẹp chuyển gạc dính dịch sang thùng màu vàng trước khi tiếp ca mới.",
+      4: "Đóng niêm phong hộp sắc nhọn quá vạch 3/4, xử lý đúng phân loại túi vàng – xanh theo Thông tư 20/2021/TT-BYT và bố trí lại vị trí hai thùng tránh tiện tay bỏ nhầm.",
+      5: "Đóng khóa hộp sắc nhọn, thay hộp dự phòng và phân loại chuẩn Thông tư 20/2021/TT-BYT ngay lập tức; sau ca trao đổi nhanh với nhóm và hộ lý về mốc thay hộp sớm vào giờ cao điểm.",
+    },
+  },
+  {
+    key: "syt-p3-needlestick-exposure-tt16",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["phong_kham", "thu_thuat", "cap_cuu", "noi_soi_tmh"],
+    scenario:
+      "Trong lúc thu gom dụng cụ sau một thủ thuật nhỏ tại {position}, một đồng nghiệp vô tình bị đầu kim đã sử dụng quẹt nhẹ gây xây xước chảy ít máu ở đầu ngón tay và tỏ ra lúng túng vì ngoài cửa vẫn còn khách chờ.",
+    prompt: "Bạn sẽ hướng dẫn và phối hợp xử trí tình huống phơi nhiễm nghề nghiệp này ra sao?",
+    sourceRef: "Thông tư 16/2018/TT-BYT (Kiểm soát nhiễm khuẩn & Xử trí phơi nhiễm) & Tiêu chí SYT v2.0",
+    levels: {
+      1: "Khuyên đồng nghiệp nặn mạnh cho ra hết máu, sát khuẩn nhanh bằng cồn rồi dán băng cá nhân để tiếp tục hỗ trợ nốt các ca đang chờ cho kịp tiến độ buổi sáng.",
+      2: "Đề nghị đồng nghiệp rửa tay nhanh bằng dung dịch sát khuẩn, đeo thêm găng tay sạch làm tiếp và cuối buổi mới báo cáo phòng KHNV ghi nhận sự cố nghề nghiệp.",
+      3: "Đỡ thay vị trí ngay để đồng nghiệp rửa vết thương dưới vòi nước chảy với xà phòng (không nặn bóp), sát khuẩn và liên hệ phòng KHNV làm phiếu đánh giá nguy cơ phơi nhiễm.",
+      4: "Tiếp quản ngay công việc tại phòng để đồng nghiệp sơ cứu chuẩn Thông tư 16/2018/TT-BYT, đối chiếu tình trạng người bệnh nguồn và báo KHNV kích hoạt quy trình đánh giá dự phòng PEP sớm.",
+      5: "Hỗ trợ đồng nghiệp sơ cứu đúng phác đồ không nặn bóp và kết nối KHNV đánh giá nguy cơ phơi nhiễm theo khung giờ vàng; sau ca cùng rà lại thao tác không đậy nắp kim để phòng tái diễn.",
+    },
+  },
+  {
+    key: "syt-p1-sterile-pack-tt16",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat", "noi_soi_tmh", "sieu_am"],
+    scenario:
+      "Trước khi chuẩn bị một kỹ thuật tại {position}, bạn kiểm tra bộ dụng cụ vô khuẩn vừa nhận từ khu Thanh trùng và thấy một gói dụng cụ bị ẩm nhẹ ở góc bao gói dù tem chỉ thị màu tiệt khuẩn vẫn đã đổi màu.",
+    prompt: "Bạn sẽ quyết định xử lý bộ dụng cụ này theo hướng nào?",
+    sourceRef: "Thông tư 16/2018/TT-BYT (Khử khuẩn – Tiệt khuẩn) & Bộ tiêu chí Phòng khám đa khoa SYT v2.0",
+    levels: {
+      1: "Kiểm tra thấy tem chỉ thị đã đổi màu và phần ẩm chỉ ở mép ngoài nên cân nhắc sử dụng ngay cho kịp lượt bệnh nhân đang nằm chờ chuẩn bị trên bàn.",
+      2: "Dùng gạc vô khuẩn thấm khô góc bao gói bên ngoài, mở kiểm tra dụng cụ bên trong nếu thấy khô ráo thì sử dụng rồi ghi chú nhắc khu Thanh trùng lưu ý hơn.",
+      3: "Xem gói dụng cụ ẩm là mất tính vô khuẩn, tạm để riêng không sử dụng, lấy ngay bộ dụng cụ dự phòng còn nguyên vẹn khô ráo và báo lại khu Thanh trùng kiểm tra.",
+      4: "Loại ngay gói bị ẩm theo nguyên tắc vô khuẩn Thông tư 16/2018/TT-BYT, kiểm tra nhanh các gói cùng mẻ hấp xem có hiện tượng ẩm tương tự không và phản hồi rõ mã mẻ cho Thanh trùng.",
+      5: "Cách ly gói mất nguyên vẹn, sử dụng bộ dự phòng đạt chuẩn và rà soát toàn bộ lô cùng mẻ hấp; đồng thời phối hợp Thanh trùng – KHNV kiểm tra khâu sấy/bảo quản tủ dụng cụ tránh lặp lỗi.",
+    },
+  },
+  {
+    key: "syt-p1-device-calibration-nd96",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["sinh_hieu", "ecg", "sieu_am", "cap_cuu", "khnv"],
+    scenario:
+      "Khi rà soát danh mục trang thiết bị định kỳ tại {position} theo tiêu chí kiểm tra chất lượng phòng khám, bạn phát hiện tem kiểm định/hiệu chuẩn của một thiết bị đo chuyên dụng sẽ hết hạn trong 5 ngày tới.",
+    prompt: "Bạn sẽ chủ động phối hợp xử lý tình huống quản lý trang thiết bị này như thế nào?",
+    sourceRef: "Nghị định 96/2023/NĐ-CP & Bộ tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0",
+    levels: {
+      1: "Ghi nhớ trong sổ theo dõi cá nhân vì thiết bị vẫn còn hạn sử dụng 5 ngày và đang chạy ổn định, chờ đến sát ngày hết hạn mới báo bộ phận vật tư.",
+      2: "Nhắn tin chung lên nhóm phòng khám thông báo thiết bị sắp hết hạn kiểm định để bộ phận hành chính hoặc quản lý thiết bị tự sắp xếp lịch kiểm định lại.",
+      3: "Báo ngay cho đầu mối quản lý thiết bị và phòng KHNV về mốc hết hạn tem kiểm định kèm tên, mã máy để kịp liên hệ đơn vị hiệu chuẩn trước ngày hết hạn.",
+      4: "Lập danh sách rõ mã thiết bị, ngày hết hạn và kiểm tra luôn phương án máy dự phòng đạt chuẩn trong ngày gửi đi hiệu chuẩn nhằm bảo đảm khám chữa bệnh không gián đoạn.",
+      5: "Chủ động báo sớm cho KHNV – Vật tư kèm rà soát đồng loạt hạn kiểm định của các thiết bị cùng khu vực, đề xuất nhắc lịch tự động trước 30 ngày để luôn đạt mức cao tiêu chí SYT v2.0.",
+    },
+  },
+  {
+    key: "syt-p3-self-assessment-v2",
+    domainCode: "P3",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Phòng khám chuẩn bị kỳ tự đánh giá định kỳ 6 tháng theo Bộ tiêu chí chất lượng phòng khám đa khoa Phiên bản 2.0 của Sở Y tế TP.HCM (23 tiêu chí / 297 tiểu mục) để nhập báo cáo lên hệ thống Bộ Y tế. Một số tiểu mục về bảng kiểm KSNK và hồ sơ CME đang có nguy cơ dừng ở mức 2.",
+    prompt: "Với vai trò điều phối tại {position}, bạn sẽ tổ chức rà soát và nâng mức tiêu chí như thế nào?",
+    sourceRef: "Công văn 3120/SYT-NVY (Bộ tiêu chí chất lượng Phòng khám đa khoa v2.0) & Hệ thống danhgiaphongkham.khambenh.gov.vn",
+    levels: {
+      1: "Tổng hợp số liệu hiện có từ các phòng để nhập đúng hạn lên cổng đánh giá của Bộ Y tế, còn các tiểu mục chưa đạt mức cao sẽ để sang kỳ đánh giá 6 tháng sau.",
+      2: "Gửi toàn bộ bảng 297 tiểu mục cho từng khu vực tự chấm điểm rồi thu lại cộng điểm trung bình trình Ban Giám đốc duyệt nộp lên hệ thống đánh giá trực tuyến.",
+      3: "Lọc riêng các tiểu mục đang ở mức 1–2 về KSNK và hồ sơ CME, họp nhanh với các đầu mối liên quan để bổ sung minh chứng thực tế trước hạn tự đánh giá.",
+      4: "Phân công rõ từng nhóm tiêu chí trong 23 tiêu chí SYT v2.0 theo chức năng từng bộ phận, kiểm tra chéo minh chứng thực tế tại hiện trường và lập kế hoạch khắc phục có thời hạn cụ thể.",
+      5: "Tổ chức tự đánh giá trung thực theo 23 tiêu chí SYT v2.0 gắn với kế hoạch cải tiến chất lượng liên tục (ưu tiên xóa sạch nguy cơ mức 1, nâng bền vững mức 3–4), chuẩn hóa bộ hồ sơ minh chứng sẵn sàng đón đoàn kiểm tra Sở Y tế mọi lúc.",
+    },
+  },
+  {
+    key: "syt-c1-price-process-transparency",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan", "ksk"],
+    scenario:
+      "Tại khu vực {position}, một khách hàng lần đầu đến khám tỏ ra băn khoăn và hỏi lớn tiếng vì chưa hiểu rõ bảng giá dịch vụ kỹ thuật công khai có khác gì giữa khám BHYT và khám dịch vụ, cũng như quy trình đóng tiền – thực hiện cận lâm sàng.",
+    prompt: "Bạn sẽ giải thích và hướng dẫn khách hàng theo chuẩn công khai minh bạch của SYT/BYT như thế nào?",
+    sourceRef: "Bộ tiêu chí Phòng khám đa khoa SYT v2.0 (Công khai giá & quy trình) & Thông tư 07/2014/TT-BYT",
+    levels: {
+      1: "Chỉ tay về phía bảng niêm yết giá treo trên tường và mời khách tự đọc kỹ các mục phí BHYT và dịch vụ rồi quay lại đăng ký khi đã chọn xong.",
+      2: "Nói ngắn gọn rằng khám BHYT sẽ rẻ hơn còn khám dịch vụ thì nhanh hơn, sau đó đề nghị khách quyết định nhanh để giải quyết tiếp các lượt khách phía sau.",
+      3: "Giữ thái độ niềm nở, giải thích rõ ràng sự khác nhau về quyền lợi thanh toán giữa BHYT và dịch vụ, đồng thời chỉ dẫn cụ thể từng bước đóng tiền và đi làm cận lâm sàng.",
+      4: "Lắng nghe trọn vẹn băn khoăn của khách, đối chiếu trực tiếp mục giá công khai theo nhu cầu khám cụ thể để khách chủ động lựa chọn minh bạch và hướng dẫn rõ sơ đồ di chuyển.",
+      5: "Tư vấn minh bạch, dễ hiểu cả quyền lợi BHYT lẫn mức giá dịch vụ niêm yết giúp khách an tâm lựa chọn ngay tại quầy; sau ca góp ý bổ sung tờ tóm tắt quy trình khám ngắn gọn dễ nhìn tại sảnh chờ.",
+    },
+  },
   // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT: SIÊU ÂM, ECG, NỘI SOI TMH ====================
   {
     key: "sa-p1-machine-breakdown",
