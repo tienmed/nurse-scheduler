@@ -389,7 +389,8 @@ export async function generatePersonalizedSurveyQuestions(
     "(3) Khu chờ thực tế là sảnh Đo sinh hiệu, trước Tiếp nhận, Thu ngân, Siêu âm, khu chờ kết quả xét nghiệm và các Phòng khám chuyên khoa; luồng chuyển ngoại trú là chuyển sang khu cận lâm sàng (lấy máu, chờ gọi X-quang hoặc siêu âm), KHÔNG bịa cảnh bàn giao hồ sơ giữa 2 phòng khám. " +
     "(4) Tư vấn thuốc, rà soát chỉ định/dị ứng, bàn giao giữa điều dưỡng ca sáng và ca chiều (khi 2 ca là 2 người khác nhau), hỗ trợ quá tải/điều chuyển tăng cường là nghiệp vụ của các Phòng khám chuyên khoa. " +
     "(5) Ghi chép thời gian thực kỹ thuật điều dưỡng áp dụng cho Đo sinh hiệu, Đo ECG, hoặc thủ thuật điều dưỡng (tiêm thuốc, thay băng). " +
-    "(6) Mọi chuyên khoa lâm sàng phải gọi là 'Phòng khám ...' (VD: 'Phòng khám Dị ứng - Miễn dịch'), KHÔNG gọi 'khu vực Dị ứng - Miễn dịch'.";
+    "(6) Mọi chuyên khoa lâm sàng phải gọi là 'Phòng khám ...' (VD: 'Phòng khám Dị ứng - Miễn dịch'), KHÔNG gọi 'khu vực Dị ứng - Miễn dịch'. " +
+    "(7) Khám sức khỏe định kỳ áp dụng mới theo Thông tư 25/2026/TT-BYT (KHÔNG trích dẫn TT 32 cho quy trình/danh mục KSK định kỳ).";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat" || profile.isExternal;
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
@@ -436,7 +437,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
   "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (TT 25/2026 cho KSK định kỳ, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },

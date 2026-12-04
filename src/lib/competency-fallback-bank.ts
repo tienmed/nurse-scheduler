@@ -372,9 +372,9 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-queue-coordination",
     domainCode: "P2",
     defaultScope: "adjacent",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "cap_cuu"],
     scenario:
-      "Bạn nhận thấy bệnh nhân từ {position} sau khi xong đang dồn sang {adjacent} cùng lúc 10 người trong khi một phòng/bàn tương đương khác gần đó lại đang trống.",
+      "Bạn nhận thấy bệnh nhân từ {position} sau khi xong đang dồn sang khu Đo sinh hiệu hoặc một phòng khám chuyên khoa cùng lúc 10 người trong khi một bàn/phòng tương đương khác gần đó lại đang trống.",
     prompt: "Bạn sẽ phối hợp điều tiết luồng bệnh nhân thế nào?",
     sourceRef: "Điều phối luồng người bệnh ngoại trú & Giảm thời gian chờ",
     levels: {
@@ -446,7 +446,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     scenario:
       "Cuối tuần hoặc ngày cao điểm có đoàn Khám Sức Khỏe doanh nghiệp đông bất ngờ, bộ phận Hồ sơ KSK / KHNV nhờ các khu vực lâm sàng kiểm tra kỹ đủ chữ ký và kết luận trước khi khách rời phòng.",
     prompt: "Bạn sẽ phối hợp hỗ trợ công tác hồ sơ liên quan này thế nào?",
-    sourceRef: "Quy trình Khám sức khỏe Thông tư 32/2023 & Phối hợp vận hành KSK – KHNV",
+    sourceRef: "Quy trình Khám sức khỏe định kỳ Thông tư 25/2026/TT-BYT & Phối hợp vận hành KSK – KHNV",
     levels: {
       1: "Chỉ làm phần việc chuyên môn của phòng mình, việc rà soát thiếu mục là trách nhiệm của quầy tổng hợp KSK.",
       2: "Nhắc khách tự kiểm tra lại tờ giấy khám xem đã đi đủ các phòng chưa.",
@@ -482,7 +482,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     scenario:
       "Phòng khám chuẩn bị triển khai một đoàn Khám Sức Khỏe doanh nghiệp 120 người trong 2 buổi sáng liên tiếp, đồng thời vẫn duy trì phục vụ bệnh nhân khám BHYT/dịch vụ thường quy tại các khu vực {adjacent}.",
     prompt: "Bạn sẽ tổ chức triển khai khám sức khỏe theo hướng nào để vận hành thông suốt?",
-    sourceRef: "Quy trình tổ chức Khám sức khỏe Thông tư 32/2023/TT-BYT & Điều phối KHNV",
+    sourceRef: "Quy trình tổ chức Khám sức khỏe định kỳ Thông tư 25/2026/TT-BYT & Điều phối KHNV",
     levels: {
       1: "Đợi đến sáng ngày đoàn đến mới chia khách xếp hàng chung với luồng khám thường quy tại các phòng.",
       2: "In sẵn phiếu KSK và thông báo cho các phòng biết sáng mai có đoàn đông để mọi người chuẩn bị tinh thần.",
@@ -684,15 +684,15 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     defaultScope: "primary",
     onlyGroups: ["khnv"],
     scenario:
-      "Một công ty mới liên hệ phòng {position} hỏi thông tin tổ chức gói Khám Sức Khỏe định kỳ cho 80 nhân viên, đồng thời đặt nhiều câu hỏi chi tiết về danh mục Thông tư 32/2023, thời gian trả hồ sơ và cách xếp khung giờ không ảnh hưởng ca làm.",
+      "Một công ty mới liên hệ phòng {position} hỏi thông tin tổ chức gói Khám Sức Khỏe định kỳ cho 80 nhân viên, đồng thời đặt nhiều câu hỏi chi tiết về danh mục theo Thông tư 25/2026/TT-BYT, thời gian trả hồ sơ và cách xếp khung giờ không ảnh hưởng ca làm.",
     prompt: "Bạn sẽ tư vấn và phối hợp thông tin với đại diện doanh nghiệp như thế nào?",
-    sourceRef: "Thông tư 32/2023/TT-BYT & Kỹ năng giao tiếp đối tác KSK doanh nghiệp (KHNV)",
+    sourceRef: "Thông tư 25/2026/TT-BYT & Kỹ năng giao tiếp đối tác KSK doanh nghiệp (KHNV)",
     levels: {
       1: "Gửi vội một bảng giá chung và bảo doanh nghiệp tự chọn danh mục rồi báo lại ngày muốn khám.",
       2: "Trả lời rời rạc từng câu hỏi qua điện thoại mà không ghi chú lại nhu cầu đặc thù của doanh nghiệp.",
-      3: "Giải thích rõ danh mục bắt buộc theo TT 32/2023, thời gian dự kiến trả kết quả và hẹn gửi bảng kế hoạch sơ bộ qua email.",
+      3: "Giải thích rõ danh mục bắt buộc theo TT 25/2026/TT-BYT, thời gian dự kiến trả kết quả và hẹn gửi bảng kế hoạch sơ bộ qua email.",
       4: "Lắng nghe đặc thù ngành nghề/ca kíp của doanh nghiệp, tư vấn gói danh mục đúng quy định pháp lý, đề xuất chia khung giờ hợp lý để không ùn ứ và chốt rõ mốc giao hồ sơ tổng hợp.",
-      5: "Cung cấp bản đề xuất lịch trình trọn gói rõ ràng (danh mục TT 32, hướng dẫn chuẩn bị trước khám, mốc trả hồ sơ và đầu mối hỗ trợ trực tiếp), đồng thời phối hợp sớm các bộ phận nội bộ để bảo đảm cam kết chất lượng với đối tác.",
+      5: "Cung cấp bản đề xuất lịch trình trọn gói rõ ràng (danh mục TT 25/2026, hướng dẫn chuẩn bị trước khám, mốc trả hồ sơ và đầu mối hỗ trợ trực tiếp), đồng thời phối hợp sớm các bộ phận nội bộ để bảo đảm cam kết chất lượng với đối tác.",
     },
   },
   {
@@ -902,6 +902,279 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
 
   // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ TIẾP NHẬN ====================
   {
+    key: "tn-c3-wrong-lab-slip-after-print",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Khi tiếp nhận đăng ký xét nghiệm theo chỉ định bác sĩ ngoài tại {position}, sau khi đã in phiếu chỉ định xét nghiệm cho người bệnh đi đóng tiền thì bạn phát hiện thông tin nhập vào trên hệ thống bị sai sót cần điều chỉnh kịp thời.",
+    prompt: "Bạn sẽ xử lý khắc phục và phối hợp với thu ngân / khu cận lâm sàng như thế nào?",
+    sourceRef: "An toàn định danh người bệnh IPSG 1 & Quy trình xử lý sai sót đăng ký hành chính (TT 43/2018)",
+    levels: {
+      1: "Đợi người bệnh sang khu cận lâm sàng nếu kỹ thuật viên phát hiện ra thì mới quay lại sửa.",
+      2: "Gọi người bệnh quay lại bàn tiếp nhận nhưng ngại nói rõ có sai sót nên yêu cầu họ đi đóng lại từ đầu.",
+      3: "Chủ động liên hệ ngay với quầy thu ngân hoặc gọi người bệnh quay lại, xin lỗi chân thành và điều chỉnh lại đúng thông tin trên phiếu trước khi đóng tiền/lấy mẫu.",
+      4: "Phối hợp nhanh với thu ngân hủy/điều chỉnh phiếu kịp thời (hoặc báo ngay khu lấy mẫu nếu người bệnh đã đóng tiền) để người bệnh không phải chờ đợi lòng vòng, xác nhận lại đủ 2 yếu tố định danh và bàn giao phiếu chính xác.",
+      5: "Chặn đứng sai sót êm ái trước khi ảnh hưởng đến việc đóng tiền hay lấy mẫu, giữ trọn niềm tin người bệnh; sau ca ghi nhận nguyên nhân dễ nhầm (nhập vội giờ cao điểm, chữ chỉ định viết tay khó đọc) vào báo cáo Near-Miss gửi KHNV để cải thiện bước đối chiếu trước khi bấm in.",
+    },
+  },
+  {
+    key: "tn-c2-two-staff-counter-sync",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Giờ cao điểm 08:00 sáng tại quầy {position} có 2 điều dưỡng trực cùng lúc: một bên đang xử lý đăng ký nhóm khách KSK doanh nghiệp dài, bên còn lại có 6 khách khám lẻ và điện thoại tổng đài đổ chuông liên tục.",
+    prompt: "Bạn sẽ phối hợp phân vai với đồng nghiệp trực cùng quầy như thế nào?",
+    sourceRef: "Phối hợp vận hành quầy Tiếp nhận (định mức 2 nhân sự/ca) & TeamSTEPPS",
+    levels: {
+      1: "Mỗi người làm riêng máy của mình, ai gặp khách đông hay điện thoại đổ chuông thì tự xoay xở.",
+      2: "Nghe điện thoại vội vàng rồi để khách khám lẻ chờ lâu mà không trao đổi phân vai với đồng nghiệp.",
+      3: "Trao đổi nhanh với đồng nghiệp tách luồng: một người chuyên xử lý khám lẻ & điện thoại, người còn lại hoàn tất hồ sơ khách đoàn.",
+      4: "Phân vai rõ ràng theo luồng (khám lẻ ưu tiên/người cao tuổi – khách đoàn KSK – tổng đài), chủ động đỡ điện thoại khi đồng nghiệp đang nhập hồ sơ phức tạp và ra hiệu đồng bộ để cả hai quầy chạy mượt.",
+      5: "Phối hợp nhịp nhàng như một cặp ăn ý: chia luồng rõ ràng, ưu tiên người cao tuổi/nhịn đói xét nghiệm, giữ giọng tổng đài bình tĩnh chuyên nghiệp và sau giờ cao điểm trao đổi nhanh cách sắp sẵn biểu mẫu cho sáng hôm sau.",
+    },
+  },
+  {
+    key: "tn-c2-speech-therapy-handover",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Cuối ca sáng tại {position}, có 2 phụ huynh vừa gọi điện xin dời lịch hẹn Âm ngữ trị liệu trong chiều nay và 1 phiếu chỉ định xét nghiệm của bác sĩ đối tác hẹn khách quay lại đóng tiền đầu giờ chiều. Đồng nghiệp ca chiều sắp vào thay ca.",
+    prompt: "Bạn sẽ bàn giao các đầu việc hành chính và lịch hẹn này cho ca chiều như thế nào?",
+    sourceRef: "Chuẩn bàn giao hành chính Tiếp nhận & Quản trị lịch hẹn Âm ngữ trị liệu",
+    levels: {
+      1: "Nhớ trong đầu rồi về, khi nào phụ huynh gọi lại ca chiều sẽ tự hỏi lại từ đầu.",
+      2: "Ghi vội tên phụ huynh lên mẩu giấy rời để trên bàn mà không ghi khung giờ mới hay số điện thoại.",
+      3: "Cập nhật lịch dời trên sổ/bảng lịch Âm ngữ trị liệu và nhắn rõ với đồng nghiệp ca chiều về 2 ca đổi lịch cùng 1 ca xét nghiệm hẹn quay lại.",
+      4: "Cập nhật đầy đủ lên bảng lịch chung, xác nhận đã báo cho chuyên viên Âm ngữ trị liệu biết giờ trống/giờ mới và bàn giao rõ tên – số điện thoại – ghi chú của khách xét nghiệm cho ca chiều.",
+      5: "Hoàn tất bàn giao sạch 100% trên cả hệ thống lịch hẹn và sổ bàn giao quầy (kèm xác nhận đồng bộ với chuyên viên Âm ngữ trị liệu), giúp ca chiều tiếp đón mượt mà không để phụ huynh hay khách phải trình bày lại.",
+    },
+  },
+  {
+    key: "tn-p1-bhyt-vssid-verify",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Một bệnh nhân lớn tuổi đến quầy {position} đăng ký khám BHYT nhưng quên mang thẻ giấy, chỉ có CCCD gắn chip và không rành cách mở ứng dụng VssID/VNeID trên điện thoại.",
+    prompt: "Bạn sẽ thực hiện thủ tục tiếp nhận và hỗ trợ người bệnh theo cách nào?",
+    sourceRef: "Quy định tiếp nhận khám chữa bệnh BHYT bằng CCCD gắn chip / VssID / VNeID",
+    levels: {
+      1: "Báo bệnh nhân không có thẻ BHYT giấy thì chuyển sang khám dịch vụ tự túc cho nhanh.",
+      2: "Yêu cầu bệnh nhân tự đứng sang một bên gọi người nhà chụp ảnh thẻ gửi qua rồi mới tiếp nhận.",
+      3: "Dùng đầu đọc quét mã QR trên CCCD gắn chip để tra cứu thông tuyến BHYT ngay trên hệ thống HIS và hoàn tất đăng ký cho bác.",
+      4: "Quét CCCD tra cứu BHYT chuẩn xác trên cổng, giải thích nhẹ nhàng cho bác yên tâm rằng chỉ cần CCCD gắn chip vẫn hưởng đủ quyền lợi BHYT và kiểm tra khớp 2 yếu tố định danh trước khi in phiếu.",
+      5: "Hoàn tất đăng ký BHYT mượt mà qua CCCD gắn chip, hướng dẫn ngắn gọn bác (hoặc người nhà) cách lưu thẻ trên VNeID/VssID cho những lần sau và dặn rõ hướng di chuyển sang khu Đo sinh hiệu.",
+    },
+  },
+  {
+    key: "tn-p1-his-slowdown-handling",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Khoảng 08:30 sáng tại {position}, hệ thống phần mềm HIS bỗng phản hồi chậm khoảng 3–4 phút khiến hàng khách chờ đăng ký khám dài dần và bắt đầu có người sốt ruột hỏi lý do.",
+    prompt: "Bạn sẽ xử lý nghiệp vụ tiếp nhận và trấn an khách hàng như thế nào?",
+    sourceRef: "Kỹ năng xử lý sự cố vận hành quầy Tiếp nhận & Giao tiếp chủ động",
+    levels: {
+      1: "Cúi đầu bấm máy liên tục trong im lặng chờ mạng hồi lại mà không giải thích với khách đang chờ.",
+      2: "Than phiền trước mặt khách rằng phần mềm hay bị treo quá nên mọi người ráng đợi.",
+      3: "Chủ động xin lỗi khách vì hệ thống đang xử lý chậm tạm thời, báo ngay bộ phận CNTT/KHNV kiểm tra và tiếp tục thu sẵn giấy tờ phân loại trong lúc chờ.",
+      4: "Giao tiếp minh bạch, lịch sự để khách yên tâm, tận dụng vài phút chờ rà sẵn CCCD/giấy chỉ định bác sĩ ngoài/nhu cầu khám của từng khách để ngay khi HIS thông là nhập cực nhanh không ùn ứ.",
+      5: "Giữ trọn trải nghiệm tích cực dù hệ thống chậm: chủ động thông báo thời gian dự kiến, sàng lọc trước giấy tờ và ưu tiên người cao tuổi/nhịn đói xét nghiệm, phối hợp nhanh CNTT/KHNV xử lý dứt điểm và rút ngắn tối đa thời gian giải tỏa hàng chờ.",
+    },
+  },
+  {
+    key: "tn-p3-data-privacy-counter",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Tại quầy {position} đang có nhiều khách đứng sát nhau làm thủ tục, màn hình máy tính đăng ký hiển thị thông tin cá nhân/số điện thoại/chẩn đoán cũ của bệnh nhân trước và một người đứng sau vô tình nhìn vào hỏi thăm về người quen.",
+    prompt: "Bạn sẽ bảo đảm nguyên tắc bảo mật thông tin người bệnh tại quầy hành chính như thế nào?",
+    sourceRef: "Luật Khám bệnh, chữa bệnh 2023 – Bảo mật thông tin hành chính & hồ sơ người bệnh",
+    levels: {
+      1: "Vẫn để nguyên màn hình cũ và trả lời sơ qua vài thông tin vì thấy họ nói là người quen của bệnh nhân.",
+      2: "Tắt vội màn hình nhưng không giải thích lý do khiến người hỏi thấy khó chịu.",
+      3: "Lịch sự từ chối cung cấp thông tin cá nhân của bệnh nhân khác theo quy định bảo mật và chuyển ngay sang màn hình đăng ký mới.",
+      4: "Khéo léo giải thích quy định bảo mật thông tin người bệnh với thái độ tôn trọng, giữ góc màn hình không lộ ra ngoài và mời khách đứng đúng vạch chờ riêng tư.",
+      5: "Bảo vệ tuyệt đối dữ liệu cá nhân/hồ sơ trên màn hình và giấy tờ tại quầy (úp mặt phiếu chưa giao, khóa màn hình khi rời bàn), đồng thời duy trì văn hóa nhắc nhẹ giữ khoảng cách riêng tư lịch sự tại quầy Tiếp nhận.",
+    },
+  },
+  {
+    key: "tn-p3-billing-sync-correction",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Khách hàng đăng ký gói xét nghiệm theo chỉ định bác sĩ ngoài tại {position} sau khi sang quầy Thu ngân mới phát hiện có 1 mục xét nghiệm khách muốn bỏ bớt vì đã làm tuần trước, quay lại đề nghị điều chỉnh phiếu.",
+    prompt: "Bạn sẽ phối hợp giữa Tiếp nhận và Thu ngân xử lý yêu cầu điều chỉnh này như thế nào?",
+    sourceRef: "Quy trình phối hợp Tiếp nhận – Thu ngân & Hài lòng khách hàng ngoại trú",
+    levels: {
+      1: "Nói phiếu đã in rồi không sửa được nữa, đề nghị khách cứ đóng tiền làm luôn cho đủ bộ.",
+      2: "Gạch bút bi trực tiếp lên tờ phiếu in rồi bảo khách mang sang Thu ngân tự tính lại tiền.",
+      3: "Kiểm tra lại danh mục trên HIS, hủy/cập nhật chính xác mục xét nghiệm theo mong muốn của khách, in lại phiếu mới và hướng dẫn khách sang Thu ngân.",
+      4: "Cập nhật chính xác trên hệ thống, xác nhận lại với khách những mục còn lại có đảm bảo yêu cầu chuyên môn hay cần nhịn ăn không, đồng thời gọi/nhắn nhanh cho Thu ngân biết mã phiếu mới để khách không phải chờ lại từ đầu.",
+      5: "Xử lý điều chỉnh minh bạch, đồng bộ 100% dữ liệu giữa Tiếp nhận – Thu ngân – Cận lâm sàng không để lệch thu chi hay sai mẫu xét nghiệm, và tạo thói quen đọc xác nhận nhanh lại danh mục trước khi bấm in phiếu cho mọi ca chỉ định ngoài.",
+    },
+  },
+  {
+    key: "tn-c2-ksk-morning-prep",
+    domainCode: "C2",
+    defaultScope: "adjacent",
+    onlyGroups: ["tiep_nhan"],
+    scenario:
+      "Sáng Thứ 5 có lịch đón đoàn Khám sức khỏe định kỳ (TT 25/2026) gồm 40 nhân viên doanh nghiệp từ 07:30, đồng thời vẫn tiếp nhận bệnh nhân khám BHYT thường quy tại quầy {position}.",
+    prompt: "Bạn sẽ phối hợp cùng đồng nghiệp và bộ phận KSK chuẩn bị đón khách từ đầu ca như thế nào?",
+    sourceRef: "Quy trình tổ chức Khám sức khỏe định kỳ TT 25/2026/TT-BYT & Điều phối Tiếp nhận",
+    levels: {
+      1: "Đợi đúng 07:30 khi đoàn khách tới đông rồi mới mở danh sách ra đối chiếu từng người.",
+      2: "In sẵn danh sách đoàn nhưng để khách đoàn đứng xếp hàng chung một hàng với khách khám BHYT.",
+      3: "Kiểm tra trước danh sách đoàn từ đầu ca, phân riêng một nhân sự tiếp nhận hồ sơ đoàn và một nhân sự giữ luồng khách khám BHYT thường quy.",
+      4: "Phối hợp trước với đầu mối KSK/KHNV rà soát danh sách và phiếu khám chuẩn bị sẵn theo nhóm nhỏ, bố trí khu bàn tiếp nhận riêng cho đoàn để luồng khám BHYT không bị ùn ứ.",
+      5: "Chủ động chuẩn bị trọn bộ hồ sơ/danh sách theo TT 25/2026 trước giờ đón khách 15 phút, phân luồng rõ ràng giữa khách đoàn và khách lẻ, đồng thời trao đổi nhanh với đầu mối dẫn đoàn để điều tiết nhịp vào quầy êm ái suốt buổi sáng.",
+    },
+  },
+  // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ HỒ SƠ KSK (TT 25/2026) ====================
+  {
+    key: "ksk-c1-group-guidance",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Trong buổi Khám sức khỏe định kỳ theo Thông tư 25/2026/TT-BYT, một nhóm nhân viên doanh nghiệp tỏ ra lúng túng không rõ thứ tự đi các mục khám (xét nghiệm máu, siêu âm, khám nội, mắt, TMH) và hỏi dồn tại bàn {position}.",
+    prompt: "Bạn sẽ giao tiếp và hướng dẫn khách đoàn KSK như thế nào?",
+    sourceRef: "Thông tư 25/2026/TT-BYT & Quản trị trải nghiệm khách hàng KSK doanh nghiệp",
+    levels: {
+      1: "Bảo khách cứ nhìn theo danh sách in trên tờ phiếu khám rồi tự đi tìm từng phòng theo thứ tự.",
+      2: "Đọc nhanh một lượt tên tất cả các phòng rồi mời khách tự di chuyển.",
+      3: "Hướng dẫn rõ ưu tiên làm các mục cần nhịn ăn (lấy máu, siêu âm bụng) trước, sau đó mới đi các phòng chuyên khoa khác.",
+      4: "Giải thích ngắn gọn dễ hiểu theo lộ trình 2 chặng (nhịn ăn trước – chuyên khoa sau), đánh dấu trực quan các mục cần làm trên phiếu và chỉ rõ khu vực chờ tương ứng để khách không đi vòng vèo.",
+      5: "Chủ động hướng dẫn mạch lạc theo nhóm nhỏ 5–7 người để không dồn ứ một phòng, dặn kỹ bước quay lại bàn tổng hợp nộp phiếu trước khi về và phối hợp trưởng đoàn doanh nghiệp giữ nhịp di chuyển êm ái.",
+    },
+  },
+  {
+    key: "ksk-c1-missing-result-explain",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Một khách hàng cá nhân làm hồ sơ Khám sức khỏe đi làm quay lại bàn {position} hỏi gấp kết quả trong ngày, nhưng một kết quả cận lâm sàng vẫn đang chờ hoàn tất ký duyệt nên chưa thể kết luận ngay.",
+    prompt: "Bạn sẽ trao đổi và giữ sự hài lòng cho khách hàng ra sao?",
+    sourceRef: "Quy tắc ứng xử Bộ Y tế (TT 07/2014) & Quy trình trả hồ sơ KSK TT 25/2026",
+    levels: {
+      1: "Nói gọn là chưa có kết quả nên mời khách cứ ngồi đợi khi nào có sẽ gọi tên.",
+      2: "Giải thích rằng phòng xét nghiệm làm chậm nên bộ phận hồ sơ chưa thể trả được.",
+      3: "Xin lỗi vì để khách chờ, gọi kiểm tra ngay tiến độ kết quả cận lâm sàng để báo mốc thời gian dự kiến chính xác cho khách.",
+      4: "Xác minh trực tiếp mốc hoàn tất kết quả và giờ bác sĩ ký kết luận, thông báo rõ thời gian nhận hồ sơ hoặc đề xuất phương án nhận linh hoạt (chờ ngắn hoặc gửi thông báo khi xong) để khách chủ động công việc.",
+      5: "Giao tiếp minh bạch, cầu thị giúp khách yên tâm chờ đúng giờ hẹn, đồng thời theo sát khâu ký kết luận ngay khi có kết quả CLS để trả hồ sơ chuẩn xác đủ chữ ký/dấu ngay lập tức.",
+    },
+  },
+  {
+    key: "ksk-c1-privacy-ksk-report",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Khi trả hồ sơ Khám sức khỏe định kỳ cho đoàn doanh nghiệp tại {position}, một đồng nghiệp cùng công ty của nhân viên khác đứng cạnh đề nghị xem giúp kết quả xét nghiệm máu của người kia vì 'họ nhờ xem hộ'.",
+    prompt: "Bạn sẽ xử lý yêu cầu này theo nguyên tắc bảo mật thông tin y tế như thế nào?",
+    sourceRef: "Luật Khám bệnh, chữa bệnh 2023 & Bảo mật hồ sơ KSK định kỳ TT 25/2026",
+    levels: {
+      1: "Mở hồ sơ đưa xem nhanh vì thấy họ làm cùng công ty và đi khám chung một đoàn.",
+      2: "Chỉ đọc miệng kết quả tổng quát mà không đưa tờ phiếu cho người đó cầm.",
+      3: "Lịch sự từ chối và giải thích rằng hồ sơ sức khỏe cá nhân chỉ được giao trực tiếp cho chính chủ hoặc người có ủy quyền/đầu mối hợp đồng đúng quy định.",
+      4: "Từ chối khéo léo trên tinh thần bảo vệ quyền riêng tư người lao động, niêm phong kín từng bộ hồ sơ cá nhân trong phong bì riêng trước khi bàn giao theo đúng danh sách ký nhận của đầu mối doanh nghiệp.",
+      5: "Thực hiện nghiêm quy chuẩn bảo mật 100% từ khâu xếp hồ sơ, đóng phong bì kín từng cá nhân đến biên bản bàn giao có chữ ký xác nhận, tạo sự tin cậy tuyệt đối cho cả người lao động lẫn doanh nghiệp đối tác.",
+    },
+  },
+  {
+    key: "ksk-c2-cls-missing-sign-sync",
+    domainCode: "C2",
+    defaultScope: "adjacent",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Cuối buổi sáng tổng hợp hồ sơ KSK tại {position}, bạn phát hiện 4 hồ sơ khách đoàn bị thiếu chữ ký hoặc chưa ghi kết luận phân loại sức khỏe ở một phòng chuyên khoa trong khi đoàn sắp kết thúc buổi khám.",
+    prompt: "Bạn sẽ phối hợp với các phòng khám liên quan để bổ sung kịp thời như thế nào?",
+    sourceRef: "Phối hợp vận hành Hồ sơ KSK – Phòng khám chuyên khoa (TT 25/2026/TT-BYT)",
+    levels: {
+      1: "Để nguyên 4 hồ sơ thiếu đó lại, chờ hôm sau hoặc khi nào công ty hỏi mới đi tìm phòng ký bổ sung.",
+      2: "Nhắn tin trách móc lên nhóm chung rằng phòng khám làm ẩu hay quên ký hồ sơ KSK.",
+      3: "Tập hợp riêng 4 hồ sơ thiếu, liên hệ trực tiếp điều dưỡng/bác sĩ phòng chuyên khoa liên quan để đối chiếu kết quả trên HIS và hoàn thiện chữ ký ngay trong buổi.",
+      4: "Rà soát chính xác từng mục thiếu kèm kết quả đã lưu trên hệ thống, phối hợp nhẹ nhàng cùng phòng chuyên khoa hoàn tất ký kết luận đúng chuẩn TT 25/2026 trước khi chốt sổ ngày.",
+      5: "Hoàn tất sạch 100% hồ sơ ngay trong ngày không gây phiền hà cho khách, đồng thời thống nhất mẹo đánh dấu nhanh những mục dễ sót chữ ký với điều dưỡng các phòng để giảm tỷ lệ thiếu mục các đoàn sau.",
+    },
+  },
+  {
+    key: "ksk-c2-shift-data-entry-sync",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Đoàn KSK 100 người khám trong 2 ngày liên tiếp; cuối ngày đầu tiên tại {position} mới nhập liệu xong 65 hồ sơ, còn 35 hồ sơ đang chờ kết quả xét nghiệm gửi về sáng hôm sau.",
+    prompt: "Bạn sẽ tổ chức phân loại hồ sơ và phối hợp với đồng nghiệp/KHNV cho ngày khám tiếp theo ra sao?",
+    sourceRef: "Quản trị tiến độ nhập liệu hồ sơ KSK định kỳ (TT 25/2026/TT-BYT)",
+    levels: {
+      1: "Xếp chung tất cả hồ sơ đã nhập và chưa nhập vào một chồng để sáng mai rà lại từ đầu.",
+      2: "Tách sơ 2 chồng giấy nhưng không ghi rõ danh sách 35 người đang chờ kết quả mục nào.",
+      3: "Phân riêng 2 nhóm hồ sơ (đã hoàn tất / đang chờ kết quả CLS) kèm danh sách đánh dấu mã hồ sơ còn thiếu để sáng mai xử lý nối tiếp ngay.",
+      4: "Cập nhật bảng theo dõi tiến độ theo từng mã nhân viên (đã nhập – chờ CLS – chờ ký kết luận), báo nhanh tiến độ cho đầu mối KHNV để chủ động hẹn giờ trả hồ sơ chuẩn xác cho doanh nghiệp.",
+      5: "Duy trì bảng kiểm soát tiến độ KSK minh bạch theo thời gian thực (0 thất lạc, rõ từng mục tồn), giúp bất kỳ đồng nghiệp nào vào hỗ trợ cũng tiếp nối được ngay trong 2 phút và bảo đảm trả hồ sơ đúng cam kết 100%.",
+    },
+  },
+  {
+    key: "ksk-p1-tt25-data-accuracy",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Khi nhập liệu và hoàn thiện hồ sơ Khám sức khỏe định kỳ theo Thông tư 25/2026/TT-BYT tại {position}, bạn thấy danh sách doanh nghiệp gửi có 2 nhân viên trùng họ tên và một số trường ngày sinh/số CCCD bị lệch giữa file Excel và phiếu khám giấy.",
+    prompt: "Bạn sẽ thực hiện bước đối chiếu và chuẩn hóa dữ liệu hồ sơ KSK như thế nào?",
+    sourceRef: "Thông tư 25/2026/TT-BYT – Chuẩn hóa thông tin hành chính & liên thông dữ liệu KSK",
+    levels: {
+      1: "Nhập theo file Excel công ty gửi cho nhanh mà không cần đối chiếu lại phiếu giấy hay CCCD.",
+      2: "Tự đoán người nào ứng với phiếu nào dựa theo thứ tự xếp chồng hồ sơ.",
+      3: "Tạm dừng nhập 2 hồ sơ trùng tên, đối chiếu trực tiếp CCCD/năm sinh trên hệ thống HIS và phiếu khám gốc trước khi nhập kết quả.",
+      4: "Kiểm tra chéo đủ 3 yếu tố (họ tên – ngày sinh – số CCCD/mã nhân viên), xác nhận lại với đầu mối doanh nghiệp các trường lệch thông tin để bảo đảm 100% hồ sơ khớp đúng người trước khi xuất bản in/liên thông.",
+      5: "Áp dụng quy trình đối soát dữ liệu đầu vào chuẩn ngay từ bước nhận danh sách doanh nghiệp (lọc trùng tên, chuẩn định dạng ngày sinh `dd/mm/yyyy` và CCCD trước ngày khám) để triệt tiêu hoàn toàn nguy cơ nhập nhầm kết quả giữa 2 người.",
+    },
+  },
+  {
+    key: "ksk-p1-final-audit-before-release",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Trước giờ bàn giao 60 bộ hồ sơ Khám sức khỏe định kỳ (TT 25/2026) cho doanh nghiệp tại {position}, thời gian khá gấp nhưng bạn cần chắc chắn không có hồ sơ nào thiếu kết luận phân loại sức khỏe, dấu giáp lai ảnh hoặc kết quả xét nghiệm đính kèm.",
+    prompt: "Bạn sẽ thực hiện khâu kiểm tra cuối cùng (QC hồ sơ) như thế nào?",
+    sourceRef: "Quy trình kiểm soát chất lượng hồ sơ KSK định kỳ (TT 25/2026/TT-BYT)",
+    levels: {
+      1: "Đếm đủ số lượng 60 bộ là đóng thùng giao luôn vì từng phòng đã tự ký trước đó rồi.",
+      2: "Chỉ lật xem ngẫu nhiên 2–3 bộ đầu tiên thấy ổn thì bàn giao hết cả đoàn.",
+      3: "Rà soát lần lượt từng bộ hồ sơ theo danh mục cơ bản: đủ phiếu kết quả xét nghiệm, có kết luận phân loại sức khỏe và chữ ký bác sĩ kết luận.",
+      4: "Kiểm tra 100% hồ sơ theo bảng kiểm chuẩn TT 25/2026 (thông tin hành chính, ảnh/dấu giáp lai nếu có yêu cầu, đủ kết quả CLS, phân loại sức khỏe, chữ ký & dấu đơn vị) và đối chiếu khớp số lượng với danh sách đoàn.",
+      5: "Thực hiện kiểm soát chất lượng 2 lớp (đối soát hệ thống + rà bảng kiểm vật lý từng bộ), tách riêng các trường hợp có chỉ số bất thường cần tư vấn theo dõi sức khỏe để bác sĩ lưu ý riêng cho người lao động, bảo đảm bàn giao sạch 100% không sai sót.",
+    },
+  },
+  {
+    key: "ksk-c3-bottleneck-report-khnv",
+    domainCode: "C3",
+    defaultScope: "support",
+    onlyGroups: ["ksk"],
+    scenario:
+      "Trong 2 đợt KSK doanh nghiệp liên tiếp, bạn nhận thấy khâu chờ tập hợp phiếu giấy từ các phòng chuyên khoa về bàn {position} thường mất thêm 1–2 ngày làm chậm tiến độ trả hồ sơ cho đối tác.",
+    prompt: "Bạn sẽ báo cáo và đề xuất cải tiến quy trình này với phòng KHNV / cấp trên như thế nào?",
+    sourceRef: "Cải tiến quy trình vận hành KSK định kỳ (PDCA) & Phối hợp KSK – KHNV",
+    levels: {
+      1: "Chấp nhận chờ các phòng gom xong khi nào rảnh gửi về thì nhập liệu khi đó.",
+      2: "Than phiền riêng với đồng nghiệp rằng các phòng gửi phiếu về chậm quá làm mình phải làm gấp.",
+      3: "Báo cáo tình trạng chậm gom phiếu trong buổi giao ban để phòng KHNV nhắc các phòng gửi phiếu sớm hơn.",
+      4: "Thống kê cụ thể thời gian trễ ở từng khâu (CLS, chuyên khoa, ký kết luận) qua 2 đợt KSK và đề xuất mốc giờ chốt gom phiếu cố định cuối mỗi buổi khám gửi KHNV xem xét.",
+      5: "Đề xuất quy trình thu gom và nhập liệu cuốn chiếu ngay trong ngày khám (kèm bảng kiểm tra bàn giao phiếu cuối buổi sáng/chiều) giúp rút ngắn thời gian trả hồ sơ KSK từ vài ngày xuống đúng mốc cam kết mà không gây quá tải dồn cuối đợt.",
+    },
+  },
+  {
     key: "tn-phone-speech-therapy",
     domainCode: "C1",
     defaultScope: "primary",
@@ -941,15 +1214,15 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     defaultScope: "adjacent",
     onlyGroups: ["tiep_nhan"],
     scenario:
-      "Sáng Thứ 3, tại bàn {position} cùng lúc có khách đăng ký khám lượt, khách đăng ký Khám sức khỏe đi làm và một người cao tuổi vừa đăng ký xong nhưng có vẻ hơi mệt. Bàn {adjacent} (Đo sinh hiệu) ngay kế bên đang có hàng chờ.",
-    prompt: "Bạn sẽ đăng ký và phối hợp chuyển luồng sang bàn Đo sinh hiệu như thế nào?",
+      "Sáng Thứ 3, tại bàn {position} cùng lúc có khách đăng ký khám lượt, khách đăng ký Khám sức khỏe đi làm và một người cao tuổi vừa đăng ký xong nhưng có vẻ hơi mệt. Do khu Đo sinh hiệu nằm ở vị trí cách xa bàn Tiếp nhận (không thể quan sát trực tiếp hay gọi miệng sang được), bạn cần phối hợp để bác được kiểm tra sớm.",
+    prompt: "Bạn sẽ đăng ký và phối hợp chuyển luồng sang khu Đo sinh hiệu như thế nào?",
     sourceRef: "Phối hợp Tiếp nhận – Đo sinh hiệu & Tối ưu luồng khám ngoại trú",
     levels: {
-      1: "Hoàn tất thủ tục đăng ký lần lượt từng người theo đúng thứ tự xếp hàng rồi chỉ tay cho khách tự sang bàn Đo sinh hiệu.",
-      2: "Đăng ký xong cho người cao tuổi trước nhưng không báo thêm thông tin gì cho bàn Đo sinh hiệu.",
-      3: "Hoàn tất nhanh thủ tục đăng ký cho người cao tuổi có vẻ mệt, đồng thời nhắc rõ với bàn Đo sinh hiệu chú ý ưu tiên lấy sinh hiệu trước cho bác.",
-      4: "Phân loại nhanh nhu cầu (khám lượt, KSK, ưu tiên người cao tuổi mệt), nhập đầy đủ thông tin định danh/loại dịch vụ để bàn Đo sinh hiệu không phải hỏi lại và báo ngắn cho đồng nghiệp Đo sinh hiệu tiếp nhận ưu tiên ngay.",
-      5: "Điều phối nhịp nhàng cả 3 luồng (khám lượt – KSK – ca ưu tiên), hoàn thiện dữ liệu đầu vào sạch 100% và trao đổi tín hiệu nhanh với bàn Đo sinh hiệu giúp người cao tuổi được kiểm tra dấu hiệu sinh tồn tức thì mà luồng khách khác vẫn hài lòng.",
+      1: "Hoàn tất thủ tục đăng ký lần lượt từng người theo đúng thứ tự xếp hàng rồi chỉ đường cho khách tự đi sang khu Đo sinh hiệu.",
+      2: "Đăng ký xong cho người cao tuổi trước nhưng không gọi báo hay ghi chú ưu tiên cho khu Đo sinh hiệu.",
+      3: "Hoàn tất nhanh thủ tục đăng ký cho người cao tuổi có vẻ mệt, đồng thời gọi điện nội bộ hoặc nhắn tin báo khu Đo sinh hiệu chú ý ưu tiên lấy sinh hiệu trước cho bác.",
+      4: "Phân loại nhanh nhu cầu (khám lượt, KSK, ưu tiên người cao tuổi mệt), nhập đầy đủ thông tin định danh/loại dịch vụ trên HIS, gọi báo trước cho điều dưỡng khu Đo sinh hiệu và hỗ trợ/nhờ người dẫn bác di chuyển an toàn sang khu Đo sinh hiệu.",
+      5: "Điều phối nhịp nhàng cả 3 luồng (khám lượt – KSK – ca ưu tiên), hoàn thiện dữ liệu đầu vào sạch 100%, chủ động liên hệ nội bộ báo trước kèm ghi chú ưu tiên và bố trí hỗ trợ di chuyển an toàn giúp người cao tuổi được kiểm tra dấu hiệu sinh tồn tức thì mà luồng khách khác vẫn hài lòng.",
     },
   },
   {
@@ -1223,7 +1496,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "incident-near-miss-reporting",
     domainCode: "C3",
     defaultScope: "support",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "tiep_nhan"],
     scenario:
       "Trước khi tiến hành bước chuyên môn tại {position}, bạn kịp thời phát hiện ra một sai sót nguy hiểm suýt xảy ra (Near-Miss: ví dụ nhầm tên bệnh nhân trùng họ trên phiếu chỉ định hoặc nhầm loại thuốc/vật tư chuẩn bị sẵn) và đã chặn đứng trước khi tác động đến người bệnh.",
     prompt: "Sau khi đã chặn kịp sự cố suýt xảy ra này, bạn sẽ làm gì tiếp theo?",

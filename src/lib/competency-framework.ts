@@ -310,10 +310,10 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
     "Kiểm soát 100% cơ số xe cấp cứu, thuốc cấp cứu (hạn dùng, niêm phong) & vật tư/oxy/monitor đầu ca",
     "Thuần thục và kích hoạt tức thì các phác đồ cấp cứu (Phản vệ TT 51/2017, CPR, hạ đường huyết, cơn tăng huyết áp cấp cứu)",
   ],
-  ksk: ["Chuẩn hồ sơ KSK TT 32/TT 25", "Bảo mật thông tin y tế", "Hỗ trợ phân luồng khách đoàn KSK"],
+  ksk: ["Chuẩn hồ sơ KSK định kỳ theo TT 25/2026/TT-BYT", "Bảo mật thông tin y tế", "Hỗ trợ phân luồng khách đoàn KSK"],
   khnv: [
     "Kiểm soát & giám định hồ sơ BHYT ngoại trú (QĐ 130/QĐ-BYT)",
-    "Tổ chức & triển khai quy trình Khám sức khỏe (TT 32/2023 & TT 25)",
+    "Tổ chức & triển khai quy trình Khám sức khỏe định kỳ (TT 25/2026/TT-BYT)",
     "Giám sát hoạt động chuyên môn & tuân thủ quy trình điều dưỡng",
     "Sắp lịch vận hành, cân bằng tải & điều phối thay thế ca trực điều dưỡng",
     "Giám sát toàn diện hoạt động điều dưỡng & quản lý chất lượng phòng khám",
@@ -374,7 +374,7 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
   khnv: [
     "Quản lý, rà soát và phòng ngừa xuất toán hồ sơ BHYT ngoại trú (trùng khung giờ kỹ thuật, chữ ký, vật tư tiêu hao theo QĐ 130/QĐ-BYT)",
     "Cải tiến quy trình lập giấy chứng nhận nghỉ việc hưởng BHXH (giảm sai sót hành chính/mã bệnh dẫn tới phải nhập và in lại gây lãng phí và kéo dài thời gian chờ của người bệnh)",
-    "Tổ chức, điều phối và triển khai quy trình Khám sức khỏe (đoàn doanh nghiệp, cá nhân, liên thông hồ sơ TT 32/2023 & TT 25)",
+    "Tổ chức, điều phối và triển khai quy trình Khám sức khỏe định kỳ (đoàn doanh nghiệp, cá nhân, áp dụng mới theo TT 25/2026/TT-BYT thay cho TT 32)",
     "Giám sát hoạt động chuyên môn của điều dưỡng tại các vị trí, rà soát chứng chỉ hành nghề/đăng ký nhân lực BHXH và giải quyết phản ánh/khiếu nại",
     "Sắp lịch vận hành cho điều dưỡng (phân bổ theo giờ tích lũy, xoay vòng đào tạo chéo, xử lý phép đột xuất & cân bằng tải các ca) và báo cáo tham mưu Ban Giám đốc",
     "RÀNG BUỘC CẤM TUYỆT ĐỐI: Phòng KHNV KHÔNG can thiệp lâm sàng trực tiếp với người bệnh hằng ngày — TUYỆT ĐỐI KHÔNG tạo tình huống KHNV tư vấn thuốc/kê đơn, đo sinh hiệu, làm thủ thuật/tiêm truyền, tiếp nhận bệnh nhân chờ khám, vãn khách hay 'khu vực chờ quanh KHNV'",
@@ -437,6 +437,10 @@ export function resolveStaffPositionMatrix(
       const pCluster = inferClinicCluster(p);
       // Đo sinh hiệu chỉ ghép với Phòng cấp cứu, Đo ECG, Tiếp nhận, Siêu âm (không ghép phòng khám chuyên khoa như Dị ứng - Miễn dịch)
       if (primaryGroup === "sinh_hieu" && !targetAdjacentGroups.has(grp)) {
+        return false;
+      }
+      // Tiếp nhận / KSK không tự động kéo Phòng cấp cứu hay KHNV vào làm khu vực chuyển luồng thường quy
+      if ((primaryGroup === "tiep_nhan" || primaryGroup === "ksk") && (grp === "cap_cuu" || grp === "khnv")) {
         return false;
       }
       // Phòng hoạt động độc lập (Dị ứng - Miễn dịch) không tự động kéo vào làm phòng kế bên cho cụm khác
