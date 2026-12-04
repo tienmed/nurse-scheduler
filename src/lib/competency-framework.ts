@@ -381,11 +381,10 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
     "RÀNG BUỘC CẤM TUYỆT ĐỐI: Phòng KHNV KHÔNG can thiệp lâm sàng trực tiếp với người bệnh hằng ngày — TUYỆT ĐỐI KHÔNG tạo tình huống KHNV tư vấn thuốc/kê đơn, đo sinh hiệu, làm thủ thuật/tiêm truyền, tiếp nhận bệnh nhân chờ khám, vãn khách hay 'khu vực chờ quanh KHNV'",
   ],
   dieu_duong_tong_quat: [
-    "Vận dụng Quy trình điều dưỡng 5 bước (Nhận định - Chẩn đoán - Lập kế hoạch - Thực hiện - Lượng giá) và phát hiện sớm dấu hiệu trở nặng của người bệnh",
-    "Tuân thủ chuẩn An toàn người bệnh: định danh đúng 2 yếu tố, 5 đúng trong dùng thuốc, quản lý thuốc nguy cơ cao/LASA và phòng ngừa té ngã",
-    "Kiểm soát nhiễm khuẩn chuẩn mực: 5 thời điểm vệ sinh tay, vô khuẩn trong thủ thuật/tiêm truyền, quản lý chất thải y tế và xử trí phơi nhiễm vật sắc nhọn",
-    "Sẵn sàng cấp cứu cơ bản: nhận diện và xử trí phản vệ theo Thông tư 51/2017/TT-BYT, hỗ trợ hồi sinh tim phổi cơ bản",
-    "Giao tiếp trị liệu (AIDET, thấu cảm, giáo dục sức khỏe Teach-Back), bàn giao SBAR với bác sĩ/đồng nghiệp và báo cáo sự cố y khoa minh bạch (TT 43/2018/TT-BYT)",
+    "ĐỐI TƯỢNG & MỤC ĐÍCH ĐẶC THÙ: Người có bằng cấp điều dưỡng nhưng hiện KHÔNG làm chuyên môn điều dưỡng trong phòng khám — khảo sát nhằm khơi lại tình yêu nghề điều dưỡng, kết nối giá trị nhân văn chăm sóc người bệnh và đánh thức/nuôi dưỡng khả năng quay lại đúng lĩnh vực đã được đào tạo trong tương lai",
+    "Vận dụng nền tảng Quy trình điều dưỡng, nhận diện dấu hiệu sức khỏe bất thường & phản xạ sơ cứu ban đầu gần gũi trong đời sống/môi trường làm việc",
+    "Giữ vững giá trị An toàn người bệnh (định danh, 5 đúng dùng thuốc, vệ sinh tay, phòng ngừa té ngã) với tông giọng ấm áp, khích lệ, không tạo áp lực kiểm tra khắc nghiệt",
+    "Giao tiếp trị liệu thấu cảm (AIDET, Teach-Back), kết nối cộng đồng đồng nghiệp điều dưỡng, vượt qua tâm lý e ngại quên tay nghề và cập nhật kiến thức CME mở rộng cánh cửa quay lại chuyên môn",
   ],
 };
 

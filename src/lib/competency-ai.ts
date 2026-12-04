@@ -601,7 +601,7 @@ export async function generatePersonalizedSurveyQuestions(
     ? `\n- Trọng tâm nghiệp vụ ĐẶC THÙ bắt buộc xoay quanh:\n${coreFocusList.map((t) => `  + ${t}`).join("\n")}`
     : "";
   const multiPosNote = isExternalGeneral
-    ? "\n- LƯU Ý ĐỐI TƯỢNG ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM (CHƯƠNG TRÌNH PHÁT TRIỂN TỔNG QUÁT): Tuyệt đối KHÔNG đề cập quy trình nội bộ đặc thù của riêng phòng khám (như quầy tiếp nhận lầu 1, máy nội soi phòng khám, BHYT ngoại trú riêng phòng khám). Toàn bộ tình huống phải xoay quanh nghiệp vụ điều dưỡng tổng quát chuẩn mực (Quy trình điều dưỡng 5 bước, An toàn người bệnh WHO, 5 đúng dùng thuốc, KSNK 5 thời điểm vệ sinh tay, xử trí phản vệ TT 51/2017, báo cáo sự cố y khoa TT 43/2018, giao tiếp AIDET/Teach-Back, bàn giao SBAR và phối hợp liên chuyên khoa)."
+    ? "\n- LƯU Ý ĐỐI TƯỢNG ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Đây là những người CÓ BẰNG CẤP ĐIỀU DƯỠNG nhưng hiện tại KHÔNG làm công việc chuyên môn điều dưỡng trong phòng khám. MỤC ĐÍCH KHẢO SÁT là khơi gợi, tìm lại nơi họ TÌNH YÊU NGHỀ ĐIỀU DƯỠNG và đánh thức KHẢ NĂNG QUAY LẠI ĐÚNG LĨNH VỰC ĐÃ ĐƯỢC ĐÀO TẠO trong tương lai. Tuyệt đối KHÔNG hỏi quy trình nội bộ phòng khám (HIS, BHYT, phòng cụ thể) và KHÔNG dùng giọng kiểm tra đánh đố gây áp lực quên tay nghề; thay vào đó hãy dùng tông giọng ấm áp, nhân văn, truyền cảm hứng gắn với chăm sóc người bệnh, sơ cứu ban đầu, giao tiếp thấu cảm (AIDET/Teach-Back), kết nối đồng nghiệp điều dưỡng và sự sẵn sàng từng bước tái hội nhập nghề."
     : profile.hasMultiPositionShifts
       ? "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Nhân sự này thường xuyên KIÊM NHIỀU VỊ TRÍ trong cùng 1 buổi -> bắt buộc có tình huống thực tế về xử lý ưu tiên/chống trùng giờ BHXH khi kiêm nhiệm, tinh thần chủ động hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT)."
       : "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Lồng ghép tình huống thực tế về kiêm nhiều vị trí trong 1 buổi, tinh thần hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT).";
@@ -611,7 +611,7 @@ export async function generatePersonalizedSurveyQuestions(
       ? `\n- SỰ VỤ NỔI BẬT TRONG TUẦN DO QUẢN LÝ GHI NHẬN (bắt buộc chuyển hóa 1-2 sự vụ thành tình huống ẨN DANH, không nêu tên cá nhân/phòng cụ thể, dùng để rèn tư duy xử lý chung):\n${weeklyHotspots.map((h) => `  * ${h}`).join("\n")}`
       : "";
   const quarterlyGoalBlock = isExternalGeneral
-    ? "\n- MỤC TIÊU PHÁT TRIỂN ĐIỀU DƯỠNG TỔNG QUÁT: Nâng cao tư duy lâm sàng độc lập, chuẩn hóa an toàn người bệnh & kiểm soát nhiễm khuẩn, rèn phản xạ xử trí cấp cứu ban đầu và giao tiếp chuyên nghiệp với người bệnh/đồng nghiệp/bác sĩ."
+    ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Khơi lại tình yêu nghề điều dưỡng, giữ ấm bản sắc chăm sóc người bệnh, xóa bỏ tâm lý e ngại 'lâu không làm lâm sàng sợ quên tay nghề' và đánh giá/nuôi dưỡng khả năng từng bước quay lại đúng lĩnh vực điều dưỡng đã được đào tạo trong tương lai."
     : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
   const crossTrainBlock =
     !isExternalGeneral && profile.crossTrainingTargetPositionName
