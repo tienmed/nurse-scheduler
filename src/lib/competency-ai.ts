@@ -554,7 +554,8 @@ export async function regenerateSingleQuestionWithAI(
 - Miền năng lực: ${currentQuestion.domainCode} (${COMPETENCY_DOMAINS[currentQuestion.domainCode].fullLabel})
 - Phạm vi vị trí: ${currentQuestion.positionScope} (${currentQuestion.positionName})
 - Vị trí chính của nhân sự: ${profile.primaryPositionName}${coreFocusLine}
-- Ghi chú góp ý của quản lý: ${managerNote || "Làm tình huống sát thực tế phòng khám ngoại trú và phân tầng rõ 5 bậc Benner hơn."}
+- Tình huống cũ cần thay thế (KHÔNG lặp lại sai sót của câu này): "${currentQuestion.scenario}"
+- Ghi chú góp ý BẮT BUỘC phải điều chỉnh theo của quản lý: ${managerNote || "Làm tình huống sát thực tế phòng khám ngoại trú, đúng chức năng của vị trí này và phân tầng rõ 5 bậc Benner hơn."}
 - Nguồn Tập san tham khảo:
 ${magazineDigest}
 

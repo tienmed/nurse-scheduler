@@ -24,6 +24,7 @@ interface FallbackScenarioTemplate {
   domainCode: CompetencyDomainCode;
   defaultScope: PositionScope;
   onlyGroups?: PositionGroupKey[];
+  excludeGroups?: PositionGroupKey[];
   scenario: string;
   prompt: string;
   sourceRef: string;
@@ -40,6 +41,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c1-wait-elderly",
     domainCode: "C1",
     defaultScope: "primary",
+    onlyGroups: ["phong_kham", "tiep_nhan"],
     scenario:
       "Giờ cao điểm sáng đầu tuần tại {position}, một bệnh nhân lớn tuổi đã chờ 25 phút vì phòng khám có ca phức tạp kéo dài. Bệnh nhân đến quầy với vẻ mặt căng thẳng, nói lớn tiếng và đòi rút sổ về.",
     prompt: "Bạn sẽ ưu tiên cách xử lý nào trong tình huống này?",
@@ -56,6 +58,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c1-post-visit-edu",
     domainCode: "C1",
     defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat"],
     scenario:
       "Sau khi hoàn tất quy trình tại {position}, một bệnh nhân mắc tăng huyết áp mới được kê đơn 3 loại thuốc nhưng có vẻ lúng túng, hỏi lại nhiều lần về giờ uống thuốc trong khi phía sau vẫn còn 4 người đang chờ.",
     prompt: "Bạn sẽ hướng dẫn người bệnh theo hướng nào?",
@@ -71,10 +74,10 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
   {
     key: "c1-anxious-procedure",
     domainCode: "C1",
-    defaultScope: "adjacent",
+    defaultScope: "primary",
     onlyGroups: ["phong_kham", "thu_thuat"],
     scenario:
-      "Tại khu vực {adjacent}, một bệnh nhân trẻ lần đầu làm thủ thuật/lấy máu tỏ ra rất lo lắng, tay run nhẹ và nói rằng trước đây từng bị choáng khi nhìn thấy kim tiêm.",
+      "Tại phòng thủ thuật/lấy mẫu xét nghiệm, một bệnh nhân trẻ lần đầu làm thủ thuật/lấy máu tỏ ra rất lo lắng, tay run nhẹ và nói rằng trước đây từng bị choáng khi nhìn thấy kim tiêm.",
     prompt: "Bạn sẽ tiếp cận và giao tiếp với người bệnh như thế nào?",
     sourceRef: "An toàn thực hành ngoại trú & Phòng ngừa ngất phế vị (Vasovagal Syncope)",
     levels: {
@@ -89,6 +92,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c1-privacy-sensitive",
     domainCode: "C1",
     defaultScope: "support",
+    excludeGroups: ["khnv"],
     scenario:
       "Trong lúc khu vực chờ quanh {position} khá đông, một bệnh nhân đến hỏi về kết quả xét nghiệm có tính nhạy cảm cá nhân và trông rất ngại ngùng khi có người đứng sát phía sau.",
     prompt: "Bạn sẽ giao tiếp và xử lý tình huống này ra sao?",
@@ -107,8 +111,9 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c2-overload-support",
     domainCode: "C2",
     defaultScope: "adjacent",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am", "ecg", "noi_soi_tmh"],
     scenario:
-      "Cuối buổi sáng, đồng nghiệp ở khu vực {adjacent} đang quá tải 7–8 bệnh nhân chờ cùng lúc và bắt đầu thao tác vội, trong khi vị trí {position} của bạn vừa tạm vãn khách khoảng 15 phút.",
+      "Cuối buổi sáng, đồng nghiệp ở phòng khám lân cận ({adjacent}) đang quá tải 7–8 bệnh nhân chờ cùng lúc và bắt đầu thao tác vội, trong khi phòng {position} của bạn vừa tạm vãn khách khoảng 15 phút.",
     prompt: "Bạn sẽ phối hợp với đồng nghiệp như thế nào?",
     sourceRef: "TeamSTEPPS – Mutual Support & Hỗ trợ chéo an toàn người bệnh",
     levels: {
@@ -123,8 +128,9 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c2-shift-handover",
     domainCode: "C2",
     defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am", "ecg", "noi_soi_tmh"],
     scenario:
-      "Gần hết ca sáng tại {position}, vẫn còn 2 hồ sơ bệnh nhân đang chờ kết quả cận lâm sàng quay lại đọc vào đầu ca chiều và 1 thiết bị đo vừa báo pin yếu. Đồng nghiệp ca chiều chuẩn bị vào nhận bàn.",
+      "Gần hết ca sáng tại phòng khám chuyên khoa ({position}), vẫn còn 2 bệnh nhân hẹn quay lại đọc kết quả cận lâm sàng vào đầu ca chiều và 1 thiết bị đo vừa báo pin yếu. Điều dưỡng phụ trách ca chiều chuẩn bị vào nhận bàn.",
     prompt: "Bạn sẽ bàn giao ca trực theo cách nào?",
     sourceRef: "Chuẩn bàn giao an toàn người bệnh (WHO High 5s – Handover Communication)",
     levels: {
@@ -139,8 +145,9 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c2-gentle-safety-check",
     domainCode: "C2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv"],
     scenario:
-      "Khi phối hợp bàn giao hồ sơ giữa {position} và {adjacent}, bạn nhận thấy đồng nghiệp vừa gọi nhầm tên một bệnh nhân trùng họ và chuẩn bị thực hiện bước tiếp theo.",
+      "Khi hướng dẫn chuyển người bệnh sang khu cận lâm sàng (lấy máu, chờ gọi X-quang hoặc siêu âm), bạn nhận thấy đồng nghiệp vừa gọi nhầm tên một bệnh nhân trùng họ và chuẩn bị thực hiện bước tiếp theo.",
     prompt: "Bạn sẽ nhắc và phối hợp với đồng nghiệp ra sao?",
     sourceRef: "Mục tiêu An toàn Người bệnh Quốc tế IPSG 1 & Văn hóa phản hồi xây dựng",
     levels: {
@@ -155,8 +162,9 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c2-new-colleague",
     domainCode: "C2",
     defaultScope: "support",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am", "ecg", "noi_soi_tmh"],
     scenario:
-      "Một điều dưỡng mới được điều chuyển tăng cường sang hỗ trợ khu vực gần {position} đang khá lúng túng với quy trình nhập phiếu trên phần mềm HIS vào giờ đông khách.",
+      "Một điều dưỡng mới được điều chuyển tăng cường sang hỗ trợ phòng khám chuyên khoa kế bên đang khá lúng túng với quy trình nhập phiếu trên phần mềm HIS vào giờ đông khách.",
     prompt: "Bạn sẽ hỗ trợ đồng nghiệp mới theo cách nào?",
     sourceRef: "Văn hóa đồng hành & Đào tạo tại chỗ (Preceptorship) trong điều dưỡng",
     levels: {
@@ -173,6 +181,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c3-order-clarify",
     domainCode: "C3",
     defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat"],
     scenario:
       "Khi tiếp nhận phiếu chỉ định tại {position}, bạn đối chiếu thấy liều thuốc/chỉ định có điểm bất thường so với nhóm tuổi và sổ cũ ghi tiền sử dị ứng. Bác sĩ đang khám bệnh nhân tiếp theo rất bận.",
     prompt: "Bạn sẽ trao đổi với bác sĩ theo hướng nào?",
@@ -189,6 +198,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c3-escalate-bottleneck",
     domainCode: "C3",
     defaultScope: "support",
+    onlyGroups: ["phong_kham", "tiep_nhan", "sinh_hieu", "sieu_am", "ecg", "noi_soi_tmh"],
     scenario:
       "Khoảng 09:30 sáng, lượng khách đổ về khu vực {position} và {adjacent} tăng đột biến gần gấp đôi bình thường, thời gian chờ đã vượt quá 25 phút và bắt đầu có khách phàn nàn.",
     prompt: "Bạn sẽ báo cáo tình hình cho Điều phối / Cấp trên thế nào?",
@@ -205,6 +215,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c3-process-improvement",
     domainCode: "C3",
     defaultScope: "primary",
+    excludeGroups: ["khnv"],
     scenario:
       "Qua nhiều tuần trực tại {position}, bạn nhận thấy một bước ghi chép/chuyển phiếu thủ công sang {adjacent} thường xuyên gây chậm trễ 3–4 phút cho mỗi bệnh nhân và dễ thất lạc giấy tờ.",
     prompt: "Bạn sẽ phản ánh và trao đổi vấn đề này với cấp trên ra sao?",
@@ -239,6 +250,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p1-red-flags-triage",
     domainCode: "P1",
     defaultScope: "primary",
+    onlyGroups: ["sinh_hieu", "phong_kham", "cap_cuu"],
     scenario:
       "Tại vị trí {position}, một nam bệnh nhân 58 tuổi đến khám vì 'đau thượng vị âm ỉ từ sáng'. Bạn ghi nhận mạch 108 lần/phút, huyết áp 95/60 mmHg, da hơi lạnh ẩm dù bệnh nhân vẫn tự đi lại được và muốn ngồi chờ tới số.",
     prompt: "Nhận định và hành động chuyên môn của bạn là gì?",
@@ -255,6 +267,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p1-legal-documentation",
     domainCode: "P1",
     defaultScope: "primary",
+    onlyGroups: ["sinh_hieu", "ecg", "thu_thuat", "cap_cuu", "phong_kham"],
     scenario:
       "Trong buổi sáng rất đông tại {position}, bạn vừa thực hiện xong 3 kỹ thuật chăm sóc/đo chỉ số liên tiếp cho 3 bệnh nhân. Một đồng nghiệp gợi ý để cuối buổi trưa rảnh hãy nhập giờ thực hiện và ký xác nhận một lượt.",
     prompt: "Bạn sẽ xử lý việc ghi chép hồ sơ ngoại trú như thế nào?",
@@ -271,6 +284,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p1-patient-id-check",
     domainCode: "P1",
     defaultScope: "primary",
+    excludeGroups: ["khnv"],
     scenario:
       "Tại {position}, bạn tiếp nhận một bệnh nhân quen mặt đi tái khám định kỳ hàng tháng. Bệnh nhân đưa sổ và nói nhanh 'vẫn làm như tháng trước nhé em'.",
     prompt: "Bạn sẽ thực hiện bước kiểm tra chuyên môn ban đầu ra sao?",
@@ -287,6 +301,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p1-equipment-readiness",
     domainCode: "P1",
     defaultScope: "primary",
+    excludeGroups: ["khnv", "tiep_nhan", "ksk"],
     scenario:
       "Đầu ca sáng tại {position}, khi kiểm tra nhanh thiết bị đo/dụng cụ trước giờ tiếp nhận bệnh nhân, bạn thấy một máy đo có chỉ số chênh lệch nhẹ so với máy dự phòng.",
     prompt: "Bạn xử lý tình huống chuyên môn này thế nào?",
@@ -305,6 +320,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-bhyt-timeline",
     domainCode: "P2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv", "tiep_nhan", "ksk"],
     scenario:
       "Bệnh nhân được chỉ định thực hiện 2 kỹ thuật liên tiếp giữa {position} và {adjacent}. Bạn nhận thấy trên hệ thống HIS, khung giờ ghi nhận 2 kỹ thuật của cùng một điều dưỡng có nguy cơ trùng lặp nhau.",
     prompt: "Bạn sẽ xử lý phối hợp liên vị trí như thế nào?",
@@ -321,6 +337,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-clean-handoff",
     domainCode: "P2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv"],
     scenario:
       "Trước khi chuyển bệnh nhân từ {position} sang {adjacent}, bạn thấy phiếu chuyển còn thiếu 1 thông tin nền quan trọng (ví dụ cân nặng/tiền sử dị ứng hoặc ghi chú ưu tiên) mà khâu bên kia chắc chắn sẽ cần.",
     prompt: "Bạn xử lý thế nào để khâu lân cận vận hành thuận lợi?",
@@ -353,6 +370,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-queue-coordination",
     domainCode: "P2",
     defaultScope: "adjacent",
+    excludeGroups: ["khnv"],
     scenario:
       "Bạn nhận thấy bệnh nhân từ {position} sau khi xong đang dồn sang {adjacent} cùng lúc 10 người trong khi một phòng/bàn tương đương khác gần đó lại đang trống.",
     prompt: "Bạn sẽ phối hợp điều tiết luồng bệnh nhân thế nào?",
@@ -371,6 +389,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-anaphylaxis-tt51",
     domainCode: "P3",
     defaultScope: "support",
+    excludeGroups: ["khnv"],
     scenario:
       "Tại khu vực chờ sau thủ thuật gần {position}, sau tiêm 7 phút một bệnh nhân đột ngột nổi mề đay nhanh vùng cổ, ngứa họng và hơi tức ngực. Bác sĩ phụ trách đang bận trong buồng khám kế bên.",
     prompt: "Bạn sẽ xử trí khẩn cấp theo hướng nào?",
@@ -387,6 +406,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-infection-control",
     domainCode: "P3",
     defaultScope: "support",
+    excludeGroups: ["khnv"],
     scenario:
       "Vào giờ cao điểm liên tục tại phòng khám (liên quan khu vực {position}), bạn tiếp xúc lần lượt nhiều bệnh nhân có triệu chứng hô hấp trong khi dung dịch sát khuẩn tay nhanh tại bàn vừa cạn bình.",
     prompt: "Bạn xử lý vấn đề kiểm soát nhiễm khuẩn này ra sao?",
@@ -419,6 +439,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-ksk-khnv-support",
     domainCode: "P3",
     defaultScope: "support",
+    excludeGroups: ["khnv", "ksk"],
     scenario:
       "Cuối tuần hoặc ngày cao điểm có đoàn Khám Sức Khỏe doanh nghiệp đông bất ngờ, bộ phận Hồ sơ KSK / KHNV nhờ các khu vực lâm sàng kiểm tra kỹ đủ chữ ký và kết luận trước khi khách rời phòng.",
     prompt: "Bạn sẽ phối hợp hỗ trợ công tác hồ sơ liên quan này thế nào?",
@@ -550,6 +571,91 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
       3: "Báo cáo sớm số lượng nhân sự vắng mặt theo từng buổi, quy mô đoàn KSK và đề nghị cấp trên duyệt điều chỉnh một phần lịch.",
       4: "Trình bày súc tích theo SBAR kèm bảng cân đối nhân lực từng ca (buổi nào thiếu mấy người, ảnh hưởng vị trí nào) và đề xuất sẵn 2 phương án khả thi (tăng cường điều phối chéo hoặc giãn khung giờ đón đoàn KSK).",
       5: "Chủ động tham mưu sớm bằng dữ liệu cân đối tải rõ ràng cùng 2 phương án tối ưu (bảo toàn định mức an toàn BHYT + tiến độ KSK + quyền lợi nhân sự), sẵn sàng kịch bản dự phòng nếu phát sinh thêm phép đột xuất và cập nhật kịp thời cho toàn đội ngũ sau khi phê duyệt.",
+    },
+  },
+  {
+    key: "khnv-bhxh-leave-cert-improvement",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Qua nhiều tuần theo dõi tại {position}, bạn ghi nhận quy trình lập giấy chứng nhận nghỉ việc hưởng BHXH thường phát sinh sai sót thông tin hành chính hoặc mã chẩn đoán, dẫn tới phải nhập và in lại nhiều lần, gây lãng phí và kéo dài thời gian chờ đợi của người bệnh.",
+    prompt: "Bạn sẽ phản ánh và đề xuất cải tiến quy trình này với cấp trên như thế nào?",
+    sourceRef: "Cải tiến chất lượng liên tục (CQI / PDCA) & Quy định cấp giấy nghỉ hưởng BHXH (TT 18/2022/TT-BYT)",
+    levels: {
+      1: "Tiếp tục hỗ trợ sửa và in lại từng tờ khi có sai sót phát sinh vì đây là việc vẫn hay gặp trong giờ đông khách.",
+      2: "Nhắc miệng chung với một số phòng khám rằng cần chú ý nhập kỹ hơn để đỡ phải in lại.",
+      3: "Nêu tình trạng hay phải sửa và in lại giấy nghỉ hưởng BHXH trong buổi họp giao ban để cấp trên nhắc nhở toàn đơn vị.",
+      4: "Thống kê cụ thể số ca sai sót và nhóm lỗi hay gặp nhất trong 2 tuần (sai tên đơn vị công tác, số ngày nghỉ, mã ICD...) kèm 1–2 đề xuất rút gọn bước đối chiếu trước khi in để trình cấp trên xem xét.",
+      5: "Thu thập số liệu lỗi và thời gian chờ thực tế, đề xuất giải pháp cải tiến theo chu trình PDCA (bảng kiểm đối chiếu 30 giây trước khi bấm in + cấu hình trường bắt buộc trên HIS), thí điểm trong 1–2 tuần và đo lại tỷ lệ in lại để nhân rộng toàn phòng khám.",
+    },
+  },
+  {
+    key: "khnv-complaint-resolution",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Một người nhà bệnh nhân đến phòng {position} phản ánh gay gắt về việc thời gian chờ kết quả cận lâm sàng lâu và thái độ hướng dẫn tại quầy chưa rõ ràng, yêu cầu gặp lãnh đạo phòng khám ngay.",
+    prompt: "Với vai trò điều phối KHNV, bạn sẽ tiếp nhận và xử lý phản ánh này như thế nào?",
+    sourceRef: "Thông tư 07/2014/TT-BYT & Quy trình giải quyết phản ánh/khiếu nại tại KHNV",
+    levels: {
+      1: "Giải thích rằng phòng khám hôm nay rất đông nên chậm là bình thường và mời họ quay lại quầy chờ tiếp.",
+      2: "Ghi tên và số điện thoại người phản ánh vào sổ để cuối buổi báo lại cho lãnh đạo.",
+      3: "Mời người nhà ngồi xuống lắng nghe bình tĩnh, xin lỗi vì trải nghiệm chưa tốt và kiểm tra ngay tiến độ kết quả của bệnh nhân trên hệ thống.",
+      4: "Xoa dịu cảm xúc người nhà tại không gian riêng, trực tiếp phối hợp khu vực cận lâm sàng/tiếp nhận xác minh nguyên nhân trễ để chốt mốc trả kết quả rõ ràng, đồng thời báo cáo nhanh lãnh đạo khi cần.",
+      5: "Xử lý trọn vẹn phản ánh bằng thái độ cầu thị, giải quyết dứt điểm khâu trễ cho người bệnh và kiểm tra sự hài lòng trước khi họ ra về; sau đó ghi nhận nguyên nhân gốc rễ vào giao ban để cải thiện quy trình hướng dẫn chung.",
+    },
+  },
+  {
+    key: "khnv-team-conflict-mediation",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Sau một buổi sáng đông bệnh nhân, điều dưỡng hai khu vực phàn nàn với phòng {position} về việc phân bổ kiêm nhiệm chưa đồng đều và cho rằng khu vực bên kia chậm hỗ trợ chéo.",
+    prompt: "Bạn sẽ điều phối và hòa giải nội bộ giữa các điều dưỡng như thế nào?",
+    sourceRef: "Kỹ thuật giao tiếp điều phối nội bộ & Công bằng phân bổ tải NurseFlow",
+    levels: {
+      1: "Nghe cho qua và nhắc mọi người tự thông cảm cho nhau vì phòng khám lúc nào cũng bận.",
+      2: "Đứng về phía khu vực phản ánh trước rồi nhắc nhở khu vực còn lại phải hỗ trợ nhiều hơn.",
+      3: "Lắng nghe cả hai phía một cách khách quan, rà lại lịch phân công buổi sáng để giải thích rõ lý do điều phối.",
+      4: "Trao đổi riêng với từng đầu mối dựa trên dữ liệu thực tế (số ca, số vị trí kiêm nhiệm, giờ tích lũy) để hai bên hiểu áp lực của nhau và thống nhất quy ước báo hỗ trợ chéo rõ ràng hơn.",
+      5: "Chủ động đối chiếu dữ liệu tải ca công khai minh bạch, điều chỉnh ngay điểm bất hợp lý trong phân công tuần tới và thiết lập cơ chế tín hiệu hỗ trợ chéo sớm giúp hai khu vực phối hợp nhịp nhàng, giữ vững tinh thần đoàn kết.",
+    },
+  },
+  {
+    key: "khnv-credential-compliance",
+    domainCode: "P2",
+    defaultScope: "adjacent",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Trước khi chốt lịch tuần mới cho các khu vực {adjacent}, phòng {position} cần rà soát chứng chỉ hành nghề, phạm vi hoạt động chuyên môn và danh sách phân công đăng ký với cơ quan BHXH để tránh rủi ro xuất toán.",
+    prompt: "Bạn sẽ tổ chức kiểm tra chéo hồ sơ nhân sự – BHXH này như thế nào?",
+    sourceRef: "Thông tư 32/2023/TT-BYT & Quy định đăng ký nhân lực khám chữa bệnh BHYT",
+    levels: {
+      1: "Chỉ xếp lịch theo thói quen các tuần trước, khi nào BHXH có văn bản nhắc mới rà lại danh sách.",
+      2: "Kiểm tra nhanh tên bác sĩ chính mà chưa đối chiếu phạm vi thực hiện kỹ thuật của điều dưỡng đi kèm.",
+      3: "Đối chiếu danh sách phân công tuần mới với hồ sơ nhân lực đã đăng ký BHXH để đảm bảo người trực thủ thuật có đủ điều kiện hợp lệ.",
+      4: "Rà soát đồng bộ chứng chỉ hành nghề, giấy phép hoạt động, nhân sự đi học/nghỉ phép và cập nhật kịp thời thay đổi nhân lực lên cổng BHXH trước khi áp dụng lịch mới.",
+      5: "Chuẩn hóa bảng đối chiếu tự động giữa lịch phân công và ma trận năng lực/chứng chỉ đăng ký BHXH, cảnh báo sớm các chứng chỉ sắp đến hạn CME hoặc nhân sự mới cần bổ sung hồ sơ để bảo vệ 100% tính hợp lệ pháp lý.",
+    },
+  },
+  {
+    key: "khnv-quality-inspection-prep",
+    domainCode: "P3",
+    defaultScope: "support",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Phòng khám chuẩn bị đón đợt kiểm tra đánh giá chất lượng và tuân thủ quy chế chuyên môn (hồ sơ bệnh án, hộp chống sốc, kiểm soát nhiễm khuẩn, quy trình KSK) trong 2 tuần tới.",
+    prompt: "Với vai trò đầu mối tại phòng {position}, bạn sẽ tổ chức công tác chuẩn bị như thế nào?",
+    sourceRef: "Bộ tiêu chí chất lượng phòng khám & Quản trị tuân thủ chuyên môn KHNV",
+    levels: {
+      1: "Chờ sát ngày kiểm tra 1–2 hôm mới nhắc các phòng tự dọn dẹp và bổ sung sổ sách còn thiếu.",
+      2: "Gửi bộ tiêu chí kiểm tra vào nhóm chung để từng bộ phận tự đọc và tự chịu trách nhiệm phần mình.",
+      3: "Lập bảng kiểm các hạng mục trọng tâm, phân công đầu mối từng khu vực và kiểm tra nhắc tiến độ trước đợt đánh giá.",
+      4: "Tổ chức tự kiểm tra chéo (mock audit) theo từng nhóm tiêu chí (hồ sơ BHYT/KSK, cơ số chống sốc, KSNK, lịch trực), ghi nhận rõ điểm thiếu và hỗ trợ khắc phục dứt điểm từng khu vực.",
+      5: "Biến đợt kiểm tra thành cơ hội chuẩn hóa vận hành bền vững: hoàn thiện bộ checklist định kỳ hàng tháng, tổ chức tự đánh giá chéo không đổ lỗi và duy trì trạng thái sẵn sàng kiểm tra mọi thời điểm thay vì làm đối phó.",
     },
   },
 
@@ -1058,14 +1164,51 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
   },
 ];
 
+function formatPositionDisplayName(rawName: string): string {
+  const name = rawName.trim();
+  if (!name) return name;
+  const lower = name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const nonClinicPrefixes = [
+    "phong",
+    "khu",
+    "ban ",
+    "quay ",
+    "khnv",
+    "tiep nhan",
+    "do sinh hieu",
+    "thanh trung",
+    "nhap lieu",
+    "ho so",
+    "ksk",
+    "sieu am",
+    "ecg",
+    "dien tim",
+    "cap cuu",
+    "ho tro",
+    "dieu duong",
+  ];
+  if (nonClinicPrefixes.some((p) => lower.startsWith(p))) {
+    return name;
+  }
+  return `Phòng khám ${name}`;
+}
+
 function hydrateText(
   text: string,
   profile: StaffPositionMatrix,
   adjacentName: string,
 ): string {
+  const posDisplay = formatPositionDisplayName(profile.primaryPositionName);
+  const adjDisplay = formatPositionDisplayName(adjacentName);
   return text
-    .replaceAll("{position}", profile.primaryPositionName)
-    .replaceAll("{adjacent}", adjacentName);
+    .replaceAll("{position}", posDisplay)
+    .replaceAll("{adjacent}", adjDisplay)
+    .replace(/khu vực Phòng khám/gi, "Phòng khám")
+    .replace(/phòng Phòng khám/gi, "Phòng khám")
+    .replace(/vị trí Phòng khám/gi, "Phòng khám");
 }
 
 /**
@@ -1088,6 +1231,9 @@ export function buildFallbackQuestions(
 
   for (const tpl of COMPETENCY_FALLBACK_TEMPLATES) {
     if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) {
+      continue;
+    }
+    if (tpl.excludeGroups && tpl.excludeGroups.includes(profile.primaryGroup)) {
       continue;
     }
     byDomain[tpl.domainCode].push(tpl);

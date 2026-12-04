@@ -6,6 +6,34 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-07] Chuyển Cron Sang `cron-job.org` & Phân Tách Nghiệp Vụ Bộ Câu Hỏi Khảo Sát (KHNV / Đo Sinh Hiệu / Phòng Khám)
+- **Ngày ghi nhận:** 2026-12-04
+- **Sự cố thực tế & Nguyên nhân gốc rễ:**
+  1. Workflow `.github/workflows/scheduled-tasks.yml` trên GitHub Actions bị kẹt đăng ký / bỏ lượt im lặng (`silent drop` — 0 lượt `event: schedule` dù đã đổi phút lẻ).
+  2. Trong `src/lib/competency-fallback-bank.ts`, nhiều tình huống lâm sàng dùng chung (như `c1-post-visit-edu` tư vấn thuốc, `c1-wait-elderly` chờ khám, `c1-privacy-sensitive` khu chờ, `p1-red-flags-triage` đo sinh hiệu, `p1-legal-documentation` ghi chép kỹ thuật) thiếu `onlyGroups`/`excludeGroups` nên bị gán nhầm vào `KHNV`; câu `c1-anxious-procedure` (làm thủ thuật/lấy máu) dùng `{adjacent}` khiến biến thay thế rơi vào `"Đo sinh hiệu"`; tên phòng chuyên khoa bị gọi `"khu vực Dị ứng - Miễn dịch"` thay vì `"Phòng khám Dị ứng - Miễn dịch"`; tình huống bàn giao hồ sơ giữa 2 phòng không phản ánh đúng luồng chuyển cận lâm sàng ngoại trú (lấy máu, X-quang, siêu âm).
+  3. Màn hình kiểm duyệt câu hỏi chỉ có nút *Gắn cờ* mà thiếu ô nhập `note` dù backend `regenerateSingleQuestionWithAI` đã hỗ trợ tham số `managerNote`.
+- **Quy tắc bắt buộc (chi tiết tại `.agents/rules/outpatient_competency_and_cron_rules.md`):**
+  1. **Lịch tự động chạy trên `cron-job.org`** (`Asia/Ho_Chi_Minh`, `POST`, header `Authorization: Bearer <CRON_SECRET>` hoặc `x-cron-secret`); gỡ `schedule:` khỏi `.github/workflows/scheduled-tasks.yml` (chỉ giữ `workflow_dispatch`) để chống chạy trùng.
+  2. **Phân tách chặt `onlyGroups` / `excludeGroups` & chuẩn gọi tên trong `competency-fallback-bank.ts`:** Phòng KHNV không can thiệp lâm sàng trực tiếp (tập trung BHYT, cải tiến lập giấy nghỉ hưởng BHXH, KSK, điều phối lịch, giám sát chuyên môn); Đo sinh hiệu không làm thủ thuật/lấy máu; chuyển người bệnh ngoại trú là sang khu CLS (lấy máu, X-quang, siêu âm); gọi chuẩn `"Phòng khám ..."` cho các chuyên khoa.
+  3. **Kiểm duyệt câu hỏi bằng ghi chú điều chỉnh:** Mỗi câu hỏi khi review dùng ô nhập ghi chú truyền thẳng `note` + nội dung câu cũ vào AI Tầng 1 Local (`regenerateSingleQuestionWithAI`).
+- **Phạm vi áp dụng:** [Cron / DevOps | Competency Survey | AI Tầng 1 Local | UI/UX Review]
+
+---
+
+### [P0-OPS-06] Ghi Hàng Loạt Google Sheets (Batch Write), Cấm `values.clear` Toàn Bảng & Phút Lẻ GitHub Actions Cron
+- **Ngày ghi nhận:** 2026-12-04
+- **Sự cố thực tế & Nguyên nhân gốc rễ:**
+  1. Gọi `upsertProjectConsentInvite()` từng dòng trong vòng lặp (N nhân sự = `2N` lệnh ghi `values.clear` + `values.update`) làm vượt trần **60 Write requests/phút/user** của Google Sheets API (`HTTP 500 Quota exceeded`). Nguy hiểm hơn, khi chạm trần ngay sau `values.clear` và trước `values.update`, toàn bộ tab `project_consents` bị xóa trắng.
+  2. Trên GitHub Actions, khai báo `APP_BASE_URL`/`CRON_SECRET` trong *Environment secrets* khiến workflow không gắn `environment:` không đọc được biến (`Thiếu GitHub Secret`). Ngoài ra, đặt lịch cron đúng phút `:00` trên workflow mới tạo dễ bị nghẽn đầu giờ hoặc bỏ lượt (drop).
+- **Quy tắc bắt buộc:**
+  1. **Batch Write duy nhất:** Mọi thao tác đồng bộ/cập nhật nhiều dòng trên Google Sheets bắt buộc gom vào bộ nhớ rồi ghi **1 lệnh `values.update` duy nhất** (`bulkUpsertProjectConsentInvites`, `markProjectConsentsInvitedBatch` trong `src/lib/project-consent-store.ts`).
+  2. **Cấm `values.clear` toàn bảng trước `values.update`:** Chỉ ghi đè trực tiếp từ `A1`, chỉ `values.clear` phần đuôi thừa nếu số dòng mới thực sự ít hơn số dòng cũ.
+  3. **Chống timeout 60s Vercel cho tác vụ gửi email hàng loạt:** Áp dụng ngưỡng an toàn `45s` (`SAFE_EXECUTION_BUDGET_MS`), ghi mốc `invitedAt` theo lô mỗi 10 email và luôn flush trong khối `finally` để không bao giờ gửi trùng khi chạy bù.
+  4. **GitHub Actions Cron chuẩn hóa:** Khai báo Secrets tại **Repository secrets**, dùng phút lẻ (`:03`, `:07`, `:47`) tránh nghẽn phút `:00`, và luôn **Redeploy** bản Production trên Vercel sau khi thay đổi `CRON_SECRET`.
+- **Phạm vi áp dụng:** [Google Sheets API | Quota & Data Safety | GitHub Actions | Vercel Cron]
+
+---
+
 ### [P0-OPS-05] Tự Động Hóa 9 Tác Vụ Cron Trên Vercel Hobby + GitHub Actions
 - **Ngày ghi nhận:** 2026-12-03
 - **Bối cảnh & Nghiệp vụ:** Khi máy cài Windows Task Scheduler gặp sự cố hoặc tắt nguồn, toàn bộ 9 tác vụ tự động (Email lịch tuần 09:00 CN, Sinh lịch tuần 18:00 CN, Email nghỉ phép 19:00 trừ T6/T7, Email chấm công tháng 08:00 ngày 1, Tập san Điều dưỡng 11:00 ngày 1 & 15, Sinh khảo sát năng lực 16:45 T6, Email nhắc duyệt khảo sát 17:00 T6, Email mời khảo sát 07:00 sáng T7, Thư mời Dự án 12:00 ngày 04/12/2026) bị gián đoạn. Gói Vercel Hobby miễn phí chỉ giới hạn tối đa 2 cron job với sai số ±59 phút.

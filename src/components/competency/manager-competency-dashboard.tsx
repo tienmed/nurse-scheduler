@@ -6,7 +6,6 @@ import {
   Compass,
   Eye,
   EyeOff,
-  Flag,
   Loader2,
   RefreshCw,
   ShieldCheck,
@@ -92,6 +91,7 @@ export function ManagerCompetencyDashboard() {
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [pregenerating, setPregenerating] = useState(false);
   const [busyQuestionKey, setBusyQuestionKey] = useState<string | null>(null);
+  const [questionNotes, setQuestionNotes] = useState<Record<string, string>>({});
   const [hotspots, setHotspots] = useState<string[]>([]);
   const [newHotspotText, setNewHotspotText] = useState("");
   const [savingHotspots, setSavingHotspots] = useState(false);
@@ -242,31 +242,36 @@ export function ManagerCompetencyDashboard() {
     }
   }
 
-  async function handleQuestionAction(
-    surveyId: string,
-    questionIndex: number,
-    action: "flag_question" | "regenerate_question",
-  ) {
-    const key = `${surveyId}-${questionIndex}-${action}`;
+  async function handleRegenerateQuestion(surveyId: string, questionIndex: number) {
+    const noteKey = `${surveyId}-${questionIndex}`;
+    const note = (questionNotes[noteKey] || "").trim();
+    const key = `${noteKey}-regenerate_question`;
     try {
       setBusyQuestionKey(key);
       const res = await fetch("/api/competency/admin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action,
+          action: "regenerate_question",
           surveyId,
           questionIndex,
+          note: note || undefined,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Không thể cập nhật câu hỏi.");
+        throw new Error(json.error || "Không thể sinh lại câu hỏi.");
       }
+      setQuestionNotes((prev) => {
+        if (!(noteKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[noteKey];
+        return next;
+      });
       setToast(
-        action === "regenerate_question"
-          ? `Đã sinh lại câu #${questionIndex + 1} bằng AI nội viện.`
-          : `Đã gắn cờ lưu ý cho câu #${questionIndex + 1}.`,
+        note
+          ? `Đã sinh lại câu #${questionIndex + 1} theo ghi chú điều chỉnh bằng AI nội viện.`
+          : `Đã sinh lại câu #${questionIndex + 1} bằng AI nội viện.`,
       );
       await loadAdminData();
     } catch (err) {
@@ -461,7 +466,7 @@ export function ManagerCompetencyDashboard() {
             }`}
           >
             <ShieldCheck className="h-4 w-4" />
-            Xem trước & Gắn cờ câu hỏi
+            Xem trước & Điều chỉnh câu hỏi
           </button>
         </div>
 
@@ -909,11 +914,11 @@ export function ManagerCompetencyDashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Xem trước & Gắn cờ sửa bộ câu hỏi tuần {windowStatus.weekKey}
+                Xem trước & Điều chỉnh bộ câu hỏi tuần {windowStatus.weekKey}
               </h3>
               <p className="text-xs text-slate-500">
-                Chọn nhân sự để rà nhanh câu hỏi AI nội viện đã sinh; bấm &ldquo;Sinh lại&rdquo; nếu
-                câu chưa sát thực tế phòng khám.
+                Chọn nhân sự để rà nhanh câu hỏi; nhập ghi chú góp ý ngay dưới từng câu rồi bấm
+                &ldquo;Sinh lại theo ghi chú&rdquo; để AI nội viện viết lại sát thực tế phòng khám.
               </p>
             </div>
             <select
@@ -945,16 +950,14 @@ export function ManagerCompetencyDashboard() {
 
               <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
                 {activeStaff.currentSurvey.questions.map((q) => {
-                  const regenKey = `${activeStaff.currentSurvey!.id}-${q.index}-regenerate_question`;
-                  const flagKey = `${activeStaff.currentSurvey!.id}-${q.index}-flag_question`;
+                  const noteKey = `${activeStaff.currentSurvey!.id}-${q.index}`;
+                  const regenKey = `${noteKey}-regenerate_question`;
+                  const currentNote = questionNotes[noteKey] ?? "";
+                  const isBusy = busyQuestionKey === regenKey;
                   return (
                     <div
                       key={q.id}
-                      className={`rounded-2xl border p-4 space-y-2.5 ${
-                        q.flagged
-                          ? "border-amber-300 bg-amber-50/50"
-                          : "border-slate-200/80 bg-white/90"
-                      }`}
+                      className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -977,43 +980,6 @@ export function ManagerCompetencyDashboard() {
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
                             {q.positionName}
                           </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busyQuestionKey === flagKey}
-                            onClick={() =>
-                              handleQuestionAction(
-                                activeStaff.currentSurvey!.id,
-                                q.index,
-                                "flag_question",
-                              )
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
-                          >
-                            <Flag className="h-3 w-3" />
-                            Gắn cờ
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyQuestionKey === regenKey}
-                            onClick={() =>
-                              handleQuestionAction(
-                                activeStaff.currentSurvey!.id,
-                                q.index,
-                                "regenerate_question",
-                              )
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-                          >
-                            {busyQuestionKey === regenKey ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <RefreshCw className="h-3 w-3" />
-                            )}
-                            Sinh lại câu này
-                          </button>
                         </div>
                       </div>
 
@@ -1038,6 +1004,44 @@ export function ManagerCompetencyDashboard() {
                               {opt.text}
                             </div>
                           ))}
+                      </div>
+
+                      {/* Ô ghi chú điều chỉnh & nút sinh lại theo ghi chú */}
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100">
+                        <input
+                          type="text"
+                          value={currentNote}
+                          disabled={isBusy}
+                          onChange={(e) =>
+                            setQuestionNotes((prev) => ({
+                              ...prev,
+                              [noteKey]: e.target.value,
+                            }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !isBusy) {
+                              e.preventDefault();
+                              handleRegenerateQuestion(activeStaff.currentSurvey!.id, q.index);
+                            }
+                          }}
+                          placeholder="Ghi chú để AI điều chỉnh (VD: Phòng KHNV không tư vấn thuốc, đổi sang tình huống điều phối...)"
+                          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none disabled:opacity-60"
+                        />
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleRegenerateQuestion(activeStaff.currentSurvey!.id, q.index)
+                          }
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          )}
+                          {currentNote.trim() ? "Sinh lại theo ghi chú" : "Sinh lại câu này"}
+                        </button>
                       </div>
                     </div>
                   );

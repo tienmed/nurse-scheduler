@@ -1,25 +1,9 @@
 name: Scheduled Tasks (Vercel Cron Triggers)
 
+# [QWEN3] Đã chuyển lịch chạy tự động sang cron-job.org để đảm bảo đúng từng phút,
+# tránh tình trạng GitHub Actions schedule bỏ lượt im lặng (silent drop) và chống chạy trùng.
+# Giữ lại workflow_dispatch để quản trị viên kích hoạt thủ công bất kỳ lúc nào.
 on:
-  schedule:
-    # 09:03 Chủ nhật (Giờ VN = UTC+7, phút lẻ tránh nghẽn đầu giờ GitHub Actions) -> Email lịch tuần gợi ý
-    - cron: "3 2 * * 0"
-    # 18:03 Chủ nhật (Giờ VN = UTC+7) -> Tự động sinh/chốt lịch tuần mới nếu chưa có
-    - cron: "3 11 * * 0"
-    # 19:03 Chủ nhật đến Thứ Năm (Giờ VN = UTC+7, bỏ tối Thứ 6 & Thứ 7) -> Email nghỉ phép ngày mai
-    - cron: "3 12 * * 0,1,2,3,4"
-    # 08:07 ngày 1 hằng tháng (Giờ VN = UTC+7) -> Email bảng chấm công tháng trước (kèm Excel)
-    - cron: "7 1 1 * *"
-    # 11:07 ngày 1 & ngày 15 hằng tháng (Giờ VN = UTC+7) -> Phát hành Tập san Điều dưỡng (2 tuần/lần)
-    - cron: "7 4 1,15 * *"
-    # 16:47 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Sinh sẵn bộ 25 câu khảo sát năng lực cuối tuần
-    - cron: "47 9 * * 5"
-    # 17:03 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Gửi email nhắc duyệt bộ khảo sát tới BS. Tiến
-    - cron: "3 10 * * 5"
-    # 07:03 sáng Thứ Bảy hằng tuần (Giờ VN = UTC+7) -> Gửi email mời điều dưỡng làm khảo sát cuối tuần
-    - cron: "3 0 * * 6"
-    # 12:07 trưa Thứ Sáu 04/12/2026 (chạy 1 lần duy nhất, tự động bỏ qua từ năm 2027) -> Thư mời Dự án Điều dưỡng 2027
-    - cron: "7 5 4 12 *"
   workflow_dispatch:
     inputs:
       task:

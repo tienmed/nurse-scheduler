@@ -28,10 +28,19 @@ const PRIVILEGED_EMAILS = new Set([
 ]);
 
 async function isAuthorizedRequest(request: Request): Promise<boolean> {
-  const cronSecret =
-    process.env.CRON_SECRET || process.env.AI_API_TOKEN || process.env.AUTH_SECRET || "";
-  const authHeader = request.headers.get("authorization") || "";
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+  const cronSecret = (
+    process.env.CRON_SECRET ||
+    process.env.AI_API_TOKEN ||
+    process.env.AUTH_SECRET ||
+    ""
+  ).trim();
+  const authHeader = request.headers.get("authorization")?.trim() || "";
+  const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  const headerSecret = request.headers.get("x-cron-secret")?.trim() || "";
+  const providedSecret = bearerToken || headerSecret;
+  if (cronSecret && providedSecret && providedSecret === cronSecret) {
     return true;
   }
 
