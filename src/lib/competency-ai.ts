@@ -595,7 +595,7 @@ export async function generatePersonalizedSurveyQuestions(
     "(7) Khám sức khỏe định kỳ áp dụng mới theo Thông tư 25/2026/TT-BYT (KHÔNG trích dẫn TT 32 cho quy trình/danh mục KSK định kỳ). " +
     "(8) Lồng ghép tự nhiên các tiêu chí chất lượng phòng khám đa khoa của Sở Y tế TP.HCM (Phiên bản 2.0 — 23 tiêu chí theo CV 3120/SYT-NVY) và Bộ Y tế (NĐ 96/2023/NĐ-CP kiểm định thiết bị & GPHN, TT 16/2018/TT-BYT KSNK/vô khuẩn/xử trí phơi nhiễm, TT 20/2021/TT-BYT phân loại chất thải y tế tại nguồn, công khai giá/quy trình).";
 
-  const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat" || profile.isExternal;
+  const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat";
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusBlock = coreFocusList
     ? `\n- Trọng tâm nghiệp vụ ĐẶC THÙ bắt buộc xoay quanh:\n${coreFocusList.map((t) => `  + ${t}`).join("\n")}`

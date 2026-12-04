@@ -506,13 +506,62 @@ export function resolveStaffPositionMatrix(
   };
 }
 
+function isExternalRhmNurse(subscriber: ExternalSubscriber): boolean {
+  const unitNorm = (subscriber.unit || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+  if (
+    unitNorm.includes("rhm") ||
+    unitNorm.includes("rang ham mat") ||
+    unitNorm.includes("nha khoa") ||
+    unitNorm.includes("ktc")
+  ) {
+    return true;
+  }
+  const nameNorm = (subscriber.name || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+  return /\b(han|hien|yen)\b/.test(nameNorm);
+}
+
 /**
- * [QWEN3] Xây dựng hồ sơ năng lực cho Điều dưỡng ngoài phòng khám (ExternalSubscriber)
- * theo định hướng tổng quát về chuyên môn nghiệp vụ điều dưỡng (không gắn với vị trí nội bộ phòng khám).
+ * [QWEN3] Xây dựng hồ sơ năng lực cho Điều dưỡng ngoài biên chế lịch phân phòng (ExternalSubscriber):
+ * - Nhóm Phòng khám Răng Hàm Mặt (Hân, Hiền, Yến / đơn vị RHM): đang làm chuyên môn RHM, chịu trách nhiệm
+ *   chuyên môn với phòng khám và dùng chung hệ thống vận hành (HIS, BHYT/BHXH, KSNK, SYT v2.0) -> nhóm `thu_thuat`.
+ * - Nhóm Điều dưỡng Tổng quát (Ngoài PK): có bằng điều dưỡng nhưng hiện không làm chuyên môn điều dưỡng ->
+ *   nhóm `dieu_duong_tong_quat` (tìm lại tình yêu nghề & khả năng quay lại đúng lĩnh vực trong tương lai).
  */
 export function resolveExternalNurseProfile(
   subscriber: ExternalSubscriber,
 ): StaffPositionMatrix {
+  if (isExternalRhmNurse(subscriber)) {
+    return {
+      staffId: subscriber.id,
+      staffName: subscriber.name,
+      primaryPositionId: "ext-rhm-clinic",
+      primaryPositionName: "Phòng khám Răng Hàm Mặt (RHM)",
+      primaryGroup: "thu_thuat",
+      primaryHours: 0,
+      anchorBennerLevel: 3,
+      adjacentPositionIds: [],
+      adjacentPositionNames: [
+        "Phòng khám Tai Mũi Họng",
+        "Khu Thanh trùng",
+        "Phòng cấp cứu (P1.7)",
+      ],
+      supportPositionNames: SUPPORT_TOPICS_BY_GROUP.thu_thuat,
+      accumulatedHours: {},
+      totalHours: 0,
+      hasMultiPositionShifts: false,
+      isExternal: true,
+      externalUnit: subscriber.unit || "Phòng khám RHM",
+    };
+  }
+
   return {
     staffId: subscriber.id,
     staffName: subscriber.name,
