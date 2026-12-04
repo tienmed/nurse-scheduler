@@ -509,6 +509,93 @@ export async function getAnonymousFeedbacks(weekKey: string): Promise<Array<{ te
   }
 }
 
+export interface ProjectOwnerDirection {
+  endGoal: string;
+  phaseFocus: string;
+  updatedAt?: string;
+}
+
+const DEFAULT_PROJECT_DIRECTION: ProjectOwnerDirection = {
+  endGoal:
+    "Xây dựng đội ngũ điều dưỡng ngoại trú vững chuyên môn, thành thạo đào tạo chéo đa vị trí, đạt chuẩn chất lượng SYT TP.HCM v2.0 và sẵn sàng mở rộng mô hình Bệnh viện.",
+  phaseFocus:
+    "Chuẩn hóa giao tiếp thấu cảm giảm than phiền, tuân thủ an toàn người bệnh & KSNK (TT 16/2018, TT 20/2021), nâng chuẩn hồ sơ BHYT/BHXH/KSK (TT 25/2026) và phát triển năng lực theo từng vị trí mục tiêu.",
+};
+
+/**
+ * [QWEN3] Định hướng phát triển & mục tiêu cuối dự án do Chủ dự án cấu hình.
+ * Lưu dưới dạng marker trên tab competency_surveys (không thay đổi cấu trúc cột Google Sheets).
+ */
+export async function getProjectDirection(): Promise<ProjectOwnerDirection> {
+  const store = await loadCompetencyStore();
+  const rec = store.surveys.find((s) => s.id === "project-direction");
+  if (!rec) return { ...DEFAULT_PROJECT_DIRECTION };
+  try {
+    const raw = (rec.questions as unknown as Array<Partial<ProjectOwnerDirection>>)[0];
+    return {
+      endGoal: raw?.endGoal?.trim() || DEFAULT_PROJECT_DIRECTION.endGoal,
+      phaseFocus: raw?.phaseFocus?.trim() || DEFAULT_PROJECT_DIRECTION.phaseFocus,
+      updatedAt: rec.updatedAt || rec.createdAt,
+    };
+  } catch {
+    return { ...DEFAULT_PROJECT_DIRECTION };
+  }
+}
+
+export async function saveProjectDirection(input: {
+  endGoal: string;
+  phaseFocus: string;
+}): Promise<ProjectOwnerDirection> {
+  const cleaned: ProjectOwnerDirection = {
+    endGoal: input.endGoal.trim().slice(0, 800) || DEFAULT_PROJECT_DIRECTION.endGoal,
+    phaseFocus: input.phaseFocus.trim().slice(0, 800) || DEFAULT_PROJECT_DIRECTION.phaseFocus,
+    updatedAt: new Date().toISOString(),
+  };
+  const marker: CompetencySurvey = {
+    id: "project-direction",
+    weekKey: "global",
+    staffId: "__direction__",
+    staffName: "Định hướng phát triển Chủ dự án",
+    primaryPositionId: "direction",
+    primaryPositionName: "Định hướng phát triển Chủ dự án",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: [cleaned as unknown as CompetencyQuestion],
+    status: "ready",
+    generatedBy: "project-owner-direction",
+    createdAt: cleaned.updatedAt!,
+    updatedAt: cleaned.updatedAt!,
+  };
+  await saveCompetencySurvey(marker);
+  return cleaned;
+}
+
+/**
+ * [QWEN3] Trích xuất toàn bộ tình huống (scenario) mà một nhân sự đã gặp ở các tuần trước
+ * để đảm bảo chống trùng lặp xuyên suốt lộ trình phát triển nhiều tuần trên cùng 1 người.
+ */
+export function getStaffPreviousScenarios(
+  surveys: CompetencySurvey[],
+  staffId: string,
+  excludeWeekKey?: string,
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const s of surveys) {
+    if (s.staffId !== staffId) continue;
+    if (excludeWeekKey && s.weekKey === excludeWeekKey) continue;
+    for (const q of s.questions || []) {
+      const sc = (q.scenario || "").trim();
+      if (sc && !seen.has(sc)) {
+        seen.add(sc);
+        result.push(sc);
+      }
+    }
+  }
+  return result;
+}
+
 export async function addAnonymousFeedback(weekKey: string, text: string): Promise<void> {
   const trimmed = text.trim();
   if (!trimmed) return;

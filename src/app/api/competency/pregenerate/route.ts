@@ -3,13 +3,17 @@ import { getAppData } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
+  classifyPositionGroup,
   computeAdaptivePlan,
+  computeCurrentBennerLevel,
   isWeekendSurveyWindowOpen,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
   getCrossTrainingTargets,
+  getProjectDirection,
+  getStaffPreviousScenarios,
   getWeeklyHotspots,
   loadCompetencyStore,
   saveCompetencySurvey,
@@ -75,11 +79,12 @@ export async function POST(request: Request) {
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = typeof body.weekKey === "string" && body.weekKey ? body.weekKey : windowInfo.weekKey;
 
-    const [appData, store, weeklyHotspots, crossTrainingTargets] = await Promise.all([
+    const [appData, store, weeklyHotspots, crossTrainingTargets, projectDirection] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
       getWeeklyHotspots(weekKey),
       getCrossTrainingTargets(),
+      getProjectDirection(),
     ]);
 
     const internalTargets = appData.staff
@@ -94,6 +99,13 @@ export async function POST(request: Request) {
         if (ct) {
           profile.crossTrainingTargetPositionId = ct.positionId;
           profile.crossTrainingTargetPositionName = ct.positionName;
+          const targetPos = appData.positions.find((p) => p.id === ct.positionId);
+          if (targetPos) {
+            profile.crossTrainingTargetGroup = classifyPositionGroup(targetPos);
+            const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
+            profile.crossTrainingBennerLevel =
+              targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5;
+          }
         }
         return { id: member.id, name: member.name, profile, isExternal: false };
       });
@@ -140,12 +152,25 @@ export async function POST(request: Request) {
 
       const historySummaries = store.summaries.filter((sm) => sm.staffId === participant.id);
       const profile = participant.profile;
+      profile.currentBennerLevel = computeCurrentBennerLevel(
+        historySummaries,
+        profile.anchorBennerLevel,
+      );
+      const previousScenarios = getStaffPreviousScenarios(
+        store.surveys,
+        participant.id,
+        weekKey,
+      );
       const plan = computeAdaptivePlan(historySummaries, 24);
       const { questions, generatedBy } = await generatePersonalizedSurveyQuestions(
         profile,
         plan,
         weekKey,
         participant.isExternal ? [] : weeklyHotspots,
+        {
+          previousScenarios,
+          projectDirection,
+        },
       );
 
       const nowIso = new Date().toISOString();

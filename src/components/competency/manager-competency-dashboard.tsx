@@ -60,6 +60,11 @@ interface AdminApiPayload {
     windowLabel: string;
   };
   weeklyHotspots?: string[];
+  projectDirection?: {
+    endGoal: string;
+    phaseFocus: string;
+    updatedAt?: string;
+  };
   positions?: Array<{ id: string; name: string }>;
   anonymousFeedbacks?: Array<{ text: string; createdAt: string }>;
   externalSubscribers?: ExternalSubscriber[];
@@ -101,6 +106,9 @@ export function ManagerCompetencyDashboard() {
   const [hotspots, setHotspots] = useState<string[]>([]);
   const [newHotspotText, setNewHotspotText] = useState("");
   const [savingHotspots, setSavingHotspots] = useState(false);
+  const [projectEndGoal, setProjectEndGoal] = useState("");
+  const [projectPhaseFocus, setProjectPhaseFocus] = useState("");
+  const [savingDirection, setSavingDirection] = useState(false);
   const [savingCrossTrain, setSavingCrossTrain] = useState(false);
   const [extName, setExtName] = useState("");
   const [extEmail, setExtEmail] = useState("");
@@ -120,6 +128,10 @@ export function ManagerCompetencyDashboard() {
       }
       setData(json);
       setHotspots(Array.isArray(json.weeklyHotspots) ? json.weeklyHotspots : []);
+      if (json.projectDirection) {
+        setProjectEndGoal(json.projectDirection.endGoal || "");
+        setProjectPhaseFocus(json.projectDirection.phaseFocus || "");
+      }
       if (!selectedStaffId && json.staffReports?.length > 0) {
         setSelectedStaffId(json.staffReports[0].staffId);
       }
@@ -293,6 +305,30 @@ export function ManagerCompetencyDashboard() {
       setToast(err instanceof Error ? err.message : "Có lỗi khi lưu Điều dưỡng ngoài PK.");
     } finally {
       setSavingExternal(false);
+    }
+  }
+
+  async function handleSaveProjectDirection() {
+    try {
+      setSavingDirection(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_project_direction",
+          endGoal: projectEndGoal,
+          phaseFocus: projectPhaseFocus,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể lưu định hướng phát triển dự án.");
+      }
+      setToast("Đã lưu Định hướng phát triển & Mục tiêu cuối dự án. Các kỳ khảo sát kế tiếp sẽ tự động điều chỉnh bám sát định hướng này.");
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Lỗi lưu định hướng dự án.");
+    } finally {
+      setSavingDirection(false);
     }
   }
 
@@ -572,6 +608,62 @@ export function ManagerCompetencyDashboard() {
             {toast}
           </p>
         )}
+
+        {/* Định hướng phát triển & Mục tiêu cuối dự án (Chủ dự án) */}
+        <details className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-3.5 sm:p-4 group">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-bold text-indigo-950">
+            <span>
+              Định hướng phát triển &amp; Mục tiêu cuối dự án (Chủ dự án điều chỉnh theo từng giai đoạn)
+            </span>
+            <span className="text-[11px] font-semibold text-indigo-700 group-open:hidden">
+              Mở cấu hình ▾
+            </span>
+            <span className="text-[11px] font-semibold text-indigo-700 hidden group-open:inline">
+              Thu gọn ▴
+            </span>
+          </summary>
+
+          <div className="mt-3 space-y-2.5">
+            <p className="text-[11px] text-slate-600">
+              Hệ thống tự động chống trùng lặp câu hỏi xuyên suốt các tuần trên cùng 1 người, điều chỉnh độ khó theo mức năng lực hiện tại (Benner 1→5) và bám sát định hướng bên dưới.
+            </p>
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700">
+                Mục tiêu cuối dự án:
+              </label>
+              <textarea
+                rows={2}
+                value={projectEndGoal}
+                onChange={(e) => setProjectEndGoal(e.target.value)}
+                placeholder="VD: Chuẩn hóa đội ngũ đạt mức 4 SYT v2.0, thành thạo đào tạo chéo đa vị trí, sẵn sàng mô hình Bệnh viện..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-teal-500 focus:outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700">
+                Trọng tâm giai đoạn / tháng hiện tại:
+              </label>
+              <textarea
+                rows={2}
+                value={projectPhaseFocus}
+                onChange={(e) => setProjectPhaseFocus(e.target.value)}
+                placeholder="VD: Tập trung giao tiếp giảm than phiền, tuân thủ KSNK & chất thải y tế (TT 16, TT 20), KSK định kỳ TT 25/2026..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-teal-500 focus:outline-none"
+              />
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingDirection}
+                onClick={handleSaveProjectDirection}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+              >
+                {savingDirection ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Lưu định hướng Chủ dự án
+              </button>
+            </div>
+          </div>
+        </details>
 
         {/* Kho Tư Liệu Trường Hợp Thực Tế cho AI Nội Viện */}
         <div className="rounded-2xl border border-teal-100 bg-teal-50/40 p-3.5 sm:p-4 space-y-2.5">

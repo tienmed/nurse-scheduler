@@ -151,8 +151,32 @@ export interface StaffPositionMatrix {
   hasMultiPositionShifts?: boolean;
   crossTrainingTargetPositionId?: string;
   crossTrainingTargetPositionName?: string;
+  crossTrainingTargetGroup?: PositionGroupKey;
+  currentBennerLevel?: number;
+  crossTrainingBennerLevel?: number;
   isExternal?: boolean;
   externalUnit?: string;
+}
+
+/**
+ * [QWEN3] Tính mức năng lực hiện tại (thang Benner 1..5) của nhân sự dựa trên lịch sử Radar
+ * gần nhất; nếu là tuần đầu tiên chưa có Radar thì dùng mốc anchor theo giờ tích lũy.
+ */
+export function computeCurrentBennerLevel(
+  historySummaries: CompetencySummary[],
+  anchorLevel: number,
+): number {
+  if (!historySummaries || historySummaries.length === 0) {
+    return Math.max(1, Math.min(5, anchorLevel || 2));
+  }
+  const latest = [...historySummaries].sort((a, b) =>
+    (b.completedAt || "").localeCompare(a.completedAt || ""),
+  )[0];
+  if (!latest?.radar) return Math.max(1, Math.min(5, anchorLevel || 2));
+  const vals = COMPETENCY_DOMAIN_CODES.map((c) => Number(latest.radar[c] ?? 0)).filter((v) => v > 0);
+  if (vals.length === 0) return Math.max(1, Math.min(5, anchorLevel || 2));
+  const avg = vals.reduce((acc, v) => acc + v, 0) / vals.length;
+  return Math.round(avg * 10) / 10;
 }
 
 export type PositionGroupKey =

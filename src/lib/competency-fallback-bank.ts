@@ -2059,15 +2059,96 @@ function hydrateText(
     .replace(/phòng Tiếp nhận/gi, "khu vực Tiếp nhận");
 }
 
+export function normalizeScenarioFingerprint(text: string): string {
+  return text
+    .replace(/^\[[^\]]+\]\s*/g, "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 96);
+}
+
 /**
- * Xây dựng bộ 24 câu hỏi cá nhân hóa từ ngân hàng chuẩn hóa dự phòng,
- * tuân thủ chính xác tỷ trọng thích ứng (AdaptiveSurveyPlan) và gắn vị trí chính/lân cận/hỗ trợ.
+ * [QWEN3] Suy luận tầng phát triển năng lực (1..4) của từng tình huống theo khung Patricia Benner:
+ * - Tier 1 (B1–B2 Nền tảng): định danh, giao tiếp cơ bản, bảo mật, tiền chuẩn bị, khơi gợi yêu nghề.
+ * - Tier 2 (B2–B3 Vận hành chuẩn): kiểm định thiết bị, phân loại rác TT 20/2021, bàn giao ca, phối hợp quầy/hồ sơ KSK.
+ * - Tier 3 (B3–B4 Xử lý phức tạp): phản vệ TT 51/2017, phơi nhiễm TT 16/2018, máy hư đột xuất, lệch phạm vi/BHYT, báo động đỏ.
+ * - Tier 4 (B4–B5 Chuyên gia & Hệ thống): tự đánh giá SYT v2.0, thẩm quyền KHNV, cải tiến PDCA, tham mưu BGD, chiến lược đào tạo.
+ */
+function inferTemplateTier(tpl: FallbackScenarioTemplate): 1 | 2 | 3 | 4 {
+  const k = tpl.key.toLowerCase();
+  if (
+    k.includes("self-assessment") ||
+    k.includes("governance") ||
+    k.includes("director") ||
+    k.includes("budget") ||
+    k.includes("fairness") ||
+    k.includes("comprehensive") ||
+    k.includes("improvement") ||
+    k.includes("cme-training") ||
+    k.includes("kpi")
+  ) {
+    return 4;
+  }
+  if (
+    k.includes("anaphylaxis") ||
+    k.includes("needlestick") ||
+    k.includes("machine-breakdown") ||
+    k.includes("scope-mismatch") ||
+    k.includes("bhyt-doctor") ||
+    k.includes("alert-rapid") ||
+    k.includes("red-flags") ||
+    k.includes("deduction") ||
+    k.includes("overload") ||
+    k.includes("conflict") ||
+    k.includes("incident") ||
+    k.includes("wrong-lab-slip") ||
+    k.includes("return-to-practice")
+  ) {
+    return 3;
+  }
+  if (
+    k.includes("privacy") ||
+    k.includes("id-check") ||
+    k.includes("rekindle") ||
+    k.includes("guidance") ||
+    k.includes("transparency") ||
+    k.includes("phone") ||
+    k.includes("vssid") ||
+    k.includes("support-care")
+  ) {
+    return 1;
+  }
+  return 2;
+}
+
+function bennerToTargetTier(bennerLevel?: number): 1 | 2 | 3 | 4 {
+  const lvl = bennerLevel ?? 2.5;
+  if (lvl < 2.2) return 1;
+  if (lvl < 3.2) return 2;
+  if (lvl < 4.2) return 3;
+  return 4;
+}
+
+/**
+ * Xây dựng bộ 24 câu hỏi cá nhân hóa từ ngân hàng chuẩn hóa dự phòng:
+ * - Chống trùng lặp xuyên suốt nhiều tuần trên cùng 1 người (`previousScenarios`).
+ * - Thích ứng tăng dần năng lực theo bậc hiện tại (`currentBennerLevel` / `anchorBennerLevel`).
+ * - Lồng ghép kho câu hỏi tăng dần của vị trí mục tiêu phát triển (`crossTrainingTargetGroup`) nếu có chỉ định.
  */
 export function buildFallbackQuestions(
   profile: StaffPositionMatrix,
   plan: AdaptiveSurveyPlan,
   weekKey: string,
+  previousScenarios: string[] = [],
 ): CompetencyQuestion[] {
+  const seenFingerprints = new Set(previousScenarios.map(normalizeScenarioFingerprint));
+  const staffTargetTier = bennerToTargetTier(profile.currentBennerLevel ?? profile.anchorBennerLevel);
+
   const byDomain: Record<CompetencyDomainCode, FallbackScenarioTemplate[]> = {
     C1: [],
     C2: [],
@@ -2087,15 +2168,6 @@ export function buildFallbackQuestions(
     byDomain[tpl.domainCode].push(tpl);
   }
 
-  // Ưu tiên đưa các tình huống chuyên biệt của vị trí hiện tại (ví dụ KHNV) lên đầu danh sách
-  for (const code of COMPETENCY_DOMAIN_CODES) {
-    byDomain[code].sort((a, b) => {
-      const aSpec = a.onlyGroups?.includes(profile.primaryGroup) ? 0 : 1;
-      const bSpec = b.onlyGroups?.includes(profile.primaryGroup) ? 0 : 1;
-      return aSpec - bSpec;
-    });
-  }
-
   const questions: CompetencyQuestion[] = [];
   const usedKeys = new Set<string>();
   const allEligibleTemplates = COMPETENCY_FALLBACK_TEMPLATES.filter((tpl) => {
@@ -2103,6 +2175,30 @@ export function buildFallbackQuestions(
     if (tpl.excludeGroups && tpl.excludeGroups.includes(profile.primaryGroup)) return false;
     return true;
   });
+
+  // Kho câu hỏi tăng dần cho vị trí mục tiêu phát triển / đào tạo chéo (nếu Chủ dự án chỉ định)
+  const crossTargetGroup =
+    profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
+      ? profile.crossTrainingTargetGroup
+      : undefined;
+  const crossTargetTier = bennerToTargetTier(profile.crossTrainingBennerLevel ?? 1.5);
+  const crossTargetPool = crossTargetGroup
+    ? COMPETENCY_FALLBACK_TEMPLATES.filter((tpl) => {
+        if (!tpl.onlyGroups?.includes(crossTargetGroup)) return false;
+        if (tpl.excludeGroups?.includes(crossTargetGroup)) return false;
+        return true;
+      }).sort((a, b) => {
+        const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
+        const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
+        if (aSeen !== bSeen) return aSeen - bSeen;
+        const aDist = Math.abs(inferTemplateTier(a) - crossTargetTier);
+        const bDist = Math.abs(inferTemplateTier(b) - crossTargetTier);
+        return aDist - bDist;
+      })
+    : [];
+  let crossInjectedCount = 0;
+  const maxCrossInject = crossTargetPool.length > 0 ? Math.min(4, crossTargetPool.length) : 0;
+
   let qIndex = 0;
 
   for (const domainCode of COMPETENCY_DOMAIN_CODES) {
@@ -2117,26 +2213,54 @@ export function buildFallbackQuestions(
       offsetHash = (offsetHash * 31 + seedStr.charCodeAt(i)) % 100000;
     }
 
-    const specialized = pool.filter((t) => t.onlyGroups?.includes(profile.primaryGroup));
-    const general = pool.filter((t) => !t.onlyGroups?.includes(profile.primaryGroup));
-
-    // Xây dựng danh sách ứng viên đã xoay vòng và tuyệt đối KHÔNG trùng key
-    const rotatedSpec =
-      specialized.length > 0
-        ? specialized.map((_, idx) => specialized[(offsetHash + idx) % specialized.length])
-        : [];
-    const rotatedGen =
-      general.length > 0
-        ? general.map((_, idx) => general[(offsetHash + idx) % general.length])
-        : [];
-    const domainCandidates = [...rotatedSpec, ...rotatedGen];
+    const rotatedPool = pool.map((_, idx) => pool[(offsetHash + idx) % pool.length]);
+    // Sắp xếp ưu tiên: (1) Chưa từng hỏi nhân sự này ở các tuần trước -> (2) Sát tầng năng lực hiện tại -> (3) Chuyên biệt vị trí
+    const domainCandidates = [...rotatedPool].sort((a, b) => {
+      const aHyd = hydrateText(a.scenario, profile, profile.adjacentPositionNames[0] || "Đo sinh hiệu");
+      const bHyd = hydrateText(b.scenario, profile, profile.adjacentPositionNames[0] || "Đo sinh hiệu");
+      const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(aHyd)) ? 1 : 0;
+      const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(bHyd)) ? 1 : 0;
+      if (aSeen !== bSeen) return aSeen - bSeen;
+      const aDist = Math.abs(inferTemplateTier(a) - staffTargetTier);
+      const bDist = Math.abs(inferTemplateTier(b) - staffTargetTier);
+      if (aDist !== bDist) return aDist - bDist;
+      const aSpec = a.onlyGroups?.includes(profile.primaryGroup) ? 0 : 1;
+      const bSpec = b.onlyGroups?.includes(profile.primaryGroup) ? 0 : 1;
+      return aSpec - bSpec;
+    });
 
     for (let i = 0; i < needed; i++) {
-      let tpl = domainCandidates.find((c) => !usedKeys.has(c.key));
+      let tpl: FallbackScenarioTemplate | undefined;
+      let useCrossProfile = false;
+
+      // Lồng ghép tối đa 4 câu tăng dần từ kho vị trí mục tiêu phát triển (1 câu/miền khi khớp miền)
+      if (crossInjectedCount < maxCrossInject && i === needed - 1) {
+        const crossMatch = crossTargetPool.find(
+          (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
+        );
+        if (crossMatch) {
+          tpl = crossMatch;
+          useCrossProfile = true;
+          crossInjectedCount++;
+        }
+      }
+
+      if (!tpl) {
+        tpl = domainCandidates.find((c) => !usedKeys.has(c.key));
+      }
       let isExtraVariant = false;
       if (!tpl) {
-        // Nếu miền hiện tại đã dùng hết mọi mẫu duy nhất, lấy mẫu khác chưa dùng của cùng nhóm vị trí để tránh lặp y hệt
-        tpl = allEligibleTemplates.find((c) => !usedKeys.has(c.key));
+        // Ưu tiên lấy mẫu chưa từng làm ở các tuần trước trong toàn kho hợp lệ của nhóm vị trí
+        const sortedFallbackAll = [...allEligibleTemplates].sort((a, b) => {
+          const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
+          const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
+          if (aSeen !== bSeen) return aSeen - bSeen;
+          return (
+            Math.abs(inferTemplateTier(a) - staffTargetTier) -
+            Math.abs(inferTemplateTier(b) - staffTargetTier)
+          );
+        });
+        tpl = sortedFallbackAll.find((c) => !usedKeys.has(c.key));
       }
       if (!tpl) {
         tpl = domainCandidates[i % domainCandidates.length];
@@ -2144,25 +2268,36 @@ export function buildFallbackQuestions(
       }
       usedKeys.add(tpl.key);
 
+      const effectiveProfile: StaffPositionMatrix =
+        useCrossProfile && profile.crossTrainingTargetPositionName
+          ? {
+              ...profile,
+              primaryPositionName: profile.crossTrainingTargetPositionName,
+            }
+          : profile;
+
       const adjacentName =
-        profile.adjacentPositionNames[i % profile.adjacentPositionNames.length] ||
+        effectiveProfile.adjacentPositionNames[i % effectiveProfile.adjacentPositionNames.length] ||
         "Đo sinh hiệu";
 
-      const scope: PositionScope = isExtraVariant
-        ? domainCode === "P1"
-          ? "primary"
-          : "adjacent"
-        : tpl.defaultScope;
+      const scope: PositionScope = useCrossProfile
+        ? "adjacent"
+        : isExtraVariant
+          ? domainCode === "P1"
+            ? "primary"
+            : "adjacent"
+          : tpl.defaultScope;
 
-      const positionName =
-        scope === "primary"
-          ? profile.primaryPositionName
+      const positionName = useCrossProfile
+        ? profile.crossTrainingTargetPositionName || adjacentName
+        : scope === "primary"
+          ? effectiveProfile.primaryPositionName
           : scope === "adjacent"
             ? adjacentName
-            : profile.supportPositionNames[i % profile.supportPositionNames.length] ||
+            : effectiveProfile.supportPositionNames[i % effectiveProfile.supportPositionNames.length] ||
               "Hỗ trợ liên khu vực";
 
-      const rawScenario = hydrateText(tpl.scenario, profile, adjacentName);
+      const rawScenario = hydrateText(tpl.scenario, effectiveProfile, adjacentName);
       const scenario = isExtraVariant
         ? `[Tình huống nâng cao – phối hợp ${adjacentName}] ${rawScenario}`
         : rawScenario;

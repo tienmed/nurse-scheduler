@@ -13,10 +13,12 @@ import {
 import {
   getAnonymousFeedbacks,
   getCrossTrainingTargets,
+  getProjectDirection,
   getWeeklyHotspots,
   loadCompetencyStore,
   saveCompetencySurvey,
   saveCrossTrainingTarget,
+  saveProjectDirection,
   saveWeeklyHotspots,
 } from "@/lib/competency-store";
 import { regenerateSingleQuestionWithAI } from "@/lib/competency-ai";
@@ -56,12 +58,13 @@ export async function GET() {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
-    const [appData, store, weeklyHotspots, crossTrainingTargets, anonymousFeedbacks] = await Promise.all([
+    const [appData, store, weeklyHotspots, crossTrainingTargets, anonymousFeedbacks, projectDirection] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
       getWeeklyHotspots(windowStatus.weekKey),
       getCrossTrainingTargets(),
       getAnonymousFeedbacks(windowStatus.weekKey),
+      getProjectDirection(),
     ]);
 
     const nursingStaff = appData.staff.filter(isAssignableNursingStaff);
@@ -217,6 +220,7 @@ export async function GET() {
       ok: true,
       windowStatus,
       weeklyHotspots,
+      projectDirection,
       positions: appData.positions.map((p) => ({ id: p.id, name: p.name })),
       crossTrainingTargets,
       anonymousFeedbacks,
@@ -258,8 +262,16 @@ export async function POST(request: Request) {
       | "flag_question"
       | "regenerate_question"
       | "save_hotspots"
+      | "save_project_direction"
       | "save_cross_training"
       | "upsert_external_subscriber";
+
+    if (action === "save_project_direction") {
+      const endGoal = String(body?.endGoal || "");
+      const phaseFocus = String(body?.phaseFocus || "");
+      const saved = await saveProjectDirection({ endGoal, phaseFocus });
+      return NextResponse.json({ ok: true, projectDirection: saved });
+    }
 
     if (action === "save_hotspots") {
       const windowStatus = isWeekendSurveyWindowOpen();
@@ -353,11 +365,13 @@ export async function POST(request: Request) {
       const profile = member
         ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
         : resolveExternalNurseProfile(extMember!);
+      const projectDirection = await getProjectDirection();
       const newQuestion = await regenerateSingleQuestionWithAI(
         survey.questions[qIdx],
         profile,
         survey.weekKey,
         note,
+        projectDirection,
       );
 
       const updatedQuestions = [...survey.questions];

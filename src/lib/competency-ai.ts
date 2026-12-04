@@ -24,6 +24,7 @@ import {
 import {
   buildFallbackQuestions,
   buildFallbackStrategicQuestion,
+  normalizeScenarioFingerprint,
 } from "@/lib/competency-fallback-bank";
 import { getAllMagazineIssues } from "@/lib/magazine-data";
 
@@ -372,11 +373,16 @@ function insertStrategicQuestionNaturally(
 async function auditAndFilterRealisticQuestions(
   candidates: CompetencyQuestion[],
   profile: StaffPositionMatrix,
+  previousScenarios: string[] = [],
 ): Promise<CompetencyQuestion[]> {
   if (candidates.length === 0) return [];
+  const seenFingerprints = new Set(previousScenarios.map(normalizeScenarioFingerprint));
 
-  // Lớp 1: Bộ lọc bất biến cứng theo ranh giới vị trí & mặt bằng ngoại trú
+  // Lớp 1: Bộ lọc bất biến cứng theo ranh giới vị trí, mặt bằng ngoại trú & chống trùng lặp xuyên tuần
   const rulePassed = candidates.filter((q) => {
+    if (seenFingerprints.has(normalizeScenarioFingerprint(q.scenario))) {
+      return false;
+    }
     const text = `${q.positionName} ${q.scenario} ${q.sourceRef}`
       .toLowerCase()
       .normalize("NFD")
@@ -574,9 +580,15 @@ export async function generatePersonalizedSurveyQuestions(
   plan: AdaptiveSurveyPlan,
   weekKey: string,
   weeklyHotspots: string[] = [],
+  options?: {
+    previousScenarios?: string[];
+    projectDirection?: { endGoal: string; phaseFocus: string };
+  },
 ): Promise<{ questions: CompetencyQuestion[]; generatedBy: string }> {
+  const previousScenarios = options?.previousScenarios || [];
+  const projectDirection = options?.projectDirection;
   const magazineDigest = getLatestMagazineDigest();
-  const fallbackPool = buildFallbackQuestions(profile, plan, weekKey);
+  const fallbackPool = buildFallbackQuestions(profile, plan, weekKey, previousScenarios);
 
   // Gọi AI nội viện sinh nhóm câu hỏi trọng tâm (10 câu thúc đẩy năng lực yếu + cập nhật Tập san)
   // và ghép hài hòa để đảm bảo tổng thời gian sinh tối Thứ 6 cực nhanh và ổn định.
@@ -615,18 +627,29 @@ export async function generatePersonalizedSurveyQuestions(
     : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
   const crossTrainBlock =
     !isExternalGeneral && profile.crossTrainingTargetPositionName
-      ? `\n- VỊ TRÍ MỤC TIÊU ĐÀO TẠO CHÉO DO QUẢN LÝ CHỈ ĐỊNH CHO NHÂN SỰ NÀY: "${profile.crossTrainingTargetPositionName}" -> BẮT BUỘC tạo ít nhất 2 tình huống thực chiến cụ thể tại vị trí "${profile.crossTrainingTargetPositionName}" để hâm nóng năng lực thay thế linh hoạt.`
+      ? `\n- VỊ TRÍ MỤC TIÊU PHÁT TRIỂN / ĐÀO TẠO CHÉO DO CHỦ DỰ ÁN CHỈ ĐỊNH: "${profile.crossTrainingTargetPositionName}" (mức năng lực khởi điểm tại vị trí mục tiêu: Bậc ${profile.crossTrainingBennerLevel ?? 1.5}/5) -> BẮT BUỘC tạo ít nhất 2 tình huống tăng dần năng lực sát thực tế tại "${profile.crossTrainingTargetPositionName}" đúng tầm mức để nâng dần năng lực nhân sự vào vị trí này.`
+      : "";
+  const currentLevelBlock = `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ TẠI VỊ TRÍ CHÍNH: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`;
+  const projectDirectionBlock = projectDirection
+    ? `\n- ĐỊNH HƯỚNG PHÁT TRIỂN TỪ CHỦ DỰ ÁN (BẮT BUỘC BÁM SÁT ĐỂ ĐẠT MỤC TIÊU CUỐI DỰ ÁN):\n  + Mục tiêu cuối dự án: ${projectDirection.endGoal}\n  + Trọng tâm giai đoạn hiện tại: ${projectDirection.phaseFocus}`
+    : "";
+  const antiRepeatBlock =
+    previousScenarios.length > 0
+      ? `\n- CHỐNG TRÙNG LẶP XUYÊN TUẦN (TUYỆT ĐỐI KHÔNG lặp lại các tình huống/chủ đề nhân sự này đã làm ở các tuần trước):\n${previousScenarios
+          .slice(-16)
+          .map((s) => `  - ${s.slice(0, 110)}`)
+          .join("\n")}`
       : "";
 
   const userPrompt = isExternalGeneral
     ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
-- Định hướng: ${profile.primaryPositionName} (mốc Benner tham chiếu: Bậc ${profile.anchorBennerLevel})
+- Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${antiRepeatBlock}`
     : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
-- Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner tham chiếu: Bậc ${profile.anchorBennerLevel})
+- Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${crossTrainBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -659,7 +682,11 @@ Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDom
   const rawAiQuestions = parsedArr
     ? validateAndNormalizeAIQuestions(parsedArr, weekKey, profile.staffId, 0)
     : [];
-  const aiQuestions = await auditAndFilterRealisticQuestions(rawAiQuestions, profile);
+  const aiQuestions = await auditAndFilterRealisticQuestions(
+    rawAiQuestions,
+    profile,
+    previousScenarios,
+  );
 
   if (aiQuestions.length === 0) {
     const withStrategic = insertStrategicQuestionNaturally(
@@ -729,6 +756,7 @@ export async function regenerateSingleQuestionWithAI(
   profile: StaffPositionMatrix,
   weekKey: string,
   managerNote?: string,
+  projectDirection?: { endGoal: string; phaseFocus: string },
 ): Promise<CompetencyQuestion> {
   if (isStrategicQuestion(currentQuestion)) {
     const forcedKind: StrategicQuestionKind =
@@ -764,10 +792,14 @@ export async function regenerateSingleQuestionWithAI(
     ? `\n- Trọng tâm nghiệp vụ đặc thù của vị trí: ${coreFocusList.join("; ")}`
     : "";
 
+  const directionLine = projectDirection
+    ? `\n- Định hướng phát triển từ Chủ dự án: Mục tiêu cuối dự án: ${projectDirection.endGoal} | Trọng tâm giai đoạn: ${projectDirection.phaseFocus}`
+    : "";
+
   const userPrompt = `Hãy viết lại 1 câu hỏi tình huống MỚI thực tế hơn cho điều dưỡng:
 - Miền năng lực: ${currentQuestion.domainCode} (${COMPETENCY_DOMAINS[currentQuestion.domainCode].fullLabel})
 - Phạm vi vị trí: ${currentQuestion.positionScope} (${currentQuestion.positionName})
-- Vị trí chính của nhân sự: ${profile.primaryPositionName}${coreFocusLine}
+- Vị trí chính của nhân sự: ${profile.primaryPositionName} (mức Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})${coreFocusLine}${directionLine}
 - Tình huống cũ cần thay thế (KHÔNG lặp lại sai sót của câu này): "${currentQuestion.scenario}"
 - Ghi chú góp ý BẮT BUỘC phải điều chỉnh theo của quản lý: ${managerNote || "Làm tình huống sát thực tế phòng khám ngoại trú, đúng chức năng của vị trí này và phân tầng rõ 5 bậc Benner hơn."}
 - Nguồn Tập san tham khảo:
