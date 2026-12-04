@@ -212,7 +212,15 @@ export async function listProjectConsents(): Promise<ProjectConsentRecord[]> {
   return records;
 }
 
-async function saveAllProjectConsents(records: ProjectConsentRecord[]): Promise<void> {
+/**
+ * [QWEN3] Ghi danh sách project_consents an toàn bằng 1 lệnh values.update duy nhất.
+ * Tuyệt đối KHÔNG gọi values.clear toàn bảng trước khi update để tránh mất dữ liệu
+ * khi chạm hạn mức 60 Write requests/phút của Google Sheets API.
+ */
+async function saveAllProjectConsents(
+  records: ProjectConsentRecord[],
+  previousRowCount?: number,
+): Promise<void> {
   const client = getSheetsClient();
   if (!client) {
     writeLocalConsents(records);
@@ -224,17 +232,19 @@ async function saveAllProjectConsents(records: ProjectConsentRecord[]): Promise<
   const headers = [...SHEET_HEADERS.projectConsents];
   const values = [headers, ...records.map(recordToRow)];
 
-  await client.sheets.spreadsheets.values.clear({
-    spreadsheetId: client.spreadsheetId,
-    range: `${tabName}!A1:L`,
-  });
-
   await client.sheets.spreadsheets.values.update({
     spreadsheetId: client.spreadsheetId,
     range: `${tabName}!A1`,
     valueInputOption: "RAW",
     requestBody: { values },
   });
+
+  if (typeof previousRowCount === "number" && previousRowCount > values.length) {
+    await client.sheets.spreadsheets.values.clear({
+      spreadsheetId: client.spreadsheetId,
+      range: `${tabName}!A${values.length + 1}:L${previousRowCount}`,
+    });
+  }
 }
 
 export async function findProjectConsentByEmail(
@@ -282,6 +292,7 @@ export async function upsertProjectConsentInvite(
   const token = createProjectConsentToken(email);
   const now = nowVietnamIso();
   const list = await listProjectConsents();
+  const previousRowCount = list.length + 1;
   const existingIdx = list.findIndex((item) => normalizeConsentEmail(item.email) === email);
 
   if (existingIdx >= 0) {
@@ -293,11 +304,11 @@ export async function upsertProjectConsentInvite(
       sourceType: input.sourceType || existing.sourceType,
       token,
       channels: input.channels?.length ? input.channels : existing.channels,
-      invitedAt: input.markInvitedNow ? now : existing.invitedAt || now,
+      invitedAt: input.markInvitedNow ? now : existing.invitedAt,
       updatedAt: now,
     };
     list[existingIdx] = updated;
-    await saveAllProjectConsents(list);
+    await saveAllProjectConsents(list, previousRowCount);
     return updated;
   }
 
@@ -317,8 +328,126 @@ export async function upsertProjectConsentInvite(
   };
 
   list.push(created);
-  await saveAllProjectConsents(list);
+  await saveAllProjectConsents(list, previousRowCount);
   return created;
+}
+
+/**
+ * [QWEN3] Đồng bộ hàng loạt danh sách nhân sự vào tab project_consents chỉ bằng 1 lệnh ghi duy nhất
+ * (tránh vượt hạn mức 60 Write requests/phút của Google Sheets API).
+ */
+export async function bulkUpsertProjectConsentInvites(
+  inputs: UpsertProjectConsentInviteInput[],
+  options?: { skipExisting?: boolean },
+): Promise<{
+  records: ProjectConsentRecord[];
+  addedCount: number;
+  updatedCount: number;
+}> {
+  const list = await listProjectConsents();
+  const previousRowCount = list.length + 1;
+  const skipExisting = Boolean(options?.skipExisting);
+  const now = nowVietnamIso();
+
+  const indexByEmail = new Map<string, number>();
+  list.forEach((item, idx) => {
+    indexByEmail.set(normalizeConsentEmail(item.email), idx);
+  });
+
+  let addedCount = 0;
+  let updatedCount = 0;
+  const seenInBatch = new Set<string>();
+
+  for (const input of inputs) {
+    const email = normalizeConsentEmail(input.email);
+    if (!email || !email.includes("@") || seenInBatch.has(email)) {
+      continue;
+    }
+    seenInBatch.add(email);
+
+    const existingIdx = indexByEmail.get(email);
+    if (existingIdx !== undefined) {
+      if (skipExisting) {
+        continue;
+      }
+      const existing = list[existingIdx];
+      list[existingIdx] = {
+        ...existing,
+        unit: input.unit?.trim() || existing.unit || "Phòng khám",
+        positionLabel: input.positionLabel?.trim() || existing.positionLabel || "",
+        sourceType: input.sourceType || existing.sourceType,
+        token: existing.token || createProjectConsentToken(email),
+        channels: input.channels?.length ? input.channels : existing.channels,
+        invitedAt: input.markInvitedNow ? now : existing.invitedAt,
+        updatedAt: now,
+      };
+      updatedCount++;
+      continue;
+    }
+
+    const created: ProjectConsentRecord = {
+      id: `consent-${Date.now()}-${addedCount}-${Math.random().toString(36).slice(2, 6)}`,
+      email,
+      unit: input.unit?.trim() || "Phòng khám",
+      positionLabel: input.positionLabel?.trim() || "",
+      sourceType: input.sourceType || "manual",
+      token: createProjectConsentToken(email),
+      status: "invited",
+      channels: input.channels?.length ? input.channels : [...DEFAULT_CHANNELS],
+      invitedAt: input.markInvitedNow ? now : "",
+      confirmedAt: "",
+      withdrawnAt: "",
+      updatedAt: now,
+    };
+
+    indexByEmail.set(email, list.length);
+    list.push(created);
+    addedCount++;
+  }
+
+  if (addedCount > 0 || updatedCount > 0) {
+    await saveAllProjectConsents(list, previousRowCount);
+  }
+
+  return {
+    records: list,
+    addedCount,
+    updatedCount,
+  };
+}
+
+/**
+ * [QWEN3] Cập nhật mốc invitedAt hàng loạt cho nhóm email vừa gửi thành công
+ * chỉ bằng 1 lệnh ghi Google Sheets duy nhất.
+ */
+export async function markProjectConsentsInvitedBatch(emails: string[]): Promise<number> {
+  const normalizedSet = new Set(
+    emails.map((email) => normalizeConsentEmail(email)).filter((email) => email.includes("@")),
+  );
+  if (normalizedSet.size === 0) return 0;
+
+  const list = await listProjectConsents();
+  const previousRowCount = list.length + 1;
+  const now = nowVietnamIso();
+  let markedCount = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const email = normalizeConsentEmail(list[i].email);
+    if (normalizedSet.has(email)) {
+      list[i] = {
+        ...list[i],
+        invitedAt: now,
+        updatedAt: now,
+      };
+      markedCount++;
+    }
+  }
+
+  if (markedCount > 0) {
+    await saveAllProjectConsents(list, previousRowCount);
+  }
+
+  return markedCount;
 }
 
 export async function updateProjectConsentDecision(params: {

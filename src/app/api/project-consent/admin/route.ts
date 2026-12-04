@@ -3,8 +3,11 @@ import { z } from "zod";
 import { sendProjectConsentInvitationEmail } from "@/lib/email-service";
 import { readAppDataFromSheets } from "@/lib/google-sheets";
 import {
+  bulkUpsertProjectConsentInvites,
   listProjectConsents,
+  markProjectConsentsInvitedBatch,
   upsertProjectConsentInvite,
+  type UpsertProjectConsentInviteInput,
 } from "@/lib/project-consent-store";
 import { getUserContext } from "@/lib/session";
 
@@ -126,7 +129,7 @@ export async function POST(request: NextRequest) {
     if (mode === "sync-existing") {
       const appData = await readAppDataFromSheets();
       const positionMap = new Map((appData.positions || []).map((p) => [p.id, p.name]));
-      const synced: string[] = [];
+      const batchInputs: UpsertProjectConsentInviteInput[] = [];
 
       for (const s of appData.staff || []) {
         if (!s.active || !s.email || !s.email.includes("@")) continue;
@@ -134,60 +137,72 @@ export async function POST(request: NextRequest) {
           .map((pid) => positionMap.get(pid))
           .filter(Boolean)
           .join(", ");
-        await upsertProjectConsentInvite({
+        batchInputs.push({
           email: s.email,
           unit: "Phòng khám Đa khoa",
           positionLabel: primaryPos || "Điều dưỡng Phòng khám",
           sourceType: "staff",
           markInvitedNow: false,
         });
-        synced.push(s.email.trim().toLowerCase());
       }
 
       for (const ext of appData.externalSubscribers || []) {
         if (ext.active === false || !ext.email || !ext.email.includes("@")) continue;
-        await upsertProjectConsentInvite({
+        batchInputs.push({
           email: ext.email,
           unit: ext.unit || "Đơn vị thuộc Trường",
           positionLabel: ext.notes || `Điều dưỡng (${ext.unit || "Trường"})`,
           sourceType: "external",
           markInvitedNow: false,
         });
-        synced.push(ext.email.trim().toLowerCase());
       }
+
+      const result = await bulkUpsertProjectConsentInvites(batchInputs, {
+        skipExisting: false,
+      });
 
       return NextResponse.json({
         success: true,
-        syncedCount: new Set(synced).size,
+        syncedCount: result.addedCount + result.updatedCount,
+        addedCount: result.addedCount,
+        updatedCount: result.updatedCount,
       });
     }
 
-    // mode === "send-pending": gửi cho các bản ghi đang ở trạng thái invited
+    // mode === "send-pending": gửi cho các bản ghi đang ở trạng thái invited (ghi batch chống vượt Google Sheets quota)
     const list = await listProjectConsents();
     const targets = list.filter((item) => item.status === "invited");
     let sentCount = 0;
     const errors: string[] = [];
+    const sentEmailsPendingFlush: string[] = [];
 
-    for (const item of targets) {
-      const verifyUrl = `${baseUrl}/xac-nhan-tham-gia?token=${item.token}`;
-      const res = await sendProjectConsentInvitationEmail({
-        to: item.email,
-        verifyUrl,
-        deadlineText: deadlineText || "07/12/2026",
-        isTest,
-      });
-      if (res.success) {
-        sentCount++;
-        await upsertProjectConsentInvite({
-          email: item.email,
-          unit: item.unit,
-          positionLabel: item.positionLabel,
-          sourceType: item.sourceType,
-          markInvitedNow: true,
+    const flushSentBatch = async () => {
+      if (sentEmailsPendingFlush.length === 0) return;
+      const batch = sentEmailsPendingFlush.splice(0, sentEmailsPendingFlush.length);
+      await markProjectConsentsInvitedBatch(batch);
+    };
+
+    try {
+      for (const item of targets) {
+        const verifyUrl = `${baseUrl}/xac-nhan-tham-gia?token=${item.token}`;
+        const res = await sendProjectConsentInvitationEmail({
+          to: item.email,
+          verifyUrl,
+          deadlineText: deadlineText || "07/12/2026",
+          isTest,
         });
-      } else {
-        errors.push(`${item.email}: ${res.error || "Lỗi không xác định"}`);
+        if (res.success) {
+          sentCount++;
+          sentEmailsPendingFlush.push(item.email);
+          if (sentEmailsPendingFlush.length >= 10) {
+            await flushSentBatch();
+          }
+        } else {
+          errors.push(`${item.email}: ${res.error || "Lỗi không xác định"}`);
+        }
       }
+    } finally {
+      await flushSentBatch();
     }
 
     return NextResponse.json({

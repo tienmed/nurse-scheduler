@@ -1,5 +1,17 @@
 # NurseFlow Versioning
 
+## v1.11.3 (2026-12-04)
+### Vá Lỗi Quota Google Sheets API (Batch Write) Cho `project_consents` & Tối Ưu Lịch Phút Lẻ GitHub Actions Cron [QWEN3]
+- **Chống Vượt Hạn Mức 60 Write Requests/Phút & Chống Mất Dữ Liệu (`src/lib/project-consent-store.ts`):**
+  - Bỏ hoàn toàn lệnh `values.clear` toàn bảng trước `values.update` trong `saveAllProjectConsents` (loại bỏ triệt để rủi ro xóa trắng tab `project_consents` khi chạm quota giữa 2 lệnh ghi); chỉ xóa phần đuôi thừa khi số dòng thực sự giảm.
+  - Sửa lỗi gán nhầm `invitedAt` khi cập nhật bản ghi chưa gửi (`markInvitedNow: false`).
+  - Bổ sung `bulkUpsertProjectConsentInvites` và `markProjectConsentsInvitedBatch` gộp toàn bộ thao tác đồng bộ/cập nhật vào **1 lệnh ghi Google Sheets duy nhất**.
+- **Gửi Thư Mời Theo Lô & Bảo Vệ Timeout 60s Vercel (`src/app/api/cron/project-invite/route.ts`, `src/app/api/project-consent/admin/route.ts`):**
+  - Chuyển pha đồng bộ danh sách sang `bulkUpsertProjectConsentInvites` (1 lệnh ghi thay vì 2N lệnh ghi).
+  - Ghi nhận mốc `invitedAt` theo lô mỗi 10 email kèm khối `finally` đảm bảo không gửi trùng, đồng thời tự dừng an toàn trước mốc 45 giây để trả về `remainingCount` khi danh sách lớn.
+- **Tránh Nghẽn Đầu Giờ GitHub Actions (`.github/workflows/scheduled-tasks.yml`):**
+  - Chuyển toàn bộ 9 lịch cron từ phút `:00` / `:45` sang phút lẻ (`:03`, `:07`, `:47`) để hạn chế tình trạng trễ hoặc bỏ lượt (drop) trên hàng đợi miễn phí của GitHub Actions.
+
 ## v1.11.2 (2026-12-03)
 ### Mở Rộng Hệ Thống Tự Động Hóa Cloud Lên Đủ 9 Tác Vụ (Tập San 2 Tuần/Lần, Khảo Sát Năng Lực Thứ 6–Thứ 7 & Thư Mời Dự Án 2027) [QWEN3]
 - **Bổ Sung 5 Tác Vụ Tự Động Hóa Trên Vercel & GitHub Actions (`.github/workflows/scheduled-tasks.yml`):**

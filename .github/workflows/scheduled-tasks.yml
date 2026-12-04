@@ -2,24 +2,24 @@ name: Scheduled Tasks (Vercel Cron Triggers)
 
 on:
   schedule:
-    # 09:00 Chủ nhật (Giờ VN = UTC+7) -> Email lịch tuần gợi ý
-    - cron: "0 2 * * 0"
-    # 18:00 Chủ nhật (Giờ VN = UTC+7) -> Tự động sinh/chốt lịch tuần mới nếu chưa có
-    - cron: "0 11 * * 0"
-    # 19:00 Chủ nhật đến Thứ Năm (Giờ VN = UTC+7, bỏ tối Thứ 6 & Thứ 7) -> Email nghỉ phép ngày mai
-    - cron: "0 12 * * 0,1,2,3,4"
-    # 08:00 ngày 1 hằng tháng (Giờ VN = UTC+7) -> Email bảng chấm công tháng trước (kèm Excel)
-    - cron: "0 1 1 * *"
-    # 11:00 ngày 1 & ngày 15 hằng tháng (Giờ VN = UTC+7) -> Phát hành Tập san Điều dưỡng (2 tuần/lần)
-    - cron: "0 4 1,15 * *"
-    # 16:45 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Sinh sẵn bộ 25 câu khảo sát năng lực cuối tuần
-    - cron: "45 9 * * 5"
-    # 17:00 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Gửi email nhắc duyệt bộ khảo sát tới BS. Tiến
-    - cron: "0 10 * * 5"
-    # 07:00 sáng Thứ Bảy hằng tuần (Giờ VN = UTC+7) -> Gửi email mời điều dưỡng làm khảo sát cuối tuần
-    - cron: "0 0 * * 6"
-    # 12:00 trưa Thứ Sáu 04/12/2026 (chạy 1 lần duy nhất, tự động bỏ qua từ năm 2027) -> Thư mời Dự án Điều dưỡng 2027
-    - cron: "0 5 4 12 *"
+    # 09:03 Chủ nhật (Giờ VN = UTC+7, phút lẻ tránh nghẽn đầu giờ GitHub Actions) -> Email lịch tuần gợi ý
+    - cron: "3 2 * * 0"
+    # 18:03 Chủ nhật (Giờ VN = UTC+7) -> Tự động sinh/chốt lịch tuần mới nếu chưa có
+    - cron: "3 11 * * 0"
+    # 19:03 Chủ nhật đến Thứ Năm (Giờ VN = UTC+7, bỏ tối Thứ 6 & Thứ 7) -> Email nghỉ phép ngày mai
+    - cron: "3 12 * * 0,1,2,3,4"
+    # 08:07 ngày 1 hằng tháng (Giờ VN = UTC+7) -> Email bảng chấm công tháng trước (kèm Excel)
+    - cron: "7 1 1 * *"
+    # 11:07 ngày 1 & ngày 15 hằng tháng (Giờ VN = UTC+7) -> Phát hành Tập san Điều dưỡng (2 tuần/lần)
+    - cron: "7 4 1,15 * *"
+    # 16:47 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Sinh sẵn bộ 25 câu khảo sát năng lực cuối tuần
+    - cron: "47 9 * * 5"
+    # 17:03 Thứ Sáu hằng tuần (Giờ VN = UTC+7) -> Gửi email nhắc duyệt bộ khảo sát tới BS. Tiến
+    - cron: "3 10 * * 5"
+    # 07:03 sáng Thứ Bảy hằng tuần (Giờ VN = UTC+7) -> Gửi email mời điều dưỡng làm khảo sát cuối tuần
+    - cron: "3 0 * * 6"
+    # 12:07 trưa Thứ Sáu 04/12/2026 (chạy 1 lần duy nhất, tự động bỏ qua từ năm 2027) -> Thư mời Dự án Điều dưỡng 2027
+    - cron: "7 5 4 12 *"
   workflow_dispatch:
     inputs:
       task:
@@ -98,31 +98,31 @@ jobs:
             TASK="$MANUAL_TASK"
           else
             case "$SCHEDULE_EXPR" in
-              "0 2 * * 0")
+              "3 2 * * 0")
                 TASK="weekly-schedule-email"
                 ;;
-              "0 11 * * 0")
+              "3 11 * * 0")
                 TASK="generate-week"
                 ;;
-              "0 12 * * 0,1,2,3,4")
+              "3 12 * * 0,1,2,3,4")
                 TASK="daily-leave-email"
                 ;;
-              "0 1 1 * *")
+              "7 1 1 * *")
                 TASK="monthly-timesheet"
                 ;;
-              "0 4 1,15 * *")
+              "7 4 1,15 * *")
                 TASK="magazine-broadcast"
                 ;;
-              "45 9 * * 5")
+              "47 9 * * 5")
                 TASK="survey-pregenerate"
                 ;;
-              "0 10 * * 5")
+              "3 10 * * 5")
                 TASK="survey-review-email"
                 ;;
-              "0 0 * * 6")
+              "3 0 * * 6")
                 TASK="survey-saturday-invite"
                 ;;
-              "0 5 4 12 *")
+              "7 5 4 12 *")
                 TASK="project-invite"
                 ;;
               *)

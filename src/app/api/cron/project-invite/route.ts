@@ -4,8 +4,10 @@ import { getVietnamDateParts } from "@/lib/date";
 import { sendProjectConsentInvitationEmail } from "@/lib/email-service";
 import { readAppDataFromSheets } from "@/lib/google-sheets";
 import {
+  bulkUpsertProjectConsentInvites,
   listProjectConsents,
-  upsertProjectConsentInvite,
+  markProjectConsentsInvitedBatch,
+  type UpsertProjectConsentInviteInput,
 } from "@/lib/project-consent-store";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +15,8 @@ export const maxDuration = 60;
 
 const PROJECT_INVITE_TARGET_YEAR = 2026;
 const DEFAULT_DEADLINE_TEXT = "07/12/2026";
+const SAFE_EXECUTION_BUDGET_MS = 45_000;
+const INVITED_FLUSH_BATCH_SIZE = 10;
 
 function resolvePublicBaseUrl(req: NextRequest): string {
   const configured = (
@@ -74,6 +78,7 @@ async function handleProjectInviteCron(req: NextRequest) {
       });
     }
 
+    const startedAt = Date.now();
     const [appData, existingConsents] = await Promise.all([
       readAppDataFromSheets(),
       listProjectConsents(),
@@ -84,77 +89,86 @@ async function handleProjectInviteCron(req: NextRequest) {
     );
     const positionMap = new Map((appData.positions || []).map((p) => [p.id, p.name]));
 
-    let newlySyncedCount = 0;
+    const pendingSyncInputs: UpsertProjectConsentInviteInput[] = [];
+    const queuedSyncEmails = new Set<string>();
 
-    // Chỉ thêm mới các nhân sự chưa có trong tab project_consents để không ghi đè invitedAt
-    if (!dryRun) {
-      for (const s of appData.staff || []) {
-        const normalized = s.email?.trim().toLowerCase() || "";
-        if (!s.active || !normalized || !normalized.includes("@") || existingEmailSet.has(normalized)) {
-          continue;
-        }
-        const primaryPos = (s.positionIds || [])
-          .map((pid) => positionMap.get(pid))
-          .filter(Boolean)
-          .join(", ");
-        await upsertProjectConsentInvite({
-          email: normalized,
-          unit: "Phòng khám Đa khoa",
-          positionLabel: primaryPos || "Điều dưỡng Phòng khám",
-          sourceType: "staff",
-          markInvitedNow: false,
-        });
-        existingEmailSet.add(normalized);
-        newlySyncedCount++;
+    for (const s of appData.staff || []) {
+      const normalized = s.email?.trim().toLowerCase() || "";
+      if (
+        !s.active ||
+        !normalized ||
+        !normalized.includes("@") ||
+        existingEmailSet.has(normalized) ||
+        queuedSyncEmails.has(normalized)
+      ) {
+        continue;
       }
-
-      for (const ext of appData.externalSubscribers || []) {
-        const normalized = ext.email?.trim().toLowerCase() || "";
-        if (ext.active === false || !normalized || !normalized.includes("@") || existingEmailSet.has(normalized)) {
-          continue;
-        }
-        await upsertProjectConsentInvite({
-          email: normalized,
-          unit: ext.unit || "Đơn vị thuộc Trường",
-          positionLabel: ext.notes || `Điều dưỡng (${ext.unit || "Trường"})`,
-          sourceType: "external",
-          markInvitedNow: false,
-        });
-        existingEmailSet.add(normalized);
-        newlySyncedCount++;
-      }
+      const primaryPos = (s.positionIds || [])
+        .map((pid) => positionMap.get(pid))
+        .filter(Boolean)
+        .join(", ");
+      pendingSyncInputs.push({
+        email: normalized,
+        unit: "Phòng khám Đa khoa",
+        positionLabel: primaryPos || "Điều dưỡng Phòng khám",
+        sourceType: "staff",
+        markInvitedNow: false,
+      });
+      queuedSyncEmails.add(normalized);
     }
 
-    const latestConsents = dryRun ? existingConsents : await listProjectConsents();
-    const targets = latestConsents.filter(
-      (item) => item.status === "invited" && (resendInvited || !item.invitedAt),
-    );
+    for (const ext of appData.externalSubscribers || []) {
+      const normalized = ext.email?.trim().toLowerCase() || "";
+      if (
+        ext.active === false ||
+        !normalized ||
+        !normalized.includes("@") ||
+        existingEmailSet.has(normalized) ||
+        queuedSyncEmails.has(normalized)
+      ) {
+        continue;
+      }
+      pendingSyncInputs.push({
+        email: normalized,
+        unit: ext.unit || "Đơn vị thuộc Trường",
+        positionLabel: ext.notes || `Điều dưỡng (${ext.unit || "Trường"})`,
+        sourceType: "external",
+        markInvitedNow: false,
+      });
+      queuedSyncEmails.add(normalized);
+    }
 
     if (dryRun) {
-      const pendingNewStaffEmails: string[] = [];
-      for (const s of appData.staff || []) {
-        const normalized = s.email?.trim().toLowerCase() || "";
-        if (s.active && normalized.includes("@") && !existingEmailSet.has(normalized)) {
-          pendingNewStaffEmails.push(normalized);
-        }
-      }
-      for (const ext of appData.externalSubscribers || []) {
-        const normalized = ext.email?.trim().toLowerCase() || "";
-        if (ext.active !== false && normalized.includes("@") && !existingEmailSet.has(normalized)) {
-          pendingNewStaffEmails.push(normalized);
-        }
-      }
+      const existingPendingTargets = existingConsents.filter(
+        (item) => item.status === "invited" && (resendInvited || !item.invitedAt),
+      );
 
       return NextResponse.json({
         success: true,
         task: "project-invite",
         dryRun: true,
         existingConsentsCount: existingConsents.length,
-        pendingToSendCount: targets.length + pendingNewStaffEmails.length,
+        newlySyncCandidatesCount: pendingSyncInputs.length,
+        pendingToSendCount: existingPendingTargets.length + pendingSyncInputs.length,
         deadlineText,
-        message: `[DRY RUN] Dự kiến gửi thư mời tới ${targets.length + pendingNewStaffEmails.length} nhân sự chưa được gửi.`,
+        message: `[DRY RUN] Dự kiến gửi thư mời tới ${existingPendingTargets.length + pendingSyncInputs.length} nhân sự chưa được gửi.`,
       });
     }
+
+    // [QWEN3] Đồng bộ hàng loạt chỉ bằng 1 lệnh ghi Google Sheets duy nhất
+    let newlySyncedCount = 0;
+    let latestConsents = existingConsents;
+    if (pendingSyncInputs.length > 0) {
+      const syncResult = await bulkUpsertProjectConsentInvites(pendingSyncInputs, {
+        skipExisting: true,
+      });
+      newlySyncedCount = syncResult.addedCount;
+      latestConsents = syncResult.records;
+    }
+
+    const targets = latestConsents.filter(
+      (item) => item.status === "invited" && (resendInvited || !item.invitedAt),
+    );
 
     if (targets.length === 0) {
       return NextResponse.json({
@@ -163,37 +177,54 @@ async function handleProjectInviteCron(req: NextRequest) {
         skipped: true,
         newlySyncedCount,
         sentCount: 0,
+        remainingCount: 0,
         reason: "Tất cả nhân sự hợp lệ đã được gửi thư mời trước đó (không gửi trùng).",
       });
     }
 
     const baseUrl = resolvePublicBaseUrl(req);
     let sentCount = 0;
+    let pausedDueToTimeBudget = false;
     const errors: string[] = [];
+    const pendingInvitedEmails: string[] = [];
 
-    for (const item of targets) {
-      const verifyUrl = `${baseUrl}/xac-nhan-tham-gia?token=${item.token}`;
-      const res = await sendProjectConsentInvitationEmail({
-        to: item.email,
-        verifyUrl,
-        deadlineText,
-        isTest: false,
-      });
+    const flushInvitedBatch = async () => {
+      if (pendingInvitedEmails.length === 0) return;
+      const batch = pendingInvitedEmails.splice(0, pendingInvitedEmails.length);
+      await markProjectConsentsInvitedBatch(batch);
+    };
 
-      if (res.success) {
-        sentCount++;
-        await upsertProjectConsentInvite({
-          email: item.email,
-          unit: item.unit,
-          positionLabel: item.positionLabel,
-          sourceType: item.sourceType,
-          channels: item.channels,
-          markInvitedNow: true,
+    try {
+      for (const item of targets) {
+        if (Date.now() - startedAt >= SAFE_EXECUTION_BUDGET_MS) {
+          pausedDueToTimeBudget = true;
+          break;
+        }
+
+        const verifyUrl = `${baseUrl}/xac-nhan-tham-gia?token=${item.token}`;
+        const res = await sendProjectConsentInvitationEmail({
+          to: item.email,
+          verifyUrl,
+          deadlineText,
+          isTest: false,
         });
-      } else {
-        errors.push(`${item.email}: ${res.error || "Lỗi gửi email"}`);
+
+        if (res.success) {
+          sentCount++;
+          pendingInvitedEmails.push(item.email);
+          if (pendingInvitedEmails.length >= INVITED_FLUSH_BATCH_SIZE) {
+            await flushInvitedBatch();
+          }
+        } else {
+          errors.push(`${item.email}: ${res.error || "Lỗi gửi email"}`);
+        }
       }
+    } finally {
+      // Đảm bảo mọi email đã gửi thành công đều được ghi nhận invitedAt xuống Google Sheets
+      await flushInvitedBatch();
     }
+
+    const remainingCount = Math.max(0, targets.length - sentCount - errors.length);
 
     return NextResponse.json({
       success: sentCount > 0 || errors.length === 0,
@@ -201,8 +232,15 @@ async function handleProjectInviteCron(req: NextRequest) {
       newlySyncedCount,
       targetCount: targets.length,
       sentCount,
+      remainingCount,
+      pausedDueToTimeBudget,
       failedCount: errors.length,
       errors,
+      ...(pausedDueToTimeBudget
+        ? {
+            message: `Đã gửi an toàn ${sentCount}/${targets.length} thư mời trước ngưỡng thời gian Vercel. Chạy lại thêm 1 lượt để gửi tiếp ${remainingCount} nhân sự còn lại (không gửi trùng).`,
+          }
+        : {}),
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Lỗi gửi thư mời Dự án Điều dưỡng 2027.";
