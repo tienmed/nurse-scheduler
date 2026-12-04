@@ -438,58 +438,125 @@ async function auditAndFilterRealisticQuestions(
 
   if (rulePassed.length === 0) return [];
 
-  // Lớp 2: Hội đồng Kiểm duyệt 2 vai trò độc lập chạy song song trên AI Tầng 1 Local (qwen3, 0đ, timeout 12s)
-  // - Vai 1: Điều dưỡng trưởng lâu năm (thực chiến vận hành, mặt bằng, luồng ngoại trú, tính khả thi)
-  // - Vai 2: Bác sĩ Phòng Kế hoạch Nghiệp vụ (chuyên môn, pháp lý y tế, đúng chức năng nhiệm vụ điều dưỡng)
+  // Lớp 2: Hội đồng Kiểm duyệt 6 Chuyên gia Độc lập chạy song song trên AI Tầng 1 Local (qwen3, 0đ, timeout 12s)
+  // Tính chỉ số đồng thuận nội dung I-CVI (thang 1..4 chuẩn Lynn 1986 / Polit & Beck 2006):
+  // - 3 Chuyên gia Lõi (bắt buộc đều chấm >= 3): (1) Điều dưỡng trưởng lâu năm, (2) Bác sĩ Phòng KHNV, (3) Chuyên gia MCQ/SJT
+  // - 3 Chuyên gia Liên ngành: (4) QLCL & An toàn người bệnh (IPSG), (5) Tâm lý Giao tiếp Y khoa, (6) Giảng viên Điều dưỡng chuyên khung Patricia Benner
+  // - Tiêu chuẩn thông qua: I-CVI >= 0.83 (>= 5/6 chuyên gia chấm 3-4/4) VÀ cả 3 chuyên gia lõi đều chấm >= 3.
   try {
     const listText = rulePassed
-      .map((q, idx) => `[${idx}] (${q.positionName}): ${q.scenario}`)
-      .join("\n");
+      .map(
+        (q, idx) =>
+          `[${idx}] (${q.positionName}): ${q.scenario}\n` +
+          q.options
+            .map((o, oi) => `   (${oi + 1}) ${o.text}`)
+            .join("\n"),
+      )
+      .join("\n\n");
 
-    const headNurseSystem =
-      "Bạn là Điều dưỡng trưởng giàu kinh nghiệm lâu năm, nắm rõ từng ngóc ngách vận hành và mặt bằng của một phòng khám ngoại trú. " +
-      "Hãy rà soát từng tình huống về tính thực tế, tính khả thi, mặt bằng thực tế (Tiếp nhận ở xa Đo sinh hiệu; Dị ứng - Miễn dịch lầu 2 độc lập; ghép phòng cùng khu vực; luồng chuyển sang CLS lấy máu/X-quang/siêu âm; sự cố máy siêu âm/HIS; báo động cấp cứu) và tính tự nhiên của 5 lựa chọn (cân bằng độ dài, không viết kiểu đáp án đúng nhất lộ liễu hay tiêu cực thô thiển). " +
-      "Chỉ trả về JSON Array chứa các số nguyên (index 0-based) của những tình huống ĐẠT CHUẨN thực chiến, không kèm giải thích.";
+    const scoreInstruction =
+      "Chấm điểm từng câu theo thang 1-4 chuẩn CVI (1=Không đạt, 2=Cần sửa nhiều, 3=Đạt/phù hợp, 4=Rất phù hợp & xuất sắc). " +
+      `Chỉ trả về một JSON Array gồm đúng ${rulePassed.length} số nguyên (1..4) theo đúng thứ tự [0..${rulePassed.length - 1}], KHÔNG kèm giải thích.`;
 
-    const khnvDoctorSystem =
-      "Bạn là Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV) của phòng khám ngoại trú. " +
-      "Hãy thẩm định từng tình huống về mặt nội dung chuyên môn, pháp lý y tế (TT 25/2026/TT-BYT cho KSK định kỳ, QĐ 130/QĐ-BYT BHYT & điều kiện BS/ĐD thực hiện ca BHYT, TT 18/2022 giấy nghỉ hưởng BHXH, TT 32/2023 phạm vi hành nghề, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và ĐÚNG CHỨC NĂNG NHIỆM VỤ của điều dưỡng tại đúng vị trí đó (không vượt thẩm quyền bác sĩ, KHNV không can thiệp lâm sàng trực tiếp hằng ngày, Tiếp nhận không tư vấn thuốc/đo sinh hiệu, Đo sinh hiệu không lấy máu/thủ thuật). " +
-      "Chỉ trả về JSON Array chứa các số nguyên (index 0-based) của những tình huống ĐẠT CHUẨN chuyên môn & đúng chức năng nhiệm vụ, không kèm giải thích.";
+    const experts: Array<{ id: string; isCore: boolean; systemPrompt: string }> = [
+      {
+        id: "head_nurse",
+        isCore: true,
+        systemPrompt:
+          "Bạn là Điều dưỡng trưởng giàu kinh nghiệm lâu năm, nắm rõ từng ngóc ngách vận hành và mặt bằng phòng khám ngoại trú (Tiếp nhận ở xa Đo sinh hiệu; Dị ứng - Miễn dịch lầu 2 độc lập; ghép phòng cùng cụm khu vực; luồng chuyển sang CLS lấy máu/X-quang/siêu âm; sự cố máy siêu âm/HIS; báo động cấp cứu). " +
+          "Hãy đánh giá tính thực tế, khả thi và loại bỏ mọi tình huống giả định không tồn tại ở ngoại trú. " +
+          scoreInstruction,
+      },
+      {
+        id: "khnv_doctor",
+        isCore: true,
+        systemPrompt:
+          "Bạn là Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV) phòng khám ngoại trú. " +
+          "Hãy thẩm định nội dung chuyên môn, pháp lý y tế (TT 25/2026/TT-BYT cho KSK định kỳ, QĐ 130/QĐ-BYT BHYT & điều kiện BS/ĐD thực hiện ca BHYT, TT 18/2022 giấy nghỉ hưởng BHXH, TT 32/2023 phạm vi hành nghề, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và ĐÚNG CHỨC NĂNG NHIỆM VỤ điều dưỡng theo đúng vị trí (không vượt thẩm quyền bác sĩ; KHNV không can thiệp lâm sàng trực tiếp hằng ngày; Tiếp nhận không tư vấn thuốc/đo sinh hiệu; Đo sinh hiệu không lấy máu/thủ thuật). " +
+          scoreInstruction,
+      },
+      {
+        id: "mcq_psychometrician",
+        isCore: true,
+        systemPrompt:
+          "Bạn là Chuyên gia Đo lường & Đánh giá Giáo dục Y khoa chuyên về tiêu chuẩn đặt câu hỏi MCQ / SJT. " +
+          "Hãy thẩm định chất lượng kỹ thuật câu hỏi: thân câu (stem) rõ ràng không nhập nhằng; 5 phương án cân bằng độ dài (~20-32 từ/phương án, không để 1 phương án dài vượt trội); văn phong trung lập chuyên nghiệp, KHÔNG lộ manh mối (cueing), hoàn toàn KHÔNG có đáp án đúng nhất lộ liễu hay đáp án khác biệt/tiêu cực thô thiển. " +
+          scoreInstruction,
+      },
+      {
+        id: "patient_safety_qa",
+        isCore: false,
+        systemPrompt:
+          "Bạn là Chuyên gia Quản lý Chất lượng Bệnh viện & An toàn Người bệnh (QLCL / IPSG). " +
+          "Hãy thẩm định khía cạnh 6 mục tiêu An toàn người bệnh quốc tế (định danh 2 yếu tố, giao tiếp hiệu quả, thuốc nguy cơ cao, KSNK, phòng ngừa té ngã), văn hóa báo cáo sự cố tự nguyện không đổ lỗi (TT 43/2018/TT-BYT) và tư duy cải tiến PDCA. " +
+          scoreInstruction,
+      },
+      {
+        id: "medical_communication",
+        isCore: false,
+        systemPrompt:
+          "Bạn là Chuyên gia Tâm lý Giao tiếp Y khoa & Trải nghiệm Người bệnh. " +
+          "Hãy thẩm định tính nhân văn, thấu cảm (HEART/AIDET/Teach-Back), bảo mật thông tin nhạy cảm, kỹ năng hạ nhiệt bức xúc người bệnh/người nhà, phối hợp đội nhóm (TeamSTEPPS) và bảo đảm các lựa chọn không mang giọng điệu phán xét hay giáo điều. " +
+          scoreInstruction,
+      },
+      {
+        id: "benner_lecturer",
+        isCore: false,
+        systemPrompt:
+          "Bạn là Giảng viên Điều dưỡng Đại học chuyên sâu về khung năng lực Patricia Benner ('From Novice to Expert', 5 bậc từ Tập sự đến Chuyên gia). " +
+          "Hãy thẩm định xem 5 phương án trả lời có phản ánh sự phân tầng tư duy lâm sàng/điều phối mượt mà, chuẩn học thuật từ Bậc 1 đến Bậc 5 mà không bị viết kiểu đúng/sai nhị nguyên hay gãy bậc hay không. " +
+          scoreInstruction,
+      },
+    ];
 
     const sharedAuditUser =
       `Vị trí nhân sự đang đánh giá: ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).\n` +
-      `Danh sách tình huống cần kiểm duyệt:\n${listText}\n` +
-      `Trả về JSON Array các index đạt chuẩn, ví dụ: [0, 1, 3].`;
+      `Danh sách ${rulePassed.length} câu hỏi cần chấm điểm CVI (1..4):\n${listText}\n` +
+      `Trả về JSON Array gồm đúng ${rulePassed.length} số nguyên (1..4), ví dụ: [${rulePassed.map(() => 4).join(", ")}].`;
 
-    const [headNurseRaw, khnvDoctorRaw] = await Promise.all([
-      callLocalTier1AI(headNurseSystem, sharedAuditUser, "qwen3", 12000),
-      callLocalTier1AI(khnvDoctorSystem, sharedAuditUser, "qwen3", 12000),
-    ]);
+    const rawResponses = await Promise.all(
+      experts.map((ex) => callLocalTier1AI(ex.systemPrompt, sharedAuditUser, "qwen3", 12000)),
+    );
 
-    const parseIndexSet = (raw: string | null): Set<number> | null => {
+    const parsedScores = rawResponses.map((raw) => {
       const arr = raw ? extractJsonArray(raw) : null;
-      if (!Array.isArray(arr) || arr.length === 0) return null;
-      const set = new Set(
-        arr
-          .map((n) => Number(n))
-          .filter((n) => Number.isInteger(n) && n >= 0 && n < rulePassed.length),
-      );
-      return set.size > 0 ? set : null;
-    };
+      if (!Array.isArray(arr) || arr.length !== rulePassed.length) return null;
+      const nums = arr.map((v) => {
+        if (typeof v === "number") return v;
+        if (typeof v === "object" && v !== null && "score" in v) {
+          return Number((v as { score: unknown }).score);
+        }
+        return Number(v);
+      });
+      if (nums.some((n) => !Number.isFinite(n) || n < 1 || n > 4)) return null;
+      return nums;
+    });
 
-    const headNurseSet = parseIndexSet(headNurseRaw);
-    const khnvDoctorSet = parseIndexSet(khnvDoctorRaw);
+    const respondedCount = parsedScores.filter((s) => s !== null).length;
+    if (respondedCount > 0) {
+      const approved = rulePassed.filter((_, qIdx) => {
+        let agree = 0;
+        let total = 0;
+        let coreAllApproved = true;
 
-    if (headNurseSet && khnvDoctorSet) {
-      // Chỉ giữ các tình huống ĐƯỢC CẢ HAI (Điều dưỡng trưởng VÀ Bác sĩ KHNV) đồng thuận duyệt
-      const consensus = rulePassed.filter((_, idx) => headNurseSet.has(idx) && khnvDoctorSet.has(idx));
-      return consensus;
-    }
-    if (headNurseSet) {
-      return rulePassed.filter((_, idx) => headNurseSet.has(idx));
-    }
-    if (khnvDoctorSet) {
-      return rulePassed.filter((_, idx) => khnvDoctorSet.has(idx));
+        for (let eIdx = 0; eIdx < experts.length; eIdx++) {
+          const scores = parsedScores[eIdx];
+          if (!scores) continue;
+          total++;
+          const score = scores[qIdx];
+          if (score >= 3) {
+            agree++;
+          } else if (experts[eIdx].isCore) {
+            coreAllApproved = false;
+          }
+        }
+
+        if (total === 0) return true;
+        const iCvi = agree / total;
+        // Chuẩn CVI hội đồng 6 chuyên gia: I-CVI >= 0.83 (>= 5/6 đồng thuận) và 3 chuyên gia lõi cùng duyệt
+        return coreAllApproved && iCvi >= 0.83;
+      });
+      return approved;
     }
   } catch {
     // Nếu AI giám sát bận/timeout, giữ nguyên tập đã qua Lớp 1 cứng

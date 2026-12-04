@@ -39,18 +39,25 @@ Khi xây dựng, biên tập hoặc sinh câu hỏi khảo sát năng lực (`co
 - Các tác vụ định kỳ chạy trên **`cron-job.org`** (múi giờ `Asia/Ho_Chi_Minh`, `POST`, header `Authorization: Bearer <CRON_SECRET>` hoặc `x-cron-secret`).
 - Không bật song song khối `schedule:` trong `.github/workflows/scheduled-tasks.yml` (chỉ giữ `workflow_dispatch:` để chạy thủ công khi cần), tránh tình trạng GitHub Actions bỏ lượt hoặc chạy bù gây gửi trùng email.
 
-## 4. Hội Đồng Kiểm Duyệt 2 Vai Trò Chuyên Môn Trước Khi Trình Duyệt
-Mọi tình huống khảo sát năng lực (dù biên tập trong `competency-fallback-bank.ts` hay sinh mới qua `competency-ai.ts`) **BẮT BUỘC** đi qua vòng thẩm định đồng thuận của **2 Vai Trò Kiểm Duyệt Độc Lập** (+ cổng kiểm toán chống lặp) trước khi trình người quản lý duyệt:
+## 4. Hội Đồng Kiểm Duyệt 6 Chuyên Gia Độc Lập (Chuẩn I-CVI >= 0.83) Trước Khi Trình Duyệt
+Mọi tình huống khảo sát năng lực (dù biên tập trong `competency-fallback-bank.ts` hay sinh mới qua `competency-ai.ts`) **BẮT BUỘC** đi qua vòng thẩm định độc lập của **Hội đồng 6 Chuyên gia** (chấm điểm thang 1–4 chuẩn CVI — Lynn 1986 / Polit & Beck 2006) trước khi trình người quản lý duyệt:
 
-1. **Kiểm duyệt 1 — Điều dưỡng trưởng lâu năm, kinh nghiệm thực chiến vận hành phòng khám:**
+1. **Chuyên gia 1 (Lõi) — Điều dưỡng trưởng lâu năm, kinh nghiệm thực chiến vận hành phòng khám:**
    - Soi tính thực tế, tính khả thi và mặt bằng phòng khám ngoại trú: Tiếp nhận ở xa Đo sinh hiệu (không nhìn/nói trực tiếp); Dị ứng - Miễn dịch ở lầu 2 hoạt động độc lập; ghép phòng lân cận đúng cụm khu vực (`inferClinicCluster`); luồng chuyển thực tế sang CLS (lấy máu, X-quang, siêu âm).
-   - **Loại bỏ ngay** các tình huống giả định không tồn tại ở ngoại trú (chuyển phiếu giấy thủ công giữa các phòng CLS, bàn giao hồ sơ giữa 2 phòng khám, cầm sổ nói *"vẫn làm như tháng trước"* ở CLS, xếp hàng thường quy 10 người tại Phòng cấp cứu...).
-   - **Ưu tiên tình huống thực chiến hay gặp:** máy siêu âm/HIS trục trặc giữa ca phải chuyển phòng, chỉ định lệch phạm vi năng lực bác sĩ trực, bác sĩ trực không thực hiện ca BHYT, phát hiện sai sót sau khi in phiếu chỉ định đi đóng tiền, quá tải/báo động cấp cứu...
-2. **Kiểm duyệt 2 — Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV):**
-   - Thẩm định về **nội dung chuyên môn, pháp lý y tế và đúng chức năng nhiệm vụ của điều dưỡng** theo từng vị trí (tuyệt đối không vượt thẩm quyền bác sĩ; KHNV không can thiệp lâm sàng trực tiếp hằng ngày; Tiếp nhận không tư vấn thuốc/đo sinh hiệu; Đo sinh hiệu không lấy máu/thủ thuật).
+   - Loại bỏ tình huống giả định không tồn tại ở ngoại trú; ưu tiên tình huống thực chiến hay gặp (máy siêu âm/HIS trục trặc, chỉ định lệch phạm vi BS trực, BS không làm ca BHYT, sai sót sau in phiếu đóng tiền, quá tải/báo động cấp cứu...).
+2. **Chuyên gia 2 (Lõi) — Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV):**
+   - Thẩm định **nội dung chuyên môn, pháp lý y tế và đúng chức năng nhiệm vụ của điều dưỡng** theo từng vị trí (không vượt thẩm quyền bác sĩ; KHNV không can thiệp lâm sàng trực tiếp hằng ngày; Tiếp nhận không tư vấn thuốc/đo sinh hiệu; Đo sinh hiệu không lấy máu/thủ thuật).
    - Đối chiếu chuẩn văn bản pháp lý hiện hành: **Thông tư 25/2026/TT-BYT** cho KSK định kỳ, QĐ 130/QĐ-BYT BHYT & điều kiện nhân lực BHYT, TT 18/2022/TT-BYT giấy nghỉ hưởng BHXH, TT 32/2023/TT-BYT phạm vi hành nghề, TT 51/2017/TT-BYT phản vệ, TT 43/2018/TT-BYT sự cố y khoa.
-3. **Cổng Cấu trúc & Chống Lặp (Integrity & Dedup Gate):**
-   - Câu hỏi AI sinh ra chỉ được giữ lại khi **cả Điều dưỡng trưởng VÀ Bác sĩ Phòng KHNV đều đồng thuận duyệt** (`auditAndFilterRealisticQuestions`, chạy song song AI Tầng 1 Local `0đ`).
+3. **Chuyên gia 3 (Lõi) — Chuyên gia Đo lường & Đánh giá Giáo dục Y khoa (Chuẩn MCQ / SJT):**
+   - Thẩm định kỹ thuật đặt câu hỏi MCQ/SJT: thân câu rõ ràng không nhập nhằng, 5 phương án cân bằng độ dài (~20–32 từ), không lộ manh mối (*cueing*), không có đáp án đúng nhất lộ liễu hay đáp án khác biệt/tiêu cực thô thiển.
+4. **Chuyên gia 4 — Chuyên gia Quản lý Chất lượng & An toàn Người bệnh (QLCL / IPSG):**
+   - Thẩm định 6 mục tiêu An toàn người bệnh (IPSG), kiểm soát nhiễm khuẩn, văn hóa báo cáo sự cố không đổ lỗi (`TT 43/2018/TT-BYT`) và tư duy cải tiến PDCA.
+5. **Chuyên gia 5 — Chuyên gia Tâm lý Giao tiếp Y khoa & Trải nghiệm Người bệnh:**
+   - Thẩm định tính nhân văn, thấu cảm (HEART/AIDET/Teach-Back), bảo mật thông tin nhạy cảm, hạ nhiệt bức xúc người bệnh/người nhà, TeamSTEPPS và giọng điệu trung lập không giáo điều.
+6. **Chuyên gia 6 — Giảng viên Điều dưỡng Đại học chuyên khung năng lực Patricia Benner:**
+   - Thẩm định sự phân tầng tự nhiên từ Bậc 1 (Tập sự) đến Bậc 5 (Chuyên gia) theo đúng học thuyết Patricia Benner (*From Novice to Expert*), không viết kiểu đúng/sai nhị nguyên hay gãy bậc.
+7. **Ngưỡng Thông Qua CVI & Cổng Chống Lặp:**
+   - Câu hỏi AI sinh ra chỉ được giữ lại khi đạt **`I-CVI >= 0.83`** (tối thiểu **5/6 chuyên gia** chấm mức 3–4/4) **VÀ** bắt buộc **cả 3 chuyên gia lõi (#1 Điều dưỡng trưởng + #2 Bác sĩ KHNV + #3 Chuyên gia MCQ/SJT) đều chấm >= 3** (`auditAndFilterRealisticQuestions`, chạy song song AI Tầng 1 Local `0đ`).
    - Bắt buộc xác nhận **11/11 nhóm vị trí đều đạt `>= 24` tình huống duy nhất** (`0%` lặp câu), chuẩn gọi tên *"Phòng khám ..."* (chuẩn hóa `đ → d`, không lặp từ).
 
 ## 5. Nguyên Tắc Thiết Kế 5 Phương Án Chống Bẫy Đáp Án (SJT Balance)
