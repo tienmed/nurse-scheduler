@@ -16,8 +16,9 @@ Khi xây dựng, biên tập hoặc sinh câu hỏi khảo sát năng lực (`co
    - **Tuyệt đối không** ghép *"Đo sinh hiệu"* với *"làm thủ thuật/lấy máu"* (không dùng `{adjacent}` trong các mẫu tình huống thủ thuật/lấy máu).
    - Khi ghép phối hợp lân cận cho **Đo sinh hiệu**, chỉ ưu tiên ghép với **Phòng cấp cứu** hoặc **Đo ECG** (không ghép với **Phòng khám Dị ứng - Miễn dịch**, do phòng này ở lầu 2, ít phòng khám và thường hoạt động độc lập).
    - **Phòng cấp cứu (`cap_cuu`):** Xử lý tình huống cấp cứu bất ngờ, phản ứng nhanh, quy tắc báo động và gọi hỗ trợ bác sĩ/điều dưỡng khu vực lân cận — **tuyệt đối không** ghép Phòng cấp cứu làm điểm dồn hàng chờ khám thường quy cho Tiếp nhận hay KSK.
-3. **Phòng khám chuyên khoa (`phong_kham`, `thu_thuat`):**
-   - Đảm nhận: tư vấn thuốc sau khám, rà soát liều thuốc/chỉ định & tiền sử dị ứng, xử lý bệnh nhân chờ khám lâu, bàn giao giữa điều dưỡng ca sáng và ca chiều (khi 2 ca là 2 người khác nhau), hỗ trợ quá tải và điều chuyển tăng cường giữa các phòng khám chuyên khoa lân cận cùng khu vực.
+3. **Phòng khám chuyên khoa (`phong_kham`, `thu_thuat`) & Phòng Siêu âm (`sieu_am`):**
+   - **Phòng khám chuyên khoa:** Đảm nhận tư vấn thuốc sau khám, rà soát liều thuốc/chỉ định & tiền sử dị ứng, xử lý bệnh nhân chờ khám lâu, bàn giao giữa điều dưỡng ca sáng và ca chiều (khi 2 ca là 2 người khác nhau), hỗ trợ quá tải và điều chuyển tăng cường giữa các phòng khám chuyên khoa lân cận cùng khu vực.
+   - **Phòng Siêu âm (`sieu_am`):** Ngoài chuẩn bị tiền siêu âm, bảo mật, KSNK đầu dò, cần tập trung các tình huống thực chiến đặc thù: máy siêu âm hư đột xuất phải ngưng/chuyển phòng siêu âm khác; bác sĩ phòng khám chỉ định kỹ thuật siêu âm mà bác sĩ siêu âm trực hôm đó không thực hiện được (KHNV & điều dưỡng siêu âm đã nắm trước); và bác sĩ siêu âm hôm đó không thực hiện được các ca BHYT. Không dùng câu *"chuyển phiếu thủ công sang ECG"* (không thực tế).
 4. **Khu vực chờ & Luồng chuyển ngoại trú:**
    - Khu vực chờ thực tế: sảnh khu Đo sinh hiệu, trước khu Tiếp nhận, khu Thu ngân, khu Siêu âm và các Phòng khám chuyên khoa.
    - Luồng chuyển thực tế: chuyển người bệnh sang khu cận lâm sàng (**lấy máu, chờ gọi X-quang hoặc siêu âm**); không bịa tình huống *"bàn giao hồ sơ giữa 2 phòng khám"* không tồn tại ở ngoại trú.
@@ -37,3 +38,17 @@ Khi xây dựng, biên tập hoặc sinh câu hỏi khảo sát năng lực (`co
 ## 3. Vận Hành Lịch Tự Động (Cron)
 - Các tác vụ định kỳ chạy trên **`cron-job.org`** (múi giờ `Asia/Ho_Chi_Minh`, `POST`, header `Authorization: Bearer <CRON_SECRET>` hoặc `x-cron-secret`).
 - Không bật song song khối `schedule:` trong `.github/workflows/scheduled-tasks.yml` (chỉ giữ `workflow_dispatch:` để chạy thủ công khi cần), tránh tình trạng GitHub Actions bỏ lượt hoặc chạy bù gây gửi trùng email.
+
+## 4. Hội Đồng Kiểm Duyệt 2 Vai Trò Chuyên Môn Trước Khi Trình Duyệt
+Mọi tình huống khảo sát năng lực (dù biên tập trong `competency-fallback-bank.ts` hay sinh mới qua `competency-ai.ts`) **BẮT BUỘC** đi qua vòng thẩm định đồng thuận của **2 Vai Trò Kiểm Duyệt Độc Lập** (+ cổng kiểm toán chống lặp) trước khi trình người quản lý duyệt:
+
+1. **Kiểm duyệt 1 — Điều dưỡng trưởng lâu năm, kinh nghiệm thực chiến vận hành phòng khám:**
+   - Soi tính thực tế, tính khả thi và mặt bằng phòng khám ngoại trú: Tiếp nhận ở xa Đo sinh hiệu (không nhìn/nói trực tiếp); Dị ứng - Miễn dịch ở lầu 2 hoạt động độc lập; ghép phòng lân cận đúng cụm khu vực (`inferClinicCluster`); luồng chuyển thực tế sang CLS (lấy máu, X-quang, siêu âm).
+   - **Loại bỏ ngay** các tình huống giả định không tồn tại ở ngoại trú (chuyển phiếu giấy thủ công giữa các phòng CLS, bàn giao hồ sơ giữa 2 phòng khám, cầm sổ nói *"vẫn làm như tháng trước"* ở CLS, xếp hàng thường quy 10 người tại Phòng cấp cứu...).
+   - **Ưu tiên tình huống thực chiến hay gặp:** máy siêu âm/HIS trục trặc giữa ca phải chuyển phòng, chỉ định lệch phạm vi năng lực bác sĩ trực, bác sĩ trực không thực hiện ca BHYT, phát hiện sai sót sau khi in phiếu chỉ định đi đóng tiền, quá tải/báo động cấp cứu...
+2. **Kiểm duyệt 2 — Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV):**
+   - Thẩm định về **nội dung chuyên môn, pháp lý y tế và đúng chức năng nhiệm vụ của điều dưỡng** theo từng vị trí (tuyệt đối không vượt thẩm quyền bác sĩ; KHNV không can thiệp lâm sàng trực tiếp hằng ngày; Tiếp nhận không tư vấn thuốc/đo sinh hiệu; Đo sinh hiệu không lấy máu/thủ thuật).
+   - Đối chiếu chuẩn văn bản pháp lý hiện hành: **Thông tư 25/2026/TT-BYT** cho KSK định kỳ, QĐ 130/QĐ-BYT BHYT & điều kiện nhân lực BHYT, TT 18/2022/TT-BYT giấy nghỉ hưởng BHXH, TT 32/2023/TT-BYT phạm vi hành nghề, TT 51/2017/TT-BYT phản vệ, TT 43/2018/TT-BYT sự cố y khoa.
+3. **Cổng Cấu trúc & Chống Lặp (Integrity & Dedup Gate):**
+   - Câu hỏi AI sinh ra chỉ được giữ lại khi **cả Điều dưỡng trưởng VÀ Bác sĩ Phòng KHNV đều đồng thuận duyệt** (`auditAndFilterRealisticQuestions`, chạy song song AI Tầng 1 Local `0đ`).
+   - Bắt buộc xác nhận **11/11 nhóm vị trí đều đạt `>= 24` tình huống duy nhất** (`0%` lặp câu), chuẩn gọi tên *"Phòng khám ..."* (chuẩn hóa `đ → d`, không lặp từ).

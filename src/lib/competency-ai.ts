@@ -365,6 +365,140 @@ function insertStrategicQuestionNaturally(
 }
 
 /**
+ * [QWEN3] Đội Giám Sát Thẩm Định Tính Thực Tế & Khả Thi (2 lớp: Rule cứng 0ms + AI Tầng 1 Local 0đ).
+ * Loại bỏ các tình huống AI sinh ra vi phạm ranh giới vị trí, mặt bằng hoặc không khả thi ở ngoại trú
+ * trước khi trình người quản lý duyệt; các slot bị loại sẽ tự động được bù bằng ngân hàng chuẩn hóa.
+ */
+async function auditAndFilterRealisticQuestions(
+  candidates: CompetencyQuestion[],
+  profile: StaffPositionMatrix,
+): Promise<CompetencyQuestion[]> {
+  if (candidates.length === 0) return [];
+
+  // Lớp 1: Bộ lọc bất biến cứng theo ranh giới vị trí & mặt bằng ngoại trú
+  const rulePassed = candidates.filter((q) => {
+    const text = `${q.positionName} ${q.scenario} ${q.sourceRef}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d");
+
+    if (
+      text.includes("chuyen phieu thu cong") ||
+      text.includes("ban giao ho so giua") ||
+      text.includes("phong kham do sinh hieu") ||
+      text.includes("khu vuc di ung") ||
+      (text.includes("kham suc khoe") && (text.includes("tt 32") || text.includes("thong tu 32")))
+    ) {
+      return false;
+    }
+
+    if (profile.primaryGroup === "khnv") {
+      if (
+        text.includes("tu van thuoc") ||
+        text.includes("ke don") ||
+        text.includes("quanh khnv") ||
+        text.includes("van khach") ||
+        text.includes("huyet ap 95") ||
+        text.includes("sau tiem")
+      ) {
+        return false;
+      }
+    }
+
+    if (profile.primaryGroup === "sinh_hieu") {
+      if (
+        text.includes("lay mau") ||
+        text.includes("lam thu thuat") ||
+        text.includes("di ung - mien dich")
+      ) {
+        return false;
+      }
+    }
+
+    if (profile.primaryGroup === "tiep_nhan") {
+      if (
+        text.includes("ke don") ||
+        text.includes("gio uong thuoc") ||
+        (text.includes("do sinh hieu") && text.includes("ngay ke ben")) ||
+        (text.includes("cap cuu") && text.includes("don sang"))
+      ) {
+        return false;
+      }
+    }
+
+    if (profile.primaryGroup === "sieu_am" || profile.primaryGroup === "ecg" || profile.primaryGroup === "noi_soi_tmh") {
+      if (text.includes("van lam nhu thang truoc")) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  if (rulePassed.length === 0) return [];
+
+  // Lớp 2: Hội đồng Kiểm duyệt 2 vai trò độc lập chạy song song trên AI Tầng 1 Local (qwen3, 0đ, timeout 12s)
+  // - Vai 1: Điều dưỡng trưởng lâu năm (thực chiến vận hành, mặt bằng, luồng ngoại trú, tính khả thi)
+  // - Vai 2: Bác sĩ Phòng Kế hoạch Nghiệp vụ (chuyên môn, pháp lý y tế, đúng chức năng nhiệm vụ điều dưỡng)
+  try {
+    const listText = rulePassed
+      .map((q, idx) => `[${idx}] (${q.positionName}): ${q.scenario}`)
+      .join("\n");
+
+    const headNurseSystem =
+      "Bạn là Điều dưỡng trưởng giàu kinh nghiệm lâu năm, nắm rõ từng ngóc ngách vận hành và mặt bằng của một phòng khám ngoại trú. " +
+      "Hãy rà soát từng tình huống về tính thực tế, tính khả thi, mặt bằng thực tế (Tiếp nhận ở xa Đo sinh hiệu; Dị ứng - Miễn dịch lầu 2 độc lập; ghép phòng cùng khu vực; luồng chuyển sang CLS lấy máu/X-quang/siêu âm; sự cố máy siêu âm/HIS; báo động cấp cứu) và loại bỏ mọi tình huống giả định phi thực tế. " +
+      "Chỉ trả về JSON Array chứa các số nguyên (index 0-based) của những tình huống ĐẠT CHUẨN thực chiến, không kèm giải thích.";
+
+    const khnvDoctorSystem =
+      "Bạn là Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV) của phòng khám ngoại trú. " +
+      "Hãy thẩm định từng tình huống về mặt nội dung chuyên môn, pháp lý y tế (TT 25/2026/TT-BYT cho KSK định kỳ, QĐ 130/QĐ-BYT BHYT & điều kiện BS/ĐD thực hiện ca BHYT, TT 18/2022 giấy nghỉ hưởng BHXH, TT 32/2023 phạm vi hành nghề, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và ĐÚNG CHỨC NĂNG NHIỆM VỤ của điều dưỡng tại đúng vị trí đó (không vượt thẩm quyền bác sĩ, KHNV không can thiệp lâm sàng trực tiếp hằng ngày, Tiếp nhận không tư vấn thuốc/đo sinh hiệu, Đo sinh hiệu không lấy máu/thủ thuật). " +
+      "Chỉ trả về JSON Array chứa các số nguyên (index 0-based) của những tình huống ĐẠT CHUẨN chuyên môn & đúng chức năng nhiệm vụ, không kèm giải thích.";
+
+    const sharedAuditUser =
+      `Vị trí nhân sự đang đánh giá: ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).\n` +
+      `Danh sách tình huống cần kiểm duyệt:\n${listText}\n` +
+      `Trả về JSON Array các index đạt chuẩn, ví dụ: [0, 1, 3].`;
+
+    const [headNurseRaw, khnvDoctorRaw] = await Promise.all([
+      callLocalTier1AI(headNurseSystem, sharedAuditUser, "qwen3", 12000),
+      callLocalTier1AI(khnvDoctorSystem, sharedAuditUser, "qwen3", 12000),
+    ]);
+
+    const parseIndexSet = (raw: string | null): Set<number> | null => {
+      const arr = raw ? extractJsonArray(raw) : null;
+      if (!Array.isArray(arr) || arr.length === 0) return null;
+      const set = new Set(
+        arr
+          .map((n) => Number(n))
+          .filter((n) => Number.isInteger(n) && n >= 0 && n < rulePassed.length),
+      );
+      return set.size > 0 ? set : null;
+    };
+
+    const headNurseSet = parseIndexSet(headNurseRaw);
+    const khnvDoctorSet = parseIndexSet(khnvDoctorRaw);
+
+    if (headNurseSet && khnvDoctorSet) {
+      // Chỉ giữ các tình huống ĐƯỢC CẢ HAI (Điều dưỡng trưởng VÀ Bác sĩ KHNV) đồng thuận duyệt
+      const consensus = rulePassed.filter((_, idx) => headNurseSet.has(idx) && khnvDoctorSet.has(idx));
+      return consensus;
+    }
+    if (headNurseSet) {
+      return rulePassed.filter((_, idx) => headNurseSet.has(idx));
+    }
+    if (khnvDoctorSet) {
+      return rulePassed.filter((_, idx) => khnvDoctorSet.has(idx));
+    }
+  } catch {
+    // Nếu AI giám sát bận/timeout, giữ nguyên tập đã qua Lớp 1 cứng
+  }
+
+  return rulePassed;
+}
+
+/**
  * Sinh bộ 25 câu hỏi cá nhân hóa (24 câu năng lực Benner + 1 câu chiến lược xen kẽ tự nhiên).
  * Nếu AI nội viện trả về chưa đủ hoặc gián đoạn, tự động bù khít bằng bộ mẫu chuẩn hóa.
  */
@@ -453,9 +587,10 @@ Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDom
     generateStrategicQuestionWithAI(profile, weekKey),
   ]);
   const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
-  const aiQuestions = parsedArr
+  const rawAiQuestions = parsedArr
     ? validateAndNormalizeAIQuestions(parsedArr, weekKey, profile.staffId, 0)
     : [];
+  const aiQuestions = await auditAndFilterRealisticQuestions(rawAiQuestions, profile);
 
   if (aiQuestions.length === 0) {
     const withStrategic = insertStrategicQuestionNaturally(

@@ -212,20 +212,20 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     },
   },
   {
-    key: "c3-process-improvement",
+    key: "c3-his-workflow-improvement",
     domainCode: "C3",
     defaultScope: "primary",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "sieu_am"],
     scenario:
-      "Qua nhiều tuần trực tại {position}, bạn nhận thấy một bước ghi chép/chuyển phiếu thủ công sang {adjacent} thường xuyên gây chậm trễ 3–4 phút cho mỗi bệnh nhân và dễ thất lạc giấy tờ.",
-    prompt: "Bạn sẽ phản ánh và trao đổi vấn đề này với cấp trên ra sao?",
+      "Qua nhiều tuần trực tại {position}, bạn nhận thấy một thao tác trên phần mềm HIS hoặc cách bố trí dụng cụ/máy in phiếu tại bàn thường xuyên gây chậm 2–3 phút cho mỗi lượt khách vào giờ cao điểm.",
+    prompt: "Bạn sẽ phản ánh và trao đổi đề xuất cải tiến này với cấp trên như thế nào?",
     sourceRef: "Cải tiến chất lượng liên tục (CQI / PDCA) tại phòng khám ngoại trú",
     levels: {
-      1: "Tiếp tục làm theo quy trình cũ vì đây là cách phòng khám vẫn áp dụng từ trước đến nay.",
-      2: "Trao đổi riêng với vài đồng nghiệp rằng bước này hơi rườm rà và tốn thời gian.",
-      3: "Nêu vấn đề bất cập này trong buổi họp giao ban để cấp trên xem xét hướng giải quyết.",
-      4: "Ghi nhận cụ thể số lần bị chậm/thất lạc trong 1 tuần và trình bày cùng 1–2 gợi ý rút gọn bước chuyển phiếu để cấp trên đánh giá.",
-      5: "Thu thập minh chứng thực tế từ cả hai khu vực liên quan, đề xuất phương án cải tiến gọn nhẹ theo chu trình PDCA (thử nghiệm 1 tuần, đo lại thời gian chờ) và sẵn sàng phối hợp cùng nhóm triển khai.",
+      1: "Tiếp tục làm theo cách cũ vì đây là thói quen vận hành từ trước đến nay.",
+      2: "Trao đổi riêng với vài đồng nghiệp rằng thao tác này hơi bất tiện và tốn thời gian.",
+      3: "Nêu điểm bất cập này trong buổi họp giao ban để cấp trên và bộ phận liên quan xem xét.",
+      4: "Ghi nhận cụ thể tần suất phát sinh chậm trong 1 tuần và trình bày kèm 1–2 gợi ý sắp xếp lại bàn/phím tắt HIS để cấp trên đánh giá.",
+      5: "Thu thập minh chứng thực tế về thời gian chờ bị kéo dài, đề xuất phương án cải tiến gọn nhẹ theo chu trình PDCA (thử nghiệm 1 tuần, đo lại thời gian phục vụ) và sẵn sàng phối hợp cùng KHNV/CNTT triển khai.",
     },
   },
   {
@@ -285,7 +285,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p1-patient-id-check",
     domainCode: "P1",
     defaultScope: "primary",
-    excludeGroups: ["khnv"],
+    excludeGroups: ["khnv", "sieu_am", "ecg", "noi_soi_tmh", "cap_cuu"],
     scenario:
       "Tại {position}, bạn tiếp nhận một bệnh nhân quen mặt đi tái khám định kỳ hàng tháng. Bệnh nhân đưa sổ và nói nhanh 'vẫn làm như tháng trước nhé em'.",
     prompt: "Bạn sẽ thực hiện bước kiểm tra chuyên môn ban đầu ra sao?",
@@ -1404,6 +1404,23 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
 
   // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ CẤP CỨU ====================
   {
+    key: "cc-c3-alert-rapid-backup",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["cap_cuu"],
+    scenario:
+      "Tại {position}, một người bệnh bất ngờ diễn tiến nặng (đau ngực dữ dội, vã mồ hôi, tụt huyết áp) trong khi bạn đang một mình trực phòng cấp cứu và các bác sĩ/điều dưỡng lân cận đang tập trung khám bệnh.",
+    prompt: "Bạn sẽ kích hoạt quy tắc báo động và gọi hỗ trợ bác sĩ cùng điều dưỡng khu vực lân cận như thế nào?",
+    sourceRef: "Quy trình báo động đỏ nội viện (Code Blue / Rapid Response) & Giao tiếp khẩn SBAR",
+    levels: {
+      1: "Tự mình xử lý từng bước một trong im lặng cho đến khi xong việc mới đi gọi bác sĩ sang xem.",
+      2: "Rời khỏi người bệnh để chạy đi tìm từng phòng xem bác sĩ nào rảnh.",
+      3: "Ở lại bên người bệnh, hô gọi lớn hoặc bấm chuông báo động để bác sĩ và điều dưỡng gần nhất chạy sang hỗ trợ ngay.",
+      4: "Không rời người bệnh, lập tức kích hoạt báo động khẩn theo đúng quy ước (chuông/nội bộ/hô gọi rõ vị trí + tình trạng), đồng thời ổn định tư thế an toàn, gắn monitor/oxy và phân công nhanh cho điều dưỡng vừa chạy tới.",
+      5: "Kích hoạt báo động khẩn chuẩn xác trong 10 giây đầu (không rời bệnh nhân), báo cáo SBAR tức thì cho bác sĩ trực khi vừa có mặt, phối hợp phân vai rõ ràng với điều dưỡng khu vực lân cận (Đo sinh hiệu/Đo ECG/lấy đường truyền/ghi mốc giờ) và chuẩn bị sẵn phương án chuyển viện an toàn.",
+    },
+  },
+  {
     key: "cc-readiness-cart-drugs",
     domainCode: "P1",
     defaultScope: "primary",
@@ -1564,6 +1581,57 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
   },
 
   // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT: SIÊU ÂM, ECG, NỘI SOI TMH ====================
+  {
+    key: "sa-p1-machine-breakdown",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["sieu_am"],
+    scenario:
+      "Trong lúc đang tiến hành siêu âm cho một bệnh nhân tại {position}, máy siêu âm đột ngột báo lỗi treo màn hình/đầu dò buộc phải ngưng kỹ thuật giữa chừng để kỹ thuật viên kiểm tra hoặc chuyển người bệnh sang phòng siêu âm khác thực hiện tiếp.",
+    prompt: "Bạn sẽ xử lý tình huống sự cố máy siêu âm đột xuất này như thế nào?",
+    sourceRef: "Quản trị sự cố trang thiết bị cận lâm sàng & Trải nghiệm người bệnh tại Phòng Siêu âm",
+    levels: {
+      1: "Để bệnh nhân nằm chờ trên giường với gel còn trên bụng trong khi tự loay hoay khởi động lại máy nhiều lần không giải thích.",
+      2: "Nói ngắn gọn máy bị hỏng rồi bảo bệnh nhân tự ra ngoài ghế chờ khi nào sửa xong sẽ gọi lại.",
+      3: "Xin lỗi bệnh nhân, lau sạch gel và hỗ trợ chỉnh lại trang phục kín đáo, báo kỹ thuật kiểm tra máy và liên hệ phòng siêu âm khác tiếp nhận tiếp.",
+      4: "Giữ bình tĩnh trấn an bệnh nhân, bảo vệ sự riêng tư tuyệt đối (lau gel, chỉnh trang phục, che rèm), chủ động liên hệ phòng siêu âm còn lại ưu tiên tiếp nhận ngay ca đang dở và báo nhanh cho KHNV/kỹ thuật để điều tiết các ca chờ phía sau.",
+      5: "Xử lý êm ái sự cố kỹ thuật mà vẫn giữ trọn niềm tin và sự thoải mái của người bệnh: chuyển giao liền mạch sang phòng siêu âm dự phòng không để bệnh nhân phải chờ lại từ đầu, đồng thời thông báo chủ động cho khu chờ và phối hợp KHNV/kỹ thuật đánh giá khắc phục triệt để.",
+    },
+  },
+  {
+    key: "sa-c3-doctor-scope-mismatch",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["sieu_am"],
+    scenario:
+      "Tại {position}, bạn tiếp nhận một phiếu chỉ định siêu âm chuyên sâu từ bác sĩ phòng khám gửi sang, nhưng bạn đã được KHNV thông báo trước rằng bác sĩ siêu âm trực hôm nay không thực hiện kỹ thuật chuyên sâu này.",
+    prompt: "Bạn sẽ giao tiếp với người bệnh và phối hợp với bác sĩ phòng khám / KHNV như thế nào?",
+    sourceRef: "Phạm vi năng lực chuyên môn Cận lâm sàng & Giao tiếp SBAR liên phòng",
+    levels: {
+      1: "Nói thẳng trước mặt bệnh nhân là bác sĩ siêu âm hôm nay không biết làm kỹ thuật này rồi trả phiếu lại cho bệnh nhân tự quay về phòng khám.",
+      2: "Để bệnh nhân ngồi chờ đến lượt vào phòng rồi mới nhờ bác sĩ siêu âm tự giải thích và từ chối.",
+      3: "Phát hiện ngay khi nhận phiếu, mời bệnh nhân ngồi chờ trong giây lát rồi gọi điện trao đổi kín với bác sĩ phòng khám và KHNV để tìm hướng điều phối phù hợp.",
+      4: "Rà phiếu sớm tránh để bệnh nhân chờ uổng công, trao đổi lịch sự theo chuẩn SBAR với bác sĩ phòng khám và KHNV (xác nhận khả năng chuyển sang phòng siêu âm khác đủ năng lực hoặc hẹn lịch bác sĩ chuyên sâu phù hợp), sau đó giải thích khéo léo giữ uy tín cho cả hai bác sĩ.",
+      5: "Chủ động đối chiếu danh mục kỹ thuật bác sĩ siêu âm thực hiện được ngay từ đầu ca với KHNV và các phòng khám; xử lý tình huống phát sinh tinh tế giúp người bệnh được điều hướng nhanh nhất, đồng thời nhắc cập nhật thông báo ngắn lên nhóm điều phối để tránh chỉ định lệch tiếp trong buổi.",
+    },
+  },
+  {
+    key: "sa-p2-bhyt-doctor-eligibility",
+    domainCode: "P2",
+    defaultScope: "primary",
+    onlyGroups: ["sieu_am"],
+    scenario:
+      "Hôm nay bác sĩ siêu âm trực tại {position} không thực hiện các ca thuộc diện BHYT theo danh sách đăng ký BHXH, nhưng vừa có một bệnh nhân khám BHYT cầm phiếu chỉ định siêu âm đến nộp tại cửa phòng.",
+    prompt: "Bạn sẽ rà soát và phối hợp xử lý ca BHYT này như thế nào để bảo đảm quyền lợi người bệnh và tránh xuất toán BHYT?",
+    sourceRef: "Quy định đăng ký nhân lực thực hiện kỹ thuật BHYT (QĐ 130/QĐ-BYT) & Phối hợp Phòng Siêu âm – KHNV",
+    levels: {
+      1: "Vẫn cho bệnh nhân vào siêu âm bình thường rồi để cuối buổi phòng KHNV tự xử lý hồ sơ BHYT.",
+      2: "Từ chối làm ngay và bảo bệnh nhân tự quay lại bàn Tiếp nhận hoặc Thu ngân hỏi cách giải quyết.",
+      3: "Kiểm tra ngay đối tượng BHYT trên phiếu trước khi gọi vào phòng, giải thích nhẹ nhàng cho bệnh nhân và gọi hỏi KHNV/Tiếp nhận phương án chuyển sang phòng siêu âm có bác sĩ BHYT.",
+      4: "Phát hiện sớm ngay khâu tiếp nhận phiếu (tuyệt đối không để thực hiện sai quy định gây xuất toán BHYT), chủ động liên hệ phòng siêu âm khác có bác sĩ đủ điều kiện BHYT hoặc phối hợp bác sĩ phòng khám/KHNV để hướng dẫn người bệnh rõ ràng, không phải đi lại nhiều lần.",
+      5: "Chủ động xác nhận trạng thái thực hiện BHYT của bác sĩ siêu âm ngay đầu ca với KHNV, Tiếp nhận và các phòng khám để phân luồng đúng từ đầu; khi có ca phát sinh thì điều phối êm ái, bảo toàn 100% quyền lợi BHYT cho người bệnh và tính hợp lệ pháp lý của phòng khám.",
+    },
+  },
   {
     key: "sa-privacy-prep-no-read",
     domainCode: "P1",

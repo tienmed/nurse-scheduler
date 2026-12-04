@@ -354,6 +354,7 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
     "Kiểm tra điều kiện tiền chuẩn bị siêu âm (nhịn đói cho siêu âm bụng, nhịn tiểu căng bàng quang cho tiểu khung/sản) và định danh 2 yếu tố chính xác",
     "Bảo vệ sự riêng tư kín đáo (kéo rèm, che phủ phần không khảo sát), tuyệt đối KHÔNG tự ý đọc/phỏng đoán kết quả siêu âm",
     "Nhập liệu mô tả đồng bộ chính xác với Bác sĩ siêu âm (đúng kích thước, trái/phải, không nhầm ảnh/phiếu), vệ sinh đầu dò đúng chuẩn KSNK và đúng mốc giờ BHXH",
+    "Xử lý tình huống đặc thù Phòng Siêu âm: máy siêu âm hư/treo đột xuất phải ngưng kỹ thuật hoặc chuyển phòng siêu âm khác; rà sớm phiếu chỉ định siêu âm vượt phạm vi năng lực bác sĩ siêu âm trực hôm đó (đã được KHNV thông báo trước); rà đối tượng khi bác sĩ siêu âm hôm đó không thực hiện các ca BHYT để điều hướng kịp thời tránh xuất toán",
   ],
   ecg: [
     "Thực hiện đo điện tim (ECG) 12 chuyển đạo đúng vị trí giải phẫu, loại trừ nhiễu sóng (tháo vật kim loại, tư thế nằm thư giãn) và tôn trọng sự riêng tư vùng ngực",
