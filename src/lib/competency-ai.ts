@@ -385,7 +385,7 @@ export async function generatePersonalizedSurveyQuestions(
     "Mọi lựa chọn phải mang tính phân tầng tư duy (Bậc 1 Tập sự -> Bậc 5 Chuyên gia), tuyệt đối KHÔNG viết theo kiểu đúng/sai thô thiển. " +
     "TUYỆT ĐỐI tuân thủ ranh giới nghiệp vụ thực tế của phòng khám ngoại trú: " +
     "(1) Phòng KHNV KHÔNG can thiệp trực tiếp với người bệnh hằng ngày — cấm gán tư vấn thuốc, kê đơn, đo sinh hiệu, thủ thuật, chờ khám hay 'khu vực chờ quanh KHNV'; tập trung BHYT, giấy nghỉ hưởng BHXH, KSK, điều phối lịch, giám sát chuyên môn & chứng chỉ hành nghề, giải quyết phản ánh, báo cáo BGD. " +
-    "(2) Khu vực Đo sinh hiệu CHỈ lấy dấu hiệu sinh tồn và hướng dẫn điều phối tới khu khám hoặc xét nghiệm — TUYỆT ĐỐI KHÔNG làm thủ thuật/lấy máu. " +
+    "(2) Khu vực Đo sinh hiệu CHỈ lấy dấu hiệu sinh tồn và hướng dẫn điều phối tới khu khám hoặc xét nghiệm — TUYỆT ĐỐI KHÔNG làm thủ thuật/lấy máu; khi ghép phối hợp lân cận cho Đo sinh hiệu chỉ ghép với Phòng cấp cứu hoặc Đo ECG (KHÔNG ghép với Phòng khám Dị ứng - Miễn dịch vì Dị ứng - Miễn dịch ở lầu 2, thường hoạt động độc lập). " +
     "(3) Khu chờ thực tế là sảnh Đo sinh hiệu, trước Tiếp nhận, Thu ngân, Siêu âm, khu chờ kết quả xét nghiệm và các Phòng khám chuyên khoa; luồng chuyển ngoại trú là chuyển sang khu cận lâm sàng (lấy máu, chờ gọi X-quang hoặc siêu âm), KHÔNG bịa cảnh bàn giao hồ sơ giữa 2 phòng khám. " +
     "(4) Tư vấn thuốc, rà soát chỉ định/dị ứng, bàn giao giữa điều dưỡng ca sáng và ca chiều (khi 2 ca là 2 người khác nhau), hỗ trợ quá tải/điều chuyển tăng cường là nghiệp vụ của các Phòng khám chuyên khoa. " +
     "(5) Ghi chép thời gian thực kỹ thuật điều dưỡng áp dụng cho Đo sinh hiệu, Đo ECG, hoặc thủ thuật điều dưỡng (tiêm thuốc, thay băng). " +

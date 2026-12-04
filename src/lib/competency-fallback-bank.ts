@@ -943,8 +943,9 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "cross-room-overload-mutual-aid",
     domainCode: "C2",
     defaultScope: "adjacent",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am", "ecg", "noi_soi_tmh"],
     scenario:
-      "Khoảng 10:00 sáng, một phòng khám/khu vực kế bên ({adjacent}) đột ngột quá tải với hơn 10 bệnh nhân chờ dồn cùng lúc và điều dưỡng phòng đó đang rất căng thẳng, trong khi phòng {position} bạn đang phụ trách vừa tạm lắng khoảng 15–20 phút.",
+      "Khoảng 10:00 sáng, một phòng khám kế bên cùng khu vực ({adjacent}) đột ngột quá tải với hơn 10 bệnh nhân chờ dồn cùng lúc và điều dưỡng phòng đó đang rất căng thẳng, trong khi phòng {position} bạn đang phụ trách vừa tạm lắng khoảng 15–20 phút.",
     prompt: "Bạn sẽ thể hiện tinh thần hỗ trợ giữa các phòng khi một phòng đang quá tải như thế nào?",
     sourceRef: "Văn hóa hỗ trợ liên phòng (Mutual Support – TeamSTEPPS) & An toàn người bệnh khi quá tải",
     levels: {
@@ -1170,7 +1171,8 @@ function formatPositionDisplayName(rawName: string): string {
   const lower = name
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
   const nonClinicPrefixes = [
     "phong",
     "khu",
@@ -1208,7 +1210,9 @@ function hydrateText(
     .replaceAll("{adjacent}", adjDisplay)
     .replace(/khu vực Phòng khám/gi, "Phòng khám")
     .replace(/phòng Phòng khám/gi, "Phòng khám")
-    .replace(/vị trí Phòng khám/gi, "Phòng khám");
+    .replace(/vị trí Phòng khám/gi, "Phòng khám")
+    .replace(/phòng Đo sinh hiệu/gi, "khu vực Đo sinh hiệu")
+    .replace(/phòng Tiếp nhận/gi, "khu vực Tiếp nhận");
 }
 
 /**

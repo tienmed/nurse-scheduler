@@ -210,10 +210,63 @@ export function classifyPositionGroup(position?: Position | null): PositionGroup
   return "phong_kham";
 }
 
+function inferClinicCluster(position?: Position | null): string {
+  const raw = `${position?.name ?? ""} ${position?.area ?? ""} ${position?.id ?? ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+
+  if (raw.includes("di ung") || raw.includes("mien dich")) {
+    return "cluster_doc_lap";
+  }
+  if (
+    raw.includes("da lieu") ||
+    raw.includes("cham soc da") ||
+    raw.includes("mat") ||
+    raw.includes("yhct") ||
+    raw.includes("y hoc co truyen") ||
+    raw.includes("tmh") ||
+    raw.includes("tai mui hong") ||
+    raw.includes("tam ly") ||
+    raw.includes("tam than")
+  ) {
+    return "cluster_chuyen_khoa_nhom2";
+  }
+  if (
+    (/\bnoi\b/.test(raw) && !raw.includes("noi soi")) ||
+    raw.includes("noi 1") ||
+    raw.includes("noi 2") ||
+    raw.includes("noi than kinh") ||
+    raw.includes("ngoai") ||
+    raw.includes("ctch") ||
+    raw.includes("chan thuong") ||
+    raw.includes("phu san") ||
+    raw.includes("phu - san") ||
+    raw.includes("san phu") ||
+    raw.includes("san - phu") ||
+    raw.includes("phu khoa") ||
+    /\bnhi\b/.test(raw)
+  ) {
+    return "cluster_noi_ngoai_tret";
+  }
+  if (
+    raw.includes("sinh hieu") ||
+    raw.includes("cap cuu") ||
+    raw.includes("ecg") ||
+    raw.includes("dien tim") ||
+    raw.includes("sieu am") ||
+    raw.includes("tiep nhan")
+  ) {
+    return "cluster_sinh_hieu_cls";
+  }
+  return (position?.area || "").trim().toLowerCase();
+}
+
 const ADJACENT_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = {
   tiep_nhan: ["sinh_hieu", "ksk", "khnv"],
-  sinh_hieu: ["tiep_nhan", "phong_kham", "sieu_am", "ecg", "cap_cuu"],
-  phong_kham: ["sinh_hieu", "thu_thuat", "noi_soi_tmh", "cap_cuu"],
+  sinh_hieu: ["cap_cuu", "ecg", "tiep_nhan", "sieu_am"],
+  phong_kham: ["thu_thuat", "noi_soi_tmh", "cap_cuu", "sinh_hieu"],
   thu_thuat: ["phong_kham", "cap_cuu", "sinh_hieu"],
   sieu_am: ["sinh_hieu", "ecg", "phong_kham"],
   ecg: ["sinh_hieu", "sieu_am", "cap_cuu"],
@@ -372,12 +425,46 @@ export function resolveStaffPositionMatrix(
   const primaryGroup = classifyPositionGroup(primaryPos);
   const primaryHours = accumulatedHours[primaryPositionId] ?? 0;
 
-  const targetAdjacentGroups = new Set(ADJACENT_GROUPS[primaryGroup]);
-  const adjacentCandidates = positions.filter(
-    (p) =>
-      p.id !== primaryPositionId &&
-      (member.positionIds.includes(p.id) || targetAdjacentGroups.has(classifyPositionGroup(p))),
-  );
+  const primaryArea = (primaryPos?.area || "").trim().toLowerCase();
+  const primaryCluster = inferClinicCluster(primaryPos);
+  const targetAdjacentList = ADJACENT_GROUPS[primaryGroup];
+  const targetAdjacentGroups = new Set(targetAdjacentList);
+  const adjacentCandidates = positions
+    .filter((p) => {
+      if (p.id === primaryPositionId) return false;
+      const grp = classifyPositionGroup(p);
+      const pCluster = inferClinicCluster(p);
+      // Đo sinh hiệu chỉ ghép với Phòng cấp cứu, Đo ECG, Tiếp nhận, Siêu âm (không ghép phòng khám chuyên khoa như Dị ứng - Miễn dịch)
+      if (primaryGroup === "sinh_hieu" && !targetAdjacentGroups.has(grp)) {
+        return false;
+      }
+      // Phòng hoạt động độc lập (Dị ứng - Miễn dịch) không tự động kéo vào làm phòng kế bên cho cụm khác
+      if (pCluster === "cluster_doc_lap" && primaryCluster !== "cluster_doc_lap") {
+        return false;
+      }
+      return (
+        (primaryCluster && pCluster === primaryCluster) ||
+        member.positionIds.includes(p.id) ||
+        targetAdjacentGroups.has(grp) ||
+        (primaryArea && (p.area || "").trim().toLowerCase() === primaryArea)
+      );
+    })
+    .sort((a, b) => {
+      if (primaryGroup === "sinh_hieu") {
+        const aRank = targetAdjacentList.indexOf(classifyPositionGroup(a));
+        const bRank = targetAdjacentList.indexOf(classifyPositionGroup(b));
+        if (aRank !== bRank) return (aRank === -1 ? 99 : aRank) - (bRank === -1 ? 99 : bRank);
+      }
+      const aSameCluster = primaryCluster && inferClinicCluster(a) === primaryCluster ? 0 : 1;
+      const bSameCluster = primaryCluster && inferClinicCluster(b) === primaryCluster ? 0 : 1;
+      if (aSameCluster !== bSameCluster) return aSameCluster - bSameCluster;
+      const aSameArea = primaryArea && (a.area || "").trim().toLowerCase() === primaryArea ? 0 : 1;
+      const bSameArea = primaryArea && (b.area || "").trim().toLowerCase() === primaryArea ? 0 : 1;
+      if (aSameArea !== bSameArea) return aSameArea - bSameArea;
+      const aAssigned = member.positionIds.includes(a.id) ? 0 : 1;
+      const bAssigned = member.positionIds.includes(b.id) ? 0 : 1;
+      return aAssigned - bAssigned;
+    });
 
   const adjacentSelected = adjacentCandidates.slice(0, 3);
 
