@@ -373,6 +373,7 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
     "Nắm vững và kích hoạt chuẩn xác các phác đồ cấp cứu ngoại trú: Phản vệ (TT 51/2017/TT-BYT), Ngưng tuần hoàn hô hấp (CPR), Hạ đường huyết nặng, Cơn tăng huyết áp/Đau thắt ngực cấp, Chuyển viện an toàn & ghi chép mốc thời gian chuẩn pháp lý",
   ],
   khnv: [
+    "Nắm vững vai trò, quy tắc, phân cấp thẩm quyền và trách nhiệm của Phòng KHNV trong quản lý chuyên môn & vận hành toàn phòng khám (không duyệt vượt cấp, không để triển khai kỹ thuật/quy trình trái danh mục SYT phê duyệt & đăng ký BHXH)",
     "Quản lý, rà soát và phòng ngừa xuất toán hồ sơ BHYT ngoại trú (trùng khung giờ kỹ thuật, chữ ký, vật tư tiêu hao theo QĐ 130/QĐ-BYT)",
     "Cải tiến quy trình lập giấy chứng nhận nghỉ việc hưởng BHXH (giảm sai sót hành chính/mã bệnh dẫn tới phải nhập và in lại gây lãng phí và kéo dài thời gian chờ của người bệnh)",
     "Tổ chức, điều phối và triển khai quy trình Khám sức khỏe định kỳ (đoàn doanh nghiệp, cá nhân, áp dụng mới theo TT 25/2026/TT-BYT thay cho TT 32)",

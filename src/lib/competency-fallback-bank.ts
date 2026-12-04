@@ -458,6 +458,40 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
 
   // ==================== BỘ TÌNH HUỐNG CHUYÊN BIỆT CHO VỊ TRÍ KHNV (5 MẢNG TRỌNG TÂM) ====================
   {
+    key: "khnv-p1-governance-rules-authority",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Một phòng khám chuyên khoa đề nghị áp dụng ngay từ sáng mai một thay đổi về quy trình thu nhận bệnh nhân và bổ sung một kỹ thuật mới chưa có trong danh mục kỹ thuật đăng ký BHYT, đồng thời đề nghị điều dưỡng tại {position} xác nhận triển khai luôn cho kịp lịch.",
+    prompt: "Với hiểu biết về quy tắc và trách nhiệm quản lý chuyên môn của Phòng KHNV, bạn sẽ xử lý đề nghị này như thế nào?",
+    sourceRef: "Quy chế quản lý chuyên môn Phòng KHNV, Nghị định 96/2023/NĐ-CP & Tiêu chí SYT TP.HCM v2.0",
+    levels: {
+      1: "Đồng ý cho phòng khám triển khai thử ngay từ sáng mai để đáp ứng nhu cầu bệnh nhân trước, sau đó cuối tuần mới báo cáo bổ sung cho lãnh đạo phòng KHNV.",
+      2: "Từ chối thẳng ngay tại chỗ bằng lời nói ngắn gọn rằng phòng KHNV không cho phép thay đổi gì khi chưa có công văn hướng dẫn mới từ Sở Y tế.",
+      3: "Giải thích rõ nguyên tắc mọi thay đổi quy trình hoặc bổ sung kỹ thuật đều cần rà soát danh mục phê duyệt/BHXH và trình Ban Giám đốc duyệt trước khi áp dụng.",
+      4: "Ghi nhận chi tiết đề xuất của phòng khám, đối chiếu ngay danh mục kỹ thuật đã được SYT phê duyệt cùng điều kiện thanh toán BHYT để tham mưu rõ hồ sơ cần chuẩn bị trước khi trình lãnh đạo.",
+      5: "Giữ vững kỷ luật quản lý chuyên môn đúng thẩm quyền Phòng KHNV (không duyệt vượt cấp, không để triển khai trái danh mục phê duyệt), đồng thời đồng hành hướng dẫn phòng khám hoàn thiện hồ sơ trình Ban Giám đốc và cập nhật đồng bộ toàn hệ thống khi được duyệt.",
+    },
+  },
+  {
+    key: "khnv-c3-operational-kpi-governance",
+    domainCode: "C3",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    scenario:
+      "Đầu tuần khi thực hiện trách nhiệm giám sát vận hành tại {position}, bạn đồng thời ghi nhận 3 vấn đề: tỷ lệ in lại giấy nghỉ hưởng BHXH tăng, thời gian chờ tại một cụm phòng khám kéo dài và 2 hồ sơ nhân sự sắp đến hạn cập nhật giờ CME.",
+    prompt: "Bạn sẽ thể hiện vai trò điều phối và trách nhiệm tham mưu của Phòng KHNV như thế nào?",
+    sourceRef: "Trách nhiệm quản lý chuyên môn & điều hành chất lượng Phòng KHNV (SYT v2.0 / TT 32/2023)",
+    levels: {
+      1: "Ưu tiên xử lý từng việc nhỏ lẻ khi có người nhắc đến trước, còn các đầu việc khác ghi chú tạm vào sổ theo dõi để cuối tháng tổng hợp báo cáo chung một lần.",
+      2: "Gửi một tin nhắn dài liệt kê cả 3 vấn đề lên nhóm chat chung của toàn phòng khám để các bộ phận tự chủ động nhìn thấy và tự khắc phục phần việc của mình.",
+      3: "Phân tách rõ 3 nhóm việc theo đầu mối phụ trách, chủ động liên hệ từng bộ phận nhắc tiến độ và báo cáo tóm tắt tình hình trong buổi giao ban gần nhất.",
+      4: "Sắp xếp thứ tự ưu tiên theo mức độ rủi ro pháp lý – an toàn – trải nghiệm người bệnh, làm việc cụ thể với từng đầu mối để chốt giải pháp và báo cáo SBAR kèm tiến độ lên Ban Giám đốc.",
+      5: "Phát huy trọn vẹn vai trò trung tâm điều phối chuyên môn của Phòng KHNV: phân loại rủi ro rõ ràng, điều phối khắc phục đồng bộ từng đầu mối gắn mốc thời gian cụ thể và tham mưu cơ chế cảnh báo sớm giúp vận hành phòng khám ổn định bền vững.",
+    },
+  },
+  {
     key: "khnv-bhyt-audit",
     domainCode: "P1",
     defaultScope: "primary",
