@@ -625,9 +625,32 @@ export async function generatePersonalizedSurveyQuestions(
   const quarterlyGoalBlock = isExternalGeneral
     ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Khơi lại tình yêu nghề điều dưỡng, giữ ấm bản sắc chăm sóc người bệnh, xóa bỏ tâm lý e ngại 'lâu không làm lâm sàng sợ quên tay nghề' và đánh giá/nuôi dưỡng khả năng từng bước quay lại đúng lĩnh vực điều dưỡng đã được đào tạo trong tương lai."
     : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
+  const orientationList =
+    profile.orientationTargets && profile.orientationTargets.length > 0
+      ? profile.orientationTargets
+      : profile.crossTrainingTargetPositionName
+        ? [
+            {
+              positionId: profile.crossTrainingTargetPositionId || "",
+              positionName: profile.crossTrainingTargetPositionName,
+              group: profile.crossTrainingTargetGroup || profile.primaryGroup,
+              bennerLevel: profile.crossTrainingBennerLevel ?? 1.5,
+            },
+          ]
+        : [];
+  const orientationModeLabel =
+    profile.orientationMode === "explore" || orientationList.length > 1
+      ? "ĐÁNH GIÁ ĐA VỊ TRÍ (so sánh hiệu quả giữa các vị trí trước khi định hướng chuyên sâu)"
+      : "ĐỊNH HƯỚNG CHUYÊN SÂU";
   const crossTrainBlock =
-    !isExternalGeneral && profile.crossTrainingTargetPositionName
-      ? `\n- VỊ TRÍ MỤC TIÊU PHÁT TRIỂN / ĐÀO TẠO CHÉO DO CHỦ DỰ ÁN CHỈ ĐỊNH: "${profile.crossTrainingTargetPositionName}" (mức năng lực khởi điểm tại vị trí mục tiêu: Bậc ${profile.crossTrainingBennerLevel ?? 1.5}/5) -> BẮT BUỘC tạo ít nhất 2 tình huống tăng dần năng lực sát thực tế tại "${profile.crossTrainingTargetPositionName}" đúng tầm mức để nâng dần năng lực nhân sự vào vị trí này.`
+    !isExternalGeneral && orientationList.length > 0
+      ? `\n- ĐỊNH HƯỚNG PHÁT TRIỂN / ĐÀO TẠO CHÉO DO CHỦ DỰ ÁN CHỈ ĐỊNH (${orientationModeLabel}): ${orientationList
+          .map((t) => `"${t.positionName}" (mức khởi điểm Bậc ${t.bennerLevel ?? 1.5}/5)`)
+          .join(", ")} -> BẮT BUỘC phân bổ ít nhất ${orientationList.length > 1 ? Math.min(4, orientationList.length * 2) : 2} tình huống thực tế cho các vị trí này để đánh giá tố chất và nâng dần năng lực.`
+      : "";
+  const cskhFocusBlock =
+    !isExternalGeneral && profile.cskhFocus
+      ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
       : "";
   const currentLevelBlock = `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ TẠI VỊ TRÍ CHÍNH: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`;
   const projectDirectionBlock = projectDirection
@@ -649,7 +672,7 @@ export async function generatePersonalizedSurveyQuestions(
     : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${antiRepeatBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${cskhFocusBlock}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -1158,4 +1181,252 @@ export async function generateLongitudinalNarrativeWithAI(params: {
       ? `${panelReport.formattedManagerSummary}\n\n${fallbackManager}`
       : fallbackManager,
   };
+}
+
+/**
+ * [QWEN3] Hội đồng Chuyên gia (100% AI Tầng 1 Local, 0đ + fallback rule-based)
+ * tham vấn riêng cho Chủ dự án về tố chất nổi bật, so sánh hiệu quả giữa các vị trí đang định hướng
+ * và khuyến nghị lộ trình phát triển dài hạn (bao gồm mảng CSKH trước & trong khám).
+ */
+export async function consultStaffOrientationWithExpertPanel(params: {
+  staffId: string;
+  staffName: string;
+  primaryPositionName: string;
+  orientationTargets: Array<{ positionId: string; positionName: string }>;
+  orientationMode: "explore" | "specialize";
+  cskhFocus: boolean;
+  summaries: Array<{
+    weekKey: string;
+    radar: CompetencyRadarScores;
+    weakDomains: CompetencyDomainCode[];
+    completedAt?: string;
+  }>;
+  surveys: Array<{
+    id: string;
+    weekKey: string;
+    questions: CompetencyQuestion[];
+  }>;
+  responses: Array<{
+    surveyId: string;
+    questionId: string;
+    bennerLevel: number;
+  }>;
+  projectDirection?: { endGoal: string; phaseFocus: string };
+}): Promise<{
+  staffId: string;
+  staffName: string;
+  generatedAt: string;
+  generatedBy: "qwen3-local" | "rule-based-fallback";
+  summary: string;
+  aptitudes: string[];
+  positionComparisons: Array<{
+    positionName: string;
+    avgScore: number;
+    sampleCount: number;
+    assessment: string;
+  }>;
+  recommendedLongTermTrack: string;
+  readinessToSpecialize: string;
+  actionableAdvice: string[];
+}> {
+  const {
+    staffId,
+    staffName,
+    primaryPositionName,
+    orientationTargets,
+    orientationMode,
+    cskhFocus,
+    summaries,
+    surveys,
+    responses,
+    projectDirection,
+  } = params;
+
+  const generatedAt = new Date().toISOString();
+
+  // 1. Thống kê khách quan điểm trung bình theo từng vị trí từ lịch sử khảo sát
+  const questionById = new Map<string, CompetencyQuestion>();
+  for (const sv of surveys) {
+    for (const q of sv.questions || []) {
+      questionById.set(`${sv.id}::${q.id}`, q);
+    }
+  }
+
+  const posStats = new Map<string, { sum: number; count: number }>();
+  for (const r of responses) {
+    if (!r.bennerLevel || r.bennerLevel <= 0) continue;
+    const q = questionById.get(`${r.surveyId}::${r.questionId}`);
+    const posName = q?.positionName?.trim() || primaryPositionName;
+    const prev = posStats.get(posName) || { sum: 0, count: 0 };
+    posStats.set(posName, { sum: prev.sum + r.bennerLevel, count: prev.count + 1 });
+  }
+
+  const positionComparisons = Array.from(posStats.entries())
+    .map(([positionName, st]) => {
+      const avgScore = Math.round((st.sum / st.count) * 100) / 100;
+      const assessment =
+        avgScore >= 4.0
+          ? "Thích ứng rất tốt, có tố chất nổi trội"
+          : avgScore >= 3.2
+            ? "Đáp ứng ổn định, tiềm năng phát triển rõ"
+            : avgScore >= 2.5
+              ? "Ở mức nền tảng, cần thêm thời gian thực hành"
+              : "Cần kèm cặp sát và củng cố quy trình cơ bản";
+      return { positionName, avgScore, sampleCount: st.count, assessment };
+    })
+    .sort((a, b) => b.avgScore - a.avgScore);
+
+  // 2. Tính trung bình 6 miền năng lực qua toàn bộ lịch sử
+  const latestRadar = summaries[0]?.radar;
+  const domainAverages: Record<CompetencyDomainCode, number> = {
+    C1: 0,
+    C2: 0,
+    C3: 0,
+    P1: 0,
+    P2: 0,
+    P3: 0,
+  };
+  if (summaries.length > 0) {
+    for (const code of COMPETENCY_DOMAIN_CODES) {
+      const vals = summaries.map((s) => Number(s.radar?.[code] ?? 0)).filter((v) => v > 0);
+      domainAverages[code] =
+        vals.length > 0
+          ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
+          : 0;
+    }
+  }
+
+  const sortedDomains = [...COMPETENCY_DOMAIN_CODES].sort(
+    (a, b) => domainAverages[b] - domainAverages[a],
+  );
+  const topDomains = sortedDomains.filter((d) => domainAverages[d] > 0).slice(0, 2);
+
+  // 3. Fallback rule-based chuẩn xác (dùng khi AI Local bận hoặc chưa đủ dữ liệu)
+  const fallbackAptitudes: string[] = [];
+  if (domainAverages.C1 >= 3.5 || cskhFocus) {
+    fallbackAptitudes.push("Giao tiếp thấu cảm & chăm sóc trải nghiệm khách hàng (CSKH trước & trong khám)");
+  }
+  if (domainAverages.C2 >= 3.5) {
+    fallbackAptitudes.push("Phối hợp liên khu vực & hỗ trợ đồng nghiệp linh hoạt");
+  }
+  if (domainAverages.P1 >= 3.5) {
+    fallbackAptitudes.push("Vững quy trình chuyên môn cốt lõi và thực hành an toàn");
+  }
+  if (domainAverages.P2 >= 3.5) {
+    fallbackAptitudes.push("Tư duy quản lý chất lượng, điều phối vận hành & cải tiến (KHNV/QLCL)");
+  }
+  if (domainAverages.P3 >= 3.5) {
+    fallbackAptitudes.push("Phản ứng nhanh, xử trí tình huống phát sinh & an toàn người bệnh");
+  }
+  if (fallbackAptitudes.length === 0) {
+    fallbackAptitudes.push(
+      summaries.length === 0
+        ? "Chưa đủ dữ liệu khảo sát — cần hoàn thành tối thiểu 1–2 kỳ khảo sát để nhận diện tố chất"
+        : `Đang tích lũy nền tảng đều ở vị trí ${primaryPositionName}`,
+    );
+  }
+
+  const bestPos = positionComparisons[0];
+  const recommendedLongTermTrack =
+    cskhFocus && domainAverages.C1 >= 3.5
+      ? `Nòng cốt mảng CSKH trước & trong khám kết hợp chuyên sâu tại ${bestPos?.positionName || primaryPositionName}`
+      : bestPos && bestPos.positionName !== primaryPositionName && bestPos.avgScore >= 3.4
+        ? `Chuyên sâu phát triển sang ${bestPos.positionName} (hiệu quả khảo sát đạt ${bestPos.avgScore}/5)`
+        : `Củng cố chuyên sâu tại ${primaryPositionName}${cskhFocus ? " kết hợp bồi dưỡng mảng CSKH" : ""}`;
+
+  const readinessToSpecialize =
+    summaries.length < 2
+      ? "Nên tiếp tục ở chế độ Đánh giá đa vị trí thêm 1–2 tuần để có đủ mẫu so sánh khách quan trước khi chốt chuyên sâu."
+      : orientationMode === "explore" && orientationTargets.length > 1
+        ? `Đã có ${summaries.length} kỳ khảo sát — Chủ dự án có thể cân nhắc chốt chuyên sâu vào ${bestPos?.positionName || primaryPositionName}.`
+        : `Đang theo lộ trình chuyên sâu ổn định (${summaries.length} kỳ khảo sát).`;
+
+  const fallbackResult = {
+    staffId,
+    staffName,
+    generatedAt,
+    generatedBy: "rule-based-fallback" as const,
+    summary:
+      summaries.length === 0
+        ? `${staffName} chưa có dữ liệu khảo sát hoàn tất. Khuyến nghị duy trì chế độ đánh giá đa vị trí (${orientationTargets.map((t) => t.positionName).join(", ") || primaryPositionName}${cskhFocus ? " + CSKH" : ""}) trong 2 kỳ đầu để thu thập tín hiệu tố chất.`
+        : `Qua ${summaries.length} kỳ khảo sát, ${staffName} thể hiện điểm mạnh nổi trội ở ${topDomains.map((d) => COMPETENCY_DOMAINS[d].shortLabel).join(" & ") || "nền tảng chuyên môn"}. ${bestPos ? `Hiệu quả cao nhất ghi nhận tại ${bestPos.positionName} (${bestPos.avgScore}/5 trên ${bestPos.sampleCount} tình huống).` : ""}`,
+    aptitudes: fallbackAptitudes.slice(0, 4),
+    positionComparisons: positionComparisons.slice(0, 6),
+    recommendedLongTermTrack,
+    readinessToSpecialize,
+    actionableAdvice: [
+      cskhFocus
+        ? "Giao thêm tình huống thực tế đón tiếp khách ưu tiên/giải tỏa chờ đợi để kiểm chứng tố chất CSKH."
+        : "Cân nhắc bật cờ Định hướng CSKH nếu muốn đánh giá thêm năng lực chăm sóc khách hàng trước & trong khám.",
+      orientationTargets.length > 1
+        ? "So sánh điểm giữa các vị trí mục tiêu sau 2–3 kỳ khảo sát rồi chuyển từ Đánh giá đa vị trí sang Chuyên sâu."
+        : "Duy trì khảo sát tăng dần độ khó theo khung Benner và kết hợp quan sát thực tế tại vị trí mục tiêu.",
+    ],
+  };
+
+  if (summaries.length === 0) {
+    return fallbackResult;
+  }
+
+  // 4. Gọi AI Tầng 1 Local (Qwen3, 0đ) để phân tích chuyên sâu như Hội đồng Chuyên gia
+  const systemPrompt = `Bạn là Hội đồng Chuyên gia phát triển nhân lực điều dưỡng (gồm Điều dưỡng trưởng, Bác sĩ Phòng KHNV và Chuyên gia Quản trị Nhân sự Y tế) đang tham vấn riêng cho Chủ dự án.
+Trả về DUY NHẤT JSON hợp lệ (tiếng Việt chuyên nghiệp, khách quan, súc tích):
+{
+  "summary": "2-3 câu tổng quan tố chất và tiềm năng phát triển dài hạn của nhân sự",
+  "aptitudes": ["Tố chất 1", "Tố chất 2", "Tố chất 3"],
+  "recommendedLongTermTrack": "1 câu khuyến nghị hướng phát triển dài hạn phù hợp nhất",
+  "readinessToSpecialize": "1 câu nhận định nên tiếp tục đánh giá đa vị trí hay đã sẵn sàng chuyển sang chuyên sâu",
+  "actionableAdvice": ["Khuyến nghị 1 cho Chủ dự án", "Khuyến nghị 2 cho Chủ dự án"]
+}`;
+
+  const userPrompt = `Dữ liệu tổng hợp quá trình khảo sát của điều dưỡng ${staffName}:
+- Vị trí chính: ${primaryPositionName}
+- Các vị trí đang định hướng: ${orientationTargets.map((t) => t.positionName).join(", ") || "Chưa chỉ định"} (Chế độ: ${orientationMode === "explore" ? "Đánh giá đa vị trí" : "Chuyên sâu"})
+- Định hướng mảng CSKH trước & trong khám: ${cskhFocus ? "ĐANG BẬT" : "Chưa bật"}
+- Số tuần khảo sát đã hoàn thành: ${summaries.length}
+- Điểm trung bình 6 miền năng lực (thang 1-5): ${JSON.stringify(domainAverages)}
+- Radar kỳ gần nhất: ${latestRadar ? JSON.stringify(latestRadar) : "Chưa có"}
+- So sánh hiệu quả theo từng vị trí đã khảo sát: ${JSON.stringify(positionComparisons.slice(0, 6))}
+- Định hướng Chủ dự án: ${projectDirection ? `${projectDirection.endGoal} | Trọng tâm: ${projectDirection.phaseFocus}` : "Chuẩn ngoại trú SYT v2.0 & CSKH"}`;
+
+  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "qwen3", 18000);
+  if (aiRaw) {
+    const start = aiRaw.indexOf("{");
+    const end = aiRaw.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        const parsed = JSON.parse(aiRaw.slice(start, end + 1)) as Partial<typeof fallbackResult>;
+        if (parsed.summary && parsed.summary.trim().length > 20) {
+          return {
+            staffId,
+            staffName,
+            generatedAt,
+            generatedBy: "qwen3-local",
+            summary: parsed.summary.trim(),
+            aptitudes:
+              Array.isArray(parsed.aptitudes) && parsed.aptitudes.length > 0
+                ? parsed.aptitudes.map((x) => String(x).trim()).filter(Boolean).slice(0, 4)
+                : fallbackResult.aptitudes,
+            positionComparisons: positionComparisons.slice(0, 6),
+            recommendedLongTermTrack:
+              typeof parsed.recommendedLongTermTrack === "string" && parsed.recommendedLongTermTrack.trim()
+                ? parsed.recommendedLongTermTrack.trim()
+                : fallbackResult.recommendedLongTermTrack,
+            readinessToSpecialize:
+              typeof parsed.readinessToSpecialize === "string" && parsed.readinessToSpecialize.trim()
+                ? parsed.readinessToSpecialize.trim()
+                : fallbackResult.readinessToSpecialize,
+            actionableAdvice:
+              Array.isArray(parsed.actionableAdvice) && parsed.actionableAdvice.length > 0
+                ? parsed.actionableAdvice.map((x) => String(x).trim()).filter(Boolean).slice(0, 3)
+                : fallbackResult.actionableAdvice,
+          };
+        }
+      } catch {
+        // rơi về fallback rule-based
+      }
+    }
+  }
+
+  return fallbackResult;
 }

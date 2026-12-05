@@ -99,12 +99,27 @@ export async function POST(request: Request) {
         if (ct) {
           profile.crossTrainingTargetPositionId = ct.positionId;
           profile.crossTrainingTargetPositionName = ct.positionName;
-          const targetPos = appData.positions.find((p) => p.id === ct.positionId);
-          if (targetPos) {
-            profile.crossTrainingTargetGroup = classifyPositionGroup(targetPos);
-            const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
-            profile.crossTrainingBennerLevel =
-              targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5;
+          profile.orientationMode = ct.mode;
+          profile.cskhFocus = ct.cskhFocus;
+          profile.orientationTargets = ct.targets
+            .map((t) => {
+              const targetPos = appData.positions.find((p) => p.id === t.positionId);
+              if (!targetPos) return null;
+              const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
+              return {
+                positionId: targetPos.id,
+                positionName: targetPos.name,
+                group: classifyPositionGroup(targetPos),
+                bennerLevel:
+                  targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
+              };
+            })
+            .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+          const firstTarget = profile.orientationTargets[0];
+          if (firstTarget) {
+            profile.crossTrainingTargetGroup = firstTarget.group;
+            profile.crossTrainingBennerLevel = firstTarget.bennerLevel;
           }
         }
         return { id: member.id, name: member.name, profile, isExternal: false };

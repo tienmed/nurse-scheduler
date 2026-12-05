@@ -109,6 +109,116 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     },
   },
 
+  // ==================== CSKH TRƯỚC & TRONG KHÁM (DO ĐIỀU DƯỠNG THỰC HIỆN) ====================
+  {
+    key: "cskh-tiep-nhan-vip-elderly",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    targetTier: 2,
+    scenario:
+      "Lúc 8h10 giờ cao điểm tại khu Tiếp nhận, một cụ bà ngoài 75 tuổi đi khám một mình có vẻ lo lắng, đi chậm và cầm nhiều giấy tờ cũ không rõ cần đăng ký chuyên khoa nào, trong khi hàng chờ phía sau đã có 6 khách.",
+    prompt: "Bạn sẽ đón tiếp và chăm sóc trải nghiệm khách hàng trong tình huống này như thế nào?",
+    sourceRef: "Chuẩn CSKH Ngoại trú (AIDET) & SYT TP.HCM v2.0 – Hỗ trợ người bệnh ưu tiên",
+    levels: {
+      1: "Nhắc cụ đứng gọn sang một bên để tự tìm giấy tờ trước, đồng thời tiếp tục gọi số người tiếp theo cho khỏi ùn tắc.",
+      2: "Hỏi nhanh cụ muốn khám bệnh gì để nhập phiếu đăng ký ngay theo đúng số thứ tự đang xếp hàng ở quầy.",
+      3: "Chủ động chào hỏi nhẹ nhàng, mời cụ ngồi ghế ưu tiên cạnh quầy, xem nhanh giấy tờ cũ để hướng dẫn đúng chuyên khoa và đăng ký ưu tiên.",
+      4: "Đón tiếp bằng nụ cười, mời cụ ngồi ghế ưu tiên, giải thích rõ quy trình từng bước bằng giọng chậm rãi và nhắn điện thoại nội bộ khu Đo sinh hiệu hỗ trợ đón tiếp.",
+      5: "Chủ động đón tiếp thấu cảm theo AIDET, sắp xếp luồng ưu tiên minh bạch để khách sau vẫn hài lòng, phối hợp điện thoại nội bộ với khu Đo sinh hiệu đón cụ và ghi chú hỗ trợ di chuyển trên hồ sơ.",
+    },
+  },
+  {
+    key: "cskh-tiep-nhan-wait-transparent",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    targetTier: 2,
+    scenario:
+      "Hệ thống đặt lịch hẹn Âm ngữ trị liệu và khám chuyên khoa buổi sáng đang dồn 10 khách cùng khung 9h00, một phụ huynh bắt đầu sốt ruột hỏi vì sao đã đặt lịch trước mà vẫn phải chờ lâu.",
+    prompt: "Bạn sẽ giao tiếp và cập nhật thông tin cho khách hàng ra sao?",
+    sourceRef: "Chuẩn CSKH Ngoại trú (HEART) & Quản trị trải nghiệm thời gian chờ",
+    levels: {
+      1: "Giải thích ngắn gọn rằng hôm nay phòng khám đông khách nên ai cũng phải chờ thêm một chút theo lượt.",
+      2: "Kiểm tra lại giờ hẹn trên máy tính, báo phụ huynh cứ ngồi đợi thêm và khi nào tới lượt sẽ có loa gọi tên.",
+      3: "Xin lỗi vì sự chờ đợi, kiểm tra chính xác vị trí trong hàng chờ và thông báo rõ khoảng thời gian dự kiến còn lại để phụ huynh yên tâm.",
+      4: "Lắng nghe thấu cảm, xin lỗi chân thành, cập nhật minh bạch thời gian chờ dự kiến, hướng dẫn chỗ ngồi thoải mái cho bé và chủ động báo lại nếu có thay đổi.",
+      5: "Áp dụng mô hình HEART hạ nhiệt bức xúc, minh bạch tiến độ phòng khám qua điện thoại nội bộ, chủ động sắp xếp trải nghiệm chờ thân thiện cho bé và ghi nhận khung giờ dồn lịch báo KHNV tối ưu.",
+    },
+  },
+  {
+    key: "cskh-sinh-hieu-anxious-coordination",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["sinh_hieu"],
+    targetTier: 2,
+    scenario:
+      "Tại khu vực Đo sinh hiệu, một khách hàng lần đầu đến khám tổng quát tỏ ra căng thẳng, huyết áp đo lần đầu hơi cao và liên tục hỏi liệu có phải chờ lấy máu hay siêu âm rất lâu không.",
+    prompt: "Bạn sẽ chăm sóc tâm lý và điều phối hướng dẫn khách hàng như thế nào?",
+    sourceRef: "Chuẩn CSKH trước khám (AIDET) & Quy trình lấy dấu hiệu sinh tồn",
+    levels: {
+      1: "Ghi nhận chỉ số huyết áp vừa đo vào hệ thống và chỉ tay hướng dẫn khách sang khu lấy máu xếp hàng.",
+      2: "Nói khách cứ bình tĩnh, ngồi nghỉ vài phút rồi đo lại huyết áp cho chính xác hơn trước khi đi khám.",
+      3: "Mời khách ngồi nghỉ thư giãn 5 phút, trò chuyện nhẹ nhàng để giảm lo âu rồi đo lại huyết áp, đồng thời giải thích rõ thứ tự các bước tiếp theo.",
+      4: "Chủ động trấn an tâm lý, mời khách nghỉ ngơi uống nước ấm trước khi đo lại huyết áp chuẩn, hướng dẫn lộ trình đi qua khu xét nghiệm/siêu âm rõ ràng để giảm cảm giác chờ đợi mơ hồ.",
+      5: "Kết hợp chăm sóc cảm xúc trước khám và chuẩn kỹ thuật đo lại sinh hiệu sau nghỉ ngơi, cung cấp lộ trình khám minh bạch theo khung giờ ít đông và trao đổi nhanh với khu cận lâm sàng khi cần hỗ trợ.",
+    },
+  },
+  {
+    key: "cskh-phong-kham-delay-update",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am"],
+    targetTier: 2,
+    scenario:
+      "Tại {position}, bác sĩ đang xử lý một ca phức tạp kéo dài hơn dự kiến 20 phút khiến 5 bệnh nhân bên ngoài bắt đầu nhìn đồng hồ, tỏ vẻ mệt mỏi và có người đến gõ cửa hỏi thăm.",
+    prompt: "Bạn sẽ thực hiện CSKH trong khám để giữ trải nghiệm tích cực ra sao?",
+    sourceRef: "Chuẩn CSKH trong khám (HEART/AIDET) & Quản lý hàng chờ ngoại trú",
+    levels: {
+      1: "Nhắc nhẹ bệnh nhân quay lại ghế ngồi chờ vì bác sĩ đang bận khám bên trong, xong ca sẽ gọi tên.",
+      2: "Mở cửa báo nhanh rằng ca hiện tại hơi lâu nên mọi người chịu khó đợi thêm khoảng 15 đến 20 phút.",
+      3: "Chủ động ra khu vực chờ xin lỗi vì sự chậm trễ, thông báo rõ thời gian dự kiến và mời bệnh nhân cần đi vệ sinh hoặc uống nước cứ thoải mái không lo mất lượt.",
+      4: "Chủ động cập nhật minh bạch cho từng bệnh nhân đang chờ, quan sát nhận diện người lớn tuổi hoặc mệt mỏi để ưu tiên chỗ ngồi và nước uống, đồng thời giữ liên lạc sát với bác sĩ.",
+      5: "Chủ động cập nhật định kỳ mỗi 10–15 phút theo chuẩn AIDET, sàng lọc sớm khách có dấu hiệu mệt hoặc cần ưu tiên, phối hợp linh hoạt với phòng khám lân cận cùng cụm nếu quá tải để giảm thời gian chờ.",
+    },
+  },
+  {
+    key: "cskh-phong-kham-empathy-first-visit",
+    domainCode: "C1",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham", "thu_thuat", "sieu_am", "ecg", "noi_soi_tmh"],
+    targetTier: 3,
+    scenario:
+      "Một khách hàng trung niên đến {position} lần đầu tỏ ra khá rụt rè, không quen quy trình phòng khám và lo lắng khi thấy nhiều người ra vào nhanh trong khi mình chưa rõ khi nào được gọi tên.",
+    prompt: "Bạn sẽ chủ động tiếp cận và tạo trải nghiệm an tâm cho khách hàng như thế nào?",
+    sourceRef: "Trải nghiệm người bệnh ngoại trú & Giao tiếp chủ động (AIDET)",
+    levels: {
+      1: "Tiếp tục làm việc theo danh sách trên màn hình, đợi đến đúng số thứ tự của khách thì gọi vào khám.",
+      2: "Khi khách đến gần bàn thì trả lời ngắn gọn số thứ tự hiện tại và chỉ chỗ ngồi chờ bên ngoài.",
+      3: "Chủ động chào hỏi, kiểm tra nhanh vị trí lượt khám của khách, giải thích ngắn gọn quy trình sắp tới và mời khách ngồi ở vị trí dễ nghe loa gọi.",
+      4: "Áp dụng AIDET giới thiệu bản thân, xác nhận nhu cầu khách, thông báo rõ thời gian chờ dự kiến cùng các bước chuẩn bị trước khi vào khám để khách hoàn toàn chủ động.",
+      5: "Tạo cảm giác được chào đón ngay từ ánh nhìn đầu tiên, hướng dẫn trực quan quy trình trước và trong khám, chủ động kiểm tra lại sau 10 phút nếu khách còn chờ và chia sẻ cách đón tiếp này trong nhóm.",
+    },
+  },
+  {
+    key: "cskh-khnv-standardize-wait-experience",
+    domainCode: "P2",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    targetTier: 3,
+    scenario:
+      "Qua tổng hợp phản ánh tuần gần đây, Phòng KHNV ghi nhận khách hàng thường bức xúc nhất ở giai đoạn chờ trước khi vào khám chuyên khoa và chờ kết quả cận lâm sàng do thiếu thông tin cập nhật thời gian chờ.",
+    prompt: "Với vai trò Phòng KHNV, bạn sẽ xây dựng và điều phối giải pháp CSKH trước & trong khám như thế nào?",
+    sourceRef: "SYT TP.HCM v2.0 – Tiêu chí Trải nghiệm người bệnh & Cải tiến PDCA",
+    levels: {
+      1: "Nhắc nhở chung các điều dưỡng tại cuộc họp giao ban cần giao tiếp nhẹ nhàng hơn để giảm phản ánh của khách.",
+      2: "Gửi thông báo yêu cầu các khu vực tự theo dõi thời gian chờ và báo lại cho KHNV khi có khách hàng than phiền.",
+      3: "Rà soát các khung giờ hay ùn tắc, ban hành hướng dẫn ngắn về việc chủ động cập nhật thời gian chờ mỗi 15 phút tại khu Tiếp nhận và các phòng khám.",
+      4: "Phân tích dữ liệu thời gian chờ theo từng cụm phòng khám, xây dựng kịch bản chuẩn AIDET cho điều dưỡng đón tiếp – điều phối khách ưu tiên và theo dõi chỉ số hài lòng hằng tuần.",
+      5: "Thiết lập chuẩn CSKH trước & trong khám theo chu trình PDCA: chuẩn hóa luồng khách ưu tiên, cơ chế báo động chờ >20 phút, đào tạo thực chiến cho nhóm điều dưỡng định hướng CSKH và báo cáo tham mưu Ban Giám đốc.",
+    },
+  },
+
   // ==================== C2: GIAO TIẾP & PHỐI HỢP ĐỒNG NGHIỆP ====================
   {
     key: "c2-overload-support",
@@ -2182,28 +2292,62 @@ export function buildFallbackQuestions(
     return true;
   });
 
-  // Kho câu hỏi tăng dần cho vị trí mục tiêu phát triển / đào tạo chéo (nếu Chủ dự án chỉ định)
-  const crossTargetGroup =
-    profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
-      ? profile.crossTrainingTargetGroup
-      : undefined;
-  const crossTargetTier = bennerToTargetTier(profile.crossTrainingBennerLevel ?? 1.5);
-  const crossTargetPool = crossTargetGroup
-    ? combinedTemplates.filter((tpl) => {
-        if (!tpl.onlyGroups?.includes(crossTargetGroup)) return false;
-        if (tpl.excludeGroups?.includes(crossTargetGroup)) return false;
+  // Kho câu hỏi tăng dần cho nhiều vị trí mục tiêu phát triển / đào tạo chéo (explore hoặc specialize)
+  const orientationTargets =
+    profile.orientationTargets && profile.orientationTargets.length > 0
+      ? profile.orientationTargets.filter((t) => t.group !== profile.primaryGroup)
+      : profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
+        ? [
+            {
+              positionId: profile.crossTrainingTargetPositionId || "",
+              positionName: profile.crossTrainingTargetPositionName || "",
+              group: profile.crossTrainingTargetGroup,
+              bennerLevel: profile.crossTrainingBennerLevel ?? 1.5,
+            },
+          ]
+        : [];
+  const orientationMode = profile.orientationMode || (orientationTargets.length > 1 ? "explore" : "specialize");
+
+  const crossPoolsByTarget = orientationTargets.map((target) => {
+    const targetTier = bennerToTargetTier(target.bennerLevel ?? 1.5);
+    const pool = combinedTemplates
+      .filter((tpl) => {
+        if (!tpl.onlyGroups?.includes(target.group)) return false;
+        if (tpl.excludeGroups?.includes(target.group)) return false;
         return true;
-      }).sort((a, b) => {
+      })
+      .sort((a, b) => {
         const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
         const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
         if (aSeen !== bSeen) return aSeen - bSeen;
-        const aDist = Math.abs(inferTemplateTier(a) - crossTargetTier);
-        const bDist = Math.abs(inferTemplateTier(b) - crossTargetTier);
+        const aDist = Math.abs(inferTemplateTier(a) - targetTier);
+        const bDist = Math.abs(inferTemplateTier(b) - targetTier);
         return aDist - bDist;
-      })
-    : [];
+      });
+    return { target, pool };
+  });
+
   let crossInjectedCount = 0;
-  const maxCrossInject = crossTargetPool.length > 0 ? Math.min(4, crossTargetPool.length) : 0;
+  let crossTargetRoundRobin = 0;
+  const maxCrossInject =
+    crossPoolsByTarget.length === 0
+      ? 0
+      : orientationMode === "explore"
+        ? Math.min(6, Math.max(4, crossPoolsByTarget.length * 2))
+        : 4;
+
+  // Kho câu hỏi CSKH trước & trong khám khi nhân sự được bật cờ cskhFocus
+  const cskhPool = profile.cskhFocus
+    ? allEligibleTemplates
+        .filter((tpl) => tpl.key.startsWith("cskh-"))
+        .sort((a, b) => {
+          const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
+          const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
+          return aSeen - bSeen;
+        })
+    : [];
+  let cskhInjectedCount = 0;
+  const maxCskhInject = profile.cskhFocus ? Math.min(3, cskhPool.length) : 0;
 
   let qIndex = 0;
 
@@ -2237,17 +2381,34 @@ export function buildFallbackQuestions(
 
     for (let i = 0; i < needed; i++) {
       let tpl: FallbackScenarioTemplate | undefined;
-      let useCrossProfile = false;
+      let activeCrossTarget: { positionId: string; positionName: string; group: PositionGroupKey } | null = null;
 
-      // Lồng ghép tối đa 4 câu tăng dần từ kho vị trí mục tiêu phát triển (1 câu/miền khi khớp miền)
-      if (crossInjectedCount < maxCrossInject && i === needed - 1) {
-        const crossMatch = crossTargetPool.find(
+      // Ưu tiên lồng ghép câu hỏi CSKH trước & trong khám nếu nhân sự được bật cskhFocus
+      if (cskhInjectedCount < maxCskhInject && i === 0) {
+        const cskhMatch = cskhPool.find(
           (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
         );
-        if (crossMatch) {
-          tpl = crossMatch;
-          useCrossProfile = true;
-          crossInjectedCount++;
+        if (cskhMatch) {
+          tpl = cskhMatch;
+          cskhInjectedCount++;
+        }
+      }
+
+      // Lồng ghép câu hỏi tăng dần từ kho các vị trí mục tiêu định hướng (xoay vòng đều ở chế độ explore)
+      if (!tpl && crossInjectedCount < maxCrossInject && i === needed - 1 && crossPoolsByTarget.length > 0) {
+        for (let attempt = 0; attempt < crossPoolsByTarget.length; attempt++) {
+          const idx = (crossTargetRoundRobin + attempt) % crossPoolsByTarget.length;
+          const entry = crossPoolsByTarget[idx];
+          const crossMatch = entry.pool.find(
+            (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
+          );
+          if (crossMatch) {
+            tpl = crossMatch;
+            activeCrossTarget = entry.target;
+            crossInjectedCount++;
+            crossTargetRoundRobin = (idx + 1) % crossPoolsByTarget.length;
+            break;
+          }
         }
       }
 
@@ -2275,10 +2436,10 @@ export function buildFallbackQuestions(
       usedKeys.add(tpl.key);
 
       const effectiveProfile: StaffPositionMatrix =
-        useCrossProfile && profile.crossTrainingTargetPositionName
+        activeCrossTarget?.positionName
           ? {
               ...profile,
-              primaryPositionName: profile.crossTrainingTargetPositionName,
+              primaryPositionName: activeCrossTarget.positionName,
             }
           : profile;
 
@@ -2286,7 +2447,7 @@ export function buildFallbackQuestions(
         effectiveProfile.adjacentPositionNames[i % effectiveProfile.adjacentPositionNames.length] ||
         "Đo sinh hiệu";
 
-      const scope: PositionScope = useCrossProfile
+      const scope: PositionScope = activeCrossTarget
         ? "adjacent"
         : isExtraVariant
           ? domainCode === "P1"
@@ -2294,8 +2455,8 @@ export function buildFallbackQuestions(
             : "adjacent"
           : tpl.defaultScope;
 
-      const positionName = useCrossProfile
-        ? profile.crossTrainingTargetPositionName || adjacentName
+      const positionName = activeCrossTarget
+        ? activeCrossTarget.positionName || adjacentName
         : scope === "primary"
           ? effectiveProfile.primaryPositionName
           : scope === "adjacent"

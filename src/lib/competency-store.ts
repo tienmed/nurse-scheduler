@@ -441,47 +441,219 @@ export async function saveWeeklyHotspots(weekKey: string, hotspots: string[]): P
 }
 
 /**
- * [QWEN3] Vị trí mục tiêu đào tạo chéo do Quản lý chỉ định tay cho từng điều dưỡng.
+ * [QWEN3] Cấu hình định hướng đa vị trí & mảng CSKH do Quản lý / Chủ dự án chỉ định cho từng điều dưỡng.
+ * Tương thích ngược hoàn toàn với dữ liệu cũ { positionId, positionName }.
  */
-export async function getCrossTrainingTargets(): Promise<
-  Record<string, { positionId: string; positionName: string }>
-> {
+export interface CrossTrainingTargetItem {
+  positionId: string;
+  positionName: string;
+}
+
+export interface StaffOrientationConfig {
+  /** Tương thích ngược: vị trí mục tiêu đầu tiên */
+  positionId: string;
+  positionName: string;
+  /** Danh sách nhiều vị trí định hướng cùng lúc (đánh giá hiệu quả trước khi chuyên sâu) */
+  targets: CrossTrainingTargetItem[];
+  /** explore: đánh giá đa vị trí | specialize: định hướng chuyên sâu */
+  mode: "explore" | "specialize";
+  /** Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
+  cskhFocus: boolean;
+  updatedAt?: string;
+}
+
+export interface ExpertOrientationConsultation {
+  staffId: string;
+  staffName: string;
+  generatedAt: string;
+  generatedBy: "qwen3-local" | "rule-based-fallback";
+  summary: string;
+  aptitudes: string[];
+  positionComparisons: Array<{
+    positionName: string;
+    avgScore: number;
+    sampleCount: number;
+    assessment: string;
+  }>;
+  recommendedLongTermTrack: string;
+  readinessToSpecialize: string;
+  actionableAdvice: string[];
+}
+
+function normalizeOrientationEntry(raw: unknown): StaffOrientationConfig | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const rawTargets = Array.isArray(obj.targets)
+    ? obj.targets
+        .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === "object"))
+        .map((t) => ({
+          positionId: String(t.positionId || "").trim(),
+          positionName: String(t.positionName || "").trim(),
+        }))
+        .filter((t) => t.positionId && t.positionName)
+    : [];
+
+  const legacyId = String(obj.positionId || "").trim();
+  const legacyName = String(obj.positionName || "").trim();
+  const targets: CrossTrainingTargetItem[] =
+    rawTargets.length > 0
+      ? rawTargets
+      : legacyId && legacyName
+        ? [{ positionId: legacyId, positionName: legacyName }]
+        : [];
+
+  const cskhFocus = Boolean(obj.cskhFocus);
+  if (targets.length === 0 && !cskhFocus) return null;
+
+  const mode: "explore" | "specialize" =
+    obj.mode === "explore" || obj.mode === "specialize"
+      ? obj.mode
+      : targets.length > 1
+        ? "explore"
+        : "specialize";
+
+  return {
+    positionId: targets[0]?.positionId || "",
+    positionName: targets[0]?.positionName || "",
+    targets,
+    mode,
+    cskhFocus,
+    updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : undefined,
+  };
+}
+
+export async function getCrossTrainingTargets(): Promise<Record<string, StaffOrientationConfig>> {
   const store = await loadCompetencyStore();
   const rec = store.surveys.find((s) => s.id === "crosstrain-targets");
   if (!rec) return {};
   try {
-    const raw = (rec.questions as unknown as Array<{ map?: Record<string, { positionId: string; positionName: string }> }>)[0]?.map;
-    return raw && typeof raw === "object" ? raw : {};
+    const raw = (rec.questions as unknown as Array<{ map?: Record<string, unknown> }>)[0]?.map;
+    if (!raw || typeof raw !== "object") return {};
+    const normalized: Record<string, StaffOrientationConfig> = {};
+    for (const [staffId, val] of Object.entries(raw)) {
+      const entry = normalizeOrientationEntry(val);
+      if (entry) normalized[staffId] = entry;
+    }
+    return normalized;
   } catch {
     return {};
   }
 }
 
-export async function saveCrossTrainingTarget(
+export async function saveStaffOrientation(
   staffId: string,
-  positionId: string,
-  positionName: string,
-): Promise<Record<string, { positionId: string; positionName: string }>> {
+  input: {
+    targets?: CrossTrainingTargetItem[];
+    mode?: "explore" | "specialize";
+    cskhFocus?: boolean;
+    positionId?: string;
+    positionName?: string;
+  },
+): Promise<Record<string, StaffOrientationConfig>> {
   const current = await getCrossTrainingTargets();
-  if (!positionId) {
+  const dedupMap = new Map<string, CrossTrainingTargetItem>();
+  const rawList = Array.isArray(input.targets)
+    ? input.targets
+    : input.positionId && input.positionName
+      ? [{ positionId: input.positionId, positionName: input.positionName }]
+      : [];
+  for (const item of rawList) {
+    const pid = String(item?.positionId || "").trim();
+    const pname = String(item?.positionName || "").trim();
+    if (pid && pname && !dedupMap.has(pid)) {
+      dedupMap.set(pid, { positionId: pid, positionName: pname });
+    }
+  }
+  const targets = Array.from(dedupMap.values());
+  const cskhFocus = Boolean(input.cskhFocus);
+
+  if (targets.length === 0 && !cskhFocus) {
     delete current[staffId];
   } else {
-    current[staffId] = { positionId, positionName };
+    const mode: "explore" | "specialize" =
+      input.mode === "explore" || input.mode === "specialize"
+        ? input.mode
+        : targets.length > 1
+          ? "explore"
+          : "specialize";
+    current[staffId] = {
+      positionId: targets[0]?.positionId || "",
+      positionName: targets[0]?.positionName || "",
+      targets,
+      mode,
+      cskhFocus,
+      updatedAt: new Date().toISOString(),
+    };
   }
+
   const nowIso = new Date().toISOString();
   const marker: CompetencySurvey = {
     id: "crosstrain-targets",
     weekKey: "global",
     staffId: "__crosstrain__",
-    staffName: "Mục tiêu đào tạo chéo",
+    staffName: "Mục tiêu đào tạo chéo & định hướng",
     primaryPositionId: "crosstrain",
-    primaryPositionName: "Mục tiêu đào tạo chéo",
+    primaryPositionName: "Mục tiêu đào tạo chéo & định hướng",
     adjacentPositionIds: [],
     accumulatedHours: {},
     focusDomains: [],
     questions: [{ map: current } as unknown as CompetencyQuestion],
     status: "ready",
     generatedBy: "manager-crosstrain",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await saveCompetencySurvey(marker);
+  return current;
+}
+
+export async function saveCrossTrainingTarget(
+  staffId: string,
+  positionId: string,
+  positionName: string,
+): Promise<Record<string, StaffOrientationConfig>> {
+  return saveStaffOrientation(staffId, { positionId, positionName });
+}
+
+/**
+ * [QWEN3] Lưu trữ & truy xuất bản Tham vấn Chuyên gia cho Chủ dự án về tố chất & định hướng dài hạn của từng nhân sự.
+ */
+export async function getExpertOrientationConsultations(): Promise<
+  Record<string, ExpertOrientationConsultation>
+> {
+  const store = await loadCompetencyStore();
+  const rec = store.surveys.find((s) => s.id === "expert-consultations");
+  if (!rec) return {};
+  try {
+    const raw = (
+      rec.questions as unknown as Array<{ map?: Record<string, ExpertOrientationConsultation> }>
+    )[0]?.map;
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function saveExpertOrientationConsultation(
+  staffId: string,
+  consultation: ExpertOrientationConsultation,
+): Promise<Record<string, ExpertOrientationConsultation>> {
+  const current = await getExpertOrientationConsultations();
+  current[staffId] = consultation;
+  const nowIso = new Date().toISOString();
+  const marker: CompetencySurvey = {
+    id: "expert-consultations",
+    weekKey: "global",
+    staffId: "__expert_consult__",
+    staffName: "Tham vấn chuyên gia định hướng nhân sự",
+    primaryPositionId: "expert_consult",
+    primaryPositionName: "Tham vấn chuyên gia định hướng nhân sự",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: [{ map: current } as unknown as CompetencyQuestion],
+    status: "ready",
+    generatedBy: "expert-panel-consultation",
     createdAt: nowIso,
     updatedAt: nowIso,
   };
@@ -517,9 +689,9 @@ export interface ProjectOwnerDirection {
 
 const DEFAULT_PROJECT_DIRECTION: ProjectOwnerDirection = {
   endGoal:
-    "Xây dựng đội ngũ điều dưỡng ngoại trú vững chuyên môn, thành thạo đào tạo chéo đa vị trí, đạt chuẩn chất lượng SYT TP.HCM v2.0 và sẵn sàng mở rộng mô hình Bệnh viện.",
+    "Xây dựng đội ngũ điều dưỡng ngoại trú vững chuyên môn, thành thạo đào tạo chéo đa vị trí, hình thành mảng Chăm sóc khách hàng (CSKH) chuyên nghiệp do điều dưỡng thực hiện, đạt chuẩn chất lượng SYT TP.HCM v2.0 và sẵn sàng mở rộng mô hình Bệnh viện.",
   phaseFocus:
-    "Chuẩn hóa giao tiếp thấu cảm giảm than phiền, tuân thủ an toàn người bệnh & KSNK (TT 16/2018, TT 20/2021), nâng chuẩn hồ sơ BHYT/BHXH/KSK (TT 25/2026) và phát triển năng lực theo từng vị trí mục tiêu.",
+    "Phát triển mảng CSKH trước & trong khám (đón tiếp chủ động, nhận diện khách ưu tiên/lo âu, điều phối giảm chờ đợi, cập nhật minh bạch), đánh giá hiệu quả định hướng đa vị trí trước khi chuyên sâu, tuân thủ an toàn người bệnh & KSNK (TT 16/2018, TT 20/2021) và nâng chuẩn hồ sơ BHYT/BHXH/KSK (TT 25/2026).",
 };
 
 /**

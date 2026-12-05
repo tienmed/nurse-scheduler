@@ -154,6 +154,16 @@ export interface StaffPositionMatrix {
   crossTrainingTargetGroup?: PositionGroupKey;
   currentBennerLevel?: number;
   crossTrainingBennerLevel?: number;
+  /** [QWEN3] Hỗ trợ định hướng nhiều vị trí cùng lúc để đánh giá hiệu quả trước khi chuyên sâu */
+  orientationTargets?: Array<{
+    positionId: string;
+    positionName: string;
+    group: PositionGroupKey;
+    bennerLevel?: number;
+  }>;
+  orientationMode?: "explore" | "specialize";
+  /** [QWEN3] Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
+  cskhFocus?: boolean;
   isExternal?: boolean;
   externalUnit?: string;
 }

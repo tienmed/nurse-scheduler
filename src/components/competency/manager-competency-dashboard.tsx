@@ -41,6 +41,26 @@ interface StaffReport {
   externalUnit?: string;
   crossTrainingTargetPositionId?: string;
   crossTrainingTargetPositionName?: string;
+  orientationTargets?: Array<{ positionId: string; positionName: string }>;
+  orientationMode?: "explore" | "specialize";
+  cskhFocus?: boolean;
+  expertConsultation?: {
+    staffId: string;
+    staffName: string;
+    generatedAt: string;
+    generatedBy: "qwen3-local" | "rule-based-fallback";
+    summary: string;
+    aptitudes: string[];
+    positionComparisons: Array<{
+      positionName: string;
+      avgScore: number;
+      sampleCount: number;
+      assessment: string;
+    }>;
+    recommendedLongTermTrack: string;
+    readinessToSpecialize: string;
+    actionableAdvice: string[];
+  } | null;
   latestSummary: CompetencySummary | null;
   strategicProfile?: StaffStrategicProfile;
   currentSurvey: {
@@ -111,6 +131,7 @@ export function ManagerCompetencyDashboard() {
   const [projectPhaseFocus, setProjectPhaseFocus] = useState("");
   const [savingDirection, setSavingDirection] = useState(false);
   const [savingCrossTrain, setSavingCrossTrain] = useState(false);
+  const [consultingStaffId, setConsultingStaffId] = useState<string | null>(null);
   const [extName, setExtName] = useState("");
   const [extEmail, setExtEmail] = useState("");
   const [extUnit, setExtUnit] = useState("Ngoài PK");
@@ -304,8 +325,12 @@ export function ManagerCompetencyDashboard() {
     }
   }
 
-  async function handleSaveCrossTraining(staffId: string, positionId: string) {
-    const pos = (data?.positions || []).find((p) => p.id === positionId);
+  async function handleSaveOrientation(
+    staffId: string,
+    targets: Array<{ positionId: string; positionName: string }>,
+    mode: "explore" | "specialize",
+    cskhFocus: boolean,
+  ) {
     try {
       setSavingCrossTrain(true);
       const res = await fetch("/api/competency/admin", {
@@ -314,24 +339,53 @@ export function ManagerCompetencyDashboard() {
         body: JSON.stringify({
           action: "save_cross_training",
           staffId,
-          positionId,
-          positionName: pos?.name || "",
+          targets,
+          mode,
+          cskhFocus,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Không thể lưu vị trí đào tạo chéo.");
+        throw new Error(json.error || "Không thể lưu cấu hình định hướng.");
       }
+      const modeText = mode === "explore" ? "Đánh giá đa vị trí" : "Định hướng chuyên sâu";
+      const summaryParts: string[] = [];
+      if (targets.length > 0) summaryParts.push(`${targets.length} vị trí (${modeText})`);
+      if (cskhFocus) summaryParts.push("mảng CSKH trước & trong khám");
       setToast(
-        pos
-          ? `Đã chỉ định vị trí đào tạo chéo "${pos.name}". Hệ thống sẽ lồng ghép 2 tình huống thực chiến khi sinh bộ câu hỏi.`
-          : "Đã bỏ chỉ định vị trí đào tạo chéo.",
+        summaryParts.length > 0
+          ? `Đã lưu định hướng: ${summaryParts.join(" + ")}.`
+          : "Đã xóa các định hướng mục tiêu của nhân sự.",
       );
       await loadAdminData();
     } catch (err) {
-      setToast(err instanceof Error ? err.message : "Có lỗi khi lưu vị trí đào tạo chéo.");
+      setToast(err instanceof Error ? err.message : "Có lỗi khi lưu cấu hình định hướng.");
     } finally {
       setSavingCrossTrain(false);
+    }
+  }
+
+  async function handleConsultOrientation(staffId: string) {
+    try {
+      setConsultingStaffId(staffId);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "consult_staff_orientation",
+          staffId,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể chạy tham vấn chuyên gia.");
+      }
+      setToast("Đã cập nhật bản Tham vấn Hội đồng Chuyên gia (100% AI Nội viện).");
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi chạy tham vấn chuyên gia.");
+    } finally {
+      setConsultingStaffId(null);
     }
   }
 
@@ -1117,31 +1171,209 @@ export function ManagerCompetencyDashboard() {
                 )}
 
                 {!activeStaff.isExternal && (data.positions?.length || 0) > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-teal-50/50 border border-teal-100 px-3.5 py-2.5">
-                    <label
-                      htmlFor="cross-train-select"
-                      className="text-xs font-semibold text-teal-900"
-                    >
-                      Vị trí mục tiêu đào tạo chéo (lồng ghép vào bộ câu hỏi tuần):
-                    </label>
-                    <select
-                      id="cross-train-select"
-                      disabled={savingCrossTrain}
-                      value={activeStaff.crossTrainingTargetPositionId || ""}
-                      onChange={(e) =>
-                        handleSaveCrossTraining(activeStaff.staffId, e.target.value)
-                      }
-                      className="rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
-                    >
-                      <option value="">Chưa chỉ định</option>
-                      {(data.positions || []).map((pos) => (
-                        <option key={pos.id} value={pos.id}>
-                          {pos.name}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-teal-900">
+                          Định hướng đa vị trí &amp; Mảng CSKH (Trước &amp; Trong khám)
+                        </p>
+                        <p className="text-[11px] text-teal-700/80">
+                          Chọn nhiều vị trí cùng lúc để đánh giá hiệu quả trước khi chốt định hướng chuyên sâu.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={savingCrossTrain}
+                          onClick={() =>
+                            handleSaveOrientation(
+                              activeStaff.staffId,
+                              activeStaff.orientationTargets || [],
+                              "explore",
+                              Boolean(activeStaff.cskhFocus),
+                            )
+                          }
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                            (activeStaff.orientationMode || "explore") === "explore"
+                              ? "bg-teal-600 text-white shadow-sm"
+                              : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
+                          }`}
+                        >
+                          Đánh giá đa vị trí
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingCrossTrain}
+                          onClick={() =>
+                            handleSaveOrientation(
+                              activeStaff.staffId,
+                              activeStaff.orientationTargets || [],
+                              "specialize",
+                              Boolean(activeStaff.cskhFocus),
+                            )
+                          }
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                            activeStaff.orientationMode === "specialize"
+                              ? "bg-indigo-600 text-white shadow-sm"
+                              : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
+                          }`}
+                        >
+                          Chuyên sâu
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={savingCrossTrain}
+                        onClick={() =>
+                          handleSaveOrientation(
+                            activeStaff.staffId,
+                            activeStaff.orientationTargets || [],
+                            activeStaff.orientationMode || "explore",
+                            !activeStaff.cskhFocus,
+                          )
+                        }
+                        className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
+                          activeStaff.cskhFocus
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                            : "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"
+                        }`}
+                      >
+                        {activeStaff.cskhFocus ? "✓ Đang bật: " : "+ "}CSKH (Trước &amp; Trong khám)
+                      </button>
+
+                      {(data.positions || []).map((pos) => {
+                        const currentTargets = activeStaff.orientationTargets || [];
+                        const isSelected = currentTargets.some((t) => t.positionId === pos.id);
+                        return (
+                          <button
+                            key={pos.id}
+                            type="button"
+                            disabled={savingCrossTrain}
+                            onClick={() => {
+                              const nextTargets = isSelected
+                                ? currentTargets.filter((t) => t.positionId !== pos.id)
+                                : [...currentTargets, { positionId: pos.id, positionName: pos.name }];
+                              const nextMode =
+                                nextTargets.length > 1
+                                  ? activeStaff.orientationMode || "explore"
+                                  : activeStaff.orientationMode || "specialize";
+                              handleSaveOrientation(
+                                activeStaff.staffId,
+                                nextTargets,
+                                nextMode,
+                                Boolean(activeStaff.cskhFocus),
+                              );
+                            }}
+                            className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
+                              isSelected
+                                ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-teal-50/40"
+                            }`}
+                          >
+                            {isSelected ? "✓ " : "+ "}
+                            {pos.name}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
+
+                {/* KHUNG THAM VẤN HỘI ĐỒNG CHUYÊN GIA CHO CHỦ DỰ ÁN */}
+                <div className="rounded-2xl bg-indigo-50/50 border border-indigo-100 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-indigo-950">
+                        Tham vấn Hội đồng Chuyên gia cho Chủ dự án (Tố chất &amp; Định hướng dài hạn)
+                      </p>
+                      <p className="text-[11px] text-indigo-700/80">
+                        Tổng hợp dữ liệu khảo sát các tuần để nhận diện tố chất &amp; so sánh hiệu quả đa vị trí (AI Nội viện 0đ).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={consultingStaffId === activeStaff.staffId}
+                      onClick={() => handleConsultOrientation(activeStaff.staffId)}
+                      className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+                    >
+                      {consultingStaffId === activeStaff.staffId
+                        ? "Đang tham vấn..."
+                        : activeStaff.expertConsultation
+                          ? "Cập nhật tham vấn"
+                          : "Chạy tham vấn chuyên gia"}
+                    </button>
+                  </div>
+
+                  {activeStaff.expertConsultation ? (
+                    <div className="space-y-2.5 text-xs text-slate-700">
+                      <p className="leading-relaxed text-slate-800">
+                        {activeStaff.expertConsultation.summary}
+                      </p>
+
+                      {activeStaff.expertConsultation.aptitudes.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {activeStaff.expertConsultation.aptitudes.map((apt, idx) => (
+                            <span
+                              key={idx}
+                              className="rounded-lg bg-white border border-indigo-200 px-2 py-0.5 text-[11px] font-medium text-indigo-900"
+                            >
+                              ★ {apt}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {activeStaff.expertConsultation.positionComparisons.length > 0 && (
+                        <div className="rounded-xl bg-white/80 border border-indigo-100 p-2.5 space-y-1">
+                          <p className="text-[11px] font-bold text-slate-700">
+                            So sánh hiệu quả theo vị trí đã khảo sát:
+                          </p>
+                          <div className="grid gap-1 sm:grid-cols-2">
+                            {activeStaff.expertConsultation.positionComparisons.map((item, idx) => (
+                              <div
+                                key={idx}
+                                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1 text-[11px]"
+                              >
+                                <span className="font-semibold text-slate-800 truncate">
+                                  {item.positionName} ({item.sampleCount} câu)
+                                </span>
+                                <span className="font-mono font-bold text-teal-700 shrink-0">
+                                  {item.avgScore.toFixed(2)}/5
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="rounded-xl bg-white/80 border border-emerald-200/80 p-2.5">
+                          <p className="text-[11px] font-bold text-emerald-900">
+                            Khuyến nghị định hướng dài hạn
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-700">
+                            {activeStaff.expertConsultation.recommendedLongTermTrack}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-white/80 border border-amber-200/80 p-2.5">
+                          <p className="text-[11px] font-bold text-amber-900">
+                            Đánh giá chuyển sang Chuyên sâu
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-700">
+                            {activeStaff.expertConsultation.readinessToSpecialize}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs italic text-slate-500">
+                      Bấm &ldquo;Chạy tham vấn chuyên gia&rdquo; để Hội đồng Chuyên gia phân tích tố chất và gợi ý định hướng dài hạn cho nhân sự này.
+                    </p>
+                  )}
+                </div>
 
                 {activeStaff.latestSummary ? (
                   <>

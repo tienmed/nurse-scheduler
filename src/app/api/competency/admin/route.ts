@@ -13,15 +13,20 @@ import {
 import {
   getAnonymousFeedbacks,
   getCrossTrainingTargets,
+  getExpertOrientationConsultations,
   getProjectDirection,
   getWeeklyHotspots,
   loadCompetencyStore,
   saveCompetencySurvey,
-  saveCrossTrainingTarget,
+  saveExpertOrientationConsultation,
   saveProjectDirection,
+  saveStaffOrientation,
   saveWeeklyHotspots,
 } from "@/lib/competency-store";
-import { regenerateSingleQuestionWithAI } from "@/lib/competency-ai";
+import {
+  consultStaffOrientationWithExpertPanel,
+  regenerateSingleQuestionWithAI,
+} from "@/lib/competency-ai";
 import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -58,13 +63,22 @@ export async function GET() {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
-    const [appData, store, weeklyHotspots, crossTrainingTargets, anonymousFeedbacks, projectDirection] = await Promise.all([
+    const [
+      appData,
+      store,
+      weeklyHotspots,
+      crossTrainingTargets,
+      anonymousFeedbacks,
+      projectDirection,
+      expertConsultations,
+    ] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
       getWeeklyHotspots(windowStatus.weekKey),
       getCrossTrainingTargets(),
       getAnonymousFeedbacks(windowStatus.weekKey),
       getProjectDirection(),
+      getExpertOrientationConsultations(),
     ]);
 
     const nursingStaff = appData.staff.filter(isAssignableNursingStaff);
@@ -106,6 +120,10 @@ export async function GET() {
         externalUnit: "",
         crossTrainingTargetPositionId: ct?.positionId || "",
         crossTrainingTargetPositionName: ct?.positionName || "",
+        orientationTargets: ct?.targets || [],
+        orientationMode: ct?.mode || "explore",
+        cskhFocus: Boolean(ct?.cskhFocus),
+        expertConsultation: expertConsultations[member.id] || null,
         currentSurvey: currentSurvey
           ? {
               id: currentSurvey.id,
@@ -146,6 +164,10 @@ export async function GET() {
         externalUnit: ext.unit || "Ngoài PK",
         crossTrainingTargetPositionId: "",
         crossTrainingTargetPositionName: "",
+        orientationTargets: [],
+        orientationMode: "explore" as const,
+        cskhFocus: false,
+        expertConsultation: expertConsultations[ext.id] || null,
         currentSurvey: currentSurvey
           ? {
               id: currentSurvey.id,
@@ -264,6 +286,7 @@ export async function POST(request: Request) {
       | "save_hotspots"
       | "save_project_direction"
       | "save_cross_training"
+      | "consult_staff_orientation"
       | "upsert_external_subscriber";
 
     if (action === "save_project_direction") {
@@ -287,11 +310,83 @@ export async function POST(request: Request) {
       const staffId = String(body?.staffId || "").trim();
       const positionId = String(body?.positionId || "").trim();
       const positionName = String(body?.positionName || "").trim();
+      const targets = Array.isArray(body?.targets)
+        ? body.targets
+            .filter((t: unknown): t is Record<string, unknown> => Boolean(t && typeof t === "object"))
+            .map((t: Record<string, unknown>) => ({
+              positionId: String(t.positionId || "").trim(),
+              positionName: String(t.positionName || "").trim(),
+            }))
+            .filter((t: { positionId: string; positionName: string }) => t.positionId && t.positionName)
+        : undefined;
+      const mode =
+        body?.mode === "explore" || body?.mode === "specialize"
+          ? (body.mode as "explore" | "specialize")
+          : undefined;
+      const cskhFocus = typeof body?.cskhFocus === "boolean" ? body.cskhFocus : undefined;
+
       if (!staffId) {
         return NextResponse.json({ ok: false, error: "Thiếu staffId." }, { status: 400 });
       }
-      await saveCrossTrainingTarget(staffId, positionId, positionName);
-      return NextResponse.json({ ok: true, staffId, positionId, positionName });
+      const updated = await saveStaffOrientation(staffId, {
+        targets,
+        mode,
+        cskhFocus,
+        positionId,
+        positionName,
+      });
+      return NextResponse.json({
+        ok: true,
+        staffId,
+        orientation: updated[staffId] || null,
+      });
+    }
+
+    if (action === "consult_staff_orientation") {
+      const staffId = String(body?.staffId || "").trim();
+      if (!staffId) {
+        return NextResponse.json({ ok: false, error: "Thiếu staffId." }, { status: 400 });
+      }
+      const [appData, store, crossTrainingTargets, projectDirection] = await Promise.all([
+        getAppData({ ignoreHorizon: true }),
+        loadCompetencyStore(),
+        getCrossTrainingTargets(),
+        getProjectDirection(),
+      ]);
+
+      const member = appData.staff.find((s) => s.id === staffId);
+      const extMember = (appData.externalSubscribers || []).find((e) => e.id === staffId);
+      if (!member && !extMember) {
+        return NextResponse.json({ ok: false, error: "Không tìm thấy nhân sự." }, { status: 404 });
+      }
+
+      const primaryPositionName = member
+        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule).primaryPositionName
+        : resolveExternalNurseProfile(extMember!).primaryPositionName;
+      const staffName = member ? member.name : extMember!.name;
+      const ct = crossTrainingTargets[staffId];
+
+      const summaries = store.summaries
+        .filter((sm) => sm.staffId === staffId)
+        .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+      const surveys = store.surveys.filter((sv) => sv.staffId === staffId);
+      const responses = store.responses.filter((r) => r.staffId === staffId);
+
+      const consultation = await consultStaffOrientationWithExpertPanel({
+        staffId,
+        staffName,
+        primaryPositionName,
+        orientationTargets: ct?.targets || [],
+        orientationMode: ct?.mode || "explore",
+        cskhFocus: Boolean(ct?.cskhFocus),
+        summaries,
+        surveys,
+        responses,
+        projectDirection,
+      });
+
+      await saveExpertOrientationConsultation(staffId, consultation);
+      return NextResponse.json({ ok: true, consultation });
     }
 
     if (action === "upsert_external_subscriber") {
