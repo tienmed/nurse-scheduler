@@ -1,0 +1,572 @@
+[
+  {
+    "key": "exp-sinh_hieu-c1-b1-qfi1b",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 68 tuổi, đến khu vực Đo sinh hiệu lúc 7h45 sáng, không có người nhà đi kèm. Khi đo huyết áp lần đầu: 182/104 mmHg, nhịp tim 112 l/p, SpO2 91% khi thở khí phòng. Bệnh nhân than mệt ngực nhẹ, không đau rõ rệt, chưa từng được chẩn đoán tăng huyết áp.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào trong vai trò nhân viên khu vực Đo sinh hiệu?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023 Điều 12, TT 20/2021 Điều 5",
+    "levels": {
+      "1": "Ghi lại kết quả trên HIS, gọi tên bệnh nhân tiếp theo, không thông báo thêm vì chưa phải ca cấp cứu.",
+      "2": "Ghi đầy đủ sinh hiệu vào HIS, báo ngay điều dưỡng trưởng khu vực và đề nghị chuyển khẩn sang Phòng cấp cứu (P1.7).",
+      "3": "Kiểm tra lại máy đo huyết áp theo quy trình hiệu chuẩn, đo lại sau 5 phút nghỉ ngơi, đồng thời đánh giá dấu hiệu cảnh báo đỏ và ghi chép thời gian thực trên HIS.",
+      "4": "Thực hiện đo lại huyết áp hai tay, kiểm tra mạch ngoại biên, quan sát dấu hiệu suy tim cấp, ghi chép toàn bộ dữ liệu thời gian thực và chủ động phối hợp với P1.7 qua kênh SBAR.",
+      "5": "Kích hoạt quy trình cảnh báo đỏ nội bộ, ghi nhận toàn bộ dữ liệu sinh hiệu liên tục trong 3 phút, lập báo cáo phân tích xu hướng cho nhóm QLCL và đề xuất cập nhật checklist sàng lọc tăng huyết áp tại khu vực."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c1-b1-j7h3u",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 42 tuổi, tái khám tăng huyết áp, đang dùng amlodipin. Khi đo lần đầu: HA 138/86 mmHg, mạch 78 l/p, SpO2 97%, nhưng máy đo nhiệt độ hiển thị lỗi 'CAL'. Máy đã được hiệu chuẩn cách đây 72 giờ theo sổ kiểm định.",
+    "prompt": "Bạn sẽ xử lý sự cố thiết bị và tiếp tục quy trình đo sinh hiệu như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 14, TT 16/2018 Phụ lục IV, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Dùng nhiệt kế điện tử khác để đo nhanh rồi ghi vào HIS, bỏ qua việc kiểm tra hiệu chuẩn vì bệnh nhân đang vội.",
+      "2": "Tạm dừng đo nhiệt độ, ghi chú 'máy lỗi' trên HIS, báo kỹ thuật viên và tiếp tục đo các chỉ số còn lại.",
+      "3": "Kiểm tra nhật ký hiệu chuẩn, xác nhận hạn sử dụng hiệu chuẩn còn hiệu lực, khởi động lại máy và kiểm tra bằng nguồn chuẩn trước khi đo lại.",
+      "4": "So sánh kết quả đo nhiệt độ bằng hai thiết bị khác nhau, ghi chép cả hai giá trị và thời điểm đo, đồng thời cập nhật nhật ký kiểm định theo mẫu NĐ 96/2023.",
+      "5": "Lập biên bản sự cố thiết bị, phân tích nguyên nhân gốc từ nhật ký bảo trì, đề xuất cải tiến chu kỳ hiệu chuẩn dựa trên tần suất sử dụng và gửi báo cáo cho bộ phận QLCL."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c1-b1-1h4fh",
+    "domainCode": "C1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 73 tuổi, đi cùng con gái, đến Đo sinh hiệu lúc 13h20. Đo lần đầu: HA 164/98 mmHg, mạch 88 l/p, SpO2 89%, nhịp thở 28 l/p, không ho, không khó thở chủ quan. Con gái cho biết bà mới ho khan 3 ngày, ngủ dậy mệt nhiều hơn. Máy đo SpO2 đã được kiểm định cách đây 48 giờ.",
+    "prompt": "Bạn sẽ hành động ra sao khi phát hiện bất thường đa chỉ số và nghi ngờ suy hô hấp sớm?",
+    "sourceRef": "TT 18/2022 Điều 9, SYT TP.HCM v2.0 CV 3120/SYT-NVY, AIDET Protocol v2.0",
+    "levels": {
+      "1": "Ghi kết quả lên HIS, gọi tên bệnh nhân tiếp theo, không can thiệp thêm vì chưa có chỉ định bác sĩ.",
+      "2": "Thông báo cho con gái bệnh nhân về chỉ số SpO2 thấp, đề nghị chờ bác sĩ khám và tiếp tục đo lại sau 10 phút.",
+      "3": "Đo lại SpO2 bằng hai vị trí (ngón tay và dái tai), kiểm tra lại máy theo quy trình hiệu chuẩn, ghi chép toàn bộ thời gian đo và dấu hiệu lâm sàng trên HIS.",
+      "4": "Kích hoạt phối hợp với P1.7 qua kênh SBAR, cung cấp đầy đủ sinh hiệu, dấu hiệu lâm sàng, thời gian đo và đề xuất đánh giá cấp tính tại Phòng cấp cứu trước khám chuyên khoa.",
+      "5": "Triển khai đánh giá nhanh theo ma trận Red Flag của SYT TP.HCM v2.0, ghi nhận dữ liệu vào hệ thống giám sát chất lượng, đề xuất cập nhật quy trình sàng lọc suy hô hấp sớm cho nhóm người cao tuổi trong khu vực Đo sinh hiệu."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c1-b1-y9d3x",
+    "domainCode": "C1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong ca trực sáng, bạn phát hiện 3 máy đo huyết áp tự động đều cho kết quả chênh lệch >10 mmHg so với máy chuẩn kiểm định. Nhật ký hiệu chuẩn gần nhất ghi ngày 12/04, nhưng không có chữ ký xác nhận của kỹ thuật viên y tế.",
+    "prompt": "Bạn sẽ xử lý sai lệch thiết bị và thiếu sót hồ sơ kiểm định như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 12–14, TT 43/2018 Phụ lục II, QĐ 130/BYT-QĐ",
+    "levels": {
+      "1": "Tiếp tục sử dụng máy vì vẫn bật được, ghi chú 'dữ liệu có thể sai lệch' vào HIS và không báo cáo.",
+      "2": "Ngưng sử dụng các máy đó, ghi chú trên HIS và báo điều dưỡng trưởng để bố trí máy dự phòng.",
+      "3": "Ngưng sử dụng ngay, đối chiếu nhật ký hiệu chuẩn với sổ kiểm định thực tế, lập biên bản sự cố và báo kỹ thuật viên y tế cùng trưởng khu vực.",
+      "4": "Thực hiện kiểm tra chéo bằng máy chuẩn, lập biên bản chi tiết theo mẫu NĐ 96/2023, cập nhật HIS với trạng thái thiết bị và đề xuất tạm dừng đo HA cho đến khi hiệu chuẩn lại.",
+      "5": "Phân tích chuỗi sự cố từ nhật ký bảo trì, đề xuất cải tiến quy trình kiểm định kép (kỹ thuật viên + điều dưỡng trưởng ký xác nhận), đồng thời xây dựng checklist kiểm tra hồ sơ hiệu chuẩn hàng ca."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c1-b1-xffs4",
+    "domainCode": "C1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 4,
+    "scenario": "Sau 2 tuần triển khai mô hình Đo sinh hiệu có tích hợp cảnh báo tự động trên HIS, nhóm bạn ghi nhận 22% trường hợp phát hiện Red Flag muộn hơn 3 phút so với quy trình thủ công. Nguyên nhân chính là do độ trễ hệ thống và thiếu hướng dẫn rõ ràng khi nào cần can thiệp ngoài hệ thống.",
+    "prompt": "Bạn sẽ đóng góp như thế nào để tối ưu hóa hệ thống cảnh báo và nâng cao tính kịp thời trong phát hiện dấu hiệu nguy cơ?",
+    "sourceRef": "TT 51/2017 Điều 11, SYT TP.HCM v2.0 CV 3120/SYT-NVY, Benner Novice-to-Expert Model, IPSG Standard 2.5",
+    "levels": {
+      "1": "Chấp nhận độ trễ vì hệ thống mới, không đề xuất thay đổi nào và tiếp tục làm theo quy trình hiện hành.",
+      "2": "Ghi nhận vấn đề vào sổ họp tổ và đề nghị IT xem xét nâng cấp phần mềm mà không phân tích nguyên nhân sâu.",
+      "3": "Phân tích 10 ca điển hình chậm cảnh báo, xác định điểm nghẽn quy trình và đề xuất bổ sung bước xác nhận thủ công khi hệ thống không phản hồi trong 90 giây.",
+      "4": "Xây dựng quy trình song song: cảnh báo tự động + checklist kiểm tra nhanh 5 dấu hiệu Red Flag mỗi 3 phút cho ca có nguy cơ cao, trình duyệt và đào tạo đội ngũ.",
+      "5": "Dẫn dắt nhóm QLCL xây dựng bộ chỉ số hiệu quả cảnh báo (timeliness, sensitivity, false positive rate), tích hợp vào hệ thống HIS và đề xuất thành tiêu chí đánh giá năng lực định kỳ cho vị trí {position}."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c2-b2-o33ml",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 68 tuổi, đến khu vực Đo sinh hiệu lúc 7h45 sáng, không có hẹn khám. Người bệnh tự khai tăng huyết áp, đang dùng amlodipin nhưng quên uống từ hai ngày nay. Mạch 112 lần/phút, HA 186/104 mmHg, SpO2 94% không thở O2, nhiệt độ 36.8°C, nhịp thở 22 lần/phút.",
+    "prompt": "Bạn sẽ thực hiện các bước nào tiếp theo trong vai trò nhân viên khu vực Đo sinh hiệu?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023 Điều 12, TT 20/2021 Khoản 3 Điều 5",
+    "levels": {
+      "1": "Ghi lại chỉ số sinh hiệu vào giấy A4, gọi bệnh nhân chờ tại ghế gần cửa ra vào và tiếp tục đo cho người kế tiếp.",
+      "2": "Ghi đầy đủ chỉ số lên hệ thống HIS ngay lập tức, in phiếu ghi nhận và hướng dẫn bệnh nhân chờ tại khu vực ưu tiên P1.7.",
+      "3": "Ghi thời gian thực trên HIS, báo ngay điều dưỡng trưởng và bác sĩ trực P1.7 về dấu hiệu cảnh báo đỏ, đồng thời giữ bệnh nhân tại chỗ để theo dõi.",
+      "4": "Ghi dữ liệu thời gian thực trên HIS, kích hoạt quy trình chuyển tuyến khẩn cấp tới P1.7 theo SBAR, kiểm tra lại hiệu chuẩn máy HA trước khi báo cáo.",
+      "5": "Ghi toàn bộ chỉ số sinh hiệu thời gian thực trên HIS, xác minh hiệu chuẩn thiết bị theo NĐ 96/2023, truyền thông SBAR tới P1.7 và cập nhật nhật ký chất lượng nội bộ."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c2-b2-bfnvk",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 42 tuổi, tái khám tiểu đường type 2, được bác sĩ yêu cầu đo sinh hiệu trước khám. Khi đo, máy SpO2 hiển thị 88% sau ba lần đo liên tiếp ở đầu ngón tay, mạch 108 lần/phút, nhịp thở 26 lần/phút, không ho, không khó thở chủ quan.",
+    "prompt": "Trong vai trò nhân viên khu vực Đo sinh hiệu, bạn xử lý tình huống này như thế nào?",
+    "sourceRef": "TT 25/2026 Điều 7, SYT TP.HCM v2.0 CV 3120/SYT-NVY Phụ lục 4, WHO Integrated Management of Adolescent and Adult Illness",
+    "levels": {
+      "1": "Chuyển bệnh nhân sang phòng Đo ECG (P1.8) vì nghi rối loạn nhịp tim, không ghi chú gì thêm trên HIS.",
+      "2": "Ghi lại SpO2 88% và các chỉ số khác trên HIS, sau đó hướng dẫn bệnh nhân tới phòng khám chuyên khoa theo lịch hẹn.",
+      "3": "Kiểm tra lại vị trí đo, làm sạch ngón tay, đo lại SpO2 ở ngón khác; nếu vẫn ≤89%, báo ngay bác sĩ trực P1.7 và ghi chú cảnh báo trên HIS.",
+      "4": "Lặp lại đo SpO2 với hai thiết bị khác nhau, ghi thời gian thực từng lần đo trên HIS, đồng thời thông báo P1.7 qua kênh nội bộ theo quy trình Red Flag.",
+      "5": "Thực hiện kiểm tra chéo SpO2 bằng hai máy đã hiệu chuẩn, ghi nhật ký hiệu chuẩn và kết quả đo theo mẫu NĐ 96/2023, gửi báo cáo cảnh báo đỏ kèm đề xuất phối hợp đa khoa tới P1.7."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c2-b2-x224r",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 74 tuổi, đi cùng người nhà, không nói rõ triệu chứng. Đo thấy HA 210/112 mmHg, mạch 52 lần/phút, nhịp thở 18 lần/phút, SpO2 95%, nhiệt độ 36.5°C. Máy đo huyết áp phát cảnh báo lỗi 'cuff loose' nhưng đã kiểm tra kỹ và siết chặt.",
+    "prompt": "Bạn cần thực hiện những hành động nào tiếp theo trong vai trò nhân viên khu vực Đo sinh hiệu?",
+    "sourceRef": "NĐ 96/2023 Điều 15, TT 16/2018 Phụ lục II, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.2",
+    "levels": {
+      "1": "Đo lại huyết áp một lần nữa, nếu vẫn cao thì ghi vào sổ tay và mời bệnh nhân ngồi chờ khám.",
+      "2": "Ghi đầy đủ chỉ số sinh hiệu lên HIS ngay lập tức, in phiếu và hướng dẫn bệnh nhân tới khu vực chờ ưu tiên gần P1.7.",
+      "3": "Ghi thời gian thực trên HIS, kiểm tra hiệu chuẩn máy HA theo biểu mẫu NĐ 96/2023, đồng thời báo cáo điều dưỡng trưởng và P1.7 về dấu hiệu cảnh báo đỏ.",
+      "4": "Ghi dữ liệu thời gian thực trên HIS, đối chiếu kết quả với sổ hiệu chuẩn thiết bị, kích hoạt cơ chế báo động đỏ nội bộ và hỗ trợ ổn định bệnh nhân tại chỗ.",
+      "5": "Ghi toàn bộ dữ liệu sinh hiệu thời gian thực trên HIS, xác minh hiệu chuẩn máy theo chu kỳ định kỳ NĐ 96/2023, cập nhật nhật ký giám sát chất lượng và đề xuất cải tiến quy trình đo HA cho nhóm tuổi cao."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c2-b2-10lwn",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Vào giờ cao điểm, bốn bệnh nhân đồng thời đến khu vực Đo sinh hiệu: một phụ nữ mang thai 32 tuần, một nam thanh niên sốt 38.9°C, một cụ ông run tay không đo được mạch tự động, một bé gái 5 tuổi khóc nhiều không hợp tác đo SpO2.",
+    "prompt": "Bạn sắp xếp ưu tiên và triển khai đo sinh hiệu như thế nào trong vai trò nhân viên khu vực Đo sinh hiệu?",
+    "sourceRef": "TT 18/2022 Điều 9, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1, QĐ 130/BYT-QĐ",
+    "levels": {
+      "1": "Đo tuần tự theo thứ tự đến, dùng máy đo nhanh nhất cho từng người, không phân biệt mức độ ưu tiên.",
+      "2": "Ưu tiên đo cho phụ nữ mang thai và trẻ em trước, ghi đầy đủ lên HIS, còn lại hướng dẫn chờ thêm 15 phút.",
+      "3": "Áp dụng thang đánh giá ưu tiên dựa trên Red Flags: đo ngay cho người sốt cao và cụ ông, sau đó là bà bầu và trẻ em, đồng thời báo P1.7 hỗ trợ trẻ không hợp tác.",
+      "4": "Phân loại theo tiêu chí cảnh báo đỏ: đo ngay người sốt cao và cụ ông, cử đồng nghiệp hỗ trợ trẻ em bằng kỹ thuật giảm lo âu, đồng thời cập nhật HIS theo thời gian thực từng ca.",
+      "5": "Triển khai ma trận ưu tiên đa chiều theo SYT TP.HCM v2.0, ghi dữ liệu thời gian thực trên HIS cho từng trường hợp, đồng thời khởi tạo báo cáo chất lượng vận hành giờ cao điểm cho nhóm QLCL."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c3-b3-axgri",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 68 tuổi, đến khu vực Đo sinh hiệu lúc 07:45 sáng, tự khai ho kéo dài 5 ngày, mệt nhiều. Bạn đo SpO2 được 89% khi thở khí phòng, mạch 112 lần/phút, nhịp thở 28 lần/phút, không sốt. Máy đo SpO2 vừa được kiểm định định kỳ hôm qua.",
+    "prompt": "Theo quy trình ngoại trú, bạn sẽ ưu tiên thực hiện hành động nào tiếp theo?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023 Điều 12, TT 20/2021 Khoản 3 Điều 5",
+    "levels": {
+      "1": "Ghi lại kết quả vào giấy tờ thủ công, sau đó nhập liệu lên HIS sau khi đo xong 10 bệnh nhân tiếp theo để tiết kiệm thời gian.",
+      "2": "Nhập đầy đủ dữ liệu sinh hiệu lên HIS ngay sau khi đo xong, đồng thời thông báo cho điều phối viên về tình trạng SpO2 thấp.",
+      "3": "Kiểm tra lại máy SpO2 bằng đầu dò chuẩn, đo lại SpO2 trên ngón tay khác, đồng thời gọi điều phối viên hỗ trợ chuyển nhanh tới Phòng cấp cứu (P1.7).",
+      "4": "Đo lại SpO2 với hai thiết bị độc lập, ghi chép thời gian thực trên HIS, kích hoạt quy trình cảnh báo đỏ và phối hợp trực tiếp với P1.7 qua kênh SBAR.",
+      "5": "Xác minh lại tín hiệu SpO2 bằng phương pháp lâm sàng bổ trợ (màu da, mức độ gắng sức), cập nhật HIS tức thì, báo cáo trưởng khu vực và khởi động cơ chế phản hồi liên khoa theo QĐ 130."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c3-b3-ssrz5",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 42 tuổi, mang thai tuần 32, đến đo sinh hiệu trước khám sản khoa. Bạn đo huyết áp 158/102 mmHg, nhịp tim 96 lần/phút, SpO2 97%, không đau đầu hay nhìn mờ. Máy đo huyết áp đã hiệu chuẩn cách đây 3 ngày theo biểu mẫu NĐ 96/2023.",
+    "prompt": "Bạn cần xử lý như thế nào để đảm bảo an toàn và tuân thủ quy trình?",
+    "sourceRef": "TT 16/2018 Điều 7, NĐ 96/2023 Phụ lục III, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi huyết áp cao vào sổ tay, đợi bác sĩ sản khoa tự phát hiện khi xem hồ sơ, không báo thêm vì chưa có triệu chứng rõ ràng.",
+      "2": "Nhập dữ liệu huyết áp lên HIS ngay lập tức, đồng thời thông báo cho điều phối viên để ưu tiên chuyển bệnh nhân tới khám sản khoa sớm hơn lịch hẹn.",
+      "3": "Đo lại huyết áp sau 5 phút nghỉ, so sánh với giá trị chuẩn trong thai kỳ, báo cáo trưởng khu vực và đề xuất chuyển khẩn tới Phòng cấp cứu (P1.7) nếu tái hiện.",
+      "4": "Thực hiện đo huyết áp hai lần cách nhau 5 phút trên cánh tay trái, ghi chép thời gian thực trên HIS, gửi cảnh báo đỏ qua hệ thống nội bộ tới P1.7 và bác sĩ sản khoa.",
+      "5": "Kích hoạt quy trình tăng huyết áp thai kỳ theo hướng dẫn BYT, phối hợp đa điểm với P1.7 và bác sĩ sản khoa qua SBAR, đồng thời lưu lại biên bản hiệu chuẩn máy theo NĐ 96/2023."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c3-b3-8pwnl",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 74 tuổi, đái tháo đường type 2, đến đo sinh hiệu trước khám nội tiết. Bạn đo nhiệt độ 38.6°C, mạch 104 lần/phút, SpO2 94%, không ho hay khó thở. Máy đo nhiệt độ điện tử vừa được kiểm định định kỳ sáng nay.",
+    "prompt": "Hành động tiếp theo phù hợp nhất là gì?",
+    "sourceRef": "TT 25/2026 Điều 4, NĐ 96/2023 Điều 15, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Cho bệnh nhân uống nước, chờ 10 phút rồi đo lại nhiệt độ, không nhập dữ liệu lên HIS vì chưa chắc chắn.",
+      "2": "Nhập đầy đủ các dấu hiệu sinh tồn lên HIS ngay, đồng thời hướng dẫn bệnh nhân tới khu khám nội tiết theo lịch hẹn bình thường.",
+      "3": "Đo lại nhiệt độ bằng hai phương pháp (nách và tai), ghi nhận thời gian đo, báo điều phối viên để ưu tiên khám sớm và đánh giá nhiễm trùng.",
+      "4": "Xác minh nguồn gốc sốt qua hỏi nhanh triệu chứng kèm theo, cập nhật HIS tức thì, kích hoạt cảnh báo đỏ và phối hợp với P1.7 để sàng lọc nhiễm trùng huyết.",
+      "5": "Tổ chức đánh giá sơ bộ Red Flags theo bảng tiêu chí SYT TP.HCM, cập nhật HIS với nhãn 'sốt không rõ nguyên nhân', đồng thời khởi tạo yêu cầu xét nghiệm nhanh tại chỗ theo phân công liên khoa."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c3-b3-fcxf5",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 55 tuổi, tiền sử suy tim, đến đo sinh hiệu trước khám tim mạch. Bạn đo cân nặng tăng 3,2 kg trong 4 ngày, SpO2 92% khi nằm, nhịp thở 26 lần/phút, phù 2 chi dưới độ 2. Máy đo cân đã được hiệu chuẩn sáng nay theo NĐ 96/2023.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn và hiệu quả liên khoa?",
+    "sourceRef": "TT 18/2022 Khoản 2 Điều 6, NĐ 96/2023 Phụ lục IV, WHO Integrated Management of Adolescent and Adult Illness",
+    "levels": {
+      "1": "Ghi chú tăng cân và phù vào phiếu khám, không báo thêm vì bệnh nhân chưa than phiền khó thở rõ rệt.",
+      "2": "Nhập đầy đủ dữ liệu lên HIS, đồng thời hướng dẫn bệnh nhân chờ khám tim mạch theo thứ tự, không can thiệp thêm.",
+      "3": "So sánh cân nặng với lần đo gần nhất trong HIS, xác minh tính nhất quán của máy cân, báo điều phối viên để ưu tiên chuyển tới Phòng cấp cứu (P1.7) do nguy cơ suy tim mất bù.",
+      "4": "Tổng hợp dữ liệu sinh hiệu theo mô hình Red Flag (cân nặng, SpO2, nhịp thở, phù), cập nhật HIS tức thì, gửi cảnh báo khẩn tới P1.7 và bác sĩ tim mạch qua kênh SBAR.",
+      "5": "Triển khai đánh giá tổng hợp theo thang điểm CHF-Red Flag, cập nhật HIS với mã cảnh báo tự động, đồng thời khởi động cơ chế điều phối liên khoa khẩn cấp theo QĐ 130 và TT 18/2022."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c3-b3-7xoig",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nam 31 tuổi, đến đo sinh hiệu trước khám lao – phổi. Bạn đo SpO2 86% khi thở khí phòng, nhịp thở 32 lần/phút, không ho máu nhưng có tiếng ran ẩm hai đáy phổi. Máy đo SpO2 đã được kiểm định cách đây 2 ngày.",
+    "prompt": "Hành động nào là phù hợp nhất trong bối cảnh ngoại trú và tuân thủ quy định chuyên môn?",
+    "sourceRef": "TT 43/2018 Điều 9, NĐ 96/2023 Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Đo lại SpO2 một lần nữa, nếu vẫn thấp thì ghi vào giấy khám và chờ bác sĩ quyết định, không thông báo trước.",
+      "2": "Nhập dữ liệu lên HIS, sau đó hướng dẫn bệnh nhân tới khu khám lao – phổi theo lịch hẹn mà không can thiệp thêm.",
+      "3": "Kiểm tra lại vị trí đặt đầu dò, đo lại SpO2 trên hai ngón tay khác nhau, đồng thời báo ngay cho điều phối viên để chuyển khẩn tới Phòng cấp cứu (P1.7).",
+      "4": "Thực hiện đánh giá Red Flag theo tiêu chí suy hô hấp cấp, cập nhật HIS tức thì, gửi cảnh báo khẩn tới P1.7 và bác sĩ lao – phổi qua SBAR với đầy đủ dữ kiện lâm sàng.",
+      "5": "Kích hoạt quy trình sàng lọc lao kháng thuốc theo TT 43/2018, phối hợp đồng thời với P1.7 và Đo ECG (P1.8) để đánh giá tổn thương tim phổi, lưu toàn bộ quá trình hiệu chuẩn máy theo NĐ 96/2023."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-c3-b3-o02b8",
+    "domainCode": "C3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong ca làm việc, bạn phát hiện 3 máy đo huyết áp tại khu vực Đo sinh hiệu đều cho giá trị chênh lệch >10 mmHg so với thiết bị chuẩn trong kiểm định đột xuất. Cùng lúc, 5 bệnh nhân có dấu hiệu cảnh báo đỏ đang chờ đo, trong đó có 1 trường hợp SpO2 84%.",
+    "prompt": "Với vai trò {position}, bạn sẽ chủ động cải tiến quy trình như thế nào để đảm bảo an toàn người bệnh và tuân thủ pháp lý?",
+    "sourceRef": "NĐ 96/2023 Điều 19, TT 51/2017 Điều 11, QĐ 130 Mục III, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Dừng đo huyết áp, dùng máy còn lại duy nhất cho tất cả bệnh nhân và ghi chú 'máy lỗi' trong HIS mà không báo cáo thêm.",
+      "2": "Tạm dừng đo huyết áp, nhập dữ liệu sinh hiệu còn lại lên HIS, đồng thời báo trưởng khu vực để sửa chữa thiết bị trong giờ nghỉ trưa.",
+      "3": "Ngưng sử dụng toàn bộ máy huyết áp, triển khai đo thủ công nếu có đủ dụng cụ, đồng thời báo cáo trưởng khu vực và P1.7 để điều phối khẩn cấp.",
+      "4": "Kích hoạt quy trình quản lý thiết bị hỏng theo NĐ 96/2023, tạm ngừng đo huyết áp, cập nhật HIS với cảnh báo kỹ thuật, phối hợp với P1.7 và Đo ECG (P1.8) để ưu tiên đánh giá toàn diện.",
+      "5": "Triển khai cơ chế phản hồi hệ thống: lập biên bản sự cố thiết bị, cập nhật HIS với mã cảnh báo tự động, đề xuất cải tiến quy trình kiểm định định kỳ và xây dựng kế hoạch đào tạo lại nhóm nhân sự theo QĐ 130 và TT 51/2017."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p1-b4-wd761",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 72 tuổi đến khu vực Đo sinh hiệu lúc 07:45, không có hẹn khám. Người nhà cho biết ông ho khan kéo dài 5 ngày, mệt nhiều khi đi lại. Bạn đo SpO2 được 89% ở tư thế ngồi, mạch 112 lần/phút, nhịp thở 24 lần/phút, huyết áp 92/58 mmHg.",
+    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào tiếp theo?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi đầy đủ các chỉ số vào HIS rồi gọi bệnh nhân chờ tại ghế gần cửa ra vào để bác sĩ khám sau.",
+      "2": "Thông báo ngay cho điều phối viên để xếp lịch khám nhanh và ghi chú SpO2 < 90% trên HIS.",
+      "3": "Chuyển ngay bệnh nhân tới Phòng cấp cứu (P1.7) kèm báo cáo SBAR ngắn và cập nhật HIS tức thì.",
+      "4": "Đo lại SpO2 sau 2 phút nghỉ ngơi, kiểm tra lại máy đo theo quy trình NĐ 96/2023 trước khi báo P1.7.",
+      "5": "Kích hoạt quy trình cảnh báo đỏ nội bộ: báo P1.7, ghi chép thời gian thực trên HIS, đồng thời kiểm định máy đo và lưu biên bản."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p1-b4-rskpk",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Một bé gái 4 tuổi được mẹ đưa đến lúc 08:10, sốt 38.6°C từ sáng, quấy khóc, không ăn uống. Bạn đo nhiệt độ bằng đầu dò tai, kết quả 38.5°C; mạch 132 lần/phút; SpO2 97%; cân nặng 15.2 kg. Máy đo huyết áp tự động không cho kết quả do cử động nhiều.",
+    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo độ chính xác và an toàn?",
+    "sourceRef": "TT 25/2026 về quản lý thiết bị y tế ngoại trú",
+    "levels": {
+      "1": "Dùng máy đo huyết áp thủ công để đo lại, ghi kết quả vào giấy rồi nhập sau vào HIS.",
+      "2": "Chuyển bé sang phòng yên tĩnh, đo lại huyết áp bằng máy tự động sau 3 phút ổn định, ghi trực tiếp lên HIS.",
+      "3": "Đo huyết áp thủ công bằng bơm hơi và ống nghe, so sánh với giá trị chuẩn theo tuổi, ghi thời gian thực trên HIS.",
+      "4": "Kiểm tra pin và cảm biến máy đo, làm sạch đầu dò, đo lại huyết áp sau khi bé ngồi yên 2 phút, cập nhật HIS ngay lập tức.",
+      "5": "Áp dụng quy trình hiệu chuẩn nhanh theo NĐ 96/2023, đo huyết áp thủ công song song, ghi cả hai kết quả và đánh giá độ lệch trên HIS."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p1-b4-fmjfc",
+    "domainCode": "P1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 65 tuổi, tăng huyết áp đang điều trị, đến Đo sinh hiệu lúc 08:30 để kiểm tra trước khám tim mạch. Bạn đo huyết áp 178/102 mmHg, mạch 98 lần/phút, SpO2 95%, nhịp thở 20 lần/phút. Bà nói 'bình thường tôi chỉ cao 150/90'.",
+    "prompt": "Bạn cần phối hợp với đơn vị nào và hành động cụ thể nào để đảm bảo an toàn người bệnh?",
+    "sourceRef": "TT 16/2018 về hướng dẫn xử trí tăng huyết áp cấp tính",
+    "levels": {
+      "1": "Nhập số liệu vào HIS và gửi bệnh nhân tới phòng khám tim mạch như lịch hẹn.",
+      "2": "Ghi chú huyết áp cao trên HIS, thông báo cho điều phối viên để ưu tiên khám sớm hơn.",
+      "3": "Báo ngay cho Phòng cấp cứu (P1.7), đo lại huyết áp sau 5 phút nghỉ ngơi và chuyển khẩn cấp nếu không giảm.",
+      "4": "Đo lại huyết áp sau 5 phút nghỉ, kiểm tra máy theo NĐ 96/2023, báo P1.7 nếu vẫn ≥180/110 mmHg.",
+      "5": "Kích hoạt quy trình phối hợp liên khoa: báo P1.7, đo lại huyết áp 2 lần cách nhau 5 phút, kiểm định máy, ghi chép thời gian thực trên HIS."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p1-b4-rf02t",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Lúc 09:15, bạn phát hiện 3 bệnh nhân liên tiếp có SpO2 < 92% khi đo cùng một máy đo cầm tay. Tất cả đều không có triệu chứng hô hấp rõ ràng. Máy vừa được hiệu chuẩn tuần trước theo sổ nhật ký hiệu chuẩn.",
+    "prompt": "Bạn sẽ triển khai quy trình kiểm soát chất lượng thiết bị và xử lý người bệnh như thế nào?",
+    "sourceRef": "NĐ 96/2023 về quản lý trang thiết bị y tế",
+    "levels": {
+      "1": "Tiếp tục đo cho các bệnh nhân khác bằng máy đó vì đã hiệu chuẩn gần đây.",
+      "2": "Dừng sử dụng máy, ghi sự việc vào sổ nhật ký và báo kỹ thuật viên sửa chữa vào cuối ngày.",
+      "3": "Ngưng sử dụng máy ngay, đo lại bằng máy dự phòng, báo trưởng khu vực và ghi chép trên HIS.",
+      "4": "Áp dụng quy trình kiểm định nhanh theo NĐ 96/2023, đối chiếu với máy chuẩn, tạm dừng sử dụng và báo cáo giám sát QLCL.",
+      "5": "Kích hoạt hệ thống cảnh báo nội bộ: ngưng máy, đo chéo bằng 2 thiết bị độc lập, cập nhật HIS thời gian thực, lập biên bản kiểm định khẩn và báo QLCL/IPSG."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p2-b5-w1et9",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 68 tuổi đến khu vực Đo sinh hiệu lúc 7h45 sáng, tự khai đau ngực nhẹ khi đi bộ, không khó thở. Bạn đo SpO2 = 91% (không dùng O2), mạch 112 lần/phút, HA 178/96 mmHg, nhịp thở 22 lần/phút, nhiệt độ 36.7°C. Máy đo huyết áp vừa được kiểm định định kỳ hôm qua.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn và tuân thủ quy trình?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023 Điều 12, TT 16/2018 Phụ lục II",
+    "levels": {
+      "1": "Ghi đầy đủ các chỉ số vào HIS ngay lập tức, sau đó gọi bệnh nhân tiếp tục chờ khám theo thứ tự đã đăng ký mà không thông báo thêm.",
+      "2": "Ghi đầy đủ các chỉ số vào HIS, in phiếu kết quả, hướng dẫn bệnh nhân ngồi yên tại ghế chờ gần khu vực và báo lại cho điều phối viên.",
+      "3": "Ghi đầy đủ các chỉ số vào HIS, nhận diện HA cao và nhịp nhanh là cảnh báo đỏ, thông báo ngay cho Phòng cấp cứu (P1.7) qua hệ thống nội bộ và giữ bệnh nhân tại chỗ.",
+      "4": "Ghi đầy đủ các chỉ số vào HIS, xác minh lại HA và mạch bằng thiết bị dự phòng, ghi chú cảnh báo đỏ trong phần ghi chú HIS, đồng thời gửi yêu cầu ưu tiên khám cấp cứu qua hệ thống liên phòng với P1.7.",
+      "5": "Ghi đầy đủ các chỉ số vào HIS, đối chiếu với tiêu chí Red Flag trong SYT v2.0, kích hoạt quy trình chuyển tuyến khẩn cấp nội bộ, đồng thời chuẩn bị hồ sơ điện tử hoàn chỉnh để bàn giao liền mạch cho P1.7."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p2-b5-f1djd",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 42 tuổi, mang thai tuần 32, đến Đo sinh hiệu lúc 8h10 sáng để khám định kỳ. Khi đo, bạn phát hiện HA 152/94 mmHg, protein niệu (+) trên que thử do y tá phòng khám cung cấp, không có đau đầu hay mờ mắt. Máy đo huyết áp đã được hiệu chuẩn sáng nay theo biểu mẫu NĐ 96/2023.",
+    "prompt": "Theo vai trò tại khu vực Đo sinh hiệu, bạn cần thực hiện bước tiếp theo nào?",
+    "sourceRef": "TT 20/2021 về quản lý tăng huyết áp thai kỳ, NĐ 96/2023 Điều 15, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi HA vào HIS, không ghi chú thêm, đưa bệnh nhân sang phòng khám sản theo lịch hẹn mà không báo trước.",
+      "2": "Ghi đầy đủ HA và ghi chú 'protein niệu +' vào HIS, sau đó hướng dẫn bệnh nhân tới phòng khám sản và nhắc họ tự báo với bác sĩ.",
+      "3": "Ghi đầy đủ HA và protein niệu vào HIS, nhận diện đây là tiền sản giật sớm, báo ngay cho điều phối viên và đề nghị ưu tiên khám tại phòng sản hoặc chuyển khẩn cấp nếu cần.",
+      "4": "Ghi đầy đủ HA và protein niệu vào HIS, kiểm tra lại HA bằng tay trên tư thế nằm, ghi chú cảnh báo tiền sản giật trong HIS và gửi thông tin trực tiếp tới phòng khám sản qua hệ thống liên phòng.",
+      "5": "Ghi đầy đủ HA và protein niệu vào HIS, đối chiếu với bảng Red Flag của TT 20/2021, khởi tạo cảnh báo tự động trong HIS, đồng thời gửi yêu cầu hội chẩn đa khoa nội bộ với sản khoa và P1.7 nếu có dấu hiệu tiến triển."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p2-b5-s6lh0",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 74 tuổi, đái tháo đường type 2, đang dùng insulin, đến Đo sinh hiệu lúc 9h20 sáng. Bạn đo được glucose mao mạch 3.1 mmol/L, SpO2 94%, mạch 88, HA 132/78, không ý thức lơ mơ nhưng còn đáp ứng gọi tên. Máy đo glucose đã được hiệu chuẩn lúc 7h30 theo NĐ 96/2023.",
+    "prompt": "Trong phạm vi nhiệm vụ của khu vực Đo sinh hiệu, bạn sẽ hành động ra sao?",
+    "sourceRef": "TT 25/2026 về quản lý hạ đường huyết ngoại trú, NĐ 96/2023 Điều 13, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi glucose thấp vào HIS, sau đó yêu cầu bệnh nhân uống nước đường rồi chờ khám theo thứ tự.",
+      "2": "Ghi glucose và các dấu hiệu sinh tồn vào HIS, cấp ngay viên glucose 15g theo hướng dẫn sẵn có, rồi báo cho điều phối viên biết.",
+      "3": "Ghi đầy đủ vào HIS, nhận diện hạ đường huyết có triệu chứng, cấp glucose 15g ngay tại chỗ, theo dõi mạch và ý thức 5 phút, sau đó báo khẩn cấp cho Phòng cấp cứu (P1.7).",
+      "4": "Ghi đầy đủ vào HIS, cấp glucose 15g, kiểm tra lại glucose sau 15 phút, ghi chú diễn tiến trong HIS và gửi cảnh báo ưu tiên khám cho P1.7 kèm kết quả đo lặp lại.",
+      "5": "Ghi đầy đủ vào HIS, cấp glucose 15g, theo dõi sát 15 phút, tích hợp dữ liệu vào mô hình cảnh báo sớm hạ đường huyết trên HIS, đồng thời cập nhật sổ theo dõi chất lượng đo lường theo NĐ 96/2023."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p2-b5-fu9mi",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 55 tuổi, hen phế quản ổn định, đến Đo sinh hiệu lúc 10h05 sáng để khám định kỳ. Bạn đo SpO2 = 88% (không O2), nhịp thở 28 lần/phút, mạch 104, HA 136/82, không ho nhưng nói lắp do khó thở. Máy đo SpO2 vừa được kiểm định cách đây 2 giờ.",
+    "prompt": "Dựa trên vai trò và giới hạn nghiệp vụ của khu vực Đo sinh hiệu, bạn sẽ làm gì tiếp theo?",
+    "sourceRef": "TT 43/2018 về quản lý hen ngoại trú, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023 Điều 14",
+    "levels": {
+      "1": "Ghi tất cả chỉ số vào HIS, sau đó đưa bệnh nhân đến phòng khám hô hấp theo thứ tự hẹn mà không can thiệp thêm.",
+      "2": "Ghi đầy đủ chỉ số vào HIS, giải thích với bệnh nhân đây là tình trạng nhẹ, khuyên họ uống nước và chờ khám theo lịch.",
+      "3": "Ghi đầy đủ chỉ số vào HIS, nhận diện SpO2 < 90% và nhịp thở > 25 là cảnh báo đỏ, thông báo ngay cho Phòng cấp cứu (P1.7) và giữ bệnh nhân tại ghế gần máy oxy cầm tay.",
+      "4": "Ghi đầy đủ chỉ số vào HIS, kiểm tra lại SpO2 bằng đầu dò khác, ghi chú rõ tình trạng suy hô hấp cấp trong HIS, đồng thời gửi yêu cầu ưu tiên khám cấp cứu cho P1.7 qua hệ thống liên phòng.",
+      "5": "Ghi đầy đủ chỉ số vào HIS, xác minh lại bằng phương pháp so sánh đa cảm biến, tích hợp cảnh báo vào hệ thống giám sát chất lượng đo lường, đồng thời đề xuất cải tiến quy trình sàng lọc hen theo TT 43/2018 dựa trên dữ liệu thực tế."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p2-b5-s9ryl",
+    "domainCode": "P2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nam 61 tuổi, tăng huyết áp lâu năm, đến Đo sinh hiệu lúc 11h15 sáng. Bạn đo HA 210/118 mmHg, mạch 96, SpO2 95%, không đau đầu nhưng kêu chóng mặt khi đứng dậy. Máy đo huyết áp đã được hiệu chuẩn lúc 7h và kiểm tra lại lúc 10h30.",
+    "prompt": "Với năng lực xử lý tình huống phức tạp, bạn sẽ chủ động hành động như thế nào?",
+    "sourceRef": "TT 18/2022 về tăng huyết áp cấp tính, NĐ 96/2023 Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi HA cao vào HIS, sau đó yêu cầu bệnh nhân ngồi nghỉ 5 phút rồi đo lại, không báo cho ai khác.",
+      "2": "Ghi đầy đủ chỉ số vào HIS, đo lại HA sau 5 phút, nếu vẫn cao thì hướng dẫn bệnh nhân tới phòng khám tim mạch theo lịch hẹn.",
+      "3": "Ghi đầy đủ chỉ số vào HIS, nhận diện HA >180/110 là cảnh báo đỏ, báo ngay cho Phòng cấp cứu (P1.7), giữ bệnh nhân nằm nghỉ, theo dõi sát mạch và ý thức.",
+      "4": "Ghi đầy đủ chỉ số vào HIS, đo lại HA ở tư thế nằm và ngồi, ghi chú diễn tiến và cảnh báo trong HIS, gửi yêu cầu khám ưu tiên cho P1.7 kèm khuyến cáo lâm sàng ngắn.",
+      "5": "Ghi đầy đủ chỉ số vào HIS, phân tích xu hướng HA từ 3 lần đo gần nhất trong hồ sơ, tích hợp vào hệ thống cảnh báo sớm, đồng thời đề xuất cập nhật biểu mẫu đánh giá Red Flag cho nhóm tăng huyết áp trong QLCL nội bộ."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p2-b5-0ux4q",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong ca sáng, bạn phát hiện 3/5 máy đo huyết áp tại khu vực Đo sinh hiệu cho kết quả chênh lệch >5 mmHg so với chuẩn tham chiếu sau kiểm định định kỳ. Tất cả đều đã được hiệu chuẩn theo NĐ 96/2023 nhưng vẫn vượt ngưỡng sai số cho phép. Bạn vừa ghi nhận thêm 2 trường hợp bệnh nhân có HA bất thường không phù hợp với lâm sàng.",
+    "prompt": "Ở mức chuyên gia & cải tiến hệ thống, bạn sẽ chủ động kiến nghị hành động nào?",
+    "sourceRef": "NĐ 96/2023 Điều 11, TT 51/2017 về quản lý trang thiết bị y tế, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi lại sự cố vào sổ nhật ký, tắt 3 máy nghi vấn và tiếp tục sử dụng 2 máy còn lại cho đến khi có chỉ đạo mới.",
+      "2": "Ghi lại sự cố vào HIS và sổ nhật ký, báo cho kỹ thuật viên bảo trì để kiểm tra, đồng thời tạm ngưng sử dụng 3 máy nghi vấn.",
+      "3": "Ghi lại sự cố vào HIS và sổ nhật ký, đề nghị tạm dừng sử dụng toàn bộ máy đo huyết áp, báo cáo trưởng khoa và kỹ thuật y tế để rà soát quy trình hiệu chuẩn.",
+      "4": "Ghi lại sự cố vào HIS, lập biên bản kiểm định khẩn cấp, đề xuất tạm ngừng sử dụng và rà soát lại toàn bộ quy trình hiệu chuẩn theo NĐ 96/2023 cùng biểu mẫu TT 51/2017.",
+      "5": "Ghi lại sự cố vào HIS, phân tích nguyên nhân gốc bằng biểu đồ Ishikawa, đề xuất cải tiến quy trình kiểm định định kỳ và tích hợp cảnh báo tự động khi sai số vượt ngưỡng vào hệ thống HIS theo tiêu chuẩn QLCL/IPSG."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p3-b6-zow17",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Máy đo huyết áp tự động tại bàn số 3 liên tục báo lỗi 'cuff deflation failure' trong 3 ca liên tiếp. Bạn vừa kiểm tra dây dẫn, nguồn điện và vị trí quấn băng đúng kỹ thuật. Người bệnh tiếp theo là nữ 45 tuổi, đang mang thai tuần 32, cần đo huyết áp trước khám sản.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 18 về kiểm định thiết bị y tế tại cơ sở khám chữa bệnh",
+    "levels": {
+      "1": "Dùng máy dự phòng ở bàn số 1 để đo, không ghi chú gì về sự cố thiết bị trên HIS.",
+      "2": "Sử dụng máy dự phòng, ghi rõ mã thiết bị và thời điểm sử dụng vào HIS, đồng thời dán nhãn 'đang bảo trì' lên máy lỗi.",
+      "3": "Kiểm tra nhật ký hiệu chuẩn gần nhất của máy, báo kỹ thuật qua hệ thống quản lý thiết bị, đồng thời dùng máy đã hiệu chuẩn để đo cho người bệnh.",
+      "4": "Ngưng sử dụng máy lỗi, nhập sự cố vào hệ thống QLCL theo mẫu NĐ 96/2023, báo kỹ thuật và điều phối viên, đo bằng máy đã có giấy hiệu chuẩn còn hạn.",
+      "5": "Ghi nhận sự cố vào hệ thống QLCL với phân tích nguyên nhân sơ bộ, gửi yêu cầu hiệu chuẩn khẩn cấp tới đơn vị được chỉ định, đồng thời cập nhật nhật ký vận hành theo ISO 13485."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p3-b6-1vhev",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 72 tuổi, đi cùng con gái, khai bị run tay, chóng mặt khi đứng dậy từ ghế. Bạn đo huyết áp tư thế nằm – ngồi – đứng: 130/82 → 118/76 → 92/58 mmHg. Nhịp tim tăng từ 76 lên 104 lần/phút. Người bệnh thấy hoa mắt nhẹ khi đứng.",
+    "prompt": "Hành động phù hợp nhất bạn nên thực hiện là gì?",
+    "sourceRef": "TT 20/2021 Quy chuẩn kỹ thuật quốc gia về đo huyết áp tư thế tại cơ sở y tế",
+    "levels": {
+      "1": "Ghi đầy đủ 3 giá trị huyết áp vào HIS, sau đó hướng dẫn người bệnh chờ khám tại phòng khám Nội tổng quát.",
+      "2": "Ghi chú 'giảm huyết áp tư thế' và 'Red Flag: hạ HA tư thế' trên HIS, đồng thời đề nghị người bệnh ngồi nghỉ 5 phút trước khi di chuyển.",
+      "3": "Giải thích tình trạng cho người nhà, ghi chép thời gian thực trên HIS, hướng dẫn người bệnh tới Phòng cấp cứu (P1.7) để đánh giá nhanh.",
+      "4": "Kích hoạt quy trình sàng lọc hạ HA tư thế: đo lại sau nghỉ 3 phút, báo P1.7 qua SBAR, cập nhật HIS theo mẫu SYT TP.HCM v2.0.",
+      "5": "Thực hiện đánh giá toàn diện theo ma trận Red Flag của BYT, lập hồ sơ giám sát liên tục 30 phút, phối hợp P1.7 và Dược lâm sàng để rà soát thuốc gây hạ HA."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p3-b6-uddr9",
+    "domainCode": "P3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong giờ cao điểm (10h–11h), khu vực Đo sinh hiệu có 12 người bệnh chờ, trong đó 3 người có dấu hiệu cảnh báo: một nam thanh niên thở nhanh 32 lần/phút, một bà cụ SpO2 91% kèm ho khan, một trẻ 5 tuổi sốt 39,2°C, quấy khóc, không hợp tác đo mạch và nhịp thở.",
+    "prompt": "Bạn sẽ ưu tiên phân bổ nguồn lực và điều phối như thế nào?",
+    "sourceRef": "TT 18/2022 Hướng dẫn tổ chức khám chữa bệnh ngoại trú theo mô hình phân luồng linh hoạt",
+    "levels": {
+      "1": "Tiếp tục đo theo thứ tự đăng ký, không phân biệt mức độ nguy cơ, vì tất cả đều chưa được bác sĩ khám.",
+      "2": "Ưu tiên đo cho người có triệu chứng hô hấp nặng nhất, ghi chú Red Flag trên HIS, sau đó tiếp tục theo thứ tự.",
+      "3": "Áp dụng phân luồng nhanh theo bảng Red Flag SYT TP.HCM, báo P1.7 cho trường hợp thở nhanh, đồng thời nhờ điều dưỡng hỗ trợ đo trẻ.",
+      "4": "Kích hoạt nhóm phân luồng tạm thời gồm bạn và 1 điều dưỡng ĐO ECG (P1.8), phân công đo song song, cập nhật HIS theo thời gian thực và báo P1.7 qua kênh ưu tiên.",
+      "5": "Triển khai kế hoạch ứng phó cao điểm: kích hoạt mã màu theo quy trình SYT, phân bổ lại vị trí đo, cập nhật dữ liệu thời gian thực lên bảng điều phối trung tâm, báo cáo trưởng khoa mỗi 15 phút."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p3-b6-0amiw",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 3,
+    "scenario": "Người bệnh nam 55 tuổi, đang điều trị tăng huyết áp, đến đo sinh hiệu trước khám tim mạch. Bạn đo được huyết áp 186/108 mmHg, mạch 94, SpO2 96%, không đau ngực. Trên HIS hiển thị kết quả đo huyết áp lần trước (3 ngày trước) là 142/88 mmHg. Máy đo huyết áp đã được hiệu chuẩn hôm qua.",
+    "prompt": "Bạn sẽ xử lý kết quả bất thường này ra sao?",
+    "sourceRef": "QĐ 130/QĐ-BYT về quy trình xử lý kết quả xét nghiệm và chỉ số sinh tồn bất thường",
+    "levels": {
+      "1": "Ghi nhận giá trị mới vào HIS, không thực hiện thêm bước nào vì đây là nhiệm vụ của bác sĩ khám.",
+      "2": "Đo lại huyết áp sau 5 phút nghỉ, ghi chú 'HA tăng đột biến' trên HIS, báo điều phối viên để ưu tiên khám sớm.",
+      "3": "Đo lại huyết áp bằng máy khác đã hiệu chuẩn, so sánh với lần trước, ghi chép đầy đủ thời gian và điều kiện đo trên HIS.",
+      "4": "Thực hiện đo lại theo đúng quy trình TT 16/2018, báo ngay bác sĩ tim mạch trực và P1.7 nếu HA vẫn ≥180/110, cập nhật HIS theo mẫu QĐ 130.",
+      "5": "Phân tích xu hướng HA 72 giờ qua trên HIS, đối chiếu thuốc đang dùng, báo bác sĩ chuyên khoa và Đội kiểm soát chất lượng để rà soát quy trình đo và ghi chép."
+    }
+  },
+  {
+    "key": "exp-sinh_hieu-p3-b6-ldf44",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "sinh_hieu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong 2 tuần liên tiếp, bạn ghi nhận 7 trường hợp SpO2 < 92% ở người bệnh không có triệu chứng hô hấp rõ ràng. Tất cả đều được đo bằng cùng một máy oxymeter, đã hiệu chuẩn cách đây 10 ngày. Một số người sau đó được chẩn đoán COPD giai đoạn sớm hoặc suy tim tiềm ẩn.",
+    "prompt": "Bạn sẽ đề xuất cải tiến hệ thống như thế nào để nâng cao khả năng phát hiện sớm?",
+    "sourceRef": "TT 51/2017 về quản lý chất lượng trong khám chữa bệnh ngoại trú; WHO Global Patient Safety Challenge on Measurement",
+    "levels": {
+      "1": "Đề xuất thay toàn bộ máy oxymeter vì nghi ngờ thiết bị lỗi, không cần phân tích thêm dữ liệu hiện có.",
+      "2": "Gửi báo cáo định kỳ hàng tuần cho trưởng khoa về số ca SpO2 thấp, đề nghị tổ chức tập huấn lại kỹ thuật đo.",
+      "3": "Phân tích dữ liệu HIS theo độ tuổi, giới tính, bệnh nền, đề xuất bổ sung tiêu chí SpO2 vào danh mục Red Flag bắt buộc cho nhóm nguy cơ cao.",
+      "4": "Xây dựng checklist đo SpO2 theo chuẩn AIDET, tích hợp cảnh báo tự động trên HIS khi SpO2 < 92% ở người >50 tuổi, báo cáo QLCL theo TT 51/2017.",
+      "5": "Thiết kế quy trình đo sinh hiệu chủ động cho nhóm nguy cơ (COPD, tim mạch, đái tháo đường), tích hợp vào hệ thống HIS với cảnh báo đa tầng và cơ chế phản hồi vòng kín với P1.7 và Đơn vị Khám bệnh."
+    }
+  }
+]

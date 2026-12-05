@@ -1,0 +1,667 @@
+[
+  {
+    "key": "exp-cap_cuu-c1-b1-wsjck",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 42 tuổi đến khám ngoại trú vì ho kéo dài, đột ngột khò khè, tím môi, khó thở nặng khi tiêm vắc-xin cúm tại phòng tiêm chủng kế bên. Đo SpO2 86%, mạch nhanh 118 lần/phút, không nghe ran ẩm.",
+    "prompt": "Bạn là điều dưỡng trực P1.7. Hành động ưu tiên đầu tiên cần thực hiện là gì?",
+    "sourceRef": "TT 51/2017 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2; Phác đồ phản vệ BYT 2023",
+    "levels": {
+      "1": "Đưa bệnh nhân ra ghế chờ và gọi bác sĩ chuyên khoa hô hấp qua hệ thống nội bộ mà không đo sinh hiệu hay kích hoạt báo động.",
+      "2": "Đặt bệnh nhân nằm đầu thấp chân cao, đo SpO2 và mạch, đồng thời gọi hỗ trợ cấp cứu từ phòng lân cận qua hệ thống báo động nội bộ.",
+      "3": "Khởi động quy trình phản vệ: đặt bệnh nhân nằm ngửa, tiêm adrenalin 0.3mg IM ngay, đồng thời gọi bác sĩ cấp cứu và kiểm tra sẵn sàng xe cấp cứu.",
+      "4": "Tiêm adrenalin 0.3mg IM, khởi động báo động cấp cứu màu đỏ, ghi mốc giờ tiêm và kiểm tra đầy đủ hộp chống sốc, ECG, oxy trước khi bác sĩ đến.",
+      "5": "Tiêm adrenalin 0.3mg IM ngay, báo động cấp cứu màu đỏ, ghi mốc giờ chính xác vào hồ sơ điện tử, kiểm tra đồng bộ 100% thiết bị và thuốc trong hộp chống sốc theo checklist chuẩn."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c1-b1-9b7e0",
+    "domainCode": "C1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 68 tuổi đang chờ khám tim mạch đột ngột run tay, vã mồ hôi, chóng mặt, glucose mao mạch 2.8 mmol/L. Bà vừa uống metformin sáng nay và chưa ăn sáng.",
+    "prompt": "Trong bối cảnh này, hành động tiếp theo phù hợp nhất là gì?",
+    "sourceRef": "NĐ 96/2023 Điều 27; TT 20/2021 Phụ lục IV; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3.1",
+    "levels": {
+      "1": "Cho bệnh nhân uống nước đường rồi tiếp tục chờ khám, không ghi chép hay thông báo cho bác sĩ điều trị.",
+      "2": "Cho uống 15g glucose dạng dung dịch, đo lại glucose sau 15 phút, đồng thời báo bác sĩ phụ trách và ghi mốc giờ xử trí.",
+      "3": "Cho uống 15g glucose, đo lại glucose sau 15 phút, nếu chưa cải thiện thì tiêm glucagon 1mg IM và gọi bác sĩ cấp cứu ngay lập tức.",
+      "4": "Cho uống 15g glucose, đo lại glucose sau 15 phút, ghi mốc giờ chính xác vào hồ sơ, đồng thời kiểm tra hạn sử dụng thuốc trong tủ cấp cứu gần nhất.",
+      "5": "Cho uống 15g glucose, đo lại glucose sau 15 phút, ghi mốc giờ vào hồ sơ điện tử và giấy, kiểm tra hạn dùng thuốc, cập nhật tình trạng vào hệ thống theo dõi hạ đường huyết ngoại trú."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c1-b1-pep5g",
+    "domainCode": "C1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 55 tuổi đến khám tăng huyết áp định kỳ, đột ngột đau ngực trái lan lên vai, buồn nôn, đổ mồ hôi lạnh. Đo ECG thấy ST chênh lên ở DII, DIII, aVF. Huyết áp 192/110 mmHg.",
+    "prompt": "Theo quy trình cấp cứu ngoại trú, bạn cần làm gì ngay sau khi xác nhận dấu hiệu nhồi máu cơ tim cấp?",
+    "sourceRef": "TT 18/2022 Phụ lục 3; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.2.4; TT 43/2018 Điều 8",
+    "levels": {
+      "1": "Yêu cầu bệnh nhân ngồi yên, gọi bác sĩ tim mạch qua điện thoại cá nhân và đợi bác sĩ đến kiểm tra.",
+      "2": "Đặt bệnh nhân nằm nghỉ, cho ngậm nitroglycerin 0.5mg, đo lại ECG, gọi bác sĩ cấp cứu và báo động nội bộ theo quy trình màu cam.",
+      "3": "Cho ngậm nitroglycerin 0.5mg, tiêm aspirin 300mg nghiền, đo ECG liên tục, gọi bác sĩ cấp cứu và kiểm tra sẵn sàng xe chuyển viện.",
+      "4": "Cho ngậm nitroglycerin 0.5mg, tiêm aspirin 300mg nghiền, đo ECG liên tục, báo động màu cam, kiểm tra oxy và monitor trên xe cấp cứu.",
+      "5": "Cho ngậm nitroglycerin 0.5mg, tiêm aspirin 300mg nghiền, đo ECG liên tục, báo động màu cam, kiểm tra oxy, monitor, thuốc cận hạn và cập nhật mốc giờ vào hệ thống quản lý sự cố."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c1-b1-xeq4v",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong lúc thay băng cho bệnh nhân tiểu đường, bạn bị kim tiêm đã sử dụng đâm xuyên găng tay. Kim có dính máu rõ, bệnh nhân dương tính HBsAg. Bạn đã rửa vết thương dưới vòi nước chảy 5 phút và sát khuẩn bằng cồn 70%.",
+    "prompt": "Hành động tiếp theo đúng quy định về xử trí phơi nhiễm tại cơ sở ngoại trú là gì?",
+    "sourceRef": "TT 16/2018 Điều 15; TT 20/2021 Phụ lục V; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.4.1",
+    "levels": {
+      "1": "Tiếp tục công việc, chỉ báo cáo sự việc khi có triệu chứng viêm nhiễm hoặc xét nghiệm bất thường sau 3 tháng.",
+      "2": "Ghi chép sự việc vào sổ theo dõi phơi nhiễm, báo cáo trưởng khoa và làm xét nghiệm HBsAg, anti-HCV ngay trong ngày làm việc.",
+      "3": "Lập biên bản sự cố, gửi báo cáo tới phòng KHNV và Trung tâm Kiểm soát Bệnh tật quận, đồng thời bắt đầu phác đồ dự phòng HBV.",
+      "4": "Lập biên bản sự cố, gửi báo cáo tới phòng KHNV và Trung tâm Kiểm soát Bệnh tật quận, xét nghiệm ngay, bắt đầu dự phòng HBV và ghi mốc giờ xử trí vào hệ thống.",
+      "5": "Lập biên bản sự cố với đầy đủ mốc giờ, gửi báo cáo tới phòng KHNV và CDC quận trong vòng 24 giờ, xét nghiệm khẩn, bắt đầu dự phòng HBV và cập nhật toàn bộ dữ liệu vào hệ thống QLCL theo ISO 15189."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c1-b1-1xyox",
+    "domainCode": "C1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nam 72 tuổi đang chờ khám thần kinh đột ngột co giật toàn thân, mất ý thức, không có tiền sử động kinh. Sau cơn, bệnh nhân hôn mê nhẹ, SpO2 89%, nhịp thở chậm 10 lần/phút.",
+    "prompt": "Khi đảm bảo an toàn đường thở và oxy hóa, bạn cần ưu tiên hành động nào để hỗ trợ chẩn đoán và xử trí kịp thời?",
+    "sourceRef": "QĐ 130/BYT ngày 25/3/2022; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.3.3; TT 51/2017 Phụ lục 2",
+    "levels": {
+      "1": "Chuyển bệnh nhân sang phòng khám thần kinh để bác sĩ đánh giá, không đo ECG hay kiểm tra thiết bị cấp cứu.",
+      "2": "Đặt nội khí quản ngay, đo ECG liên tục, gọi bác sĩ cấp cứu và kiểm tra sẵn sàng monitor và thuốc an thần trong tủ gần nhất.",
+      "3": "Đặt đường thở, cho oxy 10L/phút qua mặt nạ, đo ECG, gọi bác sĩ cấp cứu và kiểm tra sẵn sàng hộp chống co giật và thuốc tiêm tĩnh mạch.",
+      "4": "Đặt đường thở, cho oxy 10L/phút, đo ECG, gọi bác sĩ cấp cứu, kiểm tra hộp chống co giật và ghi mốc giờ bắt đầu xử trí vào hồ sơ.",
+      "5": "Đặt đường thở, cho oxy 10L/phút, đo ECG, gọi bác sĩ cấp cứu, kiểm tra hộp chống co giật, ghi mốc giờ vào hồ sơ điện tử và cập nhật tình trạng vào hệ thống theo dõi biến cố y khoa."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c1-b1-8eyj0",
+    "domainCode": "C1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 4,
+    "scenario": "Sau 3 ca cấp cứu liên tiếp (phản vệ, hạ đường huyết, tăng HA cấp), bạn phát hiện 2 bình oxy còn dưới 30%, một máy monitor hiển thị lỗi cảm biến, và 3 lọ epinephrine hết hạn 15 ngày. Hệ thống cảnh báo nhắc hạn dùng không hoạt động.",
+    "prompt": "Với vai trò điều dưỡng P1.7, bạn sẽ đề xuất giải pháp hệ thống nhằm ngăn tái diễn rủi ro này như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 32; TT 51/2017 Điều 21; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 7.2.5; QLCL/IPSG v3.1",
+    "levels": {
+      "1": "Ghi chú riêng vào sổ tay cá nhân và nhắc bác sĩ trưởng khoa kiểm tra thiết bị khi có thời gian rảnh.",
+      "2": "Báo cáo trưởng khoa và phòng KHNV về thiếu sót, đề nghị kiểm tra lại toàn bộ trang thiết bị và thuốc trong tuần tới.",
+      "3": "Lập báo cáo sự cố hệ thống, đề xuất kiểm tra định kỳ hàng ngày theo checklist chuẩn và cập nhật phần mềm cảnh báo hạn dùng.",
+      "4": "Lập báo cáo sự cố hệ thống, đề xuất checklist kiểm tra hàng ca, tích hợp cảnh báo hạn dùng vào phần mềm quản lý tồn kho và đào tạo lại đội ngũ.",
+      "5": "Lập báo cáo sự cố hệ thống, đề xuất checklist kiểm tra hàng ca, tích hợp cảnh báo hạn dùng tự động vào phần mềm quản lý tồn kho và triển khai giám sát chéo giữa các ca theo mô hình IPSG."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c2-b2-rgvcv",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi đến khám ngoại trú vì ho kéo dài, đột ngột khó thở, tím tái môi, phù mặt sau tiêm kháng sinh tại phòng tiêm. Nhịp tim 132 lần/phút, SpO2 86% không O2, huyết áp 84/52 mmHg. Xe cấp cứu đã được kiểm tra sẵn sàng trước ca trực.",
+    "prompt": "Bạn là điều dưỡng trực Phòng cấp cứu (P1.7). Hành động ưu tiên đầu tiên cần thực hiện là gì?",
+    "sourceRef": "TT 51/2017 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2",
+    "levels": {
+      "1": "Ngay lập tức gọi bác sĩ chuyên khoa hô hấp qua điện thoại nội bộ và chờ chỉ đạo mà không can thiệp sinh hiệu hay oxy.",
+      "2": "Đo nhanh SpO2, nhịp tim, huyết áp rồi báo cho bác sĩ trực bằng hệ thống SBAR qua bộ đàm nội bộ.",
+      "3": "Khởi động phác đồ phản vệ: đặt bệnh nhân nằm ngửa, mở đường thở, khởi động O2 lưu lượng 10 L/phút qua mask không tái hấp thu.",
+      "4": "Tiêm adrenalin 0.3 mg SC ngay lập tức, đồng thời kích hoạt báo động khẩn cấp theo quy trình P1.7 và ghi mốc giờ chính xác vào hồ sơ.",
+      "5": "Thực hiện tiêm adrenalin SC, thiết lập IV line, truyền Ringer lactate, đồng thời phân công đồng nghiệp kiểm tra lại thuốc trong hộp chống sốc."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c2-b2-tnsda",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 68 tuổi đang chờ khám tim mạch thì kêu đau ngực trái dữ dội, vã mồ hôi, buồn nôn. ECG tại chỗ cho thấy ST chênh lên ở DII, DIII, aVF. Không có tiền sử nhồi máu cơ tim.",
+    "prompt": "Là điều dưỡng Phòng cấp cứu (P1.7), bạn cần phối hợp với bác sĩ lân cận như thế nào để đảm bảo xử trí tối ưu?",
+    "sourceRef": "QĐ 130/BYT-QĐ Mục II.3; TT 18/2022 Phụ lục 3",
+    "levels": {
+      "1": "Chuyển bệnh nhân sang phòng bác sĩ tim mạch và yêu cầu bác sĩ tự đo ECG nếu thấy cần thiết.",
+      "2": "Gửi ảnh ECG qua Zalo nhóm y tế nội bộ và chờ bác sĩ xác nhận chẩn đoán trước khi hành động.",
+      "3": "Thông báo khẩn cấp qua hệ thống gọi hỗ trợ nội bộ kèm mô tả triệu chứng và kết quả ECG, đề xuất chuyển ngay sang buồng cấp cứu chuyên sâu.",
+      "4": "Kích hoạt quy trình báo động đỏ theo mã P1.7, đồng thời gửi bản in ECG kèm phiếu SBAR cho bác sĩ tim mạch trực gần nhất.",
+      "5": "Chuẩn bị sẵn xe cấp cứu, kiểm tra chức năng monitor và oxy, đồng thời cử đồng nghiệp mang theo hồ sơ điện tử tới buồng bác sĩ để bàn giao liền mạch."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c2-b2-qga4b",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau tiêm insulin tại phòng tiêm ngoại trú, bệnh nhân đái tháo đường type 2 52 tuổi đột ngột vật vã, run tay, ý thức lơ mơ. Đo glucose mao mạch là 2.8 mmol/L. Xe cấp cứu đang ở trạng thái sẵn sàng theo kiểm tra sáng nay.",
+    "prompt": "Trong vai điều dưỡng Phòng cấp cứu (P1.7), bạn sẽ xử lý tình huống hạ đường huyết cấp này ra sao?",
+    "sourceRef": "TT 43/2018 Điều 7; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3.1",
+    "levels": {
+      "1": "Cho bệnh nhân uống nước đường và tiếp tục theo dõi tại ghế chờ, không ghi chép vì chưa có chỉ định bác sĩ.",
+      "2": "Uống 15g glucose dạng viên tan, đo lại glucose sau 15 phút, báo cáo bác sĩ nếu không cải thiện.",
+      "3": "Cho uống 15g glucose dạng dung dịch, đặt bệnh nhân nằm đầu thấp, đo lại glucose sau 15 phút và ghi mốc giờ chính xác.",
+      "4": "Tiêm glucagon 1mg IM nếu bệnh nhân không nuốt được, đồng thời khởi động báo động nội bộ và chuẩn bị truyền glucose IV.",
+      "5": "Tiêm glucagon 1mg IM, đồng thời kiểm tra lại hạn sử dụng thuốc trong hộp chống sốc và cập nhật nhật ký kiểm tra theo NĐ 96/2023 Điều 22."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c2-b2-qt41h",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nam 59 tuổi đang chờ khám tăng huyết áp thì ngất đột ngột, co giật nhẹ, huyết áp đo được 210/118 mmHg, không đáp ứng gọi hỏi. Đã kiểm tra xe cấp cứu và hộp chống sốc lúc 7h30 sáng.",
+    "prompt": "Là điều dưỡng Phòng cấp cứu (P1.7), bạn cần triển khai các bước can thiệp cấp tính như thế nào?",
+    "sourceRef": "TT 25/2026 Mục 3.2; TT 51/2017 Phụ lục IV",
+    "levels": {
+      "1": "Đặt bệnh nhân nằm yên, chờ bác sĩ đến khám rồi mới tiến hành đo huyết áp lại hoặc làm thêm xét nghiệm.",
+      "2": "Đo huyết áp lại sau 5 phút, ghi nhận kết quả và thông báo cho bác sĩ chuyên khoa qua email nội bộ.",
+      "3": "Đặt bệnh nhân nằm ngửa đầu thấp, đo huyết áp liên tục mỗi 5 phút, khởi động O2 4 L/phút và chuẩn bị thuốc hạ áp tĩnh mạch.",
+      "4": "Tiêm clonidin 0.15 mg IV chậm dưới giám sát, đồng thời kích hoạt báo động khẩn cấp và ghi mốc giờ tiêm vào hồ sơ pháp lý.",
+      "5": "Tiêm clonidin IV, đồng thời kiểm tra lại toàn bộ thuốc trong hộp chống sốc, cập nhật nhật ký kiểm tra và báo cáo trưởng khoa về thuốc cận hạn."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c2-b2-vyr1n",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong lúc vận chuyển bệnh nhân từ phòng khám ngoại trú sang buồng cấp cứu, kim tiêm vô tình đâm vào ngón tay điều dưỡng. Bệnh nhân vừa hoàn tất xét nghiệm HBsAg dương tính. Xe cấp cứu đang di chuyển.",
+    "prompt": "Với vai trò điều dưỡng Phòng cấp cứu (P1.7), bạn sẽ xử lý phơi nhiễm nghề nghiệp trong tình huống này như thế nào?",
+    "sourceRef": "TT 16/2018 Điều 15; TT 20/2021 Mục 4.4",
+    "levels": {
+      "1": "Rửa tay bằng xà phòng, tiếp tục hoàn tất chuyển viện, báo cáo sự việc vào cuối ca trực.",
+      "2": "Dừng xe, rửa vết thương dưới vòi nước chảy mạnh 5 phút, sau đó báo cáo tổ trưởng và điền mẫu báo cáo nội bộ.",
+      "3": "Dừng xe an toàn, rửa vết thương bằng xà phòng và nước chảy mạnh 5 phút, dùng cồn 70%, sau đó báo ngay cho bác sĩ phụ trách nhiễm khuẩn.",
+      "4": "Rửa vết thương, báo cáo khẩn cấp qua hệ thống quản lý rủi ro, lấy mẫu máu của cả hai bên và bắt đầu phác đồ dự phòng ARV trong vòng 2 giờ.",
+      "5": "Thực hiện rửa vết thương, báo cáo khẩn cấp, lấy mẫu máu, bắt đầu ARV trong 2 giờ, đồng thời cập nhật nhật ký phơi nhiễm theo mẫu SYT TP.HCM v2.0."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c2-b2-3ac81",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong ca trực, bạn phát hiện 3/5 bình oxy trên xe cấp cứu còn dưới 30%, 1 máy monitor hiển thị lỗi cảm biến SpO2, và 2 lọ adrenaline trong hộp chống sốc hết hạn 12/2024 (hôm nay là 15/04/2025). Hệ thống cảnh báo tự động không bật.",
+    "prompt": "Là điều dưỡng Phòng cấp cứu (P1.7) có kinh nghiệm, bạn sẽ đề xuất cải tiến quy trình kiểm tra thiết bị và thuốc như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 22; QĐ 130/BYT-QĐ Mục III.4; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.2.1",
+    "levels": {
+      "1": "Ghi chú vào sổ tay cá nhân và nhắc đồng nghiệp kiểm tra lại vào ca sau mà không báo cáo quản lý.",
+      "2": "Điền báo cáo sự cố nội bộ và đề nghị cấp lại vật tư trong tuần tới theo lịch thường quy.",
+      "3": "Lập biên bản vi phạm quy trình kiểm tra, gửi trưởng khoa và đề xuất bổ sung checklist kiểm tra kép trước ca trực.",
+      "4": "Đề xuất tích hợp cảnh báo hạn sử dụng vào phần mềm quản lý tồn kho và gắn tem màu cho thuốc cận hạn theo TT 51/2017.",
+      "5": "Xây dựng quy trình kiểm tra kép có chữ ký xác nhận hai người, tích hợp cảnh báo tự động qua phần mềm, đồng thời huấn luyện lại toàn đội theo tiêu chuẩn IPSG."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c3-b3-z2zg1",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 42 tuổi đến khám ngoại trú vì ho kéo dài, đột ngột khó thở, da tái, mạch nhanh 124 lần/phút, SpO2 86% khi thở khí phòng. Bạn đang trực tại Phòng cấp cứu (P1.7), không có bác sĩ chuyên khoa gần đó.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào tiếp theo để đảm bảo an toàn người bệnh và tuân thủ quy trình cấp cứu ngoại trú?",
+    "sourceRef": "TT 51/2017 Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2",
+    "levels": {
+      "1": "Đặt bệnh nhân nằm đầu thấp, gọi đồng nghiệp hỗ trợ, đo SpO2 lại sau 30 giây rồi báo bác sĩ điều trị trưởng qua hệ thống nội bộ.",
+      "2": "Ngay lập tức cho O2 qua mask lưu lượng 10 L/phút, đo ECG và sinh hiệu liên tục, đồng thời kích hoạt báo động nội bộ theo quy định P1.7.",
+      "3": "Khởi động quy trình báo động khẩn cấp P1.7, đồng thời kiểm tra xe cấp cứu, sẵn sàng hộp chống sốc và thuốc adrenaline 1/1000 theo phác đồ phản vệ.",
+      "4": "Kết hợp đo ECG, sinh hiệu, khởi động báo động khẩn cấp và kiểm tra tính sẵn sàng của thuốc cận hạn trong hộp chống sốc theo NĐ 96/2023 Điều 21.",
+      "5": "Thực hiện đánh giá nhanh ABC, kích hoạt báo động theo SBAR, kiểm tra toàn bộ thiết bị cấp cứu và ghi mốc giờ chính xác vào hồ sơ điện tử theo TT 16/2018."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c3-b3-h42a3",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 68 tuổi tiêm insulin trước khám 30 phút, đột ngột run tay, vã mồ hôi, lơ mơ tại khu vực chờ khám. Bạn phát hiện đường huyết 2.8 mmol/L, không có người nhà đi kèm.",
+    "prompt": "Hành động phù hợp nhất để xử trí hạ đường huyết cấp trong bối cảnh ngoại trú là gì?",
+    "sourceRef": "TT 43/2018 Phụ lục IV, QĐ 130/BYT ngày 15/3/2022",
+    "levels": {
+      "1": "Cho uống 15g glucose dạng viên, chờ 15 phút rồi kiểm tra lại đường huyết, nếu chưa cải thiện thì báo bác sĩ điều trị.",
+      "2": "Cho uống 15g glucose dạng dung dịch, đo lại đường huyết sau 15 phút, đồng thời thông báo ngay cho bác sĩ phụ trách phòng khám.",
+      "3": "Cho uống 15g glucose, chuẩn bị sẵn glucagon tiêm nếu không đáp ứng, đồng thời ghi chép đầy đủ mốc giờ và liều dùng vào hồ sơ.",
+      "4": "Cho uống 15g glucose, đo lại đường huyết sau 15 phút, sẵn sàng tiêm glucagon và ghi mốc giờ pháp lý theo TT 16/2018 Điều 7.",
+      "5": "Thực hiện đánh giá nhanh mức độ ý thức, cho glucose đường uống, theo dõi đường huyết liên tục, ghi mốc giờ chuẩn pháp lý và cập nhật hồ sơ điện tử theo TT 20/2021."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c3-b3-m9wcz",
+    "domainCode": "C3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 55 tuổi đang chờ khám tim mạch đột ngột đau ngực trái dữ dội, vã mồ hôi, huyết áp 210/110 mmHg, nhịp tim 112 lần/phút, ECG mới xuất hiện ST chênh lên.",
+    "prompt": "Bạn cần thực hiện bước nào đầu tiên để đảm bảo xử trí cơn tăng huyết áp cấp đúng quy trình ngoại trú?",
+    "sourceRef": "TT 18/2022 Hướng dẫn chẩn đoán và xử trí tăng HA cấp, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3",
+    "levels": {
+      "1": "Cho bệnh nhân ngồi dậy, đo lại huyết áp sau 5 phút rồi báo bác sĩ tim mạch đang trực tại phòng khám.",
+      "2": "Đặt bệnh nhân nằm nửa nằm, đo huyết áp và ECG liên tục, đồng thời gọi bác sĩ chuyên khoa và điều dưỡng hỗ trợ ngay lập tức.",
+      "3": "Khởi động báo động P1.7, đo ECG, kiểm tra sẵn sàng thuốc nitroglycerin và máy monitor, đồng thời ghi mốc giờ khởi phát triệu chứng.",
+      "4": "Thực hiện đo ECG, sinh hiệu liên tục, kiểm tra sẵn sàng xe cấp cứu và thuốc hạ HA theo phác đồ, ghi mốc giờ chính xác theo TT 16/2018.",
+      "5": "Áp dụng nguyên tắc ABC, đo ECG và sinh hiệu liên tục, kích hoạt báo động theo SBAR, ghi mốc giờ pháp lý và đảm bảo an toàn chuyển viện nếu cần."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c3-b3-semr8",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong lúc hỗ trợ tiêm vắc-xin, một trẻ 3 tuổi đột ngột co giật, tím tái, không đáp ứng với kích thích. Bạn thấy kim tiêm còn cắm trên da, không có dấu hiệu phản vệ rõ ràng.",
+    "prompt": "Hành động ưu tiên nào đảm bảo xử trí kịp thời và an toàn trong tình huống này?",
+    "sourceRef": "TT 25/2026 về quản lý tai biến sau tiêm chủng, NĐ 96/2023 Điều 24, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.2",
+    "levels": {
+      "1": "Rút kim tiêm ngay, đặt trẻ nằm nghiêng, gọi bác sĩ nhi và điều dưỡng hỗ trợ, đồng thời đo SpO2.",
+      "2": "Đặt trẻ nằm nghiêng, mở đường thở, đo SpO2 và nhịp tim, đồng thời kích hoạt báo động cấp cứu P1.7 theo quy định.",
+      "3": "Thực hiện đánh giá nhanh đường thở – hô hấp – tuần hoàn, duy trì tư thế an toàn, kiểm tra sẵn sàng thuốc chống co giật và hộp chống sốc.",
+      "4": "Áp dụng CPR nếu ngừng thở, đồng thời kiểm tra tính sẵn sàng của xe cấp cứu, thuốc cận hạn và ghi mốc giờ theo TT 16/2018 Điều 9.",
+      "5": "Thực hiện đánh giá ABC, khởi động báo động khẩn cấp theo SBAR, kiểm tra toàn bộ thiết bị cấp cứu, ghi mốc giờ pháp lý và xử lý chất thải sắc nhọn theo TT 20/2021."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c3-b3-rgpoj",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau khi tiêm thuốc kháng sinh, bệnh nhân nữ 30 tuổi xuất hiện nổi mề đay lan rộng, khàn tiếng, khó thở, huyết áp tụt còn 85/50 mmHg. Bạn vừa hoàn tất kiểm tra xe cấp cứu nhưng thiếu ống tiêm adrenaline 1/1000.",
+    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo an toàn người bệnh và tuân thủ quy trình phản vệ ngoại trú?",
+    "sourceRef": "TT 51/2017 Phụ lục II, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.3.1, TT 16/2018 Điều 11",
+    "levels": {
+      "1": "Dùng adrenaline ở lọ khác pha loãng, tiêm bắp ngay, đồng thời gọi bác sĩ cấp cứu và điều dưỡng hỗ trợ.",
+      "2": "Tiêm adrenaline 1/1000 từ lọ dự phòng trong hộp chống sốc, đồng thời kiểm tra lại danh mục thuốc theo NĐ 96/2023 Điều 21.",
+      "3": "Tiêm adrenaline 1/1000 ngay, kiểm tra lại tính sẵn sàng của hộp chống sốc, đồng thời ghi chép đầy đủ liều, thời điểm và phản ứng.",
+      "4": "Tiêm adrenaline 1/1000 theo phác đồ, kiểm tra lại toàn bộ thuốc cận hạn trong hộp chống sốc và cập nhật nhật ký kiểm tra theo TT 16/2018.",
+      "5": "Tiêm adrenaline 1/1000, khởi động báo động theo SBAR, kiểm tra lại toàn bộ thiết bị và thuốc, ghi mốc giờ pháp lý và báo cáo sự cố theo TT 20/2021."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-c3-b3-p7gx7",
+    "domainCode": "C3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong ca trực, bạn phát hiện 2 lọ epinephrine 1/1000 hết hạn sử dụng cách đây 3 ngày; đồng thời, nhân viên y tế khác vừa làm rơi kim tiêm đã sử dụng vào thùng rác thường. Không có báo cáo sự cố nào được ghi nhận.",
+    "prompt": "Bạn sẽ chủ động can thiệp như thế nào để nâng cao chất lượng và an toàn hệ thống cấp cứu ngoại trú?",
+    "sourceRef": "NĐ 96/2023 Điều 32, TT 20/2021 Điều 15, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 7.4",
+    "levels": {
+      "1": "Thay thuốc hết hạn bằng lọ mới, nhắc nhở đồng nghiệp bỏ kim vào thùng chuyên dụng và ghi vào sổ kiểm tra hàng ngày.",
+      "2": "Thay thuốc hết hạn, hướng dẫn đồng nghiệp xử lý kim tiêm theo TT 20/2021, đồng thời cập nhật nhật ký kiểm tra thiết bị cấp cứu.",
+      "3": "Thay thuốc hết hạn, tổ chức kiểm tra toàn bộ hộp chống sốc và xe cấp cứu, đồng thời lập biên bản sự cố phơi nhiễm theo quy định.",
+      "4": "Thay thuốc hết hạn, rà soát toàn bộ danh mục thuốc cận hạn, cập nhật nhật ký kiểm tra và đề xuất cải tiến quy trình kiểm kê định kỳ theo NĐ 96/2023.",
+      "5": "Thay thuốc hết hạn, lập báo cáo sự cố hệ thống, đề xuất cải tiến quy trình kiểm kê – lưu trữ – báo cáo thuốc và chất thải y tế theo TT 20/2021 và NĐ 96/2023."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p1-b4-8ii61",
+    "domainCode": "P1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 68 tuổi tái khám tiểu đường, vừa uống thuốc hạ đường huyết tại phòng chờ, đột ngột vã mồ hôi, run tay, lơ mơ. Bạn phát hiện glucose mao mạch 2.8 mmol/L. Xe cấp cứu đang được dùng cho ca khác.",
+    "prompt": "Bạn sẽ xử trí như thế nào trong vòng 90 giây đầu tiên?",
+    "sourceRef": "TT 18/2022 Phụ lục 3; NĐ 96/2023 Điều 27; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3.1",
+    "levels": {
+      "1": "Cho bệnh nhân uống nước đường, chờ bác sĩ đến xác nhận rồi mới ghi chép lại sự việc.",
+      "2": "Cho uống 15g glucose dạng dung dịch, đo lại glucose sau 15 phút, báo bác sĩ điều trị về tình trạng.",
+      "3": "Cho uống 15g glucose, đo lại glucose sau 15 phút, đồng thời kiểm tra sẵn sàng xe cấp cứu và thiết bị theo danh mục kiểm tra P1.7.",
+      "4": "Cho uống 15g glucose, đo lại glucose sau 15 phút, báo bác sĩ và điều dưỡng lân cận qua hệ thống báo động, kiểm tra nhanh xe cấp cứu còn sẵn sàng.",
+      "5": "Cho uống 15g glucose, đo lại glucose sau 15 phút, đồng thời kích hoạt báo động khẩn cấp theo mã P1.7, cập nhật mốc giờ pháp lý vào hồ sơ điện tử ngay sau can thiệp."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p1-b4-uatlg",
+    "domainCode": "P1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong lúc chuẩn bị tiêm vacxin cho trẻ 18 tháng, bé đột ngột co giật toàn thân, mắt đảo, không đáp ứng với gọi hỏi. Cha mẹ hoảng loạn, bạn là điều dưỡng duy nhất có mặt tại khu vực tiêm chủng gần phòng cấp cứu.",
+    "prompt": "Hành động đầu tiên bạn thực hiện là gì?",
+    "sourceRef": "TT 43/2018 Điều 8; TT 20/2021 Điều 15; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.2.3",
+    "levels": {
+      "1": "Bế trẻ ra ngoài hành lang để tránh gây hoang mang cho người khác và gọi bác sĩ trưởng khoa.",
+      "2": "Đặt trẻ nằm nghiêng an toàn, đo SpO2 và nhịp tim, gọi hỗ trợ khẩn cấp qua hệ thống báo động nội bộ.",
+      "3": "Đặt trẻ nằm nghiêng, mở khí đạo, đo ECG và SpO2, gọi bác sĩ và điều dưỡng cấp cứu theo quy trình P1.7.",
+      "4": "Đặt trẻ nằm nghiêng, mở khí đạo, đo ECG/SpO2/mạch, kích hoạt báo động khẩn cấp, đồng thời kiểm tra thuốc chống co giật trong hộp chống sốc.",
+      "5": "Đặt trẻ nằm nghiêng, mở khí đạo, đo ECG/SpO2/mạch, kích hoạt báo động khẩn cấp theo mã P1.7, đồng thời giao tiếp ngắn gọn SBAR với đội hỗ trợ qua loa nội bộ."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p1-b4-gdumx",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nam 55 tuổi đến khám tăng huyết áp, đang ngồi chờ thì kêu đau ngực dữ dội, vã mồ hôi, buồn nôn. Đo ECG tại chỗ thấy ST chênh lên ở D2, D3, aVF. Bạn vừa hoàn tất kiểm tra xe cấp cứu nhưng phát hiện bình oxy chỉ còn 25%.",
+    "prompt": "Bạn sẽ xử lý đồng thời cả hai vấn đề: thiếu oxy và cần chuyển viện khẩn cấp như thế nào?",
+    "sourceRef": "TT 25/2026 Phụ lục 1; QĐ 130/BYT-QĐ; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.1.4",
+    "levels": {
+      "1": "Chuyển bệnh nhân bằng xe đẩy thông thường đến BV tuyến trên, vừa đi vừa gọi bác sĩ báo tình trạng.",
+      "2": "Gọi bác sĩ trực, yêu cầu chuyển viện, đồng thời lấy bình oxy dự phòng từ kho vật tư để thay thế kịp thời.",
+      "3": "Kích hoạt báo động P1.7, tiêm aspirin theo phác đồ, thay bình oxy dự phòng, kiểm tra lại toàn bộ thiết bị trước chuyển viện.",
+      "4": "Kích hoạt báo động P1.7, tiêm aspirin và nitroglycerin nếu HA ổn, thay bình oxy dự phòng, kiểm tra xe cấp cứu theo checklist P1.7 trước vận chuyển.",
+      "5": "Kích hoạt báo động P1.7, tiêm aspirin và nitroglycerin nếu HA <180/110mmHg, thay bình oxy dự phòng, ghi mốc giờ can thiệp và khởi tạo hồ sơ chuyển viện điện tử theo quy định TT 16/2018."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p1-b4-uftwp",
+    "domainCode": "P1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau khi tiêm vacxin, một phụ nữ 30 tuổi ngã bất tỉnh tại hành lang, không bắt được mạch cảnh, không thở. Bạn đang ở vị trí {position}, cách đó 15m, không có ai khác trong khu vực. Bình oxy và xe cấp cứu đang ở chế độ sẵn sàng 100%.",
+    "prompt": "Bạn sẽ triển khai CPR và phối hợp hỗ trợ như thế nào trong 3 phút đầu?",
+    "sourceRef": "WHO Basic Life Support 2022; TT 51/2017 Điều 15; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.4.1",
+    "levels": {
+      "1": "Chạy tới kiểm tra phản xạ, gọi người gần nhất hỗ trợ rồi mới bắt đầu ép tim nếu không thấy mạch.",
+      "2": "Chạy tới kiểm tra ý thức – thở – mạch cảnh, gọi hỗ trợ qua hệ thống báo động, bắt đầu ép tim ngay nếu không có mạch.",
+      "3": "Chạy tới kiểm tra nhanh ABC, gọi hỗ trợ khẩn cấp, bắt đầu ép tim 30 cái, sau đó dùng AED nếu có sẵn trong xe cấp cứu.",
+      "4": "Chạy tới kiểm tra ABC, gọi hỗ trợ khẩn cấp qua báo động P1.7, bắt đầu ép tim 30 cái, sử dụng AED và bình oxy từ xe cấp cứu ngay sau đó.",
+      "5": "Chạy tới kiểm tra ABC, kích hoạt báo động P1.7 kèm mã CPR, bắt đầu ép tim 30 cái, đồng thời hướng dẫn người hỗ trợ gần nhất lấy AED và bình oxy theo danh mục sẵn sàng."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p1-b4-cpoa6",
+    "domainCode": "P1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong ca trực, bạn phát hiện 3 lọ epinephrine trong hộp chống sốc đã hết hạn 7 ngày, 2 kim tiêm trong thùng rác sắc nhọn chưa được dán nhãn đúng theo TT 20/2021, và không có biên bản kiểm tra xe cấp cứu hôm qua.",
+    "prompt": "Bạn sẽ chủ động cải tiến quy trình kiểm soát chất lượng như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 31; TT 16/2018 Điều 7; TT 20/2021 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 7.2.5",
+    "levels": {
+      "1": "Ghi lại sự việc vào sổ tay cá nhân và nhắc bác sĩ trưởng khoa kiểm tra lại vào cuối tuần.",
+      "2": "Báo cáo sự việc cho điều dưỡng trưởng, thay thế thuốc hết hạn và dán nhãn lại thùng rác sắc nhọn theo quy định.",
+      "3": "Thay thuốc hết hạn, dán nhãn thùng rác sắc nhọn, cập nhật biên bản kiểm tra xe cấp cứu và gửi báo cáo sự cố theo mẫu SYT.",
+      "4": "Thay thuốc, dán nhãn thùng rác, cập nhật biên bản, đồng thời đề xuất bảng kiểm tự động trên phần mềm quản lý thiết bị theo TT 16/2018.",
+      "5": "Thay thuốc, dán nhãn thùng rác, cập nhật biên bản, đồng thời xây dựng quy trình kiểm tra kép hàng ngày giữa hai điều dưỡng và tích hợp cảnh báo hạn dùng vào hệ thống HIS."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p2-b5-qnh8z",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi đến khám ngoại trú vì ho kéo dài, đột ngột khó thở, tím môi, khò khè khi hít vào sau tiêm thuốc kháng sinh tại phòng tiêm. Mạch 132 lần/phút, SpO2 86% không oxy, huyết áp 84/52 mmHg.",
+    "prompt": "Bạn là điều dưỡng trực P1.7. Hành động ưu tiên đầu tiên cần thực hiện là gì?",
+    "sourceRef": "TT 51/2017 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2; Phác đồ phản vệ BYT 2023",
+    "levels": {
+      "1": "Ngay lập tức gọi bác sĩ chuyên khoa hô hấp qua hệ thống nội bộ và chờ chỉ định mà không can thiệp thêm.",
+      "2": "Đặt bệnh nhân nằm ngửa, mở đường thở, đo lại SpO2 và huyết áp trong khi gọi hỗ trợ cấp cứu gần nhất.",
+      "3": "Tiêm adrenalin 0.3 mg dưới da ngay lập tức, đồng thời kích hoạt báo động đỏ và gọi bác sĩ cấp cứu.",
+      "4": "Tiêm adrenalin 0.3 mg dưới da, khởi động xe cấp cứu, kiểm tra sẵn sàng hộp chống sốc và chuẩn bị chuyển viện khẩn cấp.",
+      "5": "Tiêm adrenalin 0.3 mg dưới da, theo dõi ECG liên tục, ghi mốc giờ tiêm và khởi tạo hồ sơ điện tử phản vệ theo mẫu BYT quy định."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p2-b5-e8glw",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 68 tuổi đang chờ khám tim mạch đột ngột run tay, vã mồ hôi, nhịp tim nhanh 118 lần/phút, glucose máu 2.8 mmol/L. Bà đang dùng insulin từ sáng.",
+    "prompt": "Trong bối cảnh phòng khám ngoại trú, bạn cần xử trí hạ đường huyết cấp như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 21; TT 18/2022 Phụ lục IV; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.5.1",
+    "levels": {
+      "1": "Cho bệnh nhân uống 15g glucose dạng viên hoặc nước đường, sau đó tiếp tục quan sát mà không đo lại glucose.",
+      "2": "Cho uống 15g glucose, đo lại glucose sau 15 phút, nếu chưa cải thiện thì lặp lại và thông báo bác sĩ điều trị.",
+      "3": "Cho uống 15g glucose, đo lại glucose sau 15 phút, đồng thời kiểm tra sẵn sàng xe cấp cứu và thiết bị CPR.",
+      "4": "Cho uống 15g glucose, đo lại glucose sau 15 phút, ghi chép đầy đủ mốc giờ và chuẩn bị tiêm glucagon nếu không đáp ứng.",
+      "5": "Cho uống 15g glucose, đo lại glucose sau 15 phút, ghi mốc giờ, cập nhật hồ sơ điện tử, đánh giá nguyên nhân và đề xuất điều chỉnh phác đồ với bác sĩ."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p2-b5-r5oib",
+    "domainCode": "P2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 52 tuổi đến khám tăng huyết áp định kỳ, đột ngột đau đầu dữ dội, nôn, nhìn mờ, huyết áp 210/120 mmHg, không liệt, tỉnh táo.",
+    "prompt": "Bạn phát hiện cơn tăng huyết áp cấp tại khu vực chờ khám. Bạn sẽ làm gì tiếp theo?",
+    "sourceRef": "TT 43/2018 Phụ lục 3; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.3.4; QĐ 130/BYT-QĐ 2022",
+    "levels": {
+      "1": "Chuyển ngay bệnh nhân vào phòng khám bác sĩ và yêu cầu bác sĩ khám gấp mà không đo thêm chỉ số nào.",
+      "2": "Đo lại huyết áp ở tư thế ngồi sau 5 phút nghỉ, kiểm tra thị lực và thần kinh cơ bản trước khi báo bác sĩ.",
+      "3": "Đo lại huyết áp, thực hiện ECG nhanh, gọi bác sĩ cấp cứu và chuẩn bị thuốc hạ áp tĩnh mạch theo phác đồ.",
+      "4": "Đo lại huyết áp, ECG, đánh giá tổn thương cơ quan đích, khởi động quy trình chuyển viện khẩn nếu có dấu thần kinh.",
+      "5": "Đo lại huyết áp, ECG, ghi mốc giờ khởi phát, cập nhật hồ sơ điện tử, phân tích yếu tố nguy cơ và đề xuất cải tiến theo dõi huyết áp tại điểm chờ."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p2-b5-1tgft",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau tiêm vacxin tại phòng tiêm, bệnh nhân nam 30 tuổi ngất xỉn, không bắt được mạch carotid, không thở, đồng tử giãn nhẹ. Đội cấp cứu đã được gọi nhưng chưa có mặt.",
+    "prompt": "Bạn là điều dưỡng duy nhất có mặt tại hiện trường. Bạn sẽ hành động ra sao?",
+    "sourceRef": "TT 20/2021 Điều 8; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.2.1; WHO Basic Life Support 2021",
+    "levels": {
+      "1": "Chờ bác sĩ hoặc điều dưỡng khác tới hỗ trợ trước khi bắt đầu bất kỳ thao tác nào để tránh sai sót pháp lý.",
+      "2": "Đặt bệnh nhân nằm ngửa trên sàn, kiểm tra phản xạ nuốt rồi bắt đầu ép tim ngoài lồng ngực ngay lập tức.",
+      "3": "Kích hoạt báo động đỏ, đặt bệnh nhân nằm ngửa, bắt đầu CPR ngay và yêu cầu người khác mang máy AED.",
+      "4": "Kích hoạt báo động đỏ, bắt đầu CPR, kiểm tra sẵn sàng AED và monitor, ghi mốc giờ bắt đầu ép tim.",
+      "5": "Kích hoạt báo động đỏ, bắt đầu CPR, kiểm tra AED và monitor, ghi mốc giờ, đồng thời phân công vai trò rõ ràng cho nhân sự hỗ trợ khi đến."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p2-b5-sc77g",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 72 tuổi sau khám ngoại trú được chuyển bằng cáng tới xe cấp cứu. Trên đường đi, bà ho mạnh và làm rơi kim tiêm đã sử dụng xuống sàn, gây chảy máu nhẹ ở bàn chân.",
+    "prompt": "Bạn vừa chứng kiến sự cố phơi nhiễm kim tiêm và chảy máu trong lúc vận chuyển. Bạn cần làm gì?",
+    "sourceRef": "TT 16/2018 Điều 15; TT 25/2026 Phụ lục II; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.1.3",
+    "levels": {
+      "1": "Dọn kim tiêm bằng găng tay thông thường, rửa vết thương bằng xà phòng và báo cáo sau khi hoàn tất chuyển viện.",
+      "2": "Dọn kim tiêm bằng kẹp gắp, rửa vết thương dưới vòi nước chảy, ghi chép sơ bộ và báo ngay cho trưởng khoa.",
+      "3": "Dọn kim tiêm bằng kẹp gắp, rửa vết thương dưới vòi nước chảy, kiểm tra tình trạng tiêm chủng của bệnh nhân và báo cáo sự cố.",
+      "4": "Dọn kim tiêm bằng kẹp gắp, rửa vết thương, lấy mẫu xét nghiệm HIV/HBV/HCV cho cả bệnh nhân và nhân viên, cập nhật hồ sơ sự cố y khoa.",
+      "5": "Dọn kim tiêm bằng kẹp gắp, rửa vết thương, lấy mẫu xét nghiệm, ghi mốc giờ và nguyên nhân gốc, đề xuất cải tiến quy trình vận chuyển an toàn."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p2-b5-kg1od",
+    "domainCode": "P2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong ca trực, bạn phát hiện 3/5 bình oxy trong xe cấp cứu còn dưới 20%, một máy monitor hiển thị lỗi phần mềm, và 2/10 thuốc trong hộp chống sốc hết hạn trong 48 giờ. Không có báo cáo kiểm tra định kỳ nào được lưu.",
+    "prompt": "Bạn nhận thấy rủi ro hệ thống nghiêm trọng về sẵn sàng cấp cứu. Bạn sẽ xử lý như thế nào?",
+    "sourceRef": "NĐ 96/2023 Điều 32; TT 51/2017 Điều 15; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 2.4.7; QLCL/IPSG v3.1",
+    "levels": {
+      "1": "Ghi chú riêng vào sổ tay cá nhân và đợi trưởng nhóm kiểm tra định kỳ vào cuối tuần để báo cáo.",
+      "2": "Báo ngay cho điều dưỡng trưởng và trưởng khoa về thiếu hụt, đề nghị bổ sung khẩn và kiểm tra lại toàn bộ thiết bị.",
+      "3": "Báo ngay, lập biên bản sự việc, tạm đình chỉ sử dụng xe cấp cứu chưa đạt chuẩn và đề xuất kiểm tra chéo bởi đơn vị khác.",
+      "4": "Báo ngay, lập biên bản, cập nhật hệ thống quản lý chất lượng, kiểm tra lại toàn bộ danh mục thiết bị và thuốc theo checklist chuẩn.",
+      "5": "Báo ngay, lập biên bản, cập nhật hệ thống quản lý chất lượng, phân tích nguyên nhân gốc và đề xuất cải tiến quy trình kiểm tra tự động định kỳ hàng ngày."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p3-b6-0h7t1",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 42 tuổi đến khám ngoại trú vì ho kéo dài, đột ngột khò khè nặng, tím môi, khó thở cấp khi đang chờ khám. Không có tiền sử hen, không mang theo thuốc. Nhân viên y tế gần đó chưa phản ứng.",
+    "prompt": "Bạn là điều dưỡng trực phòng cấp cứu ngoại trú. Hành động đầu tiên bạn thực hiện là gì?",
+    "sourceRef": "TT 51/2017 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2; WHO Emergency Triage Protocol",
+    "levels": {
+      "1": "Gọi bệnh nhân tiếp theo vào khám để không làm chậm quy trình, đồng thời nhờ bảo vệ đưa bệnh nhân ra ghế chờ gần cửa.",
+      "2": "Đưa bệnh nhân ngồi dậy, mở cổ áo, đo SpO2 và nhịp tim bằng máy cầm tay, báo cho bác sĩ khám tại chỗ biết có ca khẩn.",
+      "3": "Kích hoạt báo động cấp cứu nội bộ qua hệ thống intercom, đồng thời đặt bệnh nhân ở tư thế ngồi cao đầu, đo ECG và SpO2 ngay lập tức.",
+      "4": "Kích hoạt báo động cấp cứu nội bộ, gọi hỗ trợ điều dưỡng lân cận, đo ECG/SpO2/NHĐ/HN ngay, kiểm tra sẵn sàng xe cấp cứu và hộp chống sốc trước khi bác sĩ đến.",
+      "5": "Kích hoạt báo động cấp cứu nội bộ theo quy trình P1.7, đồng thời tự thực hiện đánh giá sơ bộ ABCDE, đo ECG/SpO2/NHĐ/HN, kiểm tra đầy đủ thiết bị cấp cứu và ghi mốc giờ khởi phát triệu chứng."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p3-b6-pgomv",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 68 tuổi đang tiêm insulin tại phòng tiểu đường ngoại trú đột ngột run tay, vã mồ hôi, lơ mơ. Đường huyết đo nhanh tại chỗ là 2.8 mmol/L. Xung quanh không có bác sĩ chuyên khoa.",
+    "prompt": "Bạn cần xử trí như thế nào trong vòng 90 giây đầu tiên?",
+    "sourceRef": "QĐ 130/BYT-QĐ Phác đồ hạ đường huyết cấp; TT 18/2022 Phụ lục IV; NĐ 96/2023 Điều 27",
+    "levels": {
+      "1": "Cho bệnh nhân uống nước đường rồi chờ bác sĩ đến kiểm tra, đồng thời tiếp tục tiêm liều insulin còn lại cho người kế tiếp.",
+      "2": "Cho uống 15g glucose dạng dung dịch hoặc kẹo, đo lại đường huyết sau 15 phút, đồng thời gọi bác sĩ điều trị và thông báo tình trạng.",
+      "3": "Cho uống 15g glucose, đặt bệnh nhân nằm nghiêng an toàn, đo lại đường huyết sau 15 phút, đồng thời kích hoạt báo động nội bộ và gọi bác sĩ chuyên khoa.",
+      "4": "Cho uống 15g glucose, đặt nằm nghiêng, đo lại đường huyết sau 15 phút, đồng thời kiểm tra sẵn sàng hộp chống sốc, xe cấp cứu, oxy và ghi mốc giờ xử trí theo quy định pháp lý.",
+      "5": "Cho uống 15g glucose, đặt nằm nghiêng, đo lại đường huyết sau 15 phút, đồng thời kiểm tra toàn bộ thiết bị cấp cứu, ghi mốc giờ chính xác theo TT 20/2021 và cập nhật hồ sơ điện tử theo chuẩn IPSG."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p3-b6-4s0xd",
+    "domainCode": "P3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nam 55 tuổi được chuyển từ phòng khám tim mạch sang phòng cấp cứu với HA 210/120 mmHg, đau đầu dữ dội, buồn nôn, nhìn mờ. Không có cơn co giật hay liệt nửa người. Bác sĩ đang bận xử lý ca khác.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào để đảm bảo an toàn và tuân thủ phác đồ tăng huyết áp cấp?",
+    "sourceRef": "TT 43/2018 Hướng dẫn xử trí THA cấp; TT 51/2017 Phụ lục III; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3",
+    "levels": {
+      "1": "Đo lại huyết áp sau 5 phút rồi báo bác sĩ nếu vẫn cao, trong lúc đó tiếp tục hướng dẫn bệnh nhân hít sâu và nghỉ ngơi.",
+      "2": "Đặt bệnh nhân nằm đầu cao 30 độ, đo lại HA sau 2 phút, đồng thời chuẩn bị thuốc hạ áp theo danh mục và gọi bác sĩ điều trị.",
+      "3": "Đặt nằm đầu cao 30 độ, đo lại HA sau 2 phút, khởi động báo động nội bộ, kiểm tra sẵn sàng monitor, oxy, thuốc hạ áp và ghi mốc giờ khởi phát triệu chứng.",
+      "4": "Đặt nằm đầu cao 30 độ, đo lại HA sau 2 phút, kích hoạt báo động, kiểm tra toàn bộ thiết bị cấp cứu, ghi mốc giờ theo TT 20/2021 và chuẩn bị truyền tĩnh mạch theo chỉ định bác sĩ.",
+      "5": "Đặt nằm đầu cao 30 độ, đo lại HA sau 2 phút, kích hoạt báo động, kiểm tra toàn bộ thiết bị cấp cứu, ghi mốc giờ chính xác, cập nhật hồ sơ điện tử và đề xuất điều chỉnh quy trình sàng lọc THA cấp cho phòng khám."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p3-b6-cip7d",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 32 tuổi tiêm vaccine ngừa cúm tại phòng tiêm chủng ngoại trú, 3 phút sau xuất hiện nổi mề đay lan rộng, phù mặt, khàn tiếng, mạch nhanh 124 lần/phút, HA 80/50 mmHg. Không có tiền sử dị ứng.",
+    "prompt": "Bạn cần triển khai đồng thời các bước nào để đáp ứng đúng phác đồ phản vệ theo quy định?",
+    "sourceRef": "TT 25/2026 Hướng dẫn xử trí phản vệ; NĐ 96/2023 Điều 31; TT 16/2018 Điều 8; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.2",
+    "levels": {
+      "1": "Dẫn bệnh nhân ra ghế chờ, gọi bác sĩ, dùng thuốc kháng histamin uống theo kinh nghiệm cá nhân mà không kiểm tra hạn dùng.",
+      "2": "Tiêm adrenalin 0.3mg SC ngay, đặt nằm ngửa chân cao, đo ECG/SpO2, đồng thời gọi bác sĩ và kiểm tra hạn dùng thuốc trong hộp chống sốc.",
+      "3": "Tiêm adrenalin 0.3mg SC ngay, đặt nằm ngửa chân cao, đo ECG/SpO2/NHĐ/HN, kiểm tra sẵn sàng toàn bộ hộp chống sốc và xe cấp cứu, ghi mốc giờ tiêm adrenalin.",
+      "4": "Tiêm adrenalin 0.3mg SC ngay, đặt nằm ngửa chân cao, đo ECG/SpO2/NHĐ/HN, kiểm tra đầy đủ thiết bị cấp cứu, ghi mốc giờ tiêm adrenalin theo TT 20/2021 và cập nhật hồ sơ điện tử theo chuẩn IPSG.",
+      "5": "Tiêm adrenalin 0.3mg SC ngay, đặt nằm ngửa chân cao, đo ECG/SpO2/NHĐ/HN, kiểm tra đầy đủ thiết bị cấp cứu, ghi mốc giờ tiêm adrenalin, đồng thời khởi động đánh giá lại quy trình tiêm chủng và quản lý thuốc cận hạn theo NĐ 96/2023."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p3-b6-xukex",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nam 72 tuổi sau nội soi đại tràng ngoại trú đột ngột ngưng tim tại phòng hồi tỉnh. Bạn là điều dưỡng duy nhất có mặt, không có bác sĩ gần đó. Monitor hiển thị rung thất.",
+    "prompt": "Bạn sẽ thực hiện CPR và sử dụng AED như thế nào để đảm bảo tuân thủ quy trình an toàn và pháp lý?",
+    "sourceRef": "TT 51/2017 Phụ lục II; WHO Basic Life Support Guidelines; TT 20/2021 Điều 11; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 7.4",
+    "levels": {
+      "1": "Chờ bác sĩ đến rồi mới bắt đầu ép tim, trong lúc đó bật AED và để bệnh nhân nằm yên trên giường hồi tỉnh.",
+      "2": "Bắt đầu ép tim ngay, bật AED, gọi hỗ trợ qua intercom, đồng thời kiểm tra xem AED đã sạc đầy và điện cực còn hạn dùng chưa.",
+      "3": "Bắt đầu ép tim ngay, bật AED, gọi hỗ trợ qua intercom, kiểm tra điện cực AED và pin, đồng thời ghi mốc giờ ngừng tim và khởi đầu CPR theo quy định pháp lý.",
+      "4": "Bắt đầu ép tim ngay, bật AED, gọi hỗ trợ qua intercom, kiểm tra toàn bộ thiết bị AED và xe cấp cứu, ghi mốc giờ ngừng tim, CPR và sốc điện theo TT 20/2021.",
+      "5": "Bắt đầu ép tim ngay, bật AED, gọi hỗ trợ qua intercom, kiểm tra toàn bộ thiết bị AED và xe cấp cứu, ghi mốc giờ chính xác, đồng thời đề xuất cải tiến quy trình kiểm tra định kỳ AED và đào tạo lại đội ngũ theo TT 18/2022."
+    }
+  },
+  {
+    "key": "exp-cap_cuu-p3-b6-dqqix",
+    "domainCode": "P3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "cap_cuu"
+    ],
+    "targetTier": 4,
+    "scenario": "Sau cấp cứu thành công một ca phản vệ tại phòng khám ngoại trú, bạn phát hiện 3 lọ epinephrine trong hộp chống sốc đã hết hạn 12 ngày, và băng gạc sắc nhọn từ ca trước chưa được xử lý đúng quy trình theo TT 16/2018. Không có báo cáo sự cố nào được lưu.",
+    "prompt": "Bạn sẽ chủ động xử lý vấn đề này như thế nào để đảm bảo an toàn hệ thống và tuân thủ pháp lý?",
+    "sourceRef": "NĐ 96/2023 Điều 42; TT 16/2018 Điều 15; TT 20/2021 Điều 18; QĐ 130/BYT-QĐ Mục 8.2; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 9.1",
+    "levels": {
+      "1": "Thay thuốc mới và bỏ rác sắc nhọn vào thùng đúng cách, không ghi chép gì thêm vì đã xử lý xong và không muốn gây phiền hà.",
+      "2": "Thay thuốc mới, xử lý rác sắc nhọn theo đúng quy trình, ghi chú ngắn trong sổ theo dõi thiết bị và báo cho trưởng khoa vào cuối ca.",
+      "3": "Thay thuốc mới, xử lý rác sắc nhọn theo đúng quy trình, lập báo cáo sự cố nội bộ, ghi mốc giờ phát hiện và cập nhật nhật ký kiểm tra thiết bị cấp cứu.",
+      "4": "Thay thuốc mới, xử lý rác sắc nhọn theo đúng quy trình, lập báo cáo sự cố nội bộ và gửi lên Ban QLCL, ghi mốc giờ phát hiện theo TT 20/2021 và cập nhật hồ sơ điện tử theo chuẩn IPSG.",
+      "5": "Thay thuốc mới, xử lý rác sắc nhọn theo đúng quy trình, lập báo cáo sự cố nội bộ và gửi lên Ban QLCL, đồng thời đề xuất cải tiến quy trình kiểm tra thuốc cận hạn và giám sát chất thải y tế dựa trên phân tích nguyên nhân gốc theo NĐ 96/2023."
+    }
+  }
+]

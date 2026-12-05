@@ -1,0 +1,553 @@
+[
+  {
+    "key": "exp-noi_soi_tmh-c1-b1-i07jd",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi, lần đầu nội soi thanh quản tại Phòng Nội soi TMH, biểu hiện lo âu rõ, nhịp tim 102 lần/phút, từ chối dùng thuốc tê xịt. Điều dưỡng cần chuẩn bị tâm lý và tư thế nằm trước nội soi trong vòng 10 phút.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào để đảm bảo an toàn và hợp tác của bệnh nhân?",
+    "sourceRef": "TT 51/2017, SYT TP.HCM v2.0 CV 3120/SYT-NVY, AIDET",
+    "levels": {
+      "1": "Giải thích ngắn về quy trình nội soi rồi yêu cầu bệnh nhân nằm ngay xuống bàn mà không kiểm tra lại mức độ lo âu hay tư thế cổ.",
+      "2": "Dùng ngôn ngữ đơn giản giải thích từng bước nội soi, hướng dẫn hít thở sâu, kiểm tra tư thế nằm ngửa cổ ngửa nhẹ và hỏi cảm giác thoải mái.",
+      "3": "Đánh giá mức độ lo âu bằng thang điểm 0–10, kết hợp kỹ thuật AIDET, điều chỉnh tư thế cổ bằng gối nhỏ, đồng thời báo bác sĩ nếu có dấu hiệu phản vệ sớm.",
+      "4": "Ghi nhận yếu tố nguy cơ lo âu (tiền sử dị ứng, trải nghiệm y khoa tiêu cực), phối hợp với chuyên gia Tâm lý qua hệ thống gọi nhanh nội bộ để can thiệp tức thì.",
+      "5": "Triển khai bảng kiểm chuẩn hóa đánh giá tâm lý trước nội soi TMH, tích hợp vào phần mềm HIS, cập nhật dữ liệu để cải tiến quy trình sàng lọc cho nhóm bệnh nhân dễ hoảng loạn."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c1-b1-pai7e",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi mũi xoang, bạn phát hiện ống nội soi cứng bị trầy xước nhẹ ở phần đầu cong. Ca tiếp theo đã vào phòng chờ, bác sĩ đang yêu cầu bắt đầu ngay.",
+    "prompt": "Hành động nào phù hợp nhất với quy trình tiệt khuẩn và an toàn người bệnh?",
+    "sourceRef": "TT 16/2018, QĐ 130, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Dùng cồn 90% lau nhanh bề mặt ống rồi đưa vào buồng nội soi vì bệnh nhân đã chờ lâu và bác sĩ yêu cầu gấp.",
+      "2": "Lập tức báo cáo trưởng nhóm, tạm hoãn ca tiếp theo, kiểm tra sổ nhật ký tiệt khuẩn và khởi động quy trình thay thế ống dự phòng.",
+      "3": "So sánh tổn thương với tiêu chí chấp nhận trong SOP tiệt khuẩn, chụp ảnh ghi nhận, đề xuất sử dụng ống dự phòng đã được kiểm định và cập nhật hồ sơ sự cố.",
+      "4": "Kích hoạt quy trình báo cáo sự cố thiết bị y tế theo QĐ 130, phối hợp Kỹ thuật y tế xác minh nguyên nhân, đồng thời điều phối ca nội soi sang phòng dự phòng có ống đạt chuẩn.",
+      "5": "Xây dựng ma trận rủi ro theo chu kỳ sử dụng ống nội soi, đề xuất cập nhật kế hoạch bảo trì dự phòng và tích hợp cảnh báo tự động trên phần mềm quản lý thiết bị y tế."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c1-b1-es8r9",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong lúc hỗ trợ bác sĩ nội soi tai, bệnh nhân nữ 68 tuổi đột ngột ho khan mạnh, tay run, da tái, mạch nhanh yếu. Bạn vừa hoàn tất đặt tư thế nằm nghiêng an toàn.",
+    "prompt": "Bạn sẽ ưu tiên can thiệp gì trong 60 giây đầu tiên?",
+    "sourceRef": "TT 51/2017, SYT TP.HCM v2.0 CV 3120/SYT-NVY, SBAR",
+    "levels": {
+      "1": "Ngay lập tức rút ống nội soi và gọi bác sĩ đến xem tình trạng bệnh nhân.",
+      "2": "Đánh giá nhanh đường thở – tuần hoàn – ý thức, giữ tư thế nghiêng an toàn, gọi hỗ trợ qua hệ thống intercom và báo bác sĩ bằng SBAR.",
+      "3": "Kiểm tra oxy bão hòa, đo huyết áp, chuẩn bị sẵn bộ cấp cứu phản vệ, đồng thời xác nhận lại tiền sử dị ứng thuốc tê và thuốc co mạch.",
+      "4": "Thực hiện quy trình xử trí sốc phản vệ theo TT 51/2017, phối hợp bác sĩ TMH và bác sĩ Hồi sức cấp cứu qua liên phòng để chuyển tuyến nội bộ nếu cần.",
+      "5": "Phân tích nguyên nhân gốc rễ sau sự việc, đề xuất cập nhật checklist sàng lọc phản vệ cá thể hóa cho bệnh nhân cao tuổi và tích hợp vào phần mềm khám ngoại trú."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c1-b1-3glpo",
+    "domainCode": "C1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Bạn phụ trách thu gom chất thải sau 3 ca nội soi TMH: bông gạc dính máu, ống hút chân không, vỏ bao bì vật tư tiệt khuẩn, và một chai thuốc tê thừa chưa mở nắp. Phòng Tâm lý vừa gửi yêu cầu hỗ trợ bệnh nhân hoảng loạn sau nội soi.",
+    "prompt": "Bạn sẽ sắp xếp ưu tiên xử lý như thế nào?",
+    "sourceRef": "TT 20/2021, SYT TP.HCM v2.0 CV 3120/SYT-NVY, WHO Safe Waste Management",
+    "levels": {
+      "1": "Thu gom hết chất thải vào túi vàng rồi gọi đồng nghiệp hỗ trợ xử lý, bỏ qua yêu cầu từ Phòng Tâm lý.",
+      "2": "Phân loại chất thải theo quy định TT 20/2021, xử lý thuốc tê thừa theo quy trình dược phẩm, sau đó báo Phòng Tâm lý qua email về khả năng hỗ trợ sau giờ.",
+      "3": "Phân loại ngay tại nguồn theo nhóm nguy cơ, ghi nhãn đầy đủ, đồng thời gửi tin nhắn ngắn qua hệ thống nội bộ tới chuyên gia Tâm lý kèm mã bệnh nhân và mức độ khẩn cấp.",
+      "4": "Kích hoạt quy trình phối hợp đa chuyên khoa: giao chất thải cho nhân viên vận chuyển được đào tạo, đồng thời cử điều dưỡng có chứng chỉ sơ cấp tâm lý hỗ trợ bệnh nhân theo kịch bản đã phê duyệt.",
+      "5": "Xây dựng ma trận phân công vai trò – thời gian – trách nhiệm trong quản lý chất thải và hỗ trợ tâm lý sau nội soi, tích hợp vào kế hoạch cải tiến chất lượng hàng quý của cụm chuyên khoa."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c1-b1-sw91i",
+    "domainCode": "C1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong 3 tháng gần đây, tỷ lệ nhiễm khuẩn vết nội soi TMH tăng 12% so với trung bình năm, tập trung ở nhóm bệnh nhân tiểu đường và sử dụng corticoid. Hệ thống giám sát chưa cảnh báo sớm do thiếu chỉ số theo dõi hậu nội soi.",
+    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nào để ngăn ngừa tái diễn và nâng cao chất lượng chăm sóc?",
+    "sourceRef": "TT 16/2018, TT 20/2021, QĐ 130, SYT TP.HCM v2.0 CV 3120/SYT-NVY, IPSG",
+    "levels": {
+      "1": "Nhắc nhở điều dưỡng tuân thủ rửa tay trước mỗi ca và ghi chép đầy đủ vào sổ theo dõi.",
+      "2": "Đề xuất bổ sung mục theo dõi nhiễm khuẩn hậu nội soi vào biểu mẫu điện tử, đào tạo lại nhóm điều dưỡng về tiêu chuẩn tiệt khuẩn ống nội soi.",
+      "3": "Phân tích dữ liệu nhiễm khuẩn theo yếu tố nguy cơ, đề xuất cập nhật checklist theo dõi hậu nội soi cho nhóm bệnh nhân suy giảm miễn dịch và tích hợp cảnh báo tự động.",
+      "4": "Dẫn dắt nhóm cải tiến chất lượng đa phòng (TMH, Nội tiết, Dược, Kiểm soát nhiễm khuẩn) để xây dựng quy trình sàng lọc – theo dõi – can thiệp hậu nội soi cá thể hóa.",
+      "5": "Thiết kế hệ thống giám sát chất lượng tích hợp AI phân tích xu hướng nhiễm khuẩn, tự động đề xuất điều chỉnh quy trình tiệt khuẩn, vật tư và theo dõi bệnh nhân, được phê duyệt bởi Hội đồng QLCL bệnh viện."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c2-b2-iajxh",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi, lần đầu nội soi mũi xoang tại Phòng Nội soi TMH, biểu hiện lo âu rõ, thở nhanh, tay run. Nhân viên y tế cần hướng dẫn tư thế ngồi đúng và giải thích ngắn gọn quy trình trước khi bác sĩ vào phòng.",
+    "prompt": "Bạn sẽ thực hiện bước chuẩn bị tâm lý và tư thế an toàn như thế nào trong tình huống này?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 51/2017 Điều 8; AIDET mô hình giao tiếp y khoa",
+    "levels": {
+      "1": "Giải thích sơ lược bằng tiếng địa phương, không kiểm tra hiểu biết bệnh nhân, bỏ qua tư thế ngồi và không ghi chép phản ứng lo âu.",
+      "2": "Dùng ngôn ngữ đơn giản, nhắc bệnh nhân ngồi thẳng lưng, hai bàn chân chạm sàn, không kiểm tra lại mức độ lo âu sau giải thích.",
+      "3": "Hỏi mở về nỗi sợ cụ thể, điều chỉnh tư thế dựa trên thể trạng, dùng minh họa hình ảnh nội soi đơn giản, ghi nhận phản ứng vào sổ theo dõi.",
+      "4": "Áp dụng thang điểm lo âu GAD-2, điều chỉnh tư thế theo khuyến cáo WHO về tư thế an toàn cho nội soi TMH, báo cáo bác sĩ nếu điểm ≥6.",
+      "5": "Kết hợp đánh giá lo âu, tư thế và nhịp tim, chủ động đề xuất can thiệp tâm lý nhẹ (thở sâu có hướng dẫn) và cập nhật hồ sơ điện tử theo tiêu chuẩn IPSG."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c2-b2-kv0hj",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi thanh quản, ống nội soi mềm được đưa về khu vực xử lý. Bạn là điều dưỡng phụ trách khử khuẩn và phát hiện vết máu còn sót trên thân ống dù đã rửa sơ bộ.",
+    "prompt": "Hành động xử lý ống nội soi mềm đúng quy trình khử khuẩn mức độ cao theo TT 16/2018 là gì?",
+    "sourceRef": "TT 16/2018/TT-BYT Điều 12, Phụ lục III; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Dùng khăn giấy lau sạch vết máu rồi ngâm ống vào dung dịch khử khuẩn thông thường, không ghi chép sự cố.",
+      "2": "Rửa lại bằng nước muối sinh lý, ngâm ống trong dung dịch glutaraldehyd 2% đủ thời gian, không kiểm tra tính toàn vẹn ống.",
+      "3": "Rửa kỹ dưới vòi chảy với bàn chải chuyên dụng, ngâm đúng nồng độ và thời gian theo bảng hướng dẫn TT 16/2018, kiểm tra rò rỉ bằng máy thử áp lực.",
+      "4": "Thực hiện đầy đủ các bước theo SOP nội bộ, ghi chép mã số ống, thời gian xử lý, người thực hiện và kết quả kiểm tra áp lực vào hệ thống quản lý thiết bị.",
+      "5": "Kết hợp kiểm tra vi sinh định kỳ mẫu nước ngâm, đề xuất cải tiến quy trình kiểm tra vết máu bằng đèn UV và tích hợp cảnh báo tự động trong phần mềm quản lý tiệt khuẩn."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c2-b2-5v1tj",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong ca nội soi tai giữa có đặt ống thông khí, bác sĩ yêu cầu hỗ trợ giữ tư thế đầu bệnh nhân ổn định trong khi thao tác. Bệnh nhân là trẻ 6 tuổi, liên tục ngọ nguậy và khóc.",
+    "prompt": "Bạn sẽ phối hợp hỗ trợ bác sĩ duy trì tư thế an toàn và hiệu quả trong thủ thuật nội soi TMH cho trẻ em như thế nào?",
+    "sourceRef": "TT 51/2017 Điều 11; SYT TP.HCM v2.0 CV 3120/SYT-NVY; Benner’s Novice to Expert",
+    "levels": {
+      "1": "Dùng tay giữ đầu trẻ mạnh để cố định, không giải thích với phụ huynh, không quan sát dấu hiệu bất thường.",
+      "2": "Hướng dẫn phụ huynh ôm trẻ theo tư thế ôm vòng, giữ đầu nhẹ nhàng, theo dõi nhịp thở nhưng không ghi chép.",
+      "3": "Kết hợp tư thế ôm vòng của phụ huynh và đệm kê cổ phù hợp, dùng lời nói trấn an ngắn, ghi nhận thời gian giữ tư thế và phản ứng trẻ.",
+      "4": "Áp dụng checklist tư thế an toàn cho trẻ nội soi TMH, đánh giá lại tư thế mỗi 3 phút, báo cáo bác sĩ nếu trẻ có dấu hiệu nghẹt thở hoặc tím tái.",
+      "5": "Tích hợp đánh giá tư thế với thang điểm đau FLACC, đề xuất cải tiến bộ đệm kê cổ theo kích thước đầu trẻ và đào tạo lại phụ huynh qua video minh họa."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c2-b2-5fh4u",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau nội soi mũi xoang, bệnh nhân nữ 62 tuổi kêu chóng mặt, mạch nhanh 112 lần/phút, huyết áp tụt còn 90/60 mmHg. Người nhà cho biết bà đang điều trị tăng huyết áp và mới uống thuốc sáng nay.",
+    "prompt": "Bạn sẽ xử lý theo dõi hậu nội soi và phối hợp xử trí tình huống suy tuần hoàn nghi do phản vệ/tác dụng phụ thuốc tê như thế nào?",
+    "sourceRef": "TT 51/2017 Điều 14; SYT TP.HCM v2.0 CV 3120/SYT-NVY; SBAR protocol",
+    "levels": {
+      "1": "Cho bệnh nhân nằm xuống, đo lại huyết áp một lần rồi gọi bác sĩ, không báo cáo tình trạng trước đó.",
+      "2": "Đặt bệnh nhân nằm đầu thấp, đo mạch – HA 2 lần cách nhau 2 phút, gọi bác sĩ TMH và ghi chép sơ bộ vào sổ theo dõi.",
+      "3": "Áp dụng SBAR báo cáo bác sĩ: triệu chứng, dấu hiệu, hành động đã làm, đề nghị hỗ trợ cấp cứu; đồng thời khởi động quy trình xử trí sốc phản vệ theo hướng dẫn.",
+      "4": "Kích hoạt hệ thống báo động nội bộ, truyền dịch NaCl 0,9% theo chỉ định, theo dõi ECG liên tục, cập nhật hồ sơ điện tử và thông báo phòng Cấp cứu – Hồi sức.",
+      "5": "Phối hợp đa phòng (TMH – Cấp cứu – Dược – Tâm lý), phân tích nguyên nhân gốc từ việc dùng thuốc tê và thuốc nền, đề xuất điều chỉnh phác đồ tiền nội soi cho nhóm bệnh nhân tương tự."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c3-b3-255qw",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi, lần đầu nội soi mũi xoang tại Phòng Nội soi TMH, biểu hiện lo âu rõ, nhịp tim 98 lần/phút, hỏi liên tục về nguy cơ chảy máu và đau. Bạn là điều dưỡng tiếp đón, chưa từng trực ca này trước đó.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào để đảm bảo an toàn tâm lý và thể chất cho bệnh nhân trước nội soi?",
+    "sourceRef": "TT 51/2017 Điều 8; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục II.3.a; WHO AIDET nguyên tắc 'Acknowledge'",
+    "levels": {
+      "1": "Giải thích ngắn gọn quy trình nội soi rồi đưa bệnh nhân vào phòng chờ mà không kiểm tra dấu hiệu sinh tồn hay đánh giá mức độ lo âu.",
+      "2": "Đo huyết áp, nhịp tim, hỏi sơ về tiền sử dị ứng thuốc tê và giải thích bằng ngôn ngữ đơn giản về tư thế nằm nghiêng an toàn trong nội soi.",
+      "3": "Dùng thang lo âu GAD-2 ngắn (2 câu) để định lượng mức độ căng thẳng, đồng thời hướng dẫn thở sâu 4-7-8 trong 3 phút trước khi gọi tên vào phòng soi.",
+      "4": "Kết hợp đánh giá sinh tồn, sàng lọc phản vệ theo TT 51/2017, dùng mô hình AIDET để truyền đạt rõ 3 bước: chuẩn bị – thực hiện – theo dõi, ghi chú vào hồ sơ điện tử.",
+      "5": "Ghi nhận mức lo âu cao, chủ động đề xuất bác sĩ TMH cân nhắc tiêm midazolam liều thấp theo phác đồ, đồng thời báo phòng Tâm lý hỗ trợ can thiệp sớm nếu cần."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c3-b3-kjegn",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi thanh quản có sinh thiết, bệnh nhân nữ 62 tuổi ho khan kéo dài, khạc ra máu cục nhỏ, SpO2 giảm còn 92% khi vận động nhẹ. Bạn đang xử lý ca thứ ba trong ca trực.",
+    "prompt": "Hành động tiếp theo của bạn trong phạm vi chuyên môn điều dưỡng ngoại trú TMH là gì?",
+    "sourceRef": "TT 51/2017 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục III.2.c; QĐ 130 Phụ lục 4 Mốc giờ theo dõi sau thủ thuật",
+    "levels": {
+      "1": "Cho bệnh nhân nằm nghỉ thêm 15 phút rồi gọi tên người kế tiếp, không ghi chép tình trạng ho hoặc máu khạc.",
+      "2": "Theo dõi SpO2 mỗi 5 phút, đo mạch – HA – nhiệt độ, ghi nhận lượng và đặc điểm máu khạc, báo cáo bác sĩ nội soi ngay khi SpO2 < 94%.",
+      "3": "Áp dụng quy trình SBAR báo cáo bác sĩ: tình trạng ho, máu khạc 0,5ml màu đỏ tươi, SpO2 92% khi đi lại, đề nghị khám lại ngay và xét nghiệm CBC.",
+      "4": "Khởi động quy trình theo dõi sau nội soi TMH: ghi đầy đủ vào form theo QĐ 130, kích hoạt cảnh báo hệ thống EMR, chuẩn bị sẵn ống hút, bình oxy lưu lượng 2L/phút.",
+      "5": "Phối hợp với điều dưỡng phòng Mắt – Da liễu để đánh giá nhanh khả năng xuất huyết đa cơ quan, đồng thời cập nhật dữ liệu vào hệ thống giám sát biến cố y khoa của bệnh viện."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c3-b3-suxs3",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi tai giữa, ống nội soi mềm đã được rửa sơ bộ tại chỗ. Bạn phát hiện vết xước nhỏ trên lớp vỏ cao su đầu ống và thấy hóa chất khử khuẩn còn dư trên khay dụng cụ.",
+    "prompt": "Bạn cần xử lý như thế nào để đảm bảo tuân thủ TT 16/2018 về khử khuẩn mức độ cao?",
+    "sourceRef": "TT 16/2018 Điều 11; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục IV.1.b; ISO 15883-4:2018",
+    "levels": {
+      "1": "Tiếp tục ngâm ống trong dung dịch khử khuẩn 10 phút như thường lệ rồi đưa đi tiệt khuẩn.",
+      "2": "Loại bỏ ống khỏi quy trình, báo kỹ thuật viên kiểm tra vết xước và ghi vào sổ kiểm soát chất lượng dụng cụ.",
+      "3": "Dừng ngay quy trình khử khuẩn, chụp ảnh vết xước, gửi báo cáo sự cố qua hệ thống QLCL và đề nghị kiểm định lại ống trước khi tái sử dụng.",
+      "4": "Áp dụng quy trình xử lý dụng cụ tổn thương theo TT 16/2018 Mục 4.3.2: cách ly – ghi nhãn – kiểm định – cập nhật nhật ký tiệt khuẩn và thông báo trưởng khoa.",
+      "5": "Phối hợp với phòng QLCL/IPSG rà soát lại chu kỳ bảo trì ống nội soi, đề xuất cập nhật SOP khử khuẩn cho nhóm ống mềm có vết xước vi mô dựa trên dữ liệu 6 tháng gần nhất."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c3-b3-xrh91",
+    "domainCode": "C3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong ca nội soi mũi xoang có cắt polyp, bệnh nhân nam 38 tuổi đột ngột co giật sau tiêm lidocain tại chỗ. Bác sĩ đang tiến hành cầm máu, bạn là điều dưỡng duy nhất có mặt tại thời điểm xảy ra.",
+    "prompt": "Hành động cấp cứu ban đầu phù hợp với vai trò điều dưỡng ngoại trú TMH là gì?",
+    "sourceRef": "TT 51/2017 Điều 15; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục III.4.d; WHO Emergency Triage Protocol",
+    "levels": {
+      "1": "Ngừng thủ thuật, gọi bác sĩ khác đến hỗ trợ và chờ chỉ đạo mà không can thiệp gì thêm.",
+      "2": "Đặt bệnh nhân nằm nghiêng an toàn, mở đường thở, đo SpO2 và nhịp tim, báo ngay cho bác sĩ gây mê và phòng Cấp cứu.",
+      "3": "Thực hiện đánh giá ABC nhanh, khởi động quy trình phản vệ theo TT 51/2017, chuẩn bị sẵn adrenaline 1:1000 và dexamethason tĩnh mạch.",
+      "4": "Áp dụng kịch bản cấp cứu phản vệ theo hướng dẫn SYT TP.HCM v2.0: ghi chép thời điểm khởi phát, liều thuốc tê, triệu chứng và can thiệp từng bước theo checklist.",
+      "5": "Sau ổn định, phối hợp cùng phòng Tâm lý xây dựng bản tường trình sự cố theo mô hình RCA, đề xuất sửa đổi quy trình tiêm thuốc tê tại chỗ cho nhóm bệnh nhân có tiền sử co giật."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-c3-b3-t6myx",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Bạn phát hiện 3 túi chất thải y tế màu vàng (chứa bông gạc dính máu sau nội soi) được để chung với túi rác thường trong hành lang khu vực TMH – Da liễu – Mắt. Nhân viên vệ sinh vừa rời đi.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào theo đúng quy định quản lý chất thải y tế?",
+    "sourceRef": "TT 20/2021 Điều 9; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục V.1.c; NĐ 96/2023 Điều 14",
+    "levels": {
+      "1": "Chuyển các túi sang thùng phân loại đúng màu ngay tại chỗ mà không báo cáo hay ghi chép gì thêm.",
+      "2": "Đóng kín lại các túi, dán nhãn ‘Chất thải nguy hại’ và chuyển về khu vực tập kết chất thải y tế theo đúng tuyến quy định.",
+      "3": "Kiểm tra mã số túi, xác minh nguồn phát sinh, lập biên bản vi phạm và gửi tới trưởng bộ phận vệ sinh cùng trưởng khoa TMH.",
+      "4": "Thực hiện đúng quy trình xử lý sai sót theo TT 20/2021: cách ly – báo cáo – ghi nhận vào hệ thống quản lý chất thải – cập nhật sổ theo dõi chất thải nguy hại.",
+      "5": "Phối hợp với phòng Da liễu – Mắt – YHCT triển khai đào tạo lại quy trình phân loại chất thải cho toàn cụm, kèm kiểm tra thực tế hàng tuần và đánh giá KPI cải tiến."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p1-b4-7z2ft",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi, lần đầu nội soi thanh quản, lo âu rõ, nhịp tim 102 lần/phút, không có tiền sử dị ứng. Bạn cần hướng dẫn tư thế nằm ngửa cổ ngửa tối ưu và giải thích ngắn gọn về quy trình để giảm căng thẳng trước khi bác sĩ vào phòng.",
+    "prompt": "Bạn sẽ thực hiện bước chuẩn bị tâm lý và tư thế an toàn như thế nào trong trường hợp này?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 51/2017 Điều 8; WHO AIDET Framework",
+    "levels": {
+      "1": "Hỏi bệnh nhân đã từng nội soi chưa rồi bảo ngồi chờ ở ghế ngoài hành lang cho đến khi bác sĩ gọi.",
+      "2": "Giải thích ngắn gọn: 'Anh sẽ nằm ngửa, đầu ngửa ra sau, bác sĩ sẽ dùng ống nhỏ soi qua mũi hoặc miệng', không hỏi cảm xúc.",
+      "3": "Hướng dẫn tư thế ngửa cổ đúng, kiểm tra độ linh hoạt cổ, đồng thời hỏi cảm xúc và cung cấp 2–3 câu trấn an dựa trên phản ứng cụ thể của bệnh nhân.",
+      "4": "Áp dụng mô hình AIDET: chào – giới thiệu – giải thích – dự đoán – cảm ơn; kết hợp đánh giá lo âu bằng thang điểm GAD-2 ngắn và điều chỉnh tư thế theo đặc điểm giải phẫu bệnh nhân.",
+      "5": "Ghi nhận mức độ lo âu, phối hợp với điều dưỡng Tâm lý để triển khai can thiệp sớm nếu GAD-2 ≥ 3; cập nhật vào hồ sơ điện tử và đề xuất cải tiến tờ hướng dẫn nội soi có minh họa tư thế cá thể hóa."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p1-b4-z4heq",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi mũi xoang, bạn phát hiện ống nội soi cứng còn dính dịch tiết niêm mạc và máu khô tại khe hút. Phòng khử khuẩn đang bận xử lý ca khác. Bạn cần đảm bảo tiệt khuẩn đúng TT 16/2018 trước ca tiếp theo sau 15 phút.",
+    "prompt": "Bạn sẽ xử lý tình huống khử khuẩn ống nội soi giữa hai ca như thế nào?",
+    "sourceRef": "TT 16/2018 về Tiêu chuẩn khử khuẩn, tiệt khuẩn thiết bị y tế; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Đưa ống cho kỹ thuật viên khử khuẩn và chờ họ xử lý xong mới lấy lại cho ca sau.",
+      "2": "Lau sơ bề mặt ống bằng gạc tẩm cồn 70%, sau đó gửi ngay đến phòng khử khuẩn theo quy trình thường quy.",
+      "3": "Thực hiện làm sạch sơ bộ tại chỗ theo đúng bước: rửa – lau – ngâm enzym, ghi chép đầy đủ thời gian và người thực hiện trước khi chuyển đi.",
+      "4": "Áp dụng quy trình 5 bước làm sạch sơ bộ tại buồng nội soi (rửa – lau – ngâm enzym – súc rửa – lau khô), kiểm tra tính toàn vẹn ống và ghi nhận vào sổ theo dõi khử khuẩn liên hoàn.",
+      "5": "Kích hoạt quy trình khẩn cấp: báo trưởng khoa, kích hoạt bộ kit tiệt khuẩn nhanh đạt tiêu chuẩn ISO 15883, đồng thời đề xuất điều chỉnh lịch ca để đảm bảo khoảng cách tối thiểu 20 phút giữa các ca nội soi."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p1-b4-0hkp1",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Bệnh nhân nữ 62 tuổi, nội soi tai giữa qua đường ống mềm, sau thủ thuật xuất hiện chảy máu nhẹ từ lỗ tai trái, huyết áp 90/60 mmHg, chóng mặt khi ngồi dậy. Bạn đang một mình trực ca chiều.",
+    "prompt": "Bạn sẽ theo dõi và xử lý ban đầu như thế nào sau nội soi?",
+    "sourceRef": "TT 51/2017 về Hướng dẫn xử trí phản vệ và biến chứng gây mê, gây tê; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Cho bệnh nhân nằm yên, đo huyết áp rồi gọi bác sĩ đến khám lại sau khi xong ca nội soi khác.",
+      "2": "Đo lại huyết áp, mạch, SpO2; đặt bệnh nhân nằm đầu thấp, nghiêng sang phải, theo dõi thêm 15 phút rồi báo bác sĩ.",
+      "3": "Đánh giá mức độ chảy máu, dấu hiệu sốc (mạch nhanh, da lạnh, ý thức), khởi động quy trình theo dõi sau nội soi 30 phút và thông báo ngay bác sĩ trực.",
+      "4": "Áp dụng bảng kiểm theo dõi sau nội soi TMH gồm 7 chỉ số (mạch, HA, SpO2, chảy máu, nôn, chóng mặt, phản ứng thuốc), ghi chép điện tử tức thì và kích hoạt SBAR báo cáo bác sĩ.",
+      "5": "Triển khai quy trình ứng phó biến chứng sau nội soi theo ma trận rủi ro cấp độ 2, đồng thời đề xuất cập nhật sổ theo dõi điện tử tích hợp cảnh báo tự động khi HA < 95/60 hoặc SpO2 < 94%."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p1-b4-gl9s5",
+    "domainCode": "P1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân trẻ 8 tuổi được bố đưa đến nội soi thanh quản. Bố rất lo lắng, yêu cầu không dùng thuốc tê, nhưng con không hợp tác, khóc nhiều. Bác sĩ đề nghị hỗ trợ gây tê tại chỗ và cố định nhẹ. Bạn cần phối hợp với phòng Tâm lý và YHCT cùng cụm.",
+    "prompt": "Bạn sẽ phối hợp đa chuyên khoa như thế nào để đảm bảo an toàn và hiệu quả nội soi?",
+    "sourceRef": "QĐ 130/QĐ-BYT về Quản lý vật tư y tế; TT 20/2021 về Chất thải y tế; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Báo bác sĩ rằng bệnh nhân không hợp tác, đề nghị hoãn ca và chuyển sang ngày khác khi có người hỗ trợ.",
+      "2": "Dùng băng dán cố định tay trẻ, phun tê tại chỗ theo đơn, sau đó mời bác sĩ vào thực hiện nội soi ngay lập tức.",
+      "3": "Liên hệ điều dưỡng Tâm lý để hỗ trợ làm quen 10 phút trước ca, đồng thời báo YHCT chuẩn bị bài xoa bóp thư giãn cổ – vai cho trẻ trước khi vào phòng.",
+      "4": "Triển khai kế hoạch phối hợp 3 bên: Tâm lý (can thiệp hành vi trước ca), YHCT (xoa bóp giảm lo âu), và TMH (điều chỉnh liều tê, chọn ống mềm phù hợp), ghi chép đầy đủ vào hồ sơ chung.",
+      "5": "Xây dựng checklist phối hợp đa chuyên khoa cho nội soi TMH trẻ em, tích hợp vào hệ thống quản lý chất lượng cụm Da liễu–Mắt–YHCT–TMH–Tâm lý và đề xuất phê duyệt làm tài liệu chuẩn nội bộ."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p1-b4-ceb37",
+    "domainCode": "P1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau ca nội soi thanh quản có sinh thiết, bạn thu gom chất thải gồm: gạc dính máu, ống sinh thiết đã sử dụng, bơm tiêm có kim, và túi đựng mẫu bệnh phẩm. Phòng xử lý chất thải đang tạm ngừng hoạt động do bảo trì.",
+    "prompt": "Bạn sẽ quản lý chất thải y tế trong tình huống này như thế nào?",
+    "sourceRef": "TT 20/2021 về Quản lý chất thải y tế; QĐ 130/QĐ-BYT; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Đặt tất cả chất thải vào một túi màu vàng, buộc chặt và để trong tủ dưới bồn rửa cho đến khi phòng xử lý mở lại.",
+      "2": "Phân loại sơ bộ: gạc và ống sinh thiết vào túi vàng, bơm tiêm có kim vào hộp chống đâm thủng, đợi chuyển sau.",
+      "3": "Phân loại đúng loại, màu túi và ký hiệu theo TT 20/2021; lưu trữ tạm thời tại khu vực riêng, ghi nhãn đầy đủ thời gian và người chịu trách nhiệm.",
+      "4": "Áp dụng bảng kiểm phân loại chất thải TMH kèm mã QR truy xuất hướng dẫn, lưu trữ tạm thời trong tủ chuyên dụng có khóa, báo cáo qua hệ thống giám sát chất thải điện tử.",
+      "5": "Kích hoạt quy trình xử lý khẩn cấp chất thải: vận chuyển bằng xe đẩy chuyên dụng đến điểm tập kết gần nhất, đồng thời đề xuất cải tiến hệ thống cảnh báo bảo trì phòng xử lý chất thải tự động qua phần mềm QLCL."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p2-b5-mgilk",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 45 tuổi, lần đầu nội soi mũi xoang tại Phòng Nội soi TMH, tỏ vẻ lo âu, hỏi liên tục về nguy cơ chảy máu và đau. Bạn là điều dưỡng tiếp đón, chưa từng hỗ trợ ca nội soi nào trước đây.",
+    "prompt": "Bạn sẽ thực hiện bước chuẩn bị tâm lý và tư thế an toàn nào phù hợp với năng lực nền tảng?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 51/2017 Điều 8; Benner’s Novice Stage",
+    "levels": {
+      "1": "Giải thích ngắn gọn quy trình bằng từ ngữ đơn giản, hướng dẫn bệnh nhân ngồi thẳng lưng, hai tay đặt lên đùi, không nói chuyện trong lúc bác sĩ thao tác.",
+      "2": "Dùng ngôn ngữ dễ hiểu để mô tả từng bước nội soi, nhắc bệnh nhân hít thở sâu, kiểm tra tư thế ngồi đúng và đảm bảo đầu được kê cao vừa phải.",
+      "3": "Đánh giá mức độ lo âu qua biểu cảm và câu hỏi mở, điều chỉnh lời giải thích theo phản ứng thực tế, đồng thời kiểm tra tư thế đầu – cổ – vai phù hợp với tiêu chuẩn an toàn TMH.",
+      "4": "Kết hợp kỹ thuật AIDET (Acknowledge, Introduce, Duration, Explanation, Thank) và tư thế chuẩn theo bảng hướng dẫn SYT TP.HCM v2.0, ghi chép nhận định vào hồ sơ điện tử.",
+      "5": "Tích hợp đánh giá tâm lý sơ bộ với thang điểm GAD-2, điều chỉnh tư thế dựa trên đặc điểm giải phẫu cá thể, cập nhật quy trình chuẩn bị vào sổ tay đào tạo nội bộ phòng."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p2-b5-mf7y8",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong ca nội soi thanh quản có gây tê tại chỗ, bệnh nhân đột ngột ho sặc, khó thở nhẹ sau tiêm lidocain. Bác sĩ yêu cầu tạm dừng và đánh giá nhanh.",
+    "prompt": "Bạn sẽ hỗ trợ bác sĩ xử lý tình huống này như thế nào ở mức vận hành chuẩn?",
+    "sourceRef": "TT 51/2017 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY; WHO Injection Safety",
+    "levels": {
+      "1": "Đưa ngay bình oxy, gọi bác sĩ cấp cứu và ngừng mọi thao tác, chờ chỉ đạo thêm từ trưởng khoa.",
+      "2": "Theo dõi mạch – SpO2 – nhịp thở, sẵn sàng hút đờm, giữ đường thở thông thoáng, báo cáo nhanh diễn biến cho bác sĩ điều trị.",
+      "3": "Đánh giá dấu hiệu phản vệ sớm (ngứa họng, phù mặt), khởi động quy trình xử trí sốc phản vệ theo TT 51/2017, đồng thời ghi chép thời điểm tiêm và liều thuốc.",
+      "4": "Kích hoạt hệ thống báo động nội bộ theo kịch bản ứng phó khẩn cấp phòng TMH, phối hợp bác sĩ thực hiện xử trí theo phác đồ sốc phản vệ, cập nhật hồ sơ theo SBAR.",
+      "5": "Phân tích nguyên nhân ho sặc qua dữ liệu hồ sơ và video quay lại ca nội soi, đề xuất cải tiến quy trình tiêm tê và checklist đánh giá trước tiêm cho nhóm nội soi."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p2-b5-f3nsd",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi mũi xoang, bệnh nhân nữ 62 tuổi kêu chóng mặt, vã mồ hôi, huyết áp 90/60 mmHg. Người nhà lo lắng, yêu cầu chuyển viện ngay.",
+    "prompt": "Bạn sẽ theo dõi và xử lý hậu nội soi như thế nào ở mức vận hành chuẩn?",
+    "sourceRef": "TT 51/2017 Điều 14; QĐ 130/2022 về mốc giờ chăm sóc; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Đo lại huyết áp sau 5 phút, cho bệnh nhân nằm nghỉ, báo bác sĩ và chờ chỉ định chuyển tuyến nếu cần.",
+      "2": "Theo dõi mạch, huyết áp, SpO2 mỗi 5 phút trong 30 phút đầu, đảm bảo bệnh nhân nằm đầu thấp, uống nước ấm nếu tỉnh táo và không buồn nôn.",
+      "3": "Loại trừ nguyên nhân do mất máu hoặc phản ứng thuốc tê, đánh giá mức độ choáng theo thang điểm Shock Index, ghi chép đầy đủ vào phiếu theo dõi hậu nội soi.",
+      "4": "Áp dụng quy trình theo dõi hậu thủ thuật theo QĐ 130, phối hợp bác sĩ TMH và bác sĩ nội tổng quát đánh giá, cập nhật kết quả vào hệ thống HIS theo mốc giờ quy định.",
+      "5": "Xây dựng biểu đồ theo dõi tự động trên phần mềm quản lý nội soi, tích hợp cảnh báo sớm choáng dựa trên dữ liệu sinh hiệu và yếu tố nguy cơ cá thể hóa."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p2-b5-554er",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Ca nội soi tai giữa có sử dụng ống nội soi cứng, sau đó phát hiện vết xước nhỏ trên bề mặt ống. Nhân viên khử khuẩn đề nghị vẫn tiệt khuẩn theo quy trình thường quy vì chưa ảnh hưởng chức năng.",
+    "prompt": "Bạn sẽ xử lý quy trình khử khuẩn/tiệt khuẩn ống nội soi như thế nào khi phát hiện tổn thương vật lý?",
+    "sourceRef": "TT 16/2018 Điều 11; QCVN 17:2020/BYT; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Ghi nhận tổn thương vào sổ nhật ký thiết bị và gửi ống đi kiểm định kỹ thuật theo lịch định kỳ của bệnh viện.",
+      "2": "Ngừng sử dụng ống ngay lập tức, báo cáo trưởng phòng và gửi đi kiểm định kỹ thuật theo quy định TT 16/2018.",
+      "3": "Lập biên bản sự cố, chụp ảnh vết xước, đối chiếu với tiêu chuẩn QCVN 17:2020 về độ nguyên vẹn ống nội soi, tạm đình chỉ sử dụng cho đến khi có kết luận kiểm định.",
+      "4": "Phối hợp phòng Kỹ thuật và Trung tâm Kiểm soát Nhiễm khuẩn xác minh nguyên nhân, cập nhật vào hệ thống quản lý rủi ro lâm sàng theo IPSG 2023.",
+      "5": "Đề xuất cập nhật SOP khử khuẩn nội soi với bước kiểm tra thị giác bắt buộc trước – sau mỗi ca, tích hợp vào hệ thống quản lý chất lượng phòng TMH."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p2-b5-lqshz",
+    "domainCode": "P2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nội soi mũi xoang có thẻ BHYT loại 2, nhưng vật tư tiêu hao (bông, kim, ống hút) vượt định mức QĐ 130. Bệnh nhân yêu cầu giải thích rõ chi phí ngoài BHYT.",
+    "prompt": "Bạn sẽ phối hợp với các phòng ban để giải quyết vấn đề thanh toán và truyền thông vật tư như thế nào?",
+    "sourceRef": "QĐ 130/2022/BYT; TT 20/2021 về chất thải; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Chuyển bệnh nhân đến phòng Kế toán để giải thích chi tiết, không can thiệp vào chính sách thanh toán.",
+      "2": "Giải thích rõ khoản chi phí ngoài BHYT theo danh mục QĐ 130, cung cấp bảng kê vật tư đã sử dụng và hướng dẫn bệnh nhân đến phòng KHTC.",
+      "3": "So sánh vật tư sử dụng với định mức QĐ 130, ghi chú lý do vượt (ví dụ: chảy máu nhiều, cấu trúc解 phẫu bất thường), báo cáo trưởng phòng để xác nhận và hỗ trợ giải trình.",
+      "4": "Phối hợp phòng Tài chính – Kế toán và phòng Khám bệnh xây dựng tờ rơi giải thích chi phí vật tư ngoại trú, cập nhật vào hệ thống tư vấn BHYT điện tử.",
+      "5": "Thiết kế công cụ tính toán chi phí vật tư tự động theo chẩn đoán và thủ thuật, tích hợp với hệ thống HIS và gửi cảnh báo sớm cho điều dưỡng trước khi thực hiện nội soi."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p3-b6-5215s",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong ca nội soi mũi xoang, bác sĩ yêu cầu hút dịch liên tục và thay đầu dò quan sát. Bệnh nhân ho đột ngột khiến ống nội soi bị giật mạnh, đầu dò trượt khỏi vị trí quan sát chính xác.",
+    "prompt": "Bạn sẽ hỗ trợ bác sĩ xử lý tình huống này như thế nào trong quá trình nội soi?",
+    "sourceRef": "TT 16/2018 Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY; Benner Novice-to-Expert",
+    "levels": {
+      "1": "Chờ bác sĩ ra hiệu mới hành động, không chủ động kiểm tra lại vị trí đầu dò hoặc ổn định tay cầm ống nội soi.",
+      "2": "Ngay lập tức giữ cố định tay cầm ống nội soi, nhắc bác sĩ tạm dừng, sau đó thay đầu dò theo đúng quy trình đã học.",
+      "3": "Đồng thời ổn định tay cầm, báo cáo ngắn gọn tình huống theo SBAR, kiểm tra tính nguyên vẹn đầu dò và kết nối thiết bị trước khi tiếp tục.",
+      "4": "Ghi nhận thời điểm và nguyên nhân giật ống, đề xuất bác sĩ sử dụng kẹp cố định mềm hơn ở ca sau, cập nhật vào nhật ký vận hành thiết bị.",
+      "5": "Phát triển quy trình hỗ trợ nội soi mũi xoang có yếu tố phòng ngừa giật ống (góc đặt đầu dò, kỹ thuật cầm tay, tín hiệu phi ngôn ngữ), được phê duyệt bởi Hội đồng TMH – Kỹ thuật y tế."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p3-b6-k9cjj",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nội soi họng, ống nội soi cứng cần khử khuẩn mức độ cao. Bạn phát hiện vết máu còn bám trên thân ống dù đã rửa sơ bộ, và thời gian giữa hai ca chỉ còn 12 phút.",
+    "prompt": "Bạn sẽ xử lý quy trình khử khuẩn ống nội soi như thế nào trong điều kiện thời gian eo hẹp?",
+    "sourceRef": "TT 16/2018 Điều 9; TT 20/2021 Điều 5; QĐ 130 Phụ lục IV",
+    "levels": {
+      "1": "Dùng khăn lau khô để làm sạch nhanh rồi đưa vào buồng khử khuẩn, bỏ qua bước ngâm enzym do thiếu thời gian.",
+      "2": "Rửa lại bằng dung dịch enzym theo đúng thời gian quy định, sau đó tiến hành khử khuẩn tự động theo chu kỳ tiêu chuẩn.",
+      "3": "Ưu tiên ngâm enzym 5 phút, kiểm tra kỹ vùng đầu dò và kênh làm việc, dùng bàn chải chuyên dụng, đảm bảo hoàn tất khử khuẩn trước giờ ca kế tiếp.",
+      "4": "Ghi nhận vi phạm thời gian chuẩn bị, đề xuất điều chỉnh lịch ca nội soi để đảm bảo khoảng cách tối thiểu 15 phút cho khử khuẩn đầy đủ.",
+      "5": "Thiết kế quy trình khử khuẩn song song cho 2 ống nội soi cùng loại, được kiểm chứng hiệu lực tiệt khuẩn và phê duyệt bởi Ban QLCL bệnh viện."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p3-b6-swnxg",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 62 tuổi, đang điều trị tăng huyết áp và tiểu đường, sau nội soi tai giữa có biểu hiện mặt tái nhợt, chóng mặt khi ngồi dậy, HA 86/52 mmHg, mạch 112 lần/phút.",
+    "prompt": "Bạn sẽ theo dõi và xử lý biến chứng sau nội soi như thế nào?",
+    "sourceRef": "TT 51/2017 Điều 14; SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 43/2018",
+    "levels": {
+      "1": "Cho bệnh nhân nằm nghỉ thêm 5 phút rồi gọi bác sĩ mà không đo lại HA hay theo dõi mạch liên tục.",
+      "2": "Đặt bệnh nhân nằm ngửa, đo lại HA – mạch – SpO2 mỗi 2 phút, báo bác sĩ TMH và điều dưỡng trưởng ngay khi phát hiện hạ HA.",
+      "3": "Áp dụng quy trình theo dõi sau nội soi theo bảng kiểm tra 7 dấu hiệu, truyền dịch NaCl 0,9% 250ml nếu không chống chỉ định, ghi chép chi tiết diễn biến.",
+      "4": "Phối hợp bác sĩ TMH và bác sĩ Tim mạch đánh giá nguyên nhân hạ HA phản xạ, điều chỉnh thuốc nền, cập nhật hồ sơ điện tử và cảnh báo cho ca trực tiếp theo.",
+      "5": "Xây dựng ma trận rủi ro sau nội soi TMH cho nhóm bệnh mạn tính, tích hợp vào hệ thống cảnh báo sớm tại phòng nội soi và chia sẻ với cụm Da liễu – Mắt – YHCT – Tâm lý."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p3-b6-gjzbl",
+    "domainCode": "P3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 3,
+    "scenario": "Phòng Nội soi TMH nhận yêu cầu hội chẩn đa chuyên khoa cho bệnh nhân nam 38 tuổi, nghi u tuyến mang tai, kèm lo âu nặng, từng khám tâm lý tại Trung tâm Sức khỏe Tâm thần TP.HCM.",
+    "prompt": "Bạn sẽ phối hợp với các phòng trong cụm Da liễu – Mắt – YHCT – TMH – Tâm lý như thế nào?",
+    "sourceRef": "QĐ 130 Điều 11; TT 18/2022 Điều 7; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Chuyển hồ sơ cho bác sĩ TMH và chờ bác sĩ tự liên hệ các phòng khác khi cần, không chủ động thiết lập kênh phối hợp.",
+      "2": "Gửi email hội chẩn có đầy đủ thông tin lâm sàng và lịch hẹn chung, lưu bản sao vào hồ sơ bệnh án điện tử.",
+      "3": "Tổ chức cuộc họp ngắn 15 phút trước ca nội soi, mời đại diện TMH – Tâm lý – YHCT, thống nhất vai trò hỗ trợ tâm lý và phương pháp gây tê phù hợp.",
+      "4": "Thiết lập nhóm Zalo chuyên biệt cho hội chẩn cụm, cập nhật kết quả đánh giá tâm lý và kế hoạch giảm lo âu trước – trong – sau nội soi.",
+      "5": "Triển khai mô hình 'Điểm kết nối đa chuyên khoa TMH' với quy trình chuẩn hóa, được kiểm định hiệu quả qua chỉ số hài lòng bệnh nhân và tỷ lệ hoãn ca do lo âu."
+    }
+  },
+  {
+    "key": "exp-noi_soi_tmh-p3-b6-5okd4",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "noi_soi_tmh"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong 3 tuần gần đây, phòng ghi nhận 4 trường hợp chất thải y tế nguy hại (bơm kim tiêm, gạc máu) bị phân loại sai sang thùng rác thường, do nhầm lẫn giữa nhân viên mới và nhân viên hỗ trợ từ phòng YHCT.",
+    "prompt": "Bạn sẽ cải tiến hệ thống quản lý chất thải y tế như thế nào để đảm bảo tuân thủ TT 20/2021?",
+    "sourceRef": "TT 20/2021 Điều 10; NĐ 96/2023 Điều 22; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Nhắc nhở miệng nhân viên vi phạm và dán biển cảnh báo chung chung trên thùng rác mà không kiểm tra lại quy trình đào tạo.",
+      "2": "Tổ chức buổi tập huấn lại phân loại chất thải cho toàn bộ nhân viên phòng và phòng YHCT, cập nhật sổ theo dõi đào tạo.",
+      "3": "Áp dụng hệ thống mã màu – biểu tượng chuẩn quốc gia, gắn nhãn kép (tiếng Việt + biểu tượng), kiểm tra chéo hàng ngày giữa hai ca.",
+      "4": "Xây dựng quy trình phân loại chất thải tích hợp với kiểm soát vật tư theo QĐ 130, tự động cảnh báo khi nhập sai loại thùng trong phần mềm quản lý kho.",
+      "5": "Dẫn dắt nhóm cải tiến chất lượng đa phòng (TMH – YHCT – Hành chính – QLCL) xây dựng bộ tiêu chí đánh giá năng lực phân loại chất thải, được công nhận cấp thành phố."
+    }
+  }
+]

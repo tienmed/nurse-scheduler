@@ -620,7 +620,7 @@ export async function generatePersonalizedSurveyQuestions(
 
   const hotspotsBlock =
     !isExternalGeneral && weeklyHotspots.length > 0
-      ? `\n- SỰ VỤ NỔI BẬT TRONG TUẦN DO QUẢN LÝ GHI NHẬN (bắt buộc chuyển hóa 1-2 sự vụ thành tình huống ẨN DANH, không nêu tên cá nhân/phòng cụ thể, dùng để rèn tư duy xử lý chung):\n${weeklyHotspots.map((h) => `  * ${h}`).join("\n")}`
+      ? `\n- TÌNH HUỐNG THỰC TẾ PHÁT SINH TRONG TUẦN DO QUẢN LÝ GHI NHẬN (ƯU TIÊN CAO NHẤT — hãy sử dụng chính các dữ kiện thực tế này để chuyển hóa thành 2–4 câu hỏi ĐỜI THỰC, TỰ NHIÊN, GẦN GŨI với ngôn ngữ và nhịp làm việc hằng ngày tại phòng khám, ẩn danh hoàn toàn cá nhân/phòng cụ thể, TUYỆT ĐỐI tránh viết rập khuôn hay lý thuyết sách vở):\n${weeklyHotspots.map((h) => `  * ${h}`).join("\n")}`
       : "";
   const quarterlyGoalBlock = isExternalGeneral
     ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Khơi lại tình yêu nghề điều dưỡng, giữ ấm bản sắc chăm sóc người bệnh, xóa bỏ tâm lý e ngại 'lâu không làm lâm sàng sợ quên tay nghề' và đánh giá/nuôi dưỡng khả năng từng bước quay lại đúng lĩnh vực điều dưỡng đã được đào tạo trong tương lai."
@@ -674,14 +674,53 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
 }
 Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDomains.join(", ")}).`;
 
-  const [aiRaw, strategicQuestion] = await Promise.all([
+  const remainingDomains = (["C1", "C2", "C3", "P1", "P2", "P3"] as CompetencyDomainCode[]).filter(
+    (d) => !plan.weakDomains.includes(d),
+  );
+  const fullUserPromptBatch2 = `${userPrompt}
+- 4 miền năng lực bổ trợ cần phủ đều tuần này: ${remainingDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(", ")}
+- Tri thức Tập san Điều dưỡng chính thống cần lồng ghép:
+${magazineDigest}
+
+Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền trong [${remainingDomains.join(", ")}] 2 câu, phân tầng độ khó sát năng lực hiện tại), cấu trúc:
+{
+  "domainCode": "C1" | "C2" | "C3" | "P1" | "P2" | "P3",
+  "positionScope": "primary" | "adjacent" | "support",
+  "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
+  "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
+  "prompt": "Câu hỏi mở trung lập",
+  "sourceRef": "Nguồn tham khảo chính thống (SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "options": [
+    { "bennerLevel": 1, "text": "..." },
+    { "bennerLevel": 2, "text": "..." },
+    { "bennerLevel": 3, "text": "..." },
+    { "bennerLevel": 4, "text": "..." },
+    { "bennerLevel": 5, "text": "..." }
+  ]
+}`;
+
+  // Chạy song song 2 lượt AI Tầng 1 Local (8 + 8 = 16 câu mới/tuần, 0đ) + 1 câu chiến lược
+  const [aiRaw1, aiRaw2, strategicQuestion] = await Promise.all([
     callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 28000),
+    callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 28000),
     generateStrategicQuestionWithAI(profile, weekKey),
   ]);
-  const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
-  const rawAiQuestions = parsedArr
-    ? validateAndNormalizeAIQuestions(parsedArr, weekKey, profile.staffId, 0)
+  const parsedArr1 = aiRaw1 ? extractJsonArray(aiRaw1) : null;
+  const parsedArr2 = aiRaw2 ? extractJsonArray(aiRaw2) : null;
+  const rawAi1 = parsedArr1
+    ? validateAndNormalizeAIQuestions(parsedArr1, weekKey, profile.staffId, 0)
     : [];
+  const rawAi2 = parsedArr2
+    ? validateAndNormalizeAIQuestions(parsedArr2, weekKey, profile.staffId, rawAi1.length)
+    : [];
+  // Khử trùng lặp nội bộ giữa 2 batch trước khi đưa qua Hội đồng 6 Chuyên gia
+  const batchSeen = new Set<string>();
+  const rawAiQuestions = [...rawAi1, ...rawAi2].filter((q) => {
+    const fp = normalizeScenarioFingerprint(q.scenario);
+    if (!fp || batchSeen.has(fp)) return false;
+    batchSeen.add(fp);
+    return true;
+  });
   const aiQuestions = await auditAndFilterRealisticQuestions(
     rawAiQuestions,
     profile,
@@ -848,10 +887,180 @@ Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode, p
   };
 }
 
+export interface ExpertEvaluationOpinion {
+  expertName: string;
+  assessedBennerLevel: number;
+  strength: string;
+  gap: string;
+  nextWeekAction: string;
+}
+
+export interface SixExpertConsensusReport {
+  respondedCount: number;
+  medianBenner: number;
+  consensusPercent: number;
+  needsDirectObservation: boolean;
+  opinions: ExpertEvaluationOpinion[];
+  formattedManagerSummary: string;
+}
+
+/**
+ * [QWEN3] Hội đồng Đánh giá Năng lực Hằng tuần gồm 6 Chuyên gia Độc lập (AI Tầng 1 Local qwen3, 0đ).
+ * Chạy song song 6 chuyên gia đánh giá độc lập kết quả khảo sát + vòng đời phát triển theo chuỗi thời gian,
+ * sau đó tổng hợp Chỉ số Đồng thuận liên giám khảo (Inter-Rater Consensus %) cho Quản lý.
+ */
+export async function evaluateCompetencyWith6ExpertPanel(params: {
+  staffName: string;
+  primaryPositionName: string;
+  adjacentPositionNames: string[];
+  currentRadar: CompetencyRadarScores;
+  prevRadar: CompetencyRadarScores | null;
+  weakDomains: CompetencyDomainCode[];
+  completedWeeksCount: number;
+  answeredCount?: number;
+  totalQuestions?: number;
+}): Promise<SixExpertConsensusReport | null> {
+  const {
+    staffName,
+    primaryPositionName,
+    adjacentPositionNames,
+    currentRadar,
+    prevRadar,
+    weakDomains,
+    completedWeeksCount,
+    answeredCount,
+    totalQuestions,
+  } = params;
+
+  const jsonRule =
+    'Chỉ trả về JSON Object thuần gồm đúng 4 khóa: {"assessedBennerLevel": number (1.0..5.0), "strength": "1 câu ngắn điểm sáng", "gap": "1 câu ngắn khoảng trống cần kèm", "nextWeekAction": "1 gợi ý cụ thể tuần tới"}, KHÔNG giải thích thừa.';
+
+  const panelExperts: Array<{ name: string; systemPrompt: string }> = [
+    {
+      name: "Điều dưỡng trưởng Lâm sàng & Vận hành",
+      systemPrompt:
+        "Bạn là Điều dưỡng trưởng Lâm sàng & Điều phối Vận hành phòng khám ngoại trú. Đánh giá độc lập độ chín thực chiến tại vị trí trực, xử lý sự cố giờ cao điểm và độ sẵn sàng kiêm nhiệm/xoay vòng. " +
+        jsonRule,
+    },
+    {
+      name: "Bác sĩ Phòng KHNV & Pháp lý Y tế",
+      systemPrompt:
+        "Bạn là Bác sĩ Phòng Kế hoạch Nghiệp vụ (KHNV). Đánh giá độc lập mức độ tuân thủ quy chế chuyên môn, đúng chức năng nhiệm vụ điều dưỡng và an toàn pháp lý (SYT v2.0, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, NĐ 96/2023). " +
+        jsonRule,
+    },
+    {
+      name: "Chuyên gia Khung Patricia Benner (Giảng viên)",
+      systemPrompt:
+        "Bạn là Giảng viên Điều dưỡng Đại học chuyên khung năng lực Patricia Benner (5 bậc Tập sự -> Chuyên gia). Định vị chính xác bậc Benner hiện tại của nhân sự và thiết kế bước kèm cặp 1-1 phù hợp tuần tới. " +
+        jsonRule,
+    },
+    {
+      name: "Chuyên gia QLCL & An toàn Người bệnh (IPSG)",
+      systemPrompt:
+        "Bạn là Chuyên gia Quản lý Chất lượng & An toàn Người bệnh (IPSG, KSNK TT 16/2018, Chất thải y tế TT 20/2021, Sự cố y khoa TT 43/2018, PDCA). Đánh giá độc lập năng lực nhận diện rủi ro sớm và tư duy cải tiến chất lượng. " +
+        jsonRule,
+    },
+    {
+      name: "Chuyên gia Tâm lý Nghề nghiệp & Giao tiếp Y khoa",
+      systemPrompt:
+        "Bạn là Chuyên gia Tâm lý Nghề nghiệp & Giao tiếp Y khoa (HEART/AIDET/Teach-Back, TeamSTEPPS, EQ). Đánh giá độc lập năng lực thấu cảm, bảo mật, phối hợp đội nhóm và động lực gắn bó lâu dài với nghề điều dưỡng. " +
+        jsonRule,
+    },
+    {
+      name: "Chuyên gia Dữ liệu Học tập & Hoạch định Nhân sự",
+      systemPrompt:
+        "Bạn là Chuyên gia Dữ liệu Học tập & Hoạch định Nhân sự Y tế (Longitudinal Competency Analytics). Đánh giá vòng đời phát triển theo chuỗi thời gian (so sánh kỳ này vs kỳ trước, độ ổn định phong độ) và đề xuất lộ trình nâng bậc/đào tạo chéo dài hạn. " +
+        jsonRule,
+    },
+  ];
+
+  const evalUserPrompt = `Hồ sơ khảo sát tuần của nhân sự:
+- Họ tên: ${staffName} | Vị trí chính: ${primaryPositionName} | Lân cận: ${adjacentPositionNames.join(", ")}
+- Vòng đời phát triển: đã hoàn thành ${completedWeeksCount} kỳ${answeredCount && totalQuestions ? ` (kỳ này trả lời ${answeredCount}/${totalQuestions} câu)` : ""}
+- Radar hiện tại (1.0-5.0): ${JSON.stringify(currentRadar)}
+- Radar kỳ trước: ${prevRadar ? JSON.stringify(prevRadar) : "Chưa có (kỳ khởi điểm)"}
+- 2 miền cần thúc đẩy: ${weakDomains.join(", ")}
+
+Hãy đưa ra đánh giá độc lập theo đúng chuyên môn của bạn.`;
+
+  try {
+    const raws = await Promise.all(
+      panelExperts.map((ex) => callLocalTier1AI(ex.systemPrompt, evalUserPrompt, "qwen3", 14000)),
+    );
+
+    const opinions: ExpertEvaluationOpinion[] = [];
+    for (let i = 0; i < panelExperts.length; i++) {
+      const raw = raws[i];
+      if (!raw) continue;
+      const start = raw.indexOf("{");
+      const end = raw.lastIndexOf("}");
+      if (start < 0 || end <= start) continue;
+      try {
+        const parsed = JSON.parse(raw.slice(start, end + 1)) as Partial<ExpertEvaluationOpinion>;
+        const lvl = Number(parsed.assessedBennerLevel);
+        if (!Number.isFinite(lvl) || lvl < 1 || lvl > 5) continue;
+        opinions.push({
+          expertName: panelExperts[i].name,
+          assessedBennerLevel: Math.round(lvl * 10) / 10,
+          strength: String(parsed.strength || "").trim(),
+          gap: String(parsed.gap || "").trim(),
+          nextWeekAction: String(parsed.nextWeekAction || "").trim(),
+        });
+      } catch {
+        // Bỏ qua nếu 1 chuyên gia trả về JSON không hợp lệ
+      }
+    }
+
+    if (opinions.length === 0) return null;
+
+    const sortedLevels = opinions.map((o) => o.assessedBennerLevel).sort((a, b) => a - b);
+    const mid = Math.floor(sortedLevels.length / 2);
+    const medianBenner =
+      sortedLevels.length % 2 === 1
+        ? sortedLevels[mid]
+        : Math.round(((sortedLevels[mid - 1] + sortedLevels[mid]) / 2) * 10) / 10;
+
+    const agreedWithMedian = opinions.filter(
+      (o) => Math.abs(o.assessedBennerLevel - medianBenner) <= 0.5,
+    ).length;
+    const consensusPercent = Math.round((agreedWithMedian / opinions.length) * 100);
+    const spread = sortedLevels[sortedLevels.length - 1] - sortedLevels[0];
+    const needsDirectObservation = spread > 0.8 || consensusPercent < 67;
+
+    const topStrengths = opinions
+      .map((o) => o.strength)
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(" ");
+    const topActions = opinions
+      .map((o) => o.nextWeekAction)
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(" ");
+
+    const formattedManagerSummary =
+      `[Hội đồng Đánh giá 6 Chuyên gia (${opinions.length}/6 phản hồi) • Đồng thuận ${consensusPercent}% • Trung vị Bậc ${medianBenner.toFixed(1)}/5` +
+      `${needsDirectObservation ? " • Lưu ý: có chênh lệch góc nhìn, đề xuất quản lý quan sát trực tiếp ca trực" : ""}] ` +
+      `${topStrengths ? `Điểm sáng đồng thuận: ${topStrengths} ` : ""}` +
+      `${topActions ? `Lộ trình tuần tới: ${topActions}` : ""}`.trim();
+
+    return {
+      respondedCount: opinions.length,
+      medianBenner,
+      consensusPercent,
+      needsDirectObservation,
+      opinions,
+      formattedManagerSummary,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Sinh nhận xét diễn tiến theo thời gian bằng AI nội viện Tầng 1:
  * - Bản điều dưỡng: Ấm áp, ghi nhận, chỉ nói về diễn tiến mở rộng góc nhìn (KHÔNG điểm số).
- * - Bản quản lý: Phân tích chuyên sâu 6 miền, đề xuất kèm cặp 1-1 & xoay vòng vị trí.
+ * - Bản quản lý: Phân tích chuyên sâu 6 miền + Đồng thuận Hội đồng 6 Chuyên gia Độc lập.
  */
 export async function generateLongitudinalNarrativeWithAI(params: {
   staffName: string;
@@ -861,6 +1070,8 @@ export async function generateLongitudinalNarrativeWithAI(params: {
   prevRadar: CompetencyRadarScores | null;
   weakDomains: CompetencyDomainCode[];
   completedWeeksCount: number;
+  answeredCount?: number;
+  totalQuestions?: number;
 }): Promise<{ aiNarrativeNurse: string; aiInsightManager: string }> {
   const {
     staffName,
@@ -910,7 +1121,10 @@ export async function generateLongitudinalNarrativeWithAI(params: {
 - Radar giai đoạn trước: ${prevRadar ? JSON.stringify(prevRadar) : "Chưa có (kỳ đầu tiên)"}
 - Miền cần tiếp tục thúc đẩy tuần sau: ${weakDomains.map((d) => `${d} - ${COMPETENCY_DOMAINS[d].fullLabel}`).join("; ")}`;
 
-  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "gemma4", 15000);
+  const [aiRaw, panelReport] = await Promise.all([
+    callLocalTier1AI(systemPrompt, userPrompt, "gemma4", 15000),
+    evaluateCompetencyWith6ExpertPanel(params),
+  ]);
   if (aiRaw) {
     const start = aiRaw.indexOf("{");
     const end = aiRaw.lastIndexOf("}");
@@ -921,12 +1135,15 @@ export async function generateLongitudinalNarrativeWithAI(params: {
           manager?: string;
         };
         if (parsed.nurse && parsed.nurse.trim().length > 30) {
+          const baseManager =
+            parsed.manager && parsed.manager.trim().length > 20
+              ? parsed.manager.trim()
+              : fallbackManager;
           return {
             aiNarrativeNurse: parsed.nurse.trim(),
-            aiInsightManager:
-              parsed.manager && parsed.manager.trim().length > 20
-                ? parsed.manager.trim()
-                : fallbackManager,
+            aiInsightManager: panelReport?.formattedManagerSummary
+              ? `${panelReport.formattedManagerSummary}\n\n${baseManager}`
+              : baseManager,
           };
         }
       } catch {
@@ -937,6 +1154,8 @@ export async function generateLongitudinalNarrativeWithAI(params: {
 
   return {
     aiNarrativeNurse: fallbackNurse,
-    aiInsightManager: fallbackManager,
+    aiInsightManager: panelReport?.formattedManagerSummary
+      ? `${panelReport.formattedManagerSummary}\n\n${fallbackManager}`
+      : fallbackManager,
   };
 }

@@ -497,6 +497,58 @@ export async function updateProjectConsentDecision(params: {
 }
 
 /**
+ * [QWEN3] Cập nhật trạng thái đồng ý tham gia (confirmed) theo email khi điều dưỡng
+ * chuyển từ chế độ trải nghiệm (trial / chưa đồng ý / không đồng ý) sang đồng ý tham gia chính thức.
+ */
+export async function confirmProjectConsentByEmail(params: {
+  email: string;
+  positionLabel?: string;
+  unit?: string;
+}): Promise<ProjectConsentRecord | null> {
+  const email = normalizeConsentEmail(params.email);
+  if (!email || !email.includes("@")) return null;
+
+  const list = await listProjectConsents();
+  const previousRowCount = list.length + 1;
+  const now = nowVietnamIso();
+  const idx = list.findIndex((item) => normalizeConsentEmail(item.email) === email);
+
+  if (idx >= 0) {
+    const existing = list[idx];
+    const updated: ProjectConsentRecord = {
+      ...existing,
+      positionLabel: params.positionLabel?.trim() || existing.positionLabel,
+      unit: params.unit?.trim() || existing.unit || "Phòng khám",
+      status: "confirmed",
+      confirmedAt: existing.confirmedAt || now,
+      withdrawnAt: "",
+      updatedAt: now,
+    };
+    list[idx] = updated;
+    await saveAllProjectConsents(list, previousRowCount);
+    return updated;
+  }
+
+  const created: ProjectConsentRecord = {
+    id: `consent-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    email,
+    unit: params.unit?.trim() || "Phòng khám",
+    positionLabel: params.positionLabel?.trim() || "",
+    sourceType: "staff",
+    token: createProjectConsentToken(email),
+    status: "confirmed",
+    channels: [...DEFAULT_CHANNELS],
+    invitedAt: now,
+    confirmedAt: now,
+    withdrawnAt: "",
+    updatedAt: now,
+  };
+  list.push(created);
+  await saveAllProjectConsents(list, previousRowCount);
+  return created;
+}
+
+/**
  * Căn cứ lọc danh sách điều dưỡng đã tự nguyện xác thực (status === "confirmed")
  * phục vụ gửi Tập san mỗi 2 tuần ("magazine"), Khảo sát cuối tuần ("competency")
  * và Phản hồi lộ trình phát triển cá nhân ("roadmap").

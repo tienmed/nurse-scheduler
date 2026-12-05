@@ -19,12 +19,15 @@ import {
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
 
-interface FallbackScenarioTemplate {
+import { EXPANDED_POSITION_TEMPLATES } from "@/lib/competency-banks";
+
+export interface FallbackScenarioTemplate {
   key: string;
   domainCode: CompetencyDomainCode;
   defaultScope: PositionScope;
   onlyGroups?: PositionGroupKey[];
   excludeGroups?: PositionGroupKey[];
+  targetTier?: 1 | 2 | 3 | 4;
   scenario: string;
   prompt: string;
   sourceRef: string;
@@ -2080,6 +2083,7 @@ export function normalizeScenarioFingerprint(text: string): string {
  * - Tier 4 (B4–B5 Chuyên gia & Hệ thống): tự đánh giá SYT v2.0, thẩm quyền KHNV, cải tiến PDCA, tham mưu BGD, chiến lược đào tạo.
  */
 function inferTemplateTier(tpl: FallbackScenarioTemplate): 1 | 2 | 3 | 4 {
+  if (tpl.targetTier) return tpl.targetTier;
   const k = tpl.key.toLowerCase();
   if (
     k.includes("self-assessment") ||
@@ -2158,7 +2162,9 @@ export function buildFallbackQuestions(
     P3: [],
   };
 
-  for (const tpl of COMPETENCY_FALLBACK_TEMPLATES) {
+  const combinedTemplates = [...COMPETENCY_FALLBACK_TEMPLATES, ...EXPANDED_POSITION_TEMPLATES];
+
+  for (const tpl of combinedTemplates) {
     if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) {
       continue;
     }
@@ -2170,7 +2176,7 @@ export function buildFallbackQuestions(
 
   const questions: CompetencyQuestion[] = [];
   const usedKeys = new Set<string>();
-  const allEligibleTemplates = COMPETENCY_FALLBACK_TEMPLATES.filter((tpl) => {
+  const allEligibleTemplates = combinedTemplates.filter((tpl) => {
     if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) return false;
     if (tpl.excludeGroups && tpl.excludeGroups.includes(profile.primaryGroup)) return false;
     return true;
@@ -2183,7 +2189,7 @@ export function buildFallbackQuestions(
       : undefined;
   const crossTargetTier = bennerToTargetTier(profile.crossTrainingBennerLevel ?? 1.5);
   const crossTargetPool = crossTargetGroup
-    ? COMPETENCY_FALLBACK_TEMPLATES.filter((tpl) => {
+    ? combinedTemplates.filter((tpl) => {
         if (!tpl.onlyGroups?.includes(crossTargetGroup)) return false;
         if (tpl.excludeGroups?.includes(crossTargetGroup)) return false;
         return true;

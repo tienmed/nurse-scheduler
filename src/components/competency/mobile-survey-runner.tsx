@@ -43,6 +43,8 @@ interface SurveyApiData {
     questions: PublicCompetencyQuestion[];
   } | null;
   savedAnswers: Record<number, string>;
+  accessMode?: "official" | "trial";
+  consentGroup?: "accepted" | "pending" | "declined";
   latestSummary: {
     weekKey: string;
     radar: CompetencyRadarScores;
@@ -74,7 +76,7 @@ const SCOPE_LABELS = {
  * - Tự động lưu nháp ngay khi chạm chọn nút khối.
  * - Hoàn tất hiển thị Biểu đồ Radar 6 trục (lớp trước vs hiện tại) + nhận xét diễn tiến AI nội viện.
  */
-export function MobileSurveyRunner() {
+export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {}) {
   const [data, setData] = useState<SurveyApiData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,12 +87,17 @@ export function MobileSurveyRunner() {
   const [anonymousFeedback, setAnonymousFeedback] = useState("");
   const [savingIdx, setSavingIdx] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [trialNotRecorded, setTrialNotRecorded] = useState(false);
+
+  const surveyEndpoint = accessToken
+    ? `/api/competency/survey?t=${encodeURIComponent(accessToken)}`
+    : "/api/competency/survey";
 
   async function fetchSurvey() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("/api/competency/survey", { cache: "no-store" });
+      const res = await fetch(surveyEndpoint, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Không thể tải dữ liệu khảo sát.");
@@ -122,7 +129,7 @@ export function MobileSurveyRunner() {
     setSavingIdx(questionIndex);
 
     try {
-      await fetch("/api/competency/survey", {
+      await fetch(surveyEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -130,6 +137,7 @@ export function MobileSurveyRunner() {
           surveyId: data.survey.id,
           questionIndex,
           selectedOptionId: optionId,
+          ...(accessToken ? { accessToken } : {}),
         }),
       });
     } catch {
@@ -139,12 +147,12 @@ export function MobileSurveyRunner() {
     }
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(optInOfficial = false) {
     if (!data?.survey) return;
     try {
       setSubmitting(true);
       setError(null);
-      const res = await fetch("/api/competency/survey", {
+      const res = await fetch(surveyEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -152,6 +160,8 @@ export function MobileSurveyRunner() {
           surveyId: data.survey.id,
           answers,
           anonymousFeedback: anonymousFeedback.trim(),
+          ...(accessToken ? { accessToken } : {}),
+          ...(optInOfficial ? { optInOfficial: true } : {}),
         }),
       });
       const json = await res.json();
@@ -159,11 +169,14 @@ export function MobileSurveyRunner() {
         throw new Error(json.error || "Chưa thể hoàn tất bài khảo sát.");
       }
 
+      setTrialNotRecorded(Boolean(json.trialNotRecorded));
       setData((prev) =>
         prev
           ? {
               ...prev,
-              survey: prev.survey ? { ...prev.survey, status: "completed" } : null,
+              survey: prev.survey
+                ? { ...prev.survey, status: json.trialNotRecorded ? prev.survey.status : "completed" }
+                : null,
               latestSummary: json.summary,
               completedWeeksCount: json.completedWeeksCount,
             }
@@ -216,10 +229,16 @@ export function MobileSurveyRunner() {
     const selectedId = answers[q.index];
     const progressPct = Math.round(((currentIndex + 1) / survey.questions.length) * 100);
     const isLast = currentIndex === survey.questions.length - 1;
-    const allAnswered = answeredCount >= survey.questions.length;
 
     return (
       <div className="space-y-4">
+        {data.accessMode === "trial" && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900 leading-relaxed">
+            <strong>Chế độ Trải nghiệm Tự do:</strong> Buổi trải nghiệm này{" "}
+            <strong>không ghi nhận dữ liệu đánh giá</strong> vào hệ thống dự án cho đến khi chính
+            bạn chủ động đồng ý tham gia.
+          </div>
+        )}
         {/* Thanh tiến độ & thông tin câu hỏi */}
         <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
@@ -263,10 +282,13 @@ export function MobileSurveyRunner() {
               {q.scenario}
             </p>
             <p className="text-sm font-semibold text-teal-800">{q.prompt}</p>
-            <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5 shrink-0 text-teal-600" />
-              <span>Cơ sở tham chiếu: {q.sourceRef}</span>
-            </p>
+            <div className="rounded-xl border border-teal-100 bg-teal-50/70 px-3 py-2 text-xs text-teal-900 flex items-start gap-2">
+              <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" />
+              <span>
+                <strong className="font-semibold">Căn cứ chuyên môn của tình huống:</strong>{" "}
+                {q.sourceRef}
+              </span>
+            </div>
           </div>
 
           <div className="space-y-2.5 pt-1">
@@ -276,24 +298,21 @@ export function MobileSurveyRunner() {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={chosen}
                   onClick={() => handleSelectOption(q.index, opt.id)}
-                  className={`w-full min-h-[60px] rounded-2xl border-2 p-4 text-left text-sm leading-relaxed transition-all active:scale-[0.99] ${
+                  className={`w-full min-h-[60px] rounded-2xl border-2 px-4 py-3.5 text-left text-sm leading-relaxed transition-all active:scale-[0.99] cursor-pointer ${
                     chosen
-                      ? "border-teal-600 bg-teal-50/90 text-teal-950 shadow-sm ring-2 ring-teal-500/20 font-medium"
-                      : "border-slate-200/90 bg-white/90 text-slate-700 hover:border-teal-300 hover:bg-teal-50/30"
+                      ? "border-teal-600 bg-teal-600 text-white shadow-md shadow-teal-600/20 ring-2 ring-teal-500/25 font-medium"
+                      : "border-slate-200/90 bg-white/95 text-slate-700 hover:border-teal-400 hover:bg-teal-50/40"
                   }`}
                 >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                        chosen
-                          ? "border-teal-600 bg-teal-600 text-white"
-                          : "border-slate-300 bg-white"
-                      }`}
-                    >
-                      {chosen && <span className="h-2 w-2 rounded-full bg-white" />}
-                    </span>
+                  <div className="flex items-start justify-between gap-3">
                     <span className="break-words">{opt.text}</span>
+                    {chosen && (
+                      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        Đã chọn
+                      </span>
+                    )}
                   </div>
                 </button>
               );
@@ -327,14 +346,14 @@ export function MobileSurveyRunner() {
               }
               className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-2xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-teal-600/20 hover:bg-teal-700"
             >
-              Tiếp theo
+              {selectedId ? "Tiếp theo" : "Bỏ qua / Câu tiếp"}
               <ChevronRight className="h-4 w-4" />
             </button>
           ) : (
             <button
               type="button"
-              disabled={submitting || !allAnswered}
-              onClick={handleSubmit}
+              disabled={submitting || answeredCount === 0}
+              onClick={() => handleSubmit(false)}
               className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-teal-600/20 hover:bg-teal-700 disabled:opacity-50"
             >
               {submitting ? (
@@ -351,6 +370,19 @@ export function MobileSurveyRunner() {
             </button>
           )}
         </div>
+
+        {!isLast && answeredCount > 0 && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleSubmit(false)}
+              className="text-xs font-semibold text-teal-700 hover:underline disabled:opacity-50"
+            >
+              Hoàn tất sớm với {answeredCount}/{survey.questions.length} câu đã trả lời
+            </button>
+          </div>
+        )}
 
         {isLast && (
           <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-2">
@@ -371,8 +403,10 @@ export function MobileSurveyRunner() {
           </div>
         )}
 
-        <p className="text-center text-[11px] text-slate-500">
-          Không có đáp án đúng – sai. Hãy chọn phương án gần nhất với cách bạn thường xử lý thực tế.
+        <p className="text-center text-[11px] leading-relaxed text-slate-500">
+          Đây là cơ hội tự nhìn lại năng lực bản thân, không phải bài thi hay bài trắc nghiệm. Bạn có
+          thể bỏ qua bất kỳ câu nào — hệ thống ghi nhận tức thời và chỉ đánh giá trên những câu bạn
+          đã chọn.
         </p>
       </div>
     );
@@ -409,7 +443,32 @@ export function MobileSurveyRunner() {
         </div>
 
         {windowStatus.isOpen ? (
-          isCompletedThisWeek ? (
+          trialNotRecorded ? (
+            <div className="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 space-y-3">
+              <div className="text-xs sm:text-sm text-amber-950 space-y-1">
+                <p className="font-bold">
+                  Chế độ Trải nghiệm An toàn — Chưa ghi nhận vào dữ liệu dự án
+                </p>
+                <p className="text-amber-900/90 leading-relaxed">
+                  Đúng như cam kết ban đầu, các lựa chọn vừa rồi chỉ hiển thị để bạn tự cảm nhận
+                  trải nghiệm và xem thử bản đồ góc nhìn bên dưới, hoàn toàn chưa lưu vào hệ thống.
+                  Nếu sau trải nghiệm này bạn thấy thoải mái và muốn đồng hành cùng dự án, bạn có
+                  thể chọn xác nhận ngay bên dưới:
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => handleSubmit(true)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-teal-700 disabled:opacity-60 transition"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {submitting
+                  ? "Đang xác nhận và lưu buổi khảo sát..."
+                  : "Tôi thấy thoải mái & đồng ý tham gia dự án (ghi nhận buổi này)"}
+              </button>
+            </div>
+          ) : isCompletedThisWeek ? (
             <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-4 flex items-center gap-3">
               <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
               <div className="text-xs sm:text-sm text-emerald-900">

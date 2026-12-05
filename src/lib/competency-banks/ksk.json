@@ -1,0 +1,686 @@
+[
+  {
+    "key": "exp-ksk-c1-b1-sz336",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 1,
+    "scenario": "Hôm nay có đoàn KSK doanh nghiệp 42 người đến đúng giờ, nhưng 3 hồ sơ thiếu CCCD và 2 hồ sơ ghi sai tên so với giấy tờ. Bạn là nhân viên mới tại Bộ phận Hồ sơ KSK, đang trực ca sáng và chưa được phân công hướng dẫn cụ thể.",
+    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo luồng tiếp nhận không gián đoạn và tuân thủ Thông tư 25/2026/TT-BYT?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1",
+    "levels": {
+      "1": "Ghi chú tạm thời vào sổ tay cá nhân, ưu tiên nhập liệu những hồ sơ đầy đủ trước, đợi trưởng nhóm về xử lý sau.",
+      "2": "Yêu cầu khách hàng bổ sung thông tin ngay tại quầy, đồng thời nhập liệu song song các hồ sơ còn lại theo thứ tự đến.",
+      "3": "Tạm giữ 5 hồ sơ chưa đạt, lập danh sách chi tiết thiếu sót gửi trưởng nhóm qua Zalo nội bộ, đồng thời hướng dẫn khách chờ khu vực riêng.",
+      "4": "Phân loại ngay tại quầy: 2 hồ sơ lệch tên được đối chiếu lại bằng ảnh CCCD trên VNeID, 3 hồ sơ thiếu CCCD được hỗ trợ chụp hình tạm qua ứng dụng Cổng Dịch vụ công.",
+      "5": "Áp dụng quy trình 'Tiếp nhận 3 lớp': (1) xác thực hành chính tại cổng, (2) kiểm tra chéo dữ liệu với hệ thống quản lý doanh nghiệp, (3) báo cáo tức thì qua form điện tử nội bộ nếu phát sinh bất thường."
+    }
+  },
+  {
+    "key": "exp-ksk-c1-b1-3ggjl",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Đoàn KSK 87 người từ Công ty X đến trễ 25 phút do kẹt xe. Khu CLS đã quá tải, phòng khám chuyên khoa bắt đầu chậm tiến độ. Bạn đang phụ trách bàn giao hồ sơ cho bác sĩ chuyên khoa và khu xét nghiệm.",
+    "prompt": "Là nhân viên Bộ phận Hồ sơ KSK, bạn sẽ điều phối việc bàn giao hồ sơ như thế nào để giảm ùn ứ và đảm bảo tính liên tục của luồng KSK?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 19, QĐ 130/QĐ-BYT Mục III.2.3",
+    "levels": {
+      "1": "Chuyển toàn bộ hồ sơ cho bác sĩ và kỹ thuật viên theo thứ tự nộp, không phân biệt ưu tiên, để họ tự sắp xếp.",
+      "2": "Chia nhỏ đoàn thành 3 nhóm 30–30–27 người, gửi lần lượt từng nhóm kèm danh sách in sẵn cho từng phòng chức năng.",
+      "3": "Phối hợp với điều dưỡng trưởng CLS để ưu tiên nhóm có xét nghiệm cần nhịn đói, đồng thời gửi danh sách điện tử có mã QR cho từng phòng.",
+      "4": "Dùng bảng theo dõi luồng số hóa: cập nhật thời điểm nhận – phân luồng – bàn giao – hoàn tất cho từng nhóm, báo cáo 15 phút/lần cho tổ điều phối KHNV.",
+      "5": "Triển khai cơ chế 'Bàn giao đồng bộ': mỗi hồ sơ đi kèm mã định danh KSK duy nhất, tích hợp dữ liệu xét nghiệm & khám lâm sàng trong một dashboard giám sát thời gian thực."
+    }
+  },
+  {
+    "key": "exp-ksk-c1-b1-4324b",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong lúc rà soát kết luận KSK cho đoàn 55 người, bạn phát hiện 4 hồ sơ có chữ ký bác sĩ chưa rõ nét và 2 hồ sơ thiếu kết luận chuyên khoa. Thời gian bàn giao cho doanh nghiệp chỉ còn 90 phút.",
+    "prompt": "Bạn sẽ xử lý việc rà soát và hoàn thiện hồ sơ như thế nào để đảm bảo tính pháp lý và tiến độ bàn giao?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 22, TT 18/2022/TT-BYT Phụ lục IV",
+    "levels": {
+      "1": "Gửi lại toàn bộ hồ sơ cho bác sĩ ký lại, không thông báo thêm vì đây là trách nhiệm của họ.",
+      "2": "Liên hệ trực tiếp bác sĩ qua điện thoại để xác nhận lại kết luận, sau đó ghi chú bằng bút bi xanh bên cạnh chữ ký mờ.",
+      "3": "In lại phần kết luận chuyên khoa, đề nghị bác sĩ ký xác nhận bổ sung kèm ngày giờ, lưu bản scan vào hệ thống cùng ghi chú lý do.",
+      "4": "Áp dụng quy trình 'Rà soát kép': một người kiểm tra chữ ký/kết luận, người thứ hai xác minh chéo với biên bản khám và báo cáo trưởng nhóm nếu phát sinh bất thường.",
+      "5": "Thiết lập checklist số hóa tự động: hệ thống cảnh báo khi thiếu chữ ký hoặc kết luận, đồng thời gửi yêu cầu bổ sung qua email có xác nhận đọc từ bác sĩ trong vòng 10 phút."
+    }
+  },
+  {
+    "key": "exp-ksk-c1-b1-1640d",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Doanh nghiệp A phản ánh 3 hồ sơ KSK bị nhầm lẫn thông tin giữa hai nhân viên tên giống nhau (cùng họ Nguyễn, cùng năm sinh). Dữ liệu trên hệ thống cũng hiển thị trùng lặp, gây khó khăn trong lưu trữ và bảo mật hồ sơ.",
+    "prompt": "Bạn sẽ xử lý tình huống nhầm lẫn thông tin hành chính và bảo mật hồ sơ như thế nào để đảm bảo tính toàn vẹn dữ liệu và tuân thủ NĐ 96/2023?",
+    "sourceRef": "NĐ 96/2023/NĐ-CP Điều 25, TT 25/2026/TT-BYT Điều 7, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.4",
+    "levels": {
+      "1": "Đổi tên file PDF theo số điện thoại để phân biệt, không cập nhật lại thông tin gốc trên hệ thống.",
+      "2": "Kiểm tra lại CCCD và ngày sinh trên giấy tờ gốc, sau đó chỉnh sửa thủ công trong hệ thống và ghi chú thay đổi.",
+      "3": "Tạm khóa 3 hồ sơ nghi vấn, lập biên bản kiểm tra chéo với hồ sơ giấy và hệ thống, trình trưởng nhóm phê duyệt điều chỉnh.",
+      "4": "Kích hoạt quy trình 'Xác thực đa lớp': đối chiếu CCCD – ảnh chân dung – mã định danh KSK – lịch sử khám để xác định đúng chủ sở hữu hồ sơ.",
+      "5": "Triển khai hệ thống phân biệt danh tính tự động: tích hợp OCR đọc CCCD + so sánh khuôn mặt từ ảnh hồ sơ + cảnh báo trùng lặp khi nhập liệu mới."
+    }
+  },
+  {
+    "key": "exp-ksk-c1-b1-u775c",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong báo cáo tuần cho Phòng KHNV, bạn nhận thấy thời gian trung bình xử lý hồ sơ KSK đoàn tăng 18% so với tháng trước. Nguyên nhân chủ yếu là do nhập liệu thủ công nhiều bước và thiếu đồng bộ giữa khu CLS và phòng khám.",
+    "prompt": "Bạn sẽ đề xuất cải tiến nào nhằm nâng cao hiệu suất luồng hồ sơ KSK mà vẫn đảm bảo tuân thủ Thông tư 25/2026 và nguyên tắc bảo mật?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 15, TT 16/2018/TT-BYT Mục II.3, QĐ 130/QĐ-BYT Phụ lục 5",
+    "levels": {
+      "1": "Đề nghị cấp trên mua thêm máy in để in nhanh hơn, không thay đổi quy trình hiện tại.",
+      "2": "Đề xuất in mẫu biểu mẫu chuẩn hóa hơn để giảm sai sót khi nhập liệu thủ công từ giấy sang hệ thống.",
+      "3": "Phân tích từng bước luồng, xác định 3 điểm nghẽn chính, đề xuất thí điểm tích hợp API đơn giản giữa hệ thống CLS và KSK.",
+      "4": "Xây dựng SOP cập nhật luồng số hóa: từ tiếp nhận → nhập liệu một lần → đồng bộ tự động → xác nhận hoàn tất qua thiết bị di động.",
+      "5": "Đề xuất mô hình 'Hồ sơ KSK số hóa theo chuỗi khối': mỗi hồ sơ có mã định danh duy nhất, dữ liệu được ghi nhận thời gian thực, truy xuất có kiểm soát theo vai trò và thời hạn."
+    }
+  },
+  {
+    "key": "exp-ksk-c1-b1-je9yc",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 4,
+    "scenario": "Bộ phận Hồ sơ KSK vừa triển khai hệ thống quản lý mới nhưng vẫn xảy ra tình trạng 5–7% hồ sơ bị thiếu dữ liệu bắt buộc (như nghề nghiệp, tiền sử bệnh) do nhân viên nhập liệu bỏ qua bước xác minh. Bạn là điều dưỡng trưởng kiêm đầu mối chất lượng.",
+    "prompt": "Bạn sẽ thiết kế giải pháp hệ thống nào để đảm bảo tính đầy đủ, chính xác và bền vững của dữ liệu hồ sơ KSK trong dài hạn?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 8, TT 20/2021/TT-BYT Mục IV.2, QLCL/IPSG v3.1 SYT TP.HCM",
+    "levels": {
+      "1": "Nhắc nhở nhân viên qua họp định kỳ, yêu cầu ký cam kết tuân thủ nhập liệu đầy đủ.",
+      "2": "Thêm cột ghi chú bắt buộc trong Excel mẫu, yêu cầu trưởng nhóm kiểm tra trước khi chuyển hệ thống.",
+      "3": "Thiết lập quy trình kiểm tra chéo: mỗi ca làm việc có 1 người nhập liệu, 1 người kiểm tra, ghi nhận tỷ lệ sai sót hàng tuần.",
+      "4": "Tích hợp logic bắt buộc trong hệ thống: dừng nhập liệu nếu thiếu trường bắt buộc, kèm hướng dẫn cụ thể và gợi ý dữ liệu từ cơ sở.",
+      "5": "Xây dựng hệ thống giám sát chất lượng dữ liệu KSK tự học: phân tích xu hướng sai sót, đề xuất điều chỉnh quy trình và đào tạo định kỳ dựa trên dữ liệu thực tế."
+    }
+  },
+  {
+    "key": "exp-ksk-c2-b2-38vsm",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 1,
+    "scenario": "Hôm nay có đoàn KSK doanh nghiệp 42 người đến đúng giờ. Bạn phát hiện 3 hồ sơ bị thiếu CCCD hoặc ghi sai số, trong khi nhân viên lễ tân đã thu tiền và cấp mã khám. Hệ thống chưa khóa nhập liệu sau 15 phút khởi đầu buổi KSK theo TT 25/2026.",
+    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo luồng KSK diễn ra đúng quy định và không ảnh hưởng tiến độ chung?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 12, Khoản 3; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1",
+    "levels": {
+      "1": "Ghi chú tạm vào sổ tay cá nhân, đợi cuối ngày báo lại trưởng bộ phận để điều chỉnh sau khi đóng ca.",
+      "2": "Yêu cầu người lao động xuất trình CCCD gốc, chụp lại và cập nhật thủ công vào file Excel dự phòng.",
+      "3": "Dừng nhập liệu cho 3 trường hợp, in phiếu bổ sung thông tin hành chính, hướng dẫn khai lại tại quầy hỗ trợ ngay lập tức.",
+      "4": "Kích hoạt quy trình 'nhập liệu khẩn cấp có xác minh kép': đối chiếu CCCD với danh sách do doanh nghiệp cung cấp + xác nhận qua Zalo nhóm quản lý.",
+      "5": "Đề xuất cập nhật hệ thống: tự động kiểm tra trùng/lệch CCCD trước khi sinh mã khám, tích hợp cảnh báo màu đỏ nếu không khớp dữ liệu quốc gia."
+    }
+  },
+  {
+    "key": "exp-ksk-c2-b2-0cr5q",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Đoàn KSK 86 người của Công ty X phải hoàn tất toàn bộ quy trình trong 4 giờ. Đến giờ thứ hai, khu CLS báo quá tải xét nghiệm máu, 12 người đang chờ lấy mẫu hơn 25 phút. Một số người bắt đầu phàn nàn về thời gian chờ.",
+    "prompt": "Bạn cần phối hợp với các phòng ban liên quan để giải tỏa ùn ứ mà vẫn tuân thủ nguyên tắc phân luồng KSK theo Thông tư 25/2026.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 15, Khoản 2; QĐ 130/QĐ-BYT Phụ lục II",
+    "levels": {
+      "1": "Để khách hàng tự tìm chỗ ngồi và chờ thêm, vì đây là vấn đề thuộc phòng CLS, không thuộc trách nhiệm của bạn.",
+      "2": "Gửi tin nhắn nhắc nhở nhân viên CLS tăng ca, đồng thời in lại danh sách chờ để dán lên bảng thông báo.",
+      "3": "Phân nhóm lại đoàn theo vị trí làm việc, điều phối lấy mẫu theo luồng song song: nhóm văn phòng trước, nhóm sản xuất sau.",
+      "4": "Kích hoạt kế hoạch dự phòng: điều chuyển 2 kỹ thuật viên từ phòng XN khác sang hỗ trợ lấy mẫu, điều chỉnh lịch hẹn nội soi cho nhóm còn lại.",
+      "5": "Xây dựng biểu đồ phân luồng động theo mật độ thực tế, tích hợp dữ liệu thời gian chờ từ hệ thống để điều phối tự động mỗi 15 phút."
+    }
+  },
+  {
+    "key": "exp-ksk-c2-b2-syixv",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Bạn đang rà soát 120 hồ sơ KSK doanh nghiệp vừa kết thúc. Phát hiện 7 hồ sơ có chữ ký bác sĩ chuyên khoa nhưng thiếu phần kết luận chẩn đoán hoặc khuyến cáo sức khỏe, vi phạm Điều 19 TT 25/2026.",
+    "prompt": "Bạn cần xử lý tình huống này sao cho đảm bảo tính pháp lý của hồ sơ và không làm chậm tiến độ bàn giao cho doanh nghiệp.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 19; NĐ 96/2023 Điều 33",
+    "levels": {
+      "1": "Bỏ qua vì bác sĩ đã ký rồi, doanh nghiệp cũng không yêu cầu chi tiết, chỉ cần có chữ ký là đủ.",
+      "2": "Gửi email cho bác sĩ yêu cầu bổ sung kết luận trong vòng 24 giờ, lưu bản sao email làm bằng chứng.",
+      "3": "Liên hệ trực tiếp bác sĩ qua điện thoại, ghi âm ngắn lời xác nhận và nhập lại kết luận vào hệ thống có dấu xác nhận.",
+      "4": "Tạm giữ hồ sơ, gửi bảng đối chiếu lỗi kèm mã hồ sơ cho trưởng khoa chuyên môn xác nhận và ký bổ sung trong vòng 4 giờ làm việc.",
+      "5": "Thiết lập checklist điện tử bắt buộc hiển thị ô trống 'Kết luận & Khuyến cáo' trước khi hệ thống cho phép bác sĩ ký số."
+    }
+  },
+  {
+    "key": "exp-ksk-c2-b2-rorit",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Doanh nghiệp A phản ánh có 2 nhân viên cùng tên Nguyễn Văn An, cùng sinh năm 1992, nhưng một người ở Hà Nội (CCCD 001...), một người ở Đà Nẵng (CCCD 002...). Hồ sơ KSK của họ bị hệ thống gộp thành một, dẫn đến kết quả xét nghiệm lẫn lộn.",
+    "prompt": "Là nhân viên Hồ sơ KSK, bạn cần khắc phục sự cố và đề xuất biện pháp phòng ngừa tương tự trong tương lai.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 8, Khoản 1; TT 18/2022/TT-BYT Mục 3.2",
+    "levels": {
+      "1": "Chỉnh sửa thủ công tên trong hồ sơ, ghi chú 'đã tách' và tiếp tục bàn giao như bình thường.",
+      "2": "Yêu cầu doanh nghiệp cung cấp thêm giấy giới thiệu có xác nhận dấu đỏ để phân biệt hai nhân viên.",
+      "3": "Tách hồ sơ bằng cách tạo mã khám riêng, đối chiếu đầy đủ CCCD + nơi cấp + ngày cấp, cập nhật lại toàn bộ kết quả CLS.",
+      "4": "Triển khai quy trình 'xác thực kép' cho mọi hồ sơ KSK đoàn: đối chiếu CCCD với CSDL Quốc gia và xác nhận qua mã QR trên thẻ CCCD.",
+      "5": "Đề xuất tích hợp API Cổng Dịch vụ công Quốc gia vào hệ thống KSK để tự động kiểm tra tính duy nhất của CCCD trước khi tạo hồ sơ."
+    }
+  },
+  {
+    "key": "exp-ksk-c2-b2-5xfbe",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Trưởng bộ phận yêu cầu bạn tổng hợp báo cáo cải tiến tiến độ KSK quý III. Dữ liệu từ hệ thống cho thấy thời gian trung bình hoàn tất 1 hồ sơ KSK đoàn tăng 18% so với quý II, chủ yếu do chậm ở khâu nhập liệu và rà soát chữ ký.",
+    "prompt": "Bạn sẽ phân tích nguyên nhân và đề xuất cải tiến cụ thể, khả thi, phù hợp với năng lực vận hành của bộ phận Hồ sơ KSK.",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3; TT 20/2021/TT-BYT Điều 22",
+    "levels": {
+      "1": "Ghi nhận tăng thời gian, đề nghị tăng thêm 1 nhân sự để giảm tải cho bộ phận.",
+      "2": "So sánh số liệu giữa các ca làm việc, phát hiện ca chiều có tỷ lệ sai sót cao hơn, đề xuất tập huấn lại quy trình.",
+      "3": "Phân tích từng bước luồng: 42% chậm do nhập sai mã nhân viên, đề xuất áp dụng template Excel có dropdown chọn mã từ danh sách chuẩn.",
+      "4": "Triển khai kiểm tra chéo định kỳ 10% hồ sơ/ngày bằng bảng đánh giá chất lượng theo tiêu chí TT 25/2026, gắn với KPI cá nhân.",
+      "5": "Xây dựng mô hình dự báo điểm nghẽn dựa trên dữ liệu thời gian thực từ hệ thống, tự động đề xuất điều chỉnh luồng mỗi buổi sáng."
+    }
+  },
+  {
+    "key": "exp-ksk-c2-b2-qsur7",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 4,
+    "scenario": "Một doanh nghiệp lớn yêu cầu bảo mật tuyệt đối hồ sơ KSK của 200 nhân viên, bao gồm cả dữ liệu sức khỏe nhạy cảm. Họ đề nghị không lưu trữ trên hệ thống chung, chỉ nhận bản in có dấu mộc và chữ ký số, đồng thời yêu cầu xác nhận hủy toàn bộ bản sao kỹ thuật sau bàn giao.",
+    "prompt": "Bạn cần xây dựng quy trình xử lý đặc biệt đáp ứng yêu cầu bảo mật, tuân thủ pháp lý và vẫn đảm bảo hiệu quả vận hành.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 24; TT 43/2018/TT-BYT Mục 2.5; Luật An ninh mạng 2018 Điều 19",
+    "levels": {
+      "1": "Từ chối yêu cầu vì hệ thống không hỗ trợ, đề nghị doanh nghiệp chấp thuận quy trình chung.",
+      "2": "In hồ sơ, ký tay và đóng dấu, sau đó xóa thủ công các file trên máy tính cá nhân trước khi bàn giao.",
+      "3": "Sử dụng phần mềm mã hóa AES-256 để lưu trữ tạm thời, tạo log truy cập và xác nhận hủy bằng chữ ký số có thời gian thực.",
+      "4": "Áp dụng quy trình 'một lần sử dụng': tạo môi trường隔離 (isolated) trên server nội bộ, tự động xóa sau 72 giờ kể từ thời điểm bàn giao thành công.",
+      "5": "Xây dựng khung bảo mật KSK doanh nghiệp theo ISO/IEC 27001:2022, tích hợp kiểm toán tự động và báo cáo tuân thủ định kỳ theo yêu cầu khách hàng."
+    }
+  },
+  {
+    "key": "exp-ksk-c3-b3-4dnnc",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 1,
+    "scenario": "Đoàn 42 nhân viên công ty X đến khám sức khỏe định kỳ theo hợp đồng. Khi kiểm tra danh sách, bạn phát hiện 3 người trùng họ tên và ngày sinh nhưng khác CCCD; một hồ sơ chưa có chữ ký xác nhận của bác sĩ chuyên khoa. Thời gian chờ bắt đầu tăng, khách hàng đứng chật khu vực đón tiếp.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo đúng quy trình TT 25/2026, bảo mật thông tin và duy trì luồng khám thông suốt?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 12, Điều 18; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.3",
+    "levels": {
+      "1": "Ghi chú tạm vào sổ tay cá nhân rồi tiếp tục nhập liệu cho người tiếp theo, đợi trưởng nhóm nhắc mới xử lý phần sai sót.",
+      "2": "Tạm dừng nhập liệu, in lại danh sách gốc từ hệ thống và đối chiếu thủ công từng CCCD với giấy tờ thực tế trước khi nhập lại.",
+      "3": "Dùng chức năng tìm kiếm kép (họ tên + CCCD) trong phần mềm quản lý KSK để phân biệt hồ sơ, đồng thời gửi yêu cầu xác minh nhanh qua Zalo nội bộ tới phòng Khám lâm sàng.",
+      "4": "Khởi tạo mã định danh tạm thời có đuôi _KSKX_01–03 cho 3 trường hợp nghi vấn, cập nhật đầy đủ thông tin hành chính bổ sung vào file Excel kèm xác nhận bằng chữ ký số của người phụ trách đoàn.",
+      "5": "Thiết lập bộ lọc tự động trên hệ thống KSK để cảnh báo trùng lặp họ tên/ngày sinh khi nhập mới, đồng thời cập nhật quy trình kiểm tra kép vào sổ tay hướng dẫn vận hành mới nhất của đơn vị."
+    }
+  },
+  {
+    "key": "exp-ksk-c3-b3-jqcuz",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Sáng thứ Hai, đoàn 78 người từ công ty Y đến khám sức khỏe định kỳ. Phòng Siêu âm và X-quang quá tải, gây chậm trễ hơn 90 phút so với kế hoạch. Một số khách hàng phản ánh việc thiếu thông tin về thời gian chờ và không rõ phải quay lại lúc nào.",
+    "prompt": "Là nhân viên Bộ phận Hồ sơ KSK, bạn cần phối hợp với các phòng ban liên quan để giải tỏa ùn ứ và đảm bảo trải nghiệm khách hàng đúng chuẩn chất lượng dịch vụ y tế ngoại trú.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 21; NĐ 96/2023 Điều 15; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.2.1",
+    "levels": {
+      "1": "Chuyển toàn bộ khách hàng sang chờ ở hành lang và nói 'chờ thêm chút nữa', không cung cấp thông tin cụ thể nào về tiến độ.",
+      "2": "Liên hệ trực tiếp trưởng phòng CLS để đề nghị ưu tiên xử lý theo thứ tự đăng ký, đồng thời phát phiếu chờ có ghi giờ dự kiến tái khám.",
+      "3": "Phối hợp với điều dưỡng phòng CLS để chia ca linh hoạt, đồng thời cập nhật bảng điện tử tại sảnh với thời gian chờ thực tế từng nhóm theo mã hồ sơ.",
+      "4": "Triển khai phân nhóm khách hàng theo gói khám, điều chỉnh lịch hẹn nội bộ giữa các phòng CLS và chuyên khoa, đồng thời gửi SMS thông báo cập nhật cho từng người.",
+      "5": "Xây dựng bản đồ luồng khám theo thời điểm trong ngày và quy mô đoàn, tích hợp dữ liệu thực tế vào hệ thống quản lý để tối ưu hóa phân bổ nguồn lực CLS mỗi quý."
+    }
+  },
+  {
+    "key": "exp-ksk-c3-b3-8vkdg",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Hồ sơ khám sức khỏe của đoàn Z đã được nhập đầy đủ, nhưng khi rà soát cuối cùng, bạn phát hiện 5 báo cáo kết luận chuyên khoa chưa được ký số bởi bác sĩ, trong đó có 2 trường hợp phát hiện bất thường cần tư vấn chuyên sâu. Hạn chót bàn giao cho doanh nghiệp là 17h00 hôm nay.",
+    "prompt": "Bạn cần đảm bảo tính pháp lý và độ hoàn chỉnh của hồ sơ trước thời hạn bàn giao, đồng thời tuân thủ quy định về chữ ký số và bảo mật thông tin theo Thông tư 25/2026.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 19, Điều 24; TT 16/2018 về chữ ký số; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.4.2",
+    "levels": {
+      "1": "In ra 5 báo cáo và nhờ bác sĩ ký tay ngay tại chỗ, sau đó chụp ảnh gửi cho doanh nghiệp thay vì bàn giao bản chính.",
+      "2": "Gửi yêu cầu ký số khẩn cấp qua hệ thống nội bộ tới 5 bác sĩ, kèm mã hồ sơ và thời hạn 15 phút, đồng thời lưu log gửi nhận.",
+      "3": "Kiểm tra trạng thái kết nối chữ ký số của từng bác sĩ, gửi lại yêu cầu qua cổng ký số tập trung nếu bị lỗi, đồng thời ghi chú rõ lý do chậm ký trong nhật ký hệ thống.",
+      "4": "Tạm khóa hồ sơ chưa ký số trong hệ thống, tạo cảnh báo màu đỏ tại màn hình quản trị, đồng thời gửi email nhắc nhở có CC tới trưởng khoa và trưởng phòng KHNV.",
+      "5": "Tích hợp cơ chế tự động kiểm tra trạng thái ký số sau mỗi 30 phút trong vòng 2 giờ cuối trước bàn giao, đồng thời thiết lập quy trình ký số song song cho các trường hợp bất thường."
+    }
+  },
+  {
+    "key": "exp-ksk-c3-b3-cy6cl",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Doanh nghiệp A phản hồi qua email rằng 3 hồ sơ trong tổng số 65 người được gửi không khớp thông tin CCCD so với hợp đồng và yêu cầu điều chỉnh lại toàn bộ trước ngày mai. Hệ thống không cho phép sửa CCCD sau khi đã xuất báo cáo cuối cùng, và việc tạo lại hồ sơ sẽ làm mất lịch sử khám.",
+    "prompt": "Bạn cần xử lý sai lệch thông tin hành chính nghiêm trọng này sao cho vừa đáp ứng yêu cầu pháp lý, vừa giữ nguyên tính toàn vẹn dữ liệu và đảm bảo uy tín với khách hàng doanh nghiệp.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 10, Điều 27; QĐ 130/QĐ-BYT về quản lý hồ sơ điện tử; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 2.3.4",
+    "levels": {
+      "1": "Tạo lại 3 hồ sơ mới với CCCD đúng, xóa 3 hồ sơ cũ và không lưu lại bất kỳ ghi chú nào về sự thay đổi.",
+      "2": "In 3 hồ sơ gốc, gạch chân phần sai, viết tay thông tin đúng bên cạnh và đóng dấu 'đã điều chỉnh' của bộ phận KSK.",
+      "3": "Yêu cầu phê duyệt sửa đổi từ trưởng phòng KHNV, sau đó cập nhật thông tin CCCD trong chế độ 'ghi chú hiệu chỉnh' có xác thực chữ ký số và thời gian.",
+      "4": "Tạo bản đối chiếu chính thức gồm bảng so sánh trước/sau, có xác nhận của người đại diện doanh nghiệp và trưởng bộ phận KSK, lưu kèm vào hồ sơ gốc dưới dạng tài liệu đính kèm có mã hash.",
+      "5": "Đề xuất nâng cấp hệ thống cho phép chỉnh sửa trường CCCD trong trạng thái 'đã xuất báo cáo' kèm cơ chế audit trail tự động và thông báo tức thì tới tất cả bên liên quan."
+    }
+  },
+  {
+    "key": "exp-ksk-c3-b3-11tbj",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong báo cáo cải tiến tiến độ gửi cho phòng KHNV tuần này, bạn nhận thấy thời gian trung bình xử lý hồ sơ đoàn trên 50 người tăng 22% so với tháng trước. Nguyên nhân chính là do thiếu nhân sự hỗ trợ nhập liệu trong giờ cao điểm và không có cơ chế phân bổ công việc động theo tải thực tế.",
+    "prompt": "Bạn cần xây dựng đề xuất cải tiến có tính khả thi cao, phù hợp với nguồn lực hiện tại và tuân thủ quy định về quản lý hồ sơ KSK theo Thông tư 25/2026.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 30; TT 20/2021 về cải tiến chất lượng; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.1.2",
+    "levels": {
+      "1": "Viết báo cáo chung chung rằng 'cần tăng cường nhân sự' và gửi cho trưởng phòng mà không phân tích nguyên nhân hay đề xuất cụ thể.",
+      "2": "Đề xuất bố trí thêm 1 nhân viên hỗ trợ nhập liệu vào khung giờ 7h30–9h30 mỗi sáng, dựa trên phân tích biểu đồ tải hồ sơ trong 4 tuần gần nhất.",
+      "3": "Xây dựng ma trận phân bổ nhiệm vụ theo quy mô đoàn và mức độ phức tạp gói khám, tích hợp vào bảng phân công tuần và được phê duyệt bởi trưởng nhóm.",
+      "4": "Triển khai thử nghiệm hệ thống phân bổ tự động dựa trên chỉ số tải phòng (CLS, chuyên khoa) và số lượng hồ sơ đang xử lý, cập nhật mỗi 15 phút qua màn hình điều phối.",
+      "5": "Thiết kế mô hình dự báo tải hồ sơ theo mùa và ngành nghề doanh nghiệp, tích hợp với kế hoạch tuyển dụng và đào tạo nội bộ nhằm chủ động điều chỉnh năng lực đội ngũ KSK hàng quý."
+    }
+  },
+  {
+    "key": "exp-ksk-c3-b3-c78rv",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 4,
+    "scenario": "Bộ phận KSK vừa triển khai phần mềm quản lý mới, nhưng nhiều nhân viên vẫn nhập liệu thủ công vào Excel trước khi chuyển sang hệ thống, dẫn đến sai sót chéo và khó kiểm soát phiên bản hồ sơ. Bạn được giao chủ trì đánh giá toàn diện và đề xuất giải pháp bền vững.",
+    "prompt": "Bạn cần đảm bảo tính nhất quán, minh bạch và tuân thủ pháp lý trong quản lý hồ sơ KSK điện tử, đồng thời thúc đẩy chuyển đổi số thực chất trong bối cảnh nguồn lực con người và kỹ thuật còn hạn chế.",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 29; TT 18/2022 về chuyển đổi số y tế; TT 51/2017 và TT 43/2018 về bảo mật dữ liệu; WHO/AIDET/SBAR",
+    "levels": {
+      "1": "Yêu cầu tất cả nhân viên ngừng dùng Excel và bắt buộc nhập trực tiếp vào phần mềm, không hỗ trợ hay đào tạo đi kèm.",
+      "2": "Tổ chức 2 buổi tập huấn thực hành trên hệ thống mới, kèm checklist kiểm tra nhập liệu và mẫu báo cáo sai sót định kỳ hàng tuần.",
+      "3": "Xây dựng quy trình '3 lớp kiểm soát': nhập liệu – kiểm tra chéo giữa hai nhân viên – xác nhận cuối cùng bởi điều dưỡng trưởng, đồng thời tích hợp cảnh báo sai lệch vào phần mềm.",
+      "4": "Triển khai cơ chế đồng bộ hai chiều giữa Excel và hệ thống qua API giới hạn, chỉ cho phép đọc dữ liệu cũ và ghi dữ liệu mới qua cổng kiểm soát có xác thực.",
+      "5": "Thiết lập trung tâm giám sát dữ liệu KSK với dashboard theo thời gian thực, tích hợp cảnh báo vi phạm quy trình, phân tích xu hướng sai sót và đề xuất can thiệp tự động theo ICH-GCP và tiêu chuẩn ISO 27001."
+    }
+  },
+  {
+    "key": "exp-ksk-p1-b4-pcbeq",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 1,
+    "scenario": "Một đoàn KSK doanh nghiệp 42 người đến đúng giờ nhưng thiếu 3 giấy ủy quyền bản cứng theo Điều 7 TT 25/2026. Nhân viên {position} nhận hồ sơ tại quầy, phát hiện lệch thông tin CCCD giữa danh sách gửi trước và thực tế hai trường hợp. Đoàn đang đứng chờ đông tại khu vực tiếp đón.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo tuân thủ quy định và duy trì luồng khám thông suốt?",
+    "sourceRef": "Thông tư 25/2026/TT-BYT Điều 7, 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.3",
+    "levels": {
+      "1": "Yêu cầu đoàn chờ tại chỗ, không nhập liệu, báo ngay trưởng bộ phận xử lý mà không kiểm tra lại danh sách hoặc thông báo rõ lý do cho khách hàng.",
+      "2": "Kiểm tra lại danh sách điện tử và CCCD thực tế, tạm lưu hồ sơ 2 trường hợp sai lệch, hướng dẫn đoàn bổ sung ủy quyền trong vòng 24h theo mẫu TT 25.",
+      "3": "Xác minh nhanh qua hệ thống quản lý doanh nghiệp, đối chiếu số điện thoại người đại diện, gọi xác nhận trực tiếp và ghi chú đầy đủ vào hồ sơ điện tử trước khi nhập liệu.",
+      "4": "Ứng dụng biểu mẫu ủy quyền điện tử có mã QR tích hợp xác thực CCCD, đồng thời cập nhật cảnh báo tự động khi phát hiện trùng tên/lệch định dạng CCCD trong hệ thống.",
+      "5": "Đề xuất cải tiến quy trình tiếp nhận đoàn bằng checklist số hóa tích hợp xác thực đa lớp (CCCD + số điện thoại + email), được phê duyệt bởi Hội đồng QLCL và triển khai thử nghiệm tại 3 điểm KSK."
+    }
+  },
+  {
+    "key": "exp-ksk-p1-b4-w0uaj",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Sáng thứ Tư, đoàn KSK 86 người từ Công ty X đến trễ 45 phút do tắc đường. Khu CLS quá tải, phòng Nội và Ngoại đã kín lịch. Hồ sơ giấy chưa được nhập đầy đủ vào hệ thống, khiến việc phân luồng xét nghiệm và hẹn khám chuyên khoa bị chậm trễ hơn 90 phút.",
+    "prompt": "Là nhân viên {position}, bạn sẽ chủ động can thiệp ra sao để giảm thiểu ảnh hưởng đến tiến độ và trải nghiệm khách hàng?",
+    "sourceRef": "Thông tư 25/2026/TT-BYT Điều 15; QĐ 130/QĐ-BYT Mục II.3; SYT TP.HCM v2.0 CV 3120/SYT-NVY Phụ lục 5",
+    "levels": {
+      "1": "Chuyển toàn bộ hồ sơ sang nhóm khác xử lý vì quá tải, không cập nhật trạng thái hệ thống và không thông báo lý do cho đoàn.",
+      "2": "Phân chia đoàn thành 3 nhóm nhỏ, nhập liệu song song trên 3 máy, phối hợp với điều dưỡng CLS để ưu tiên xét nghiệm nhóm đầu tiên theo thứ tự ưu tiên TT 25.",
+      "3": "Kích hoạt kế hoạch dự phòng: huy động thêm 1 nhân viên hỗ trợ nhập liệu, điều chỉnh lịch hẹn chuyên khoa linh hoạt trong khung giờ còn trống, đồng thời cập nhật thời gian thực trên bảng thông tin điện tử.",
+      "4": "Triển khai cơ chế 'đặt chỗ ảo' cho đoàn doanh nghiệp: tự động dời lịch hẹn khi trễ >30 phút và đề xuất khung giờ thay thế phù hợp năng lực phòng ban trong ngày.",
+      "5": "Xây dựng mô hình dự báo ùn ứ đoàn dựa trên dữ liệu lịch sử, thời tiết và giao thông, tích hợp cảnh báo sớm và tự động điều phối nguồn lực giữa các bộ phận KSK theo nguyên tắc SLA nội bộ."
+    }
+  },
+  {
+    "key": "exp-ksk-p1-b4-h7hvr",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Nhân viên {position} phát hiện 4 hồ sơ KSK cá nhân có họ tên giống nhau và cùng sinh năm 1985, nhưng chỉ 1 người có CCCD khớp với danh sách đăng ký online. Các hồ sơ còn lại chưa có chữ ký xác nhận của bác sĩ khám cuối cùng và thiếu kết luận tổng quát theo Phụ lục III TT 25/2026.",
+    "prompt": "Bạn cần đảm bảo tính toàn vẹn và pháp lý của hồ sơ trước khi bàn giao. Hành động cụ thể nào là phù hợp nhất?",
+    "sourceRef": "Thông tư 25/2026/TT-BYT Phụ lục III, Điều 18; TT 18/2022/TT-BYT Điều 9; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.2.4",
+    "levels": {
+      "1": "Gộp 4 hồ sơ thành 1 để tiết kiệm thời gian, bỏ qua yêu cầu chữ ký và kết luận vì không ảnh hưởng đến thanh toán.",
+      "2": "Liệt kê 4 hồ sơ vào bảng theo dõi riêng, gửi từng hồ sơ về phòng khám để bổ sung chữ ký và kết luận trong vòng 24h, ghi chú rõ lý do thiếu.",
+      "3": "Liên hệ trực tiếp từng người qua số điện thoại đăng ký, xác minh danh tính bằng CCCD, sau đó gửi yêu cầu bổ sung kết luận qua cổng dịch vụ công có xác thực.",
+      "4": "Thiết lập quy trình kiểm tra chéo tự động: hệ thống cảnh báo khi phát hiện trùng tên/năm sinh, yêu cầu xác thực sinh trắc học hoặc OTP trước khi hoàn tất nhập liệu.",
+      "5": "Đề xuất sửa đổi quy trình cấp mã hồ sơ KSK cá nhân thành mã định danh duy nhất gắn với CCCD, loại bỏ hoàn toàn khả năng trùng lặp trong hệ thống quản lý tập trung."
+    }
+  },
+  {
+    "key": "exp-ksk-p1-b4-9q691",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Công ty Y gửi danh sách KSK đoàn 120 người kèm 3 file Excel không đồng nhất về định dạng cột, thiếu mã số thuế và không có xác nhận chữ ký số. Trong lúc rà soát, phát hiện 7 trường hợp trùng CCCD với hồ sơ KSK cá nhân đã lưu trước đó, gây nghi ngờ rò rỉ dữ liệu. Hệ thống báo cáo tiến độ KHNV hôm nay chưa cập nhật được.",
+    "prompt": "Bạn cần xử lý đồng thời vấn đề tuân thủ bảo mật, tính toàn vẹn dữ liệu và báo cáo hiệu quả. Bạn sẽ ưu tiên hành động nào?",
+    "sourceRef": "NĐ 96/2023 Điều 12; TT 25/2026/TT-BYT Điều 22; TT 43/2018/TT-BYT Điều 5; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.1.2",
+    "levels": {
+      "1": "Chấp nhận luôn danh sách, nhập liệu nhanh để kịp tiến độ, không báo cáo sự cố vì không ảnh hưởng đến khám bệnh.",
+      "2": "Tạm dừng nhập liệu, gửi email yêu cầu công ty Y chuẩn hóa lại file theo mẫu chuẩn TT 25 và bổ sung chữ ký số, đồng thời ghi chú vào báo cáo KHNV.",
+      "3": "So sánh chi tiết 7 trường hợp trùng với hồ sơ cũ, xác minh qua log truy cập hệ thống, báo cáo ngay cho Tổ An toàn Thông tin và cập nhật báo cáo KHNV với phân tích nguyên nhân.",
+      "4": "Tích hợp công cụ so sánh dữ liệu tự động vào quy trình tiếp nhận đoàn, phát hiện trùng lặp và cảnh báo rủi ro bảo mật trước khi nhập liệu chính thức.",
+      "5": "Xây dựng cơ chế kiểm định dữ liệu đầu vào theo tiêu chuẩn ISO/IEC 27001 cho KSK doanh nghiệp, bao gồm xác thực chữ ký số, kiểm tra định dạng và đánh giá rủi ro bảo mật tự động."
+    }
+  },
+  {
+    "key": "exp-ksk-p1-b4-6djrc",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong ca chiều, một nhân viên mới nhập liệu sai thông tin nghề nghiệp và yếu tố nguy cơ cho 11 hồ sơ KSK doanh nghiệp, dẫn đến báo cáo sức khỏe tổng quan bị sai lệch ở phần đánh giá nhóm nguy cơ. Sự cố chỉ được phát hiện khi trưởng bộ phận kiểm tra định kỳ vào cuối ngày.",
+    "prompt": "Bạn là nhân viên {position} chịu trách nhiệm rà soát cuối cùng trước bàn giao. Bạn sẽ làm gì để khắc phục hậu quả và ngăn ngừa tái diễn?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 19; TT 16/2018/TT-BYT Điều 11; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.3.1",
+    "levels": {
+      "1": "Sửa lại thông tin trên hệ thống mà không lưu nhật ký, không thông báo cho ai và không kiểm tra lại các hồ sơ khác.",
+      "2": "Rà soát toàn bộ 11 hồ sơ, điều chỉnh thông tin nghề nghiệp và yếu tố nguy cơ theo bản gốc giấy, cập nhật nhật ký thay đổi và báo cáo trưởng bộ phận.",
+      "3": "Kiểm tra chéo với bản in hồ sơ gốc, xác minh lại yếu tố nguy cơ qua phiếu phỏng vấn ban đầu, đồng thời gửi thông báo điều chỉnh tới doanh nghiệp và người khám.",
+      "4": "Triển khai cơ chế xác nhận kép: hệ thống yêu cầu xác nhận bằng mã OTP khi nhập/xuất thông tin nghề nghiệp và yếu tố nguy cơ cho KSK doanh nghiệp.",
+      "5": "Đề xuất mô hình đào tạo thực hành trên hệ thống mô phỏng lỗi nhập liệu thường gặp, tích hợp đánh giá năng lực định kỳ và gắn với chứng nhận vận hành KSK theo tiêu chuẩn SYT TP.HCM v2.0."
+    }
+  },
+  {
+    "key": "exp-ksk-p1-b4-yx7x0",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 4,
+    "scenario": "Báo cáo KHNV tuần cho thấy tỷ lệ hồ sơ KSK doanh nghiệp bàn giao trễ >24h tăng 37% so với tháng trước, chủ yếu do chậm rà soát chữ ký/kết luận và thiếu cơ chế giám sát thời gian thực. Đội ngũ phản ánh thiếu tiêu chí rõ ràng để phân biệt 'hoàn tất' và 'đang xử lý' trong hệ thống.",
+    "prompt": "Với vai trò chuyên gia cải tiến quy trình, bạn sẽ đề xuất giải pháp hệ thống nào để nâng cao độ chính xác, minh bạch và tốc độ bàn giao hồ sơ KSK?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 20; QĐ 130/QĐ-BYT Mục III.2; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.2.5; WHO AIDET v2023",
+    "levels": {
+      "1": "Gửi email nhắc nhở chung cho toàn bộ nhân viên về việc nộp đúng hạn, không điều chỉnh quy trình hay hệ thống.",
+      "2": "Cập nhật sổ theo dõi bàn giao bằng Excel, thêm cột 'thời điểm hoàn tất rà soát' và phân công kiểm tra chéo hàng ngày giữa hai ca.",
+      "3": "Xây dựng checklist số hóa tích hợp với hệ thống HIS, bắt buộc hoàn tất từng bước (nhập liệu → xác thực chữ ký → kết luận → kiểm tra chéo) trước khi chuyển trạng thái 'hoàn tất'.",
+      "4": "Tích hợp dashboard giám sát thời gian thực: hiển thị % hoàn tất theo đoàn, thời gian trung bình mỗi bước, cảnh báo tự động khi vượt ngưỡng SLA 4h cho từng giai đoạn.",
+      "5": "Triển khai hệ thống quản lý quy trình KSK (BPM) tích hợp AI hỗ trợ phát hiện điểm nghẽn, đề xuất phân bổ lại nguồn lực theo tải thực tế và tự động điều chỉnh SLA dựa trên phân tích dữ liệu đa chiều."
+    }
+  },
+  {
+    "key": "exp-ksk-p2-b5-rbt0a",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 1,
+    "scenario": "Một đoàn khám sức khỏe doanh nghiệp gồm 42 người đến đúng giờ, nhưng 5 hồ sơ thiếu CCCD rõ nét và 3 người trùng tên với nhân sự cũ trong hệ thống. Bạn là nhân viên mới tại Bộ phận Hồ sơ KSK, chưa được cấp quyền rà soát lịch sử trùng lặp.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo luồng khám không bị gián đoạn và tuân thủ Thông tư 25/2026/TT-BYT?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1",
+    "levels": {
+      "1": "Ghi chú tạm vào sổ tay cá nhân và yêu cầu khách hàng quay lại khi có đủ giấy tờ, không cập nhật hệ thống hay báo cáo cấp trên.",
+      "2": "Đối chiếu họ tên, ngày sinh và số điện thoại để phân biệt, nhập tạm hồ sơ với ghi chú 'chờ xác minh CCCD', báo tổ trưởng ngay sau ca.",
+      "3": "Dùng chức năng tìm kiếm nâng cao trong phần mềm quản lý KSK để kiểm tra trùng lặp theo tổ hợp tên + ngày sinh + giới tính, lưu kết quả đối chiếu kèm bằng chứng ảnh CCCD.",
+      "4": "Tạm phân bổ mã định danh tạm thời có ký hiệu 'KSK-TMP-{số}', đồng bộ thông tin qua email xác nhận với người phụ trách doanh nghiệp và cập nhật đầy đủ sau 24h.",
+      "5": "Triển khai checklist xác thực hành chính 3 lớp (CCCD quét + ảnh chân dung + xác nhận miệng) cho mọi đoàn >30 người, tích hợp vào quy trình tiếp nhận ban đầu theo hướng dẫn SYT TP.HCM."
+    }
+  },
+  {
+    "key": "exp-ksk-p2-b5-rdnsl",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Đoàn 89 người từ Công ty X đến khám sức khỏe định kỳ vào buổi sáng. Đến 10h30, khu CLS quá tải, 12 người chưa làm xét nghiệm; 7 hồ sơ chưa có chữ ký bác sĩ chuyên khoa; 3 hồ sơ thiếu kết luận tổng hợp.",
+    "prompt": "Là nhân viên Hồ sơ KSK chịu trách nhiệm bàn giao hồ sơ cuối ca, bạn cần làm gì để đảm bảo hoàn tất đúng hạn và đúng quy định TT 25/2026?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 15, QĐ 130/QĐ-BYT Mục III.2",
+    "levels": {
+      "1": "Chuyển toàn bộ hồ sơ chưa xong sang ca chiều mà không ghi chú hoặc thông báo, vì đã hết giờ làm việc.",
+      "2": "Liên hệ từng phòng chuyên khoa để nhắc nộp kết luận, ghi chép thủ công các hồ sơ chưa hoàn tất và báo cáo tổ trưởng trước 11h.",
+      "3": "Phân loại hồ sơ theo mức độ ưu tiên: nhóm đã có đầy đủ CLS → nhóm đang chờ chuyên khoa → nhóm thiếu hành chính; gửi cảnh báo hệ thống tự động cho các phòng liên quan.",
+      "4": "Kích hoạt quy trình 'hồ sơ ưu tiên KSK đoàn' với mã màu và thời hạn xử lý tối đa 90 phút, đồng thời điều phối thêm 1 nhân viên hỗ trợ kiểm tra chéo chữ ký/kết luận.",
+      "5": "Xây dựng bảng theo dõi thời gian thực (real-time dashboard) cho đoàn KSK, tích hợp cảnh báo sớm khi bất kỳ bước nào vượt 70% thời gian chuẩn, gửi tự động qua Zalo nội bộ cho trưởng phòng CLS & KSK."
+    }
+  },
+  {
+    "key": "exp-ksk-p2-b5-pzjqn",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Hồ sơ KSK của một nhân viên ngân hàng được phát hiện có kết luận 'không đạt tiêu chuẩn sức khỏe' do bác sĩ Tim mạch ghi, nhưng không có chữ ký xác nhận và thiếu mã số hồ sơ y khoa chuẩn. Khách hàng yêu cầu bản sao ngay trong ngày.",
+    "prompt": "Theo quy định về bảo mật và hoàn chỉnh hồ sơ KSK, bạn sẽ xử lý ra sao?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 14, NĐ 96/2023 Điều 22, TT 18/2022 Điều 7",
+    "levels": {
+      "1": "In bản sao từ hệ thống và đóng dấu 'bản sao' rồi giao ngay cho khách, không kiểm tra tính hợp lệ của chữ ký hay mã số.",
+      "2": "Tạm giữ hồ sơ, gọi điện xác minh với bác sĩ Tim mạch, nếu xác nhận thì in lại và bổ sung chữ ký số trước khi giao.",
+      "3": "Kiểm tra lại toàn bộ hồ sơ theo checklist 7 mục của TT 25/2026, ghi biên bản thiếu sót và đề xuất sửa chữa trong vòng 2h làm việc.",
+      "4": "Tạo bản sao có chú thích 'chưa hoàn tất theo Điều 14 TT 25/2026', gửi kèm email giải thích và cam kết hoàn thiện trong 4h làm việc tiếp theo.",
+      "5": "Ứng dụng cơ chế 'xác thực kép' cho kết luận KSK: bắt buộc chữ ký số của bác sĩ + xác nhận tự động từ hệ thống quản lý chất lượng trước khi kích hoạt in ấn hoặc xuất file."
+    }
+  },
+  {
+    "key": "exp-ksk-p2-b5-483js",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong báo cáo tuần, bạn phát hiện tỷ lệ hồ sơ KSK doanh nghiệp bị trả lại do sai thông tin hành chính tăng 22% so với tháng trước. Nguyên nhân chủ yếu là nhập nhầm số CCCD và gõ sai tên tiếng Việt có dấu.",
+    "prompt": "Bạn đề xuất cải tiến nào nhằm giảm sai sót và đáp ứng yêu cầu báo cáo cải tiến tiến độ với Phòng KHNV?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3, TT 25/2026/TT-BYT Phụ lục II",
+    "levels": {
+      "1": "Gửi email nhắc nhở chung cho toàn bộ nhân viên Hồ sơ KSK về việc nhập cẩn thận hơn trong tuần tới.",
+      "2": "Đề xuất bổ sung bước kiểm tra chéo giữa hai nhân viên trước khi lưu hồ sơ, kèm mẫu kiểm tra in sẵn theo Phụ lục II TT 25/2026.",
+      "3": "Thiết kế template nhập liệu có hàm kiểm tra tự động số CCCD (12 chữ số), gợi ý tên từ cơ sở dữ liệu dân cư và cảnh báo trùng lặp tên gần giống.",
+      "4": "Triển khai mô-đun nhập liệu thông minh tích hợp API quốc gia về CCCD, đồng bộ hóa thời gian thực với cơ sở dữ liệu dân cư địa phương.",
+      "5": "Xây dựng hệ thống đánh giá chất lượng hồ sơ KSK theo chỉ số QI-KSK (Quality Index for KSK), tích hợp vào KPI cá nhân và báo cáo định kỳ với KHNV theo biểu mẫu SYT TP.HCM."
+    }
+  },
+  {
+    "key": "exp-ksk-p2-b5-awqy9",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Công ty Y yêu cầu cung cấp báo cáo tổng hợp sức khỏe tập thể cho 127 nhân viên sau 72 giờ kể từ ngày kết thúc đoàn. Hệ thống hiện chưa tự xuất báo cáo theo mẫu doanh nghiệp, và trưởng phòng yêu cầu bạn chủ trì xây dựng quy trình mới.",
+    "prompt": "Bạn sẽ thiết kế quy trình báo cáo tổng hợp KSK cho doanh nghiệp như thế nào để vừa đúng pháp lý, vừa khả thi vận hành?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 16, TT 16/2018 Điều 9, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.1",
+    "levels": {
+      "1": "Soạn báo cáo bằng Word dựa trên mẫu cũ, gửi cho trưởng phòng duyệt rồi in ra giao cho doanh nghiệp đúng hạn.",
+      "2": "Sử dụng mẫu báo cáo tổng hợp có sẵn trong phần mềm, điền thủ công số liệu, kiểm tra chéo với 3 hồ sơ mẫu rồi xuất PDF có chữ ký số.",
+      "3": "Xây dựng checklist 10 bước lập báo cáo tổng hợp, bao gồm xác minh dữ liệu đầu vào, kiểm tra ngưỡng sức khỏe theo TT 25/2026 và phê duyệt đa cấp trước xuất bản.",
+      "4": "Tích hợp báo cáo tổng hợp vào hệ thống quản lý KSK với tùy chọn cấu hình theo ngành nghề – quy mô – yêu cầu riêng của doanh nghiệp, có lịch sử thay đổi và audit trail.",
+      "5": "Triển khai quy trình 'Báo cáo KSK thông minh' với AI phân tích xu hướng sức khỏe, đề xuất can thiệp dựa trên dữ liệu đoàn, tự động hóa 90% nội dung và tích hợp vào nền tảng quản trị KHNV."
+    }
+  },
+  {
+    "key": "exp-ksk-p2-b5-3oa5f",
+    "domainCode": "P2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 4,
+    "scenario": "Sau 3 tháng triển khai TT 25/2026, Bộ phận Hồ sơ KSK ghi nhận 15% hồ sơ bị chậm bàn giao do thiếu kết luận từ bác sĩ chuyên khoa, gây phàn nàn từ doanh nghiệp và ảnh hưởng chỉ số CSKH. Bạn được giao chủ trì cải tiến hệ thống.",
+    "prompt": "Bạn đề xuất giải pháp hệ thống nào để khắc phục gốc rễ vấn đề và đảm bảo tuân thủ nghiêm ngặt quy định về thời hạn hoàn tất hồ sơ KSK?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 15, TT 20/2021 Điều 4, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 7.2",
+    "levels": {
+      "1": "Gửi thư nhắc định kỳ hàng tuần cho các bác sĩ chuyên khoa về việc hoàn tất kết luận hồ sơ KSK.",
+      "2": "Thiết lập lịch nhắc tự động qua hệ thống nội bộ mỗi 4 giờ cho bác sĩ chưa hoàn tất, kèm danh sách hồ sơ quá hạn cụ thể.",
+      "3": "Áp dụng cơ chế 'khóa hồ sơ' sau 48h nếu chưa có kết luận, yêu cầu bác sĩ xác nhận lý do và được trưởng khoa phê duyệt mở khóa.",
+      "4": "Tích hợp cơ chế SLA tự động: hệ thống tính thời gian xử lý theo từng bước, trừ điểm KPI khi vi phạm và tự động chuyển hồ sơ sang bác sĩ dự phòng nếu quá hạn 2h.",
+      "5": "Xây dựng hệ sinh thái KSK số với SLA end-to-end, tích hợp giám sát thời gian thực, phân tích nguyên nhân chậm trễ và điều chỉnh luồng theo học máy từ dữ liệu lịch sử."
+    }
+  },
+  {
+    "key": "exp-ksk-p3-b6-mgfdu",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 1,
+    "scenario": "Một đoàn KSK doanh nghiệp 120 người đến đúng giờ nhưng thiếu 7 hồ sơ giấy tờ hành chính gốc (CCCD, phiếu đăng ký). Nhân viên {position} phát hiện 3 trường hợp trùng tên, khác CCCD và 2 trường hợp ghi sai mã số thuế DN. Hệ thống nhập liệu chưa nhận diện tự động trùng lặp.",
+    "prompt": "Bạn sẽ ưu tiên xử lý bước nào đầu tiên để đảm bảo luồng KSK không gián đoạn và tuân thủ TT 25/2026?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2",
+    "levels": {
+      "1": "Lập danh sách tạm bằng tay, yêu cầu khách hàng bổ sung sau khi khám xong để tiết kiệm thời gian chờ.",
+      "2": "Ghi chú thủ công vào file Excel riêng, gửi lại cho nhân sự doanh nghiệp qua Zalo kèm hướng dẫn bổ sung.",
+      "3": "Tạm phân luồng 7 người vào khu chờ đặc biệt, đồng thời đối chiếu thông tin trên hệ thống với CCCD quét thực tế.",
+      "4": "Dùng chức năng 'kiểm tra trùng lặp nâng cao' trong phần mềm KSK, nhập từng CCCD để xác minh danh tính trước khi tạo hồ sơ.",
+      "5": "Kích hoạt quy trình 'Xác thực hành chính tức thì' theo SOP KSK-2026: quét CCCD + chụp ảnh chân dung + đối chiếu tên/thời hạn tại chỗ."
+    }
+  },
+  {
+    "key": "exp-ksk-p3-b6-suutv",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Đoàn KSK 85 người của Công ty X có 12 người cần xét nghiệm chức năng gan – thận khẩn cấp do phát hiện chỉ số bất thường ở trạm y tế cơ sở. Phòng CLS báo quá tải 45 phút. Hồ sơ giấy chưa được ký kết luận bởi BSCKI Nội tổng quát.",
+    "prompt": "Làm thế nào để đảm bảo tiến độ bàn giao hồ sơ đúng hạn cho doanh nghiệp mà vẫn duy trì chất lượng rà soát chữ ký/kết luận theo TT 25/2026?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 15, QĐ 130/QĐ-BYT Phụ lục III",
+    "levels": {
+      "1": "Cho phép phòng CLS trả kết quả trực tiếp cho bệnh nhân, bỏ qua bước ký kết luận của bác sĩ.",
+      "2": "Gửi kết quả xét nghiệm thô qua email cho doanh nghiệp, hứa sẽ bổ sung kết luận sau 2 ngày.",
+      "3": "Phối hợp với trưởng khoa Nội tổng quát để bố trí 1 BS ký kết luận tập trung ngay sau khi có đủ 10 báo cáo CLS.",
+      "4": "Áp dụng 'ký kết luận song song': nhập dữ liệu CLS vào hệ thống ngay khi có, đồng thời kích hoạt cảnh báo tự động tới BS khi đủ điều kiện ký.",
+      "5": "Triển khai mô hình 'Ký kết luận theo luồng chéo' giữa KSK và CLS: mỗi báo cáo xét nghiệm được gắn mã QR liên kết trực tiếp với ô ký số của BS phụ trách."
+    }
+  },
+  {
+    "key": "exp-ksk-p3-b6-6z3yx",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 2,
+    "scenario": "Hồ sơ KSK cá nhân của bà Nguyễn T.T. (SN 1958) bị phát hiện có hai bản lưu trên hệ thống: một do Trung tâm Y tế Quận nhập, một do phòng KSK nhập thủ công. Cả hai đều đã có chữ ký điện tử và mã số hồ sơ khác nhau. Doanh nghiệp yêu cầu báo cáo chi tiết trước 17h hôm nay.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo tính toàn vẹn hồ sơ và đúng hạn báo cáo với khách hàng?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 19, NĐ 96/2023 Điều 22",
+    "levels": {
+      "1": "Chọn một bản giữ lại, xóa bản còn lại và báo cho doanh nghiệp rằng hệ thống có lỗi kỹ thuật.",
+      "2": "Gửi cả hai bản cho BS trưởng khoa kiểm tra, đợi phản hồi trước khi quyết định giữ bản nào.",
+      "3": "So sánh ngày giờ tạo, người nhập, nội dung kết luận và chọn bản đầy đủ hơn để chuẩn hóa, ghi chú lý do vào nhật ký hệ thống.",
+      "4": "Kích hoạt quy trình 'hợp nhất hồ sơ kép' trong phần mềm: tự động so sánh trường bắt buộc, đánh dấu khác biệt và đề xuất phiên bản chuẩn.",
+      "5": "Thực hiện đối soát đa chiều: dữ liệu hành chính, dấu vân tay số, thời điểm quét CCCD, và lịch sử truy cập hệ thống để xác định bản gốc chính thức."
+    }
+  },
+  {
+    "key": "exp-ksk-p3-b6-xcfvj",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong đợt KSK định kỳ quý II, 3 doanh nghiệp lớn cùng đặt lịch vào tuần thứ ba tháng 6, tổng cộng 312 người. Hệ thống báo quá tải luồng tiếp nhận và nhập liệu. Một số hồ sơ bị chậm bàn giao hơn 48 giờ so với cam kết, gây phàn nàn qua hotline. Bạn phụ trách báo cáo cải tiến tiến độ với KHNV.",
+    "prompt": "Bạn sẽ đề xuất giải pháp cải tiến nào để giảm thiểu ùn tắc luồng và đảm bảo đúng hạn bàn giao hồ sơ theo cam kết?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3.1, TT 18/2022 Điều 7",
+    "levels": {
+      "1": "Yêu cầu các doanh nghiệp tự in và nộp hồ sơ trước 3 ngày để giảm khối lượng nhập liệu tại chỗ.",
+      "2": "Phân bổ thêm 2 nhân viên từ bộ phận khác sang hỗ trợ nhập liệu trong tuần cao điểm, không cần đào tạo.",
+      "3": "Triển khai đặt lịch KSK theo khung giờ cố định cho từng nhóm doanh nghiệp và giới hạn số lượng tối đa mỗi khung.",
+      "4": "Ứng dụng 'đặt lịch thông minh' tích hợp AI: dự báo tải dựa trên lịch sử, tự động phân bổ luồng và cảnh báo sớm khi vượt ngưỡng 85% công suất.",
+      "5": "Xây dựng hệ thống KPI luồng KSK theo thời gian thực: giám sát tỷ lệ hoàn tất mỗi giai đoạn, tự điều chỉnh nhân lực qua dashboard liên phòng."
+    }
+  },
+  {
+    "key": "exp-ksk-p3-b6-smz3t",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 3,
+    "scenario": "Một hồ sơ KSK doanh nghiệp bị lộ thông tin cá nhân của 5 nhân viên do nhân viên {position} gửi nhầm file đính kèm qua email cho đối tác không thuộc danh sách ủy quyền. Sự việc phát hiện sau 12 giờ. Không có vi phạm pháp luật nhưng vi phạm nghiêm trọng nguyên tắc bảo mật hồ sơ theo TT 25/2026.",
+    "prompt": "Bạn sẽ thực hiện những bước khắc phục và phòng ngừa nào để vừa xử lý sự cố, vừa đảm bảo tuân thủ quy định bảo mật hồ sơ KSK?",
+    "sourceRef": "TT 25/2026/TT-BYT Điều 23, TT 51/2017 Điều 11, WHO Data Protection Guidelines 2022",
+    "levels": {
+      "1": "Xin lỗi qua tin nhắn cá nhân và yêu cầu đối tác xóa giúp file, không báo cáo lên cấp quản lý.",
+      "2": "Gửi email đính kèm yêu cầu thu hồi file và báo cáo sự việc cho trưởng bộ phận vào cuối ngày.",
+      "3": "Liên hệ trực tiếp đối tác để xác nhận đã xóa file, lập biên bản sự việc và cập nhật nhật ký bảo mật nội bộ.",
+      "4": "Kích hoạt quy trình 'Sự cố rò rỉ dữ liệu' theo SOP Bảo mật KSK: báo cáo nhanh cho Ban QLCL, đánh giá mức độ rủi ro và thông báo cho chủ thể dữ liệu nếu cần.",
+      "5": "Triển khai kiểm toán bảo mật định kỳ luồng gửi hồ sơ: tích hợp xác thực 2 lớp, chặn gửi file chứa PII ngoài danh sách trắng và ghi log toàn bộ hành vi xuất dữ liệu."
+    }
+  },
+  {
+    "key": "exp-ksk-p3-b6-6t2mg",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "ksk"
+    ],
+    "targetTier": 4,
+    "scenario": "Sau 6 tháng triển khai TT 25/2026, tỷ lệ hồ sơ KSK bị trả lại do thiếu chữ ký, sai thông tin hành chính hoặc không khớp mã số thuế doanh nghiệp tăng 22%. Đội ngũ {position} đang quá tải xử lý bổ sung thủ công, ảnh hưởng đến chỉ tiêu bàn giao đúng hạn. Bạn được giao chủ trì cải tiến hệ thống.",
+    "prompt": "Bạn sẽ thiết kế giải pháp hệ thống nào để giảm tỷ lệ hồ sơ lỗi đầu vào và nâng cao hiệu suất luồng KSK bền vững?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 6.2.4, TT 25/2026/TT-BYT Điều 10, Benner Novice-to-Expert Model Stage 4",
+    "levels": {
+      "1": "Tổ chức thêm buổi tập huấn cho nhân viên về cách kiểm tra thông tin trước khi nhập liệu.",
+      "2": "Thêm checklist in sẵn vào hồ sơ giấy và yêu cầu ký xác nhận từng mục trước khi nộp.",
+      "3": "Tích hợp cảnh báo đỏ tự động trong phần mềm khi phát hiện sai định dạng CCCD, trùng tên hoặc thiếu mã số thuế.",
+      "4": "Xây dựng module 'Kiểm soát đầu vào KSK': tích hợp API kiểm tra CCCD với Cơ sở dữ liệu Quốc gia, xác thực mã số thuế DN qua Tổng cục Thuế.",
+      "5": "Triển khai hệ sinh thái KSK số: kết nối e-GP, VNeID và cổng thanh toán điện tử để tự động điền – xác thực – ký số toàn bộ hồ sơ từ xa trước khi đến khám."
+    }
+  }
+]

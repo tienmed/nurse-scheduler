@@ -1,0 +1,496 @@
+[
+  {
+    "key": "exp-dieu_duong_tong_quat-c1-b1-ls1tw",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 1,
+    "scenario": "Chị Lan (34 tuổi), điều dưỡng tốt nghiệp CĐ Y tế năm 2015, hiện làm nhân viên tư vấn bảo hiểm tại quận Tân Bình. Hôm qua, mẹ chị đột ngột chóng mặt, nôn nhẹ khi dậy sớm. Chị tự đo huyết áp tại nhà: 162/94 mmHg, không có cơn đau ngực hay nói ngọng.",
+    "prompt": "Chị sẽ ưu tiên hành động nào tiếp theo để đảm bảo an toàn và phát huy vai trò chăm sóc ban đầu của người điều dưỡng?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; WHO Integrated Management of Adolescent and Adult Illness (IMAI)",
+    "levels": {
+      "1": "Gọi ngay cho công ty bảo hiểm để hỏi xem mẹ có được chi trả khám cấp tính không, đồng thời gửi hình ảnh kết quả đo huyết áp qua Zalo cho nhân viên tư vấn.",
+      "2": "Đo lại huyết áp sau 5 phút nghỉ ngơi, kiểm tra mạch và mức độ tỉnh táo, sau đó gọi điện cho bác sĩ gia đình hoặc trạm y tế phường để được hướng dẫn cụ thể.",
+      "3": "Cho mẹ ngồi nghỉ ở nơi thoáng mát, đo lại huyết áp và mạch sau 5 phút, ghi chép đầy đủ các dấu hiệu, rồi chủ động liên hệ trạm y tế phường để báo tình trạng và xin tư vấn.",
+      "4": "Thực hiện đánh giá sơ bộ theo AIDET: giải thích rõ nguyên nhân có thể, lắng nghe lo lắng của mẹ, đề xuất theo dõi tại nhà trong 24h kèm hướng dẫn nhận biết dấu hiệu nguy hiểm, đồng thời đặt lịch khám tổng quát tại phòng khám gần nhất.",
+      "5": "Tận dụng mạng lưới điều dưỡng cộng đồng trên Facebook nhóm 'Điều dưỡng TP.HCM', chia sẻ ẩn danh tình huống để tham vấn kinh nghiệm thực tế, đồng thời lưu lại nhật ký chăm sóc như một phần hồ sơ học tập liên tục (CME) cá nhân."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c1-b1-nqhax",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Chị Mai (31 tuổi), điều dưỡng từng làm tại bệnh viện đa khoa, hiện đang làm lễ tân tại một trung tâm thẩm mỹ. Chị nhận ra người bạn thân bị tiểu đường type 2 đang tự ý tăng liều metformin vì thấy đường huyết chưa ổn định, không đi khám lại sau 3 tháng.",
+    "prompt": "Chị sẽ lựa chọn cách tiếp cận nào để hỗ trợ bạn một cách thấu cảm, an toàn và phù hợp với vai trò điều dưỡng ngoài phòng khám?",
+    "sourceRef": "TT 20/2021/BYT về Quản lý bệnh mạn tính; Teach-Back Method (AHRQ); SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Gửi link bài viết trên mạng về tác hại của metformin, khuyên bạn nên dừng thuốc ngay và đi khám càng sớm càng tốt.",
+      "2": "Nhắc bạn kiểm tra lại đơn thuốc cũ, so sánh liều với hướng dẫn sử dụng, sau đó cùng bạn gọi điện cho bác sĩ điều trị để xác nhận liều mới.",
+      "3": "Dùng phương pháp Teach-Back: hỏi bạn giải thích lại hiểu biết về metformin, lắng nghe lý do tăng liều, sau đó cùng đọc to hướng dẫn sử dụng và lập kế hoạch tái khám trong 7 ngày tới.",
+      "4": "Tổ chức buổi trò chuyện nhỏ tại quán cà phê, sử dụng AIDET để tạo không gian an toàn, kết hợp Teach-Back để kiểm tra hiểu biết, đồng thời giới thiệu nhóm hỗ trợ bệnh nhân tiểu đường tại phường.",
+      "5": "Lập bảng theo dõi đường huyết mẫu cho bạn, gửi kèm video ngắn 2 phút do chính chị quay – giải thích cách đọc kết quả và khi nào cần can thiệp – như một tài nguyên học tập mở cho cộng đồng."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c1-b1-h9txe",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Anh Tú (36 tuổi), điều dưỡng tốt nghiệp đại học, hiện làm quản lý kho vật tư y tế. Trong buổi sinh hoạt CLB cha mẹ tại trường con, anh nghe nhiều phụ huynh lo lắng về cách xử lý sốt co giật ở trẻ dưới 5 tuổi và chia sẻ sai lệch trên mạng xã hội.",
+    "prompt": "Anh sẽ làm gì để vừa củng cố niềm tin vào kiến thức chuyên môn, vừa nuôi dưỡng lại năng lực truyền thông sức khỏe cộng đồng?",
+    "sourceRef": "TT 18/2022/BYT về Giáo dục sức khỏe; WHO Community Health Worker Guidelines; TT 51/2017/BYT",
+    "levels": {
+      "1": "Đăng bài phản bác trên Facebook cá nhân với tiêu đề 'Đừng tin mạng!', kèm vài dòng cảnh báo chung chung về sốt co giật.",
+      "2": "Chuẩn bị tờ rơi in sẵn nội dung xử trí sốt co giật, phát miễn phí tại buổi họp và khuyến khích phụ huynh mang về cho người thân.",
+      "3": "Tổ chức mini workshop 15 phút tại chỗ, trình bày ngắn gọn 3 bước xử trí khẩn cấp, sau đó dùng kỹ thuật Teach-Back để kiểm tra hiểu biết qua tình huống giả định.",
+      "4": "Kết hợp AIDET và mô hình học tập trải nghiệm: giới thiệu quy trình, mời 2 phụ huynh thực hành mô phỏng vị trí an toàn khi trẻ co giật, sau đó cùng lập kế hoạch truyền thông tại tổ dân phố.",
+      "5": "Phối hợp với trạm y tế phường xây dựng chuỗi video ngắn 'Điều dưỡng bên cạnh bạn', bắt đầu từ chủ đề sốt co giật, do anh dẫn dắt và được đăng tải trên nền tảng Zalo Chính quyền phường."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c1-b1-gi99r",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Chị Hương (29 tuổi), điều dưỡng từng làm tại khoa cấp cứu, hiện làm nhân viên chăm sóc khách hàng tại công ty dược phẩm. Trong buổi họp nhóm, đồng nghiệp chia sẻ đang dùng kháng sinh dự phòng viêm họng do lo sợ biến chứng, dù không có chỉ định lâm sàng.",
+    "prompt": "Chị sẽ ứng xử thế nào để vừa tôn trọng bối cảnh làm việc hiện tại, vừa khẳng định giá trị chuyên môn và an toàn dùng thuốc?",
+    "sourceRef": "TT 25/2026/BYT về Sử dụng kháng sinh hợp lý; NĐ 96/2023 về Quản lý thuốc; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Im lặng vì đây không phải lĩnh vực chuyên môn hiện tại của mình, đồng thời nghĩ rằng đồng nghiệp có quyền tự quyết về sức khỏe cá nhân.",
+      "2": "Gợi ý đồng nghiệp tham khảo ý kiến bác sĩ hoặc dược sĩ trước khi dùng, đồng thời chia sẻ đường link hướng dẫn của Bộ Y tế về kháng sinh.",
+      "3": "Dùng kỹ thuật hỏi mở để tìm hiểu lý do lo lắng, sau đó chia sẻ ngắn gọn bằng ngôn ngữ dễ hiểu về nguy cơ kháng thuốc và vai trò của xét nghiệm vi khuẩn trong điều trị.",
+      "4": "Áp dụng AIDET để tạo không gian an toàn, kết hợp Teach-Back để kiểm tra hiểu biết, sau đó cùng đồng nghiệp xây dựng checklist '5 câu hỏi trước khi dùng kháng sinh' cho nhóm.",
+      "5": "Đề xuất với quản lý tổ chức buổi sinh hoạt nội bộ 'Chăm sóc sức khỏe đúng cách', do chính chị thiết kế nội dung và phối hợp với dược sĩ công ty triển khai định kỳ quý."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c1-b1-03act",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 4,
+    "scenario": "Anh Kiên (33 tuổi), điều dưỡng tốt nghiệp đại học, hiện làm chuyên viên đào tạo nội bộ tại một chuỗi nhà thuốc. Anh nhận thấy nhiều nhân viên bán thuốc thiếu kỹ năng vệ sinh tay và chưa hiểu rõ tầm quan trọng của nó trong phòng ngừa lây nhiễm cộng đồng.",
+    "prompt": "Anh sẽ làm gì để chuyển hóa kiến thức chuyên môn thành hành động thực tiễn, đồng thời khơi dậy lại sứ mệnh chăm sóc nhân văn trong môi trường không lâm sàng?",
+    "sourceRef": "WHO Guidelines on Hand Hygiene in Health Care; TT 43/2018/BYT; Patricia Benner – From Novice to Expert",
+    "levels": {
+      "1": "In poster treo ở khu vực kho với tiêu đề 'Rửa tay là trách nhiệm!', không kèm hướng dẫn cụ thể hay cơ chế đánh giá.",
+      "2": "Tổ chức buổi tập huấn 30 phút về 6 bước rửa tay, phát tờ rơi và yêu cầu ký cam kết thực hiện trong vòng 1 tuần.",
+      "3": "Thiết kế mô-đun học tập ngắn tích hợp video thực hành, kiểm tra bằng bài quiz và quan sát trực tiếp kỹ thuật rửa tay trong ca làm việc thực tế.",
+      "4": "Xây dựng chiến dịch 'Bàn tay chăm sóc' theo mô hình AIDET: giới thiệu – giải thích – lắng nghe – thăm hỏi – cảm ơn, gắn với mục tiêu cải tiến chất lượng tại từng nhà thuốc.",
+      "5": "Phối hợp với Hội Điều dưỡng TP.HCM phát triển bộ công cụ 'Điều dưỡng cộng đồng tại nhà thuốc', bao gồm checklist vệ sinh tay, nhật ký học tập và lộ trình trở lại nghề qua chương trình CME liên kết."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c2-b2-37wm1",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 1,
+    "scenario": "Chị Lan (34 tuổi), điều dưỡng tốt nghiệp CĐ Y tế năm 2016, hiện làm nhân viên hành chính tại công ty bảo hiểm. Hôm qua, mẹ chị đột ngột chóng mặt, buồn nôn khi đang nấu cơm. Chị đỡ mẹ nằm xuống, đo huyết áp tại nhà được 162/94 mmHg, nhưng không biết nên xử trí tiếp thế nào.",
+    "prompt": "Chị sẽ ưu tiên hành động nào trong vòng 5 phút đầu?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; WHO Integrated Management of Adolescent and Adult Illness (IMAI)",
+    "levels": {
+      "1": "Gọi taxi đưa mẹ đến bệnh viện gần nhất mà không thông báo trước hay kiểm tra thêm dấu hiệu nào khác.",
+      "2": "Đo lại huyết áp sau 2 phút nghỉ, hỏi mẹ về đau ngực, nói lắp, yếu tay chân và gọi ngay người thân hỗ trợ.",
+      "3": "Cho mẹ ngồi dậy từ từ, uống nước ấm, theo dõi mạch và nhịp thở trong 5 phút rồi quyết định có cần chuyển viện.",
+      "4": "Áp dụng sơ cứu tăng huyết áp cấp: để mẹ nằm đầu cao 30 độ, tránh nói chuyện, đo lại HA sau 3 phút, ghi chép đầy đủ và gọi trạm y tế xã.",
+      "5": "Kết hợp đánh giá nhanh AIDET với mẹ, ghi nhận yếu tố nguy cơ nền, liên hệ trạm y tế để được hướng dẫn phân loại và hẹn khám chuyên khoa trong 48 giờ."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c2-b2-8yjwq",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Anh Minh (29 tuổi), điều dưỡng từng thực tập tại BV Đa khoa tỉnh, hiện bán hàng online. Hôm nay, hàng xóm gửi con gái 5 tuổi sang nhờ trông giúp 2 tiếng. Bé ho nhiều, sốt 38,6°C, quấy khóc và có dấu hiệu thở nhanh hơn bình thường.",
+    "prompt": "Anh sẽ làm gì để đảm bảo an toàn và hỗ trợ ban đầu phù hợp?",
+    "sourceRef": "TT 25/2026/TT-BYT về Hướng dẫn chăm sóc trẻ em tại cộng đồng; TT 16/2018/TT-BYT",
+    "levels": {
+      "1": "Cho bé uống thuốc hạ sốt mua sẵn ở tiệm thuốc mà không kiểm tra liều lượng hay hỏi tiền sử dị ứng.",
+      "2": "Dùng nhiệt kế đo lại thân nhiệt, nhỏ mũi nước muối sinh lý, cho bé uống đủ nước và theo dõi nhịp thở mỗi 15 phút.",
+      "3": "Dạy bé cách ho vào khuỷu tay, lau người bằng nước ấm, gọi điện cho bố mẹ bé và đề nghị đưa đi khám nếu sốt kéo dài trên 24 giờ.",
+      "4": "Thực hiện Teach-Back với bố mẹ bé qua Zalo: mô tả dấu hiệu cảnh báo, hướng dẫn dùng thuốc đúng liều và đặt lịch khám tại trạm y tế trong ngày mai.",
+      "5": "Kết nối nhóm Zalo 'Điều dưỡng ngoại trú TP.HCM', chia sẻ tình huống ẩn danh để nhận phản hồi chuyên môn và cập nhật phác đồ mới nhất từ SYT TP.HCM."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c2-b2-rvmmf",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Anh Tuấn (31 tuổi), điều dưỡng đã nghỉ việc 3 năm, hiện làm tài xế xe ôm công nghệ. Trên đường chở khách, anh thấy một cụ già ngã bên lề đường, tay run, nói ngọng, nửa người trái yếu. Anh nhận ra đây có thể là cơn đột quỵ nhưng không dám can thiệp vì sợ sai sót.",
+    "prompt": "Anh sẽ hành động như thế nào để vừa đảm bảo tính mạng cụ, vừa giữ vững niềm tin vào năng lực bản thân?",
+    "sourceRef": "TT 20/2021/TT-BYT về Chăm sóc ban đầu đột quỵ; WHO Stroke Care Guidelines",
+    "levels": {
+      "1": "Để cụ nằm nguyên tại chỗ, chụp ảnh đăng mạng xã hội hỏi ý kiến người quen rồi mới gọi cấp cứu.",
+      "2": "Gọi 115 ngay, giữ cụ nằm nghiêng an toàn, đếm thời gian từ lúc phát hiện và hỏi người thân có mặt xung quanh về giờ khởi phát triệu chứng.",
+      "3": "Dùng ứng dụng di động xác định vị trí trạm y tế gần nhất, đồng thời hướng dẫn người xung quanh giữ khoảng cách và không cho cụ ăn uống.",
+      "4": "Áp dụng FAST kiểm tra nhanh, ghi chú lại kết quả, truyền đạt rõ ràng cho nhân viên y tế khi họ đến và đề nghị được hướng dẫn cập nhật kiến thức tại trạm y tế.",
+      "5": "Sau sự việc, đăng ký tham gia chương trình 'Điều dưỡng cộng đồng - Hành trình trở lại' do Hội Điều dưỡng TP.HCM tổ chức, kết nối với mentor và hoàn tất CME trực tuyến về đột quỵ."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c2-b2-40cik",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Chị Mai (35 tuổi), điều dưỡng trung cấp, hiện làm lễ tân tại khách sạn. Một du khách Nhật Bản 68 tuổi bị dị ứng thuốc kháng sinh gây mề đay lan rộng, khó thở nhẹ. Chị nhận ra dấu hiệu nhưng chưa từng xử lý tình huống tương tự ngoài môi trường bệnh viện.",
+    "prompt": "Chị sẽ làm gì để hỗ trợ hiệu quả và xây dựng lại sự tin tưởng vào vai trò điều dưỡng của mình?",
+    "sourceRef": "TT 43/2018/TT-BYT về Quản lý phản vệ; AIDET Communication Framework – Institute for Healthcare Improvement",
+    "levels": {
+      "1": "Đưa du khách vào phòng riêng, cho uống thuốc chống dị ứng mua sẵn và đợi phản ứng mà không thông báo cho bác sĩ.",
+      "2": "Giữ du khách ngồi thẳng, gọi quản lý và yêu cầu gọi xe cấp cứu, đồng thời hỏi nhanh về tiền sử dị ứng và loại thuốc đã dùng.",
+      "3": "Dùng kỹ thuật AIDET để giải thích ngắn gọn từng bước mình đang làm, ghi chép biểu hiện và thời điểm xuất hiện, chuẩn bị hồ sơ cho bác sĩ.",
+      "4": "Kết hợp đánh giá mức độ phản vệ theo tiêu chí WHO, truyền đạt rõ ràng cho đội ngũ y tế khi tiếp nhận, đồng thời đề nghị được hướng dẫn cập nhật quy trình tại trạm y tế quận.",
+      "5": "Liên hệ với Hiệp hội Điều dưỡng Việt Nam để đề xuất xây dựng sổ tay 'Xử trí phản vệ tại điểm lưu trú', tích hợp QR code truy cập video hướng dẫn thực hành theo chuẩn BYT."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c2-b2-n2th4",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 4,
+    "scenario": "Anh Quốc (40 tuổi), điều dưỡng cao đẳng, đã rời nghề 7 năm để kinh doanh quán cà phê. Hôm nay, một khách quen – bác sĩ nội tiết – chia sẻ đang thiếu nhân lực điều dưỡng cộng đồng để triển khai dự án quản lý đái tháo đường tại phường. Anh cảm thấy vừa háo hức vừa lo lắng về khả năng tái hòa nhập.",
+    "prompt": "Anh sẽ làm gì để vừa đóng góp thiết thực, vừa tạo nền tảng bền vững cho hành trình trở lại nghề?",
+    "sourceRef": "NĐ 96/2023/NĐ-CP về Chính sách thu hút nhân lực y tế; Patricia Benner – From Novice to Expert",
+    "levels": {
+      "1": "Chấp nhận ngay lời mời mà không trao đổi thêm về năng lực hiện tại, kỳ vọng hay lộ trình hỗ trợ cụ thể nào.",
+      "2": "Trao đổi với bác sĩ về nhu cầu thực tế, đăng ký khóa học trực tuyến ngắn hạn về giáo dục sức khỏe đái tháo đường do BYT cấp chứng chỉ.",
+      "3": "Tham gia nhóm Facebook 'Điều dưỡng ngoại trú Việt Nam', tìm mentor, lập kế hoạch cá nhân 6 tháng gồm học tập, thực hành và đánh giá năng lực định kỳ.",
+      "4": "Đề xuất thí điểm mô hình 'Điều dưỡng cộng đồng linh hoạt' tại phường: kết hợp tư vấn online, thăm hộ gia đình 2 tuần/lần và báo cáo định kỳ cho bác sĩ phụ trách.",
+      "5": "Phối hợp cùng Sở Y tế TP.HCM và Đại học Y Dược xây dựng lộ trình tái hòa nhập điều dưỡng ngoại trú theo khung năng lực Benner, tích hợp đánh giá đa chiều và công nhận CME liên tục."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c3-b3-zuc63",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 1,
+    "scenario": "Chị Lan, điều dưỡng có bằng CĐ Điều dưỡng nhưng đang làm nhân viên hành chính tại một công ty bảo hiểm, về quê thăm mẹ bị tăng huyết áp đột ngột. Mẹ chị đau đầu, chóng mặt, đo huyết áp tại nhà là 170/100 mmHg. Chị không còn nhớ rõ cách dùng máy đo hay xử trí ban đầu.",
+    "prompt": "Chị sẽ ưu tiên hành động nào để đảm bảo an toàn cho mẹ trong vòng 15 phút đầu?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 20/2021 Điều 12 về sơ cứu tăng huyết áp tại cộng đồng",
+    "levels": {
+      "1": "Gọi xe cấp cứu ngay mà không kiểm tra thêm, bỏ qua việc đo lại huyết áp hoặc hỏi triệu chứng kèm theo.",
+      "2": "Đo lại huyết áp sau 5 phút nghỉ tĩnh tại, cho mẹ ngồi yên, không nói chuyện, không dùng caffeine.",
+      "3": "Đo huyết áp hai tay, ghi chép kết quả, hỏi kỹ về đau ngực/mờ mắt/nói ngọng, rồi gọi người thân hỗ trợ.",
+      "4": "Áp dụng AIDET khi hướng dẫn mẹ thở chậm, kiểm tra thuốc đang dùng, chuẩn bị hồ sơ y tế để bàn giao nếu chuyển viện.",
+      "5": "Kết hợp đo huyết áp, đánh giá dấu hiệu cảnh báo tổn thương cơ quan đích, đồng thời nhắn nhóm Zalo điều dưỡng địa phương xin tư vấn nhanh và hỗ trợ vận chuyển."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c3-b3-6g6rr",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Anh Tuấn, tốt nghiệp Cao đẳng Điều dưỡng năm 2018, hiện làm lễ tân khách sạn. Hôm nay, một khách du lịch nước ngoài ngất xỉn tại sảnh, da tái, mạch nhanh yếu. Anh biết sơ cứu cơ bản nhưng lo ngại quên quy trình đánh giá ABC và e ngại phản ứng của đồng nghiệp.",
+    "prompt": "Anh Tuấn nên làm gì trước tiên để vừa đảm bảo an toàn cho người bệnh, vừa giữ được sự tự tin trong vai trò người có nền tảng điều dưỡng?",
+    "sourceRef": "TT 18/2022 về Hướng dẫn sơ cứu ban đầu tại cộng đồng; WHO Emergency Triage Assessment and Treatment (ETAT+)",
+    "levels": {
+      "1": "Để khách nằm nguyên tại chỗ, gọi quản lý lên xử lý vì không còn nhớ kiến thức chuyên môn.",
+      "2": "Kiểm tra đáp ứng – thông khí – tuần hoàn (ABC) nhanh, gọi hỗ trợ đồng thời mở đường thở nhẹ nhàng.",
+      "3": "Đánh giá nhanh mức độ ý thức, kiểm tra mạch cổ, đặt bệnh nhân ở tư thế hồi phục nếu còn nuốt được.",
+      "4": "Dùng ngôn ngữ đơn giản giải thích từng bước sơ cứu cho nhân viên khác nghe, đồng thời ghi chú tình trạng vào sổ tay cá nhân.",
+      "5": "Thực hiện sơ cứu đúng chuẩn, đồng thời gửi ảnh chụp tình huống (không lộ mặt) vào nhóm học tập điều dưỡng online để nhận phản biện và cập nhật kiến thức thực tế."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-c3-b3-x69xc",
+    "domainCode": "C3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Anh Minh, điều dưỡng từng làm tại bệnh viện đa khoa nhưng hiện là giáo viên dạy nghề. Trong lớp học, một học sinh nam 17 tuổi đột ngột co giật sau khi chơi bóng rổ. Anh không còn nhớ đầy đủ các bước xử trí động kinh, cũng không dám tự ý dùng thuốc kháng động kinh dự trữ của trường.",
+    "prompt": "Anh Minh nên hành động ra sao để vừa đảm bảo an toàn cho học sinh, vừa tái khẳng định giá trị chuyên môn điều dưỡng trong môi trường phi y tế?",
+    "sourceRef": "TT 25/2026 về Quản lý bệnh động kinh tại cộng đồng; TT 43/2018 về Sử dụng thuốc an toàn trong trường học",
+    "levels": {
+      "1": "Để học sinh co giật tự hết, không can thiệp vì sợ làm sai và không có giấy phép hành nghề hiện tại.",
+      "2": "Đặt vật mềm dưới đầu, xoay người sang bên, đảm bảo không có vật cản quanh miệng và đường thở.",
+      "3": "Theo dõi thời gian co giật, kiểm tra dấu hiệu ngừng thở hoặc tím tái, sẵn sàng hô hấp nhân tạo nếu cần.",
+      "4": "Ghi chép chi tiết diễn tiến cơn, liên hệ phụ huynh và y tế trường học, đồng thời đề xuất xây dựng sổ theo dõi sức khỏe học sinh có bệnh nền.",
+      "5": "Sau sự việc, phối hợp với trung tâm y tế quận tổ chức buổi sinh hoạt sức khỏe học đường, trong đó chia sẻ kinh nghiệm thực tế và giới thiệu mạng lưới điều dưỡng cộng đồng hỗ trợ thường xuyên."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p1-b4-0i5mm",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Anh Minh (29 tuổi), tốt nghiệp ĐH Điều dưỡng năm 2020, hiện làm tư vấn sản phẩm y tế. Trong buổi dã ngoại cùng gia đình, cháu bé 4 tuổi bị té ngã, trầy xước đầu gối chảy máu nhẹ, khóc nhiều và từ chối để chạm vào vết thương.",
+    "prompt": "Anh sẽ ứng xử như thế nào để vừa sơ cứu an toàn, vừa xây dựng niềm tin và khơi gợi lại năng lực chăm sóc nhân văn?",
+    "sourceRef": "TT 25/2026 về Hướng dẫn sơ cứu ban đầu; Benner's Novice to Expert",
+    "levels": {
+      "1": "Dùng bông gạc lau nhanh vết thương rồi băng lại, bảo cháu 'đừng khóc nữa' để nhanh chóng xong việc.",
+      "2": "Quỳ xuống ngang tầm mắt cháu, hỏi tên và tuổi, cho cháu chọn màu băng dán trước khi sơ cứu nhẹ nhàng.",
+      "3": "Giải thích từng bước bằng ngôn ngữ đơn giản: 'Chú lau chỗ này để không bị nhiễm trùng, con hít sâu cùng chú nhé', vừa làm vừa quan sát phản ứng.",
+      "4": "Áp dụng teach-back: sau sơ cứu, hỏi cháu 'Con chỉ cho chú chỗ nào cần rửa sạch nếu bị trầy lần sau?' và khen ngợi cụ thể khi cháu trả lời đúng.",
+      "5": "Ghi lại quy trình sơ cứu trẻ em bằng video ngắn, đăng lên nhóm cộng đồng điều dưỡng để chia sẻ kinh nghiệm thực tế và đề xuất tổ chức workshop miễn phí cho phụ huynh khu phố."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p1-b4-d98oo",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Chị Hương (37 tuổi), tốt nghiệp CĐ Điều dưỡng năm 2012, hiện làm kế toán phòng khám nha khoa. Hôm nay, bà hàng xóm 72 tuổi sang nhờ kiểm tra đường huyết vì cảm giác mệt, khô miệng, đi tiểu nhiều — triệu chứng giống người thân từng bị đái tháo đường.",
+    "prompt": "Chị sẽ làm gì để hỗ trợ bà một cách chuyên môn, an toàn và duy trì sự kết nối với vai trò điều dưỡng?",
+    "sourceRef": "TT 20/2021 về Quản lý đái tháo đường ngoại trú; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Cho bà mượn máy đo đường huyết, tự đo rồi báo kết quả, không giải thích thêm vì không còn làm chuyên môn.",
+      "2": "Đo đường huyết cho bà, ghi lại kết quả, nhắc bà tái khám tại cơ sở y tế và uống đủ nước trong ngày.",
+      "3": "So sánh kết quả với ngưỡng bình thường, giải thích ý nghĩa số đo, khuyến khích bà theo dõi thêm 2 lần/ngày trong 3 ngày tới.",
+      "4": "Áp dụng AIDET: thông báo mục đích đo, giải thích tại sao cần nhịn ăn 8 tiếng trước đó, lắng nghe lo âu của bà, xác nhận hiểu qua teach-back 'Bà kể lại giúp chú điều kiện để đo đúng nhất?'",
+      "5": "Liên hệ với trạm y tế phường để đề xuất mô hình 'Người dân hỗ trợ giám sát sức khỏe' và đăng ký học CME trực tuyến về quản lý đái tháo đường do BYT cấp chứng chỉ."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p1-b4-6nnz0",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Chị Mai (35 tuổi), tốt nghiệp CĐ Điều dưỡng năm 2014, hiện làm nhân viên lễ tân khách sạn. Khi thấy bạn đồng nghiệp nữ 28 tuổi đổ mồ hôi lạnh, run tay, lơ mơ trong giờ nghỉ trưa, chị nghi ngờ hạ đường huyết do đang nhịn ăn kiêng.",
+    "prompt": "Chị sẽ xử trí như thế nào để vừa đảm bảo tính mạng, vừa tái khẳng định giá trị nghề nghiệp và nuôi dưỡng động lực quay lại lĩnh vực điều dưỡng?",
+    "sourceRef": "TT 43/2018 về Chăm sóc người bệnh đái tháo đường; WHO SBAR Communication",
+    "levels": {
+      "1": "Đưa bạn đến phòng y tế công ty, nhờ bác sĩ khám luôn vì không dám can thiệp khi đã rời nghề.",
+      "2": "Cho bạn uống 15g đường (3 thìa cà phê) hoặc nước ngọt có ga, ngồi yên và đo lại đường huyết sau 15 phút.",
+      "3": "Giải thích ngắn gọn cơ chế hạ đường huyết, dấu hiệu nhận biết sớm và cách phòng ngừa cho nhóm đồng nghiệp qua ví dụ thực tế.",
+      "4": "Áp dụng SBAR: báo cáo ngắn gọn tình huống – nền tảng – đánh giá – đề nghị hỗ trợ y tế nếu không cải thiện sau 2 lần bổ sung đường.",
+      "5": "Phối hợp với hội phụ nữ cơ sở tổ chức buổi sinh hoạt 'Sơ cứu tại nơi làm việc' và chủ động đăng ký học lại khóa đào tạo nâng cao về cấp cứu ngoại trú do Sở Y tế TP.HCM tổ chức."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p1-b4-44dqs",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 4,
+    "scenario": "Chú Thành (42 tuổi), tốt nghiệp ĐH Điều dưỡng năm 2010, hiện làm lái xe cho bệnh viện. Trong chuyến đưa bệnh nhân chuyển viện, chú thấy người nhà bệnh nhân ho kéo dài 3 tuần, sốt nhẹ về chiều, sụt cân — những dấu hiệu gợi ý lao tiềm ẩn mà chú từng học trong chương trình đào tạo.",
+    "prompt": "Chú sẽ hành động như thế nào để vừa bảo vệ cộng đồng, vừa tái kết nối với năng lực chuyên môn và thúc đẩy cải tiến hệ thống chăm sóc dự phòng?",
+    "sourceRef": "TT 51/2017 về Dự phòng lao; NĐ 96/2023 về Quản lý bệnh truyền nhiễm",
+    "levels": {
+      "1": "Không nói gì thêm vì đây không phải công việc của mình, chỉ tập trung hoàn thành nhiệm vụ vận chuyển.",
+      "2": "Nhắc người nhà nên đi khám chuyên khoa hô hấp khi có thời gian, không cung cấp thêm thông tin chi tiết.",
+      "3": "Giải thích ngắn gọn về các dấu hiệu lao ngoài phổi, khuyến khích khám sớm và xét nghiệm đờm tại trung tâm y tế quận.",
+      "4": "Áp dụng AIDET kết hợp teach-back: thông báo lo ngại, giải thích lý do cần tầm soát, lắng nghe rào cản, xác nhận hiểu bằng câu hỏi mở 'Chú thử kể lại giúp bác sĩ những điều cần lưu ý khi đi khám?'",
+      "5": "Đề xuất với Ban Giám đốc Bệnh viện triển khai mô hình 'Lái xe y tế là điểm tiếp cận đầu tiên' với tài liệu hướng dẫn phát hiện sớm bệnh truyền nhiễm và tích hợp vào chương trình CME bắt buộc hàng năm."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p2-b5-v9csv",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 1,
+    "scenario": "Chị Lan (38 tuổi), điều dưỡng tốt nghiệp CĐ Y tế năm 2015, hiện làm nhân viên hành chính tại công ty bảo hiểm. Hôm qua, mẹ chị đột ngột chóng mặt, buồn nôn khi đang nấu cơm. Chị đỡ mẹ nằm xuống, đo huyết áp tại nhà được 162/94 mmHg, không có yếu liệt hay nói ngọng.",
+    "prompt": "Chị sẽ ưu tiên hành động nào tiếp theo để đảm bảo an toàn và thể hiện bản sắc người điều dưỡng?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; AIDET Framework (Institute for Healthcare Improvement)",
+    "levels": {
+      "1": "Gọi xe cấp cứu ngay lập tức mà không kiểm tra thêm dấu hiệu thần kinh hoặc giải thích cho mẹ về tình trạng.",
+      "2": "Đo lại huyết áp sau 5 phút nghỉ, hỏi mẹ về tiền sử tăng huyết áp và thuốc đang dùng, rồi gọi người thân hỗ trợ.",
+      "3": "Giữ mẹ nằm yên, đo lại HA sau 5 phút, kiểm tra dấu hiệu cảnh báo đột quỵ (FAST), đồng thời giải thích rõ nguyên nhân và ý nghĩa chỉ số cho mẹ.",
+      "4": "Áp dụng kỹ thuật AIDET: giới thiệu bản thân, giải thích lý do đo HA, dự báo thời gian chờ, cảm ơn sự hợp tác, sau đó kết nối bác sĩ gia đình để tư vấn từ xa.",
+      "5": "Ghi chép sơ bộ các dấu hiệu, gửi hình ảnh HA và mô tả triệu chứng qua nhóm Zalo cộng đồng điều dưỡng địa phương để tham vấn nhanh, đồng thời lên kế hoạch dạy lại mẹ cách tự đo và theo dõi."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p2-b5-tpq65",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Anh Minh (32 tuổi), điều dưỡng trung cấp, hiện làm tư vấn sức khỏe tại nhà thuốc. Một bà cụ hàng xóm 72 tuổi mang đơn thuốc hạ đường huyết mới kê, nhưng không biết cách tiêm insulin, lo lắng vì từng bị hạ đường huyết nhẹ khi tự uống thuốc sai liều.",
+    "prompt": "Anh sẽ hỗ trợ bà cụ như thế nào để đảm bảo an toàn dùng thuốc và khơi gợi lại niềm tin vào vai trò người chăm sóc?",
+    "sourceRef": "TT 25/2026/TT-BYT; Teach-Back Method (Agency for Healthcare Research and Quality)",
+    "levels": {
+      "1": "Cho bà xem video hướng dẫn tiêm trên điện thoại rồi để bà tự làm theo, không kiểm tra lại kiến thức.",
+      "2": "Dạy bà cách tiêm bằng mô hình, sau đó yêu cầu bà nhắc lại từng bước bằng lời, ghi chú những điểm chưa đúng.",
+      "3": "Dùng kỹ thuật Teach-Back: hỏi bà 'Chú giải thích xong, bác thử kể lại cho chú nghe cách tiêm và dấu hiệu nào cần dừng lại?' rồi điều chỉnh kịp thời.",
+      "4": "Kết hợp Teach-Back với minh họa thực tế bằng bút tiêm giả, ghi chú riêng tay về lịch tiêm – ăn – kiểm tra đường huyết, kèm lời nhắn viết tay gửi bà.",
+      "5": "Thiết kế tờ rơi cá nhân hóa bằng tiếng Việt dễ đọc, gửi kèm link nhóm hỗ trợ bệnh nhân đái tháo đường do hội điều dưỡng quận quản lý, đề xuất tổ chức buổi sinh hoạt định kỳ."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p2-b5-vo3li",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Anh Tuấn (35 tuổi), điều dưỡng trung cấp, hiện làm giám sát kho tại nhà máy. Cha anh vừa xuất viện sau tai biến nhẹ, cần tập vận động và theo dõi huyết áp hàng ngày. Anh thấy cha ngại tập, hay quên uống thuốc, và tự ti vì 'giờ thành gánh nặng'.",
+    "prompt": "Anh sẽ thiết kế kế hoạch hỗ trợ cha như thế nào để vừa duy trì an toàn chăm sóc, vừa nuôi dưỡng lại giá trị nhân văn và lòng tự trọng của người được chăm sóc?",
+    "sourceRef": "TT 18/2022/TT-BYT; Benner’s Novice to Expert Model – Transition Phase",
+    "levels": {
+      "1": "Ép cha uống thuốc đúng giờ, bắt tập theo giáo trình mạng mà không hỏi ý kiến hay điều chỉnh theo khả năng thực tế.",
+      "2": "Lập bảng nhắc uống thuốc và tập luyện, dán ở tủ lạnh, kiểm tra hàng ngày và báo cáo cho bác sĩ nếu cha không tuân thủ.",
+      "3": "Cùng cha đặt mục tiêu nhỏ mỗi tuần (ví dụ: đi 5 bước không vịn, đo HA 2 lần/ngày), ghi chép tiến triển và tôn vinh từng bước tiến dù nhỏ nhất.",
+      "4": "Áp dụng tư duy 'chăm sóc đồng hành': chia sẻ câu chuyện bản thân khi mới học điều dưỡng, kết nối cha với nhóm người sống chung tai biến qua Zalo, cùng nhau xây dựng 'lịch chăm sóc gia đình'.",
+      "5": "Phối hợp với trạm y tế phường để chuyển giao kỹ năng theo dõi và tập luyện cho cả gia đình, đồng thời đề xuất mô hình 'điều dưỡng cộng đồng hỗ trợ người cao tuổi sau tai biến' tại địa phương."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p2-b5-2hfac",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Chị Mai (39 tuổi), điều dưỡng cao đẳng, hiện làm kế toán tại phòng khám nha khoa. Một hôm, cô bạn cũ nhắn nhờ tư vấn về việc con 3 tuổi bị sốt cao 39,5°C, ho khan, và mẹ rất lo vì gần đây có nhiều ca viêm phổi trong khu phố.",
+    "prompt": "Chị sẽ phản hồi như thế nào để vừa cung cấp thông tin y khoa chính xác, vừa thể hiện sự thấu cảm và mở ra cơ hội kết nối lại với nghề?",
+    "sourceRef": "TT 20/2021/TT-BYT; SBAR Communication Tool (IHI)",
+    "levels": {
+      "1": "Gửi link bài viết tổng quan về sốt ở trẻ rồi kết thúc cuộc trò chuyện mà không hỏi thêm tình trạng cụ thể.",
+      "2": "Hỏi nhanh các dấu hiệu cảnh báo (thở nhanh, tím tái, lơ mơ), sau đó khuyên đưa con đi khám ngay nếu có một trong số đó.",
+      "3": "Áp dụng SBAR: tóm tắt tình huống – mô tả dấu hiệu quan sát – đánh giá mức độ nguy cơ – đề xuất hành động cụ thể (theo dõi nhiệt độ, bù nước, hẹn khám trong 24h nếu không giảm).",
+      "4": "Gửi phản hồi kèm file PDF hướng dẫn theo dõi sốt tại nhà (do BYT ban hành), đồng thời chia sẻ trải nghiệm cá nhân khi con mình từng sốt cao và cách vượt qua.",
+      "5": "Tạo checklist theo dõi sốt cho trẻ dưới 5 tuổi, gửi kèm lời mời tham gia nhóm 'Điều dưỡng ngoại trú chia sẻ – học hỏi' do hội chuyên ngành tổ chức định kỳ hàng tháng."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p3-b6-5rvif",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 1,
+    "scenario": "Chị Lan (32 tuổi), điều dưỡng tốt nghiệp CĐ Y tế năm 2016, hiện làm nhân viên tư vấn bảo hiểm tại quận Tân Bình. Hôm qua, mẹ chị bị ngất nhẹ sau khi tiêm vắc-xin cúm tại trạm y tế phường. Chị lo lắng nhưng không dám can thiệp vì sợ quên kỹ thuật sơ cứu cơ bản.",
+    "prompt": "Bạn sẽ làm gì trong khoảnh khắc đó để vừa an toàn cho mẹ, vừa khơi lại niềm tin vào năng lực chuyên môn của chính mình?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, TT 25/2026 Điều 12 về vai trò điều dưỡng trong chăm sóc ban đầu cộng đồng",
+    "levels": {
+      "1": "Để mặc người thân tự nằm nghỉ, gọi người nhà khác đến hỗ trợ vì không nhớ cách xử lý ngất và sợ làm sai.",
+      "2": "Dùng điện thoại tìm video hướng dẫn sơ cứu ngất trên YouTube rồi thử áp dụng theo từng bước chậm rãi.",
+      "3": "Đặt mẹ nằm ngửa, nâng chân cao hơn tim, kiểm tra mạch – nhịp thở, gọi người hỗ trợ gần nhất đồng thời ghi chú lại dấu hiệu để báo y bác sĩ.",
+      "4": "Áp dụng đúng quy trình đánh giá nhanh ABC, giữ đường thở, theo dõi dấu hiệu sống 5 phút, ghi chép rõ ràng để bàn giao với cán bộ y tế phường.",
+      "5": "Sau ổn định, chủ động liên hệ trạm y tế để đề xuất buổi tập huấn sơ cứu cộng đồng do điều dưỡng tổ chức định kỳ cho người dân."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p3-b6-0trh2",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 2,
+    "scenario": "Anh Tuấn (29 tuổi), tốt nghiệp ĐH Điều dưỡng năm 2018, đang làm quản lý kho tại một công ty dược. Trong dịp Tết, hàng xóm nhờ anh đo huyết áp cho cụ nội 78 tuổi – người đang dùng thuốc hạ áp nhưng hay quên liều.",
+    "prompt": "Anh sẽ thực hiện việc đo huyết áp và trao đổi với cụ như thế nào để vừa đảm bảo an toàn dùng thuốc, vừa nuôi dưỡng lại cảm giác 'mình vẫn là người chăm sóc được tin cậy'?",
+    "sourceRef": "TT 16/2018 về Hướng dẫn sử dụng thuốc hợp lý; AIDET mô hình giao tiếp y khoa WHO",
+    "levels": {
+      "1": "Đo huyết áp nhanh rồi nói 'cụ ổn' mà không giải thích kết quả hay nhắc uống thuốc vì nghĩ không phải việc của mình.",
+      "2": "Đo huyết áp, ghi số lên giấy và đưa cho con cháu cụ, không trực tiếp nói chuyện với cụ vì ngại không còn thành thạo kỹ năng lâm sàng.",
+      "3": "Đo huyết áp đúng tư thế, giải thích rõ chỉ số với cụ bằng ngôn ngữ dễ hiểu, hỏi lại cụ về lịch uống thuốc và gợi ý dùng hộp chia liều.",
+      "4": "Áp dụng AIDET: giới thiệu bản thân, giải thích mục đích – lợi ích – thời gian, kiểm tra lại hiểu biết bằng Teach-Back, ghi chú vào sổ tay cá nhân.",
+      "5": "Sau đó gửi email tới trạm y tế phường đề xuất phối hợp xây dựng 'sổ tay chăm sóc tăng huyết áp tại nhà' cho người cao tuổi có sự đồng hành của điều dưỡng cộng đồng."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p3-b6-6hoa6",
+    "domainCode": "P3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Anh Nam (31 tuổi), tốt nghiệp CĐ Điều dưỡng, hiện làm nhân viên bán hàng online. Mẹ anh bị đái tháo đường type 2, thường xuyên nhiễm trùng da chân nhưng không chịu đi khám. Anh muốn hỗ trợ nhưng ngại vì lâu ngày không thực hành băng vết thương hay giáo dục sức khỏe.",
+    "prompt": "Anh sẽ bắt đầu từ đâu để vừa giúp mẹ kiểm soát bệnh, vừa dần lấy lại sự tự tin vào vai trò người chăm sóc có kiến thức chuyên môn?",
+    "sourceRef": "TT 18/2022 về Quản lý đái tháo đường tại cộng đồng; Benner – Novice to Expert mô hình phát triển năng lực lâm sàng",
+    "levels": {
+      "1": "Mua thuốc kháng sinh theo lời khuyên người quen rồi tự bôi cho mẹ, không đo đường huyết hay hỏi ý kiến bác sĩ.",
+      "2": "Đọc tài liệu trên mạng rồi thử vệ sinh – băng bó chân mẹ theo hướng dẫn, nhưng không theo dõi diễn tiến hoặc ghi chép.",
+      "3": "Dạy mẹ tự đo đường huyết hàng ngày, cùng lập bảng theo dõi dấu hiệu vết thương, đặt lịch khám lại với bác sĩ đa khoa tại phường.",
+      "4": "Kết hợp đánh giá toàn diện: dinh dưỡng – vận động – vệ sinh chân – nhận thức, thiết lập mục tiêu ngắn hạn và dùng Teach-Back để kiểm tra hiểu biết.",
+      "5": "Tham gia nhóm hỗ trợ người bệnh đái tháo đường trên Zalo do điều dưỡng cộng đồng điều phối, đồng thời đề xuất mô hình 'điều dưỡng đồng hành tại nhà' cho người bệnh mãn tính."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p3-b6-tjnw6",
+    "domainCode": "P3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 3,
+    "scenario": "Chị Mai (28 tuổi), điều dưỡng tốt nghiệp năm 2019, hiện làm lễ tân tại khách sạn. Cô bạn thân nhắn tin khóc vì vừa phát hiện ung thư vú giai đoạn sớm và không biết hỏi ai. Chị Mai muốn lắng nghe, hỗ trợ nhưng lo mình không còn đủ kiến thức và sợ vô tình gây lo lắng thêm.",
+    "prompt": "Chị sẽ phản ứng ra sao để vừa thể hiện sự đồng cảm sâu sắc, vừa từng bước khơi dậy lại vai trò người bạn đồng hành có nền tảng chuyên môn y khoa?",
+    "sourceRef": "TT 43/2018 về Giao tiếp thấu cảm trong chăm sóc sức khỏe; WHO – Mental Health Gap Action Programme",
+    "levels": {
+      "1": "Gửi vài lời an ủi chung chung rồi chuyển sang nói chuyện khác vì không biết nên khuyên gì về y khoa.",
+      "2": "Gợi ý bạn đọc bài viết trên mạng về ung thư vú, kèm link nhưng không giải thích hay kiểm tra lại hiểu biết của bạn.",
+      "3": "Lắng nghe không phán xét, xác nhận cảm xúc bạn, chia sẻ nguồn thông tin đáng tin cậy từ BV Ung bướu TP.HCM và đề nghị đi khám cùng.",
+      "4": "Áp dụng kỹ thuật lắng nghe chủ động, hỏi mở để hiểu nhu cầu thực sự, hỗ trợ lập danh sách câu hỏi cho bác sĩ và luyện tập trả lời bằng Teach-Back.",
+      "5": "Kết nối bạn với nhóm hỗ trợ người bệnh ung thư do Hội Điều dưỡng TP.HCM tổ chức, đồng thời đăng ký học lại khóa cập nhật kiến thức điều dưỡng ung thư cộng đồng."
+    }
+  },
+  {
+    "key": "exp-dieu_duong_tong_quat-p3-b6-gae32",
+    "domainCode": "P3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "dieu_duong_tong_quat"
+    ],
+    "targetTier": 4,
+    "scenario": "Chú Dũng (45 tuổi), điều dưỡng đã công tác 12 năm tại trạm y tế xã, nghỉ việc năm 2021 để chăm vợ bị tai biến. Hiện chú làm thợ sửa xe, nhưng vẫn giữ sổ tay ghi chép các ca chăm sóc trước đây. Một buổi chiều, hàng xóm nhờ chú kiểm tra vết loét vùng cụt cho ông nội 82 tuổi nằm liệt giường.",
+    "prompt": "Chú sẽ làm gì để vừa đảm bảo an toàn và chất lượng chăm sóc, vừa tạo tiền đề cho hành trình quay trở lại lĩnh vực điều dưỡng một cách bền vững và có ý nghĩa?",
+    "sourceRef": "TT 51/2017 về Chăm sóc người cao tuổi tại cộng đồng; NĐ 96/2023 về Chính sách thu hút nhân lực y tế cơ sở",
+    "levels": {
+      "1": "Từ chối thẳng thừng vì đã 'rời ngành', sợ làm sai và chịu trách nhiệm nếu xảy ra biến chứng.",
+      "2": "Kiểm tra vết loét sơ bộ, khuyên dùng thuốc mỡ kháng sinh mua ngoài tiệm mà không đánh giá toàn diện hoặc ghi chép.",
+      "3": "Đánh giá vết loét theo thang điểm Braden, kiểm tra dinh dưỡng – tư thế – vệ sinh, tư vấn thay đổi vị trí nằm và lập kế hoạch theo dõi 3 ngày.",
+      "4": "Thực hiện đánh giá đa chiều, lập hồ sơ tạm thời, hướng dẫn người nhà kỹ thuật翻身 (lật người) và vệ sinh vết loét, bàn giao cho y sĩ trạm y tế.",
+      "5": "Đề xuất với UBND phường thí điểm mô hình 'Điều dưỡng cộng đồng linh hoạt' dành cho người có bằng cấp nhưng đang làm việc ngoài ngành, được đào tạo lại và hỗ trợ thực hành có giám sát."
+    }
+  }
+]

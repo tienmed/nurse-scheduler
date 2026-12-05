@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
+import { verifyCompetencyAccessToken } from "@/lib/competency-token";
+import { confirmProjectConsentByEmail } from "@/lib/project-consent-store";
 import {
   COMPETENCY_DOMAIN_CODES,
   computeAdaptivePlan,
@@ -95,10 +97,12 @@ function resolveCurrentParticipant(
  * Lấy phiên khảo sát cuối tuần cá nhân (đã loại bỏ hoàn toàn `bennerLevel` khỏi payload)
  * kèm lịch sử Biểu đồ Radar diễn tiến và nhận xét AI nội viện.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const reqUrl = new URL(request.url);
+    const tokenPayload = verifyCompetencyAccessToken(reqUrl.searchParams.get("t"));
     const { authEnabled, user } = await getUserContext({ required: false });
-    if (authEnabled && !user) {
+    if (authEnabled && !user && !tokenPayload) {
       return NextResponse.json({ ok: false, error: "Chưa đăng nhập." }, { status: 401 });
     }
 
@@ -110,7 +114,10 @@ export async function GET() {
       getCrossTrainingTargets(),
     ]);
 
-    const currentParticipant = resolveCurrentParticipant(appData, user?.email || "");
+    const currentParticipant = resolveCurrentParticipant(
+      appData,
+      tokenPayload?.email || user?.email || "",
+    );
     if (!currentParticipant) {
       return NextResponse.json(
         { ok: false, error: "Tài khoản chưa được kích hoạt tham gia Chương trình Phát triển bản thân." },
@@ -192,7 +199,9 @@ export async function GET() {
             questions: stripBennerLevels(survey.questions),
           }
         : null,
-      savedAnswers,
+      savedAnswers: tokenPayload?.mode === "trial" ? {} : savedAnswers,
+      accessMode: tokenPayload?.mode || "official",
+      consentGroup: tokenPayload?.consentGroup || "accepted",
       latestSummary: latestSummary
         ? {
             weekKey: latestSummary.weekKey,
@@ -220,8 +229,13 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
+    const reqUrl = new URL(request.url);
+    const body = await request.json();
+    const tokenPayload = verifyCompetencyAccessToken(
+      typeof body?.accessToken === "string" ? body.accessToken : reqUrl.searchParams.get("t"),
+    );
     const { authEnabled, user } = await getUserContext({ required: false });
-    if (authEnabled && !user) {
+    if (authEnabled && !user && !tokenPayload) {
       return NextResponse.json({ ok: false, error: "Chưa đăng nhập." }, { status: 401 });
     }
 
@@ -236,16 +250,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
     const action = body?.action as "save_answer" | "submit";
     const surveyId = String(body?.surveyId || "");
+    const isTrialMode = tokenPayload?.mode === "trial" && !Boolean(body?.optInOfficial);
 
     const [appData, store] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
     ]);
 
-    const currentParticipant = resolveCurrentParticipant(appData, user?.email || "");
+    const currentParticipant = resolveCurrentParticipant(
+      appData,
+      tokenPayload?.email || user?.email || "",
+    );
     if (!currentParticipant) {
       return NextResponse.json({ ok: false, error: "Không tìm thấy hồ sơ điều dưỡng." }, { status: 404 });
     }
@@ -267,6 +284,10 @@ export async function POST(request: Request) {
       const chosenOpt = question.options.find((o) => o.id === selectedOptionId);
       if (!chosenOpt) {
         return NextResponse.json({ ok: false, error: "Lựa chọn không hợp lệ." }, { status: 400 });
+      }
+
+      if (isTrialMode) {
+        return NextResponse.json({ ok: true, saved: false, trialMode: true });
       }
 
       const responseRecord: CompetencyResponse = {
@@ -329,29 +350,31 @@ export async function POST(request: Request) {
         };
         finalResponses.push(rec);
         if (
-          !existingResp ||
-          existingResp.selectedOptionId !== chosenOpt.id ||
-          existingResp.sourceRef !== encodedSourceRef
+          !isTrialMode &&
+          (!existingResp ||
+            existingResp.selectedOptionId !== chosenOpt.id ||
+            existingResp.sourceRef !== encodedSourceRef)
         ) {
           await saveCompetencyResponse(rec);
         }
       }
 
-      if (finalResponses.length < survey.questions.length) {
+      if (finalResponses.length === 0) {
         return NextResponse.json(
           {
             ok: false,
-            error: `Bạn còn ${survey.questions.length - finalResponses.length} câu chưa chọn. Vui lòng hoàn thành trước khi gửi nhé!`,
+            error: "Bạn chưa chọn câu trả lời nào. Hãy chọn ít nhất 1 câu trước khi hoàn tất nhé!",
           },
           { status: 400 },
         );
       }
 
-      const currentRadar = computeRadarFromResponses(finalResponses);
       const prevSummaries = store.summaries
         .filter((sm) => sm.staffId === currentParticipant.id && sm.weekKey !== survey.weekKey)
         .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
       const prevRadar = prevSummaries[0]?.radar || null;
+      // Tính năng lực dựa trên đúng những câu có trả lời; miền chưa trả lời giữ mốc kỳ trước (nếu có)
+      const currentRadar = computeRadarFromResponses(finalResponses, prevRadar);
 
       // Xác định 2 miền thấp nhất để thúc đẩy tuần kế tiếp
       const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
@@ -369,6 +392,8 @@ export async function POST(request: Request) {
           prevRadar,
           weakDomains,
           completedWeeksCount: prevSummaries.length + 1,
+          answeredCount: finalResponses.length,
+          totalQuestions: survey.questions.length,
         });
 
       const summary: CompetencySummary = {
@@ -387,18 +412,32 @@ export async function POST(request: Request) {
       const anonymousFeedback =
         typeof body?.anonymousFeedback === "string" ? body.anonymousFeedback.trim() : "";
 
-      await Promise.all([
-        saveCompetencySummary(summary),
-        saveCompetencySurvey({
-          ...survey,
-          status: "completed",
-          updatedAt: nowIso,
-        }),
-        ...(anonymousFeedback ? [addAnonymousFeedback(survey.weekKey, anonymousFeedback)] : []),
-      ]);
+      if (!isTrialMode) {
+        const shouldConfirmConsent =
+          Boolean(body?.optInOfficial) ||
+          (tokenPayload?.consentGroup && tokenPayload.consentGroup !== "accepted");
+        await Promise.all([
+          saveCompetencySummary(summary),
+          saveCompetencySurvey({
+            ...survey,
+            status: "completed",
+            updatedAt: nowIso,
+          }),
+          ...(anonymousFeedback ? [addAnonymousFeedback(survey.weekKey, anonymousFeedback)] : []),
+          ...(shouldConfirmConsent && currentParticipant.email
+            ? [
+                confirmProjectConsentByEmail({
+                  email: currentParticipant.email,
+                  positionLabel: profile.primaryPositionName,
+                }).catch(() => null),
+              ]
+            : []),
+        ]);
+      }
 
       return NextResponse.json({
         ok: true,
+        trialNotRecorded: isTrialMode,
         summary: {
           weekKey: summary.weekKey,
           radar: summary.radar,
@@ -406,7 +445,7 @@ export async function POST(request: Request) {
           aiNarrativeNurse: summary.aiNarrativeNurse,
           completedAt: summary.completedAt,
         },
-        completedWeeksCount: prevSummaries.length + 1,
+        completedWeeksCount: prevSummaries.length + (isTrialMode ? 0 : 1),
       });
     }
 

@@ -1147,6 +1147,7 @@ export function aggregateTeamStrategicOverview(
  */
 export function computeRadarFromResponses(
   responses: CompetencyResponse[],
+  fallbackRadar?: CompetencyRadarScores | null,
 ): CompetencyRadarScores {
   const buckets: Record<CompetencyDomainCode, number[]> = {
     C1: [],
@@ -1165,12 +1166,12 @@ export function computeRadarFromResponses(
   }
 
   const radar: CompetencyRadarScores = {
-    C1: 2.5,
-    C2: 2.5,
-    C3: 2.5,
-    P1: 2.5,
-    P2: 2.5,
-    P3: 2.5,
+    C1: fallbackRadar?.C1 ?? 2.5,
+    C2: fallbackRadar?.C2 ?? 2.5,
+    C3: fallbackRadar?.C3 ?? 2.5,
+    P1: fallbackRadar?.P1 ?? 2.5,
+    P2: fallbackRadar?.P2 ?? 2.5,
+    P3: fallbackRadar?.P3 ?? 2.5,
   };
 
   for (const code of COMPETENCY_DOMAIN_CODES) {

@@ -45,3 +45,7 @@ next-env.d.ts
 
 # graphify
 graphify-out/
+
+# Graphify cache (ch?ng ngh?n OneDrive & Git index lock)
+graphify-out/cache/
+graphify-out/cache/*

@@ -1842,15 +1842,194 @@ export async function sendSurveyReviewReminderEmail(
   }
 }
 
+export type WeekendSurveyConsentGroup = "accepted" | "pending" | "declined";
+
+export interface WeekendSurveyRecipient {
+  email: string;
+  name?: string;
+  consentGroup: WeekendSurveyConsentGroup;
+  surveyUrl: string;
+}
+
 export interface SendWeekendSurveyInviteOptions {
   weekKey: string;
-  recipients: string[];
+  recipients?: string[];
+  personalizedRecipients?: WeekendSurveyRecipient[];
   isTest?: boolean;
 }
 
 /**
- * [QWEN3] Gửi email mời điều dưỡng thực hiện Khảo sát Phát triển Năng lực cuối tuần
- * lúc 07:00 sáng Thứ Bảy hằng tuần (gửi theo batch BCC tối đa 20 người để bảo mật danh tính).
+ * [QWEN3] Dựng nội dung 3 mẫu email buổi đầu chuỗi khảo sát theo nhóm đồng thuận
+ * (accepted / pending / declined), gắn đường dẫn cá nhân đã mã hóa không cần đăng nhập.
+ */
+function buildWeekendSurveyEmailContent(params: {
+  weekKey: string;
+  recipientName?: string;
+  consentGroup: WeekendSurveyConsentGroup;
+  surveyUrl: string;
+  isTest?: boolean;
+}): { subject: string; html: string } {
+  const { weekKey, recipientName, consentGroup, surveyUrl, isTest } = params;
+  const prefix = isTest ? "[THỬ NGHIỆM] " : "";
+  const greetingName = recipientName?.trim() ? `Chào ${escapeEmailHtml(recipientName.trim())},` : "Chào bạn,";
+  const safeWeek = escapeEmailHtml(weekKey);
+  const safeUrl = escapeEmailHtml(surveyUrl);
+
+  if (consentGroup === "accepted") {
+    const subject = `${prefix}[NurseFlow] Bắt đầu hành trình phát triển bản thân — Khảo sát năng lực tuần ${weekKey}`;
+    const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background:#f8fafc;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+    <div style="background:linear-gradient(135deg,#0d9488,#0f766e);padding:22px 24px;color:#ffffff;text-align:center;">
+      <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">
+        NurseFlow &bull; Lộ Trình Phát Triển Năng Lực Điều Dưỡng
+      </p>
+      <h1 style="margin:8px 0 6px;font-size:20px;line-height:1.35;font-weight:700;">
+        Cảm Ơn Bạn Đã Đồng Hành Cùng Dự Án
+      </h1>
+      <span style="display:inline-block;background:rgba(255,255,255,0.2);padding:4px 14px;border-radius:999px;font-size:12px;font-weight:600;">
+        Buổi mở đầu &bull; Tuần ${safeWeek}
+      </span>
+    </div>
+    <div style="padding:22px 24px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#334155;">
+        ${greetingName}<br/>
+        Xin gửi lời <strong>cảm ơn chân thành</strong> vì bạn đã tin tưởng và đồng ý tham gia dự án phát triển năng lực điều dưỡng. Sự đồng hành của bạn chính là <strong>nguồn động lực to lớn</strong> giúp dự án tiếp tục được triển khai trọn vẹn và hướng tới những kết quả thiết thực như kỳ vọng.
+      </p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#334155;">
+        Chúng tôi luôn trân trọng thời gian của bạn và mong rằng đây sẽ là một <strong>trải nghiệm tuyệt vời, nhẹ nhàng, không làm bạn thất vọng</strong>. Hãy cùng bắt đầu buổi đầu tiên trên lộ trình phát triển bản thân ngay hôm nay nhé!
+      </p>
+      <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.65;color:#1e293b;">
+        <p style="margin:0 0 6px;font-weight:700;color:#0f766e;">Trải nghiệm thoải mái &amp; cá nhân hóa:</p>
+        <p style="margin:0 0 4px;">• <strong>Không phải bài thi:</strong> Không chấm điểm đúng/sai; bạn thích câu nào có thể chọn câu đó và hoàn toàn có thể bỏ qua bất kỳ câu nào chưa muốn trả lời.</p>
+        <p style="margin:0 0 4px;">• <strong>Lưu tức thời từng chạm:</strong> Giao diện hiển thị từng tình huống gọn gàng trên điện thoại, chạm là ghi nhận ngay.</p>
+        <p style="margin:0;">• <strong>Vào thẳng không cần đăng nhập:</strong> Liên kết bên dưới đã được mã hóa riêng cho bạn.</p>
+      </div>
+      <div style="text-align:center;margin:22px 0;">
+        <a href="${safeUrl}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:12px;box-shadow:0 4px 12px rgba(13,148,136,0.25);">
+          Bắt Đầu Lộ Trình Phát Triển Bản Thân →
+        </a>
+        <p style="margin:10px 0 0;font-size:12px;color:#64748b;">
+          Liên kết cá nhân hóa đã mã hóa (không cần đăng nhập) • Mở cổng 07:00 Thứ 7 – 23:59 Chủ nhật.
+        </p>
+      </div>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.5;text-align:center;">
+        Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng &bull; NurseFlow System
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+    return { subject, html };
+  }
+
+  if (consentGroup === "pending") {
+    const subject = `${prefix}[NurseFlow] Mời bạn trải nghiệm buổi đầu lộ trình phát triển bản thân (${weekKey})`;
+    const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background:#f8fafc;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+    <div style="background:linear-gradient(135deg,#0284c7,#0d9488);padding:22px 24px;color:#ffffff;text-align:center;">
+      <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">
+        NurseFlow &bull; Lời Mời Trải Nghiệm Buổi Đầu
+      </p>
+      <h1 style="margin:8px 0 6px;font-size:20px;line-height:1.35;font-weight:700;">
+        Thử Trải Nghiệm Ngày Đầu Lộ Trình Phát Triển
+      </h1>
+      <span style="display:inline-block;background:rgba(255,255,255,0.2);padding:4px 14px;border-radius:999px;font-size:12px;font-weight:600;">
+        Tuần ${safeWeek} &bull; Trải nghiệm tự do, không áp lực
+      </span>
+    </div>
+    <div style="padding:22px 24px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#334155;">
+        ${greetingName}<br/>
+        Cảm ơn bạn đã dành chút thời gian đọc thư này, và xin phép làm phiền bạn đôi phút khi nhắc lại lời mời tham gia dự án phát triển năng lực điều dưỡng.
+      </p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#334155;">
+        Có thể bạn vẫn còn đang cân nhắc nên chưa đưa ra quyết định. Vậy sao không <strong>thử trải nghiệm ngày đầu tiên của lộ trình phát triển bản thân</strong> ngay hôm nay? Mọi thứ đều nhẹ nhàng, không phải bài kiểm tra, bạn có thể trả lời vài câu mình thích hoặc bỏ qua bất kỳ câu nào. Nếu sau khi trải nghiệm bạn thấy thích thú và có ích cho bản thân, lúc đó quyết định đồng hành vẫn chưa hề muộn!
+      </p>
+      <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.65;color:#1e293b;">
+        <p style="margin:0 0 6px;font-weight:700;color:#0369a1;">Điểm nhẹ nhàng của buổi trải nghiệm:</p>
+        <p style="margin:0 0 4px;">• <strong>Không áp lực hoàn thành:</strong> Xem đây là cơ hội nhìn lại góc nhìn nghề nghiệp của riêng mình, thích câu nào chọn câu đó.</p>
+        <p style="margin:0;">• <strong>Mở trực tiếp trên điện thoại:</strong> Liên kết bên dưới đã mã hóa riêng cho bạn, không cần đăng nhập tài khoản.</p>
+      </div>
+      <div style="text-align:center;margin:22px 0;">
+        <a href="${safeUrl}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:12px;box-shadow:0 4px 12px rgba(13,148,136,0.25);">
+          Thử Trải Nghiệm Ngày Đầu Lộ Trình →
+        </a>
+        <p style="margin:10px 0 0;font-size:12px;color:#64748b;">
+          Liên kết cá nhân hóa đã mã hóa (không cần đăng nhập) • Mở cổng 07:00 Thứ 7 – 23:59 Chủ nhật.
+        </p>
+      </div>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.5;text-align:center;">
+        Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng &bull; NurseFlow System
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+    return { subject, html };
+  }
+
+  // Mẫu 3: declined (Không đồng ý / Đã rút khỏi danh sách) — chế độ trải nghiệm không ghi nhận dữ liệu
+  const subject = `${prefix}[NurseFlow] Cảm ơn & lời mời trải nghiệm an toàn buổi đầu (${weekKey})`;
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background:#f8fafc;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+    <div style="background:linear-gradient(135deg,#475569,#0f766e);padding:22px 24px;color:#ffffff;text-align:center;">
+      <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">
+        NurseFlow &bull; Không Gian Trải Nghiệm An Toàn
+      </p>
+      <h1 style="margin:8px 0 6px;font-size:20px;line-height:1.35;font-weight:700;">
+        Trân Trọng Quyết Định Của Bạn
+      </h1>
+      <span style="display:inline-block;background:rgba(255,255,255,0.2);padding:4px 14px;border-radius:999px;font-size:12px;font-weight:600;">
+        Tuần ${safeWeek} &bull; Chế độ trải nghiệm (Không ghi nhận dữ liệu)
+      </span>
+    </div>
+    <div style="padding:22px 24px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#334155;">
+        ${greetingName}<br/>
+        Trước hết, xin gửi lời <strong>cảm ơn sâu sắc</strong> vì bạn đã thẳng thắn phản hồi. Dự án hoàn toàn tôn trọng lựa chọn của bạn và <strong>tuyệt đối không có bất kỳ sự trách móc hay áp lực nào</strong>.
+      </p>
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#334155;">
+        Chúng tôi hiểu rằng việc chưa đồng ý tham gia có thể xuất phát từ một nỗi băn khoăn hay lo ngại nào đó mà bạn chưa tiện chia sẻ. Dự án được xây dựng không phải để đánh giá hay kiểm tra ai, mà chỉ với mong muốn tạo ra một <strong>không gian thật sự an toàn, kín đáo và hữu ích cho chính sự trưởng thành nghề nghiệp của mỗi điều dưỡng</strong>.
+      </p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#334155;">
+        Nếu bạn muốn tự mình kiểm chứng xem dự án này thực chất như thế nào, mời bạn ghé qua <strong>trải nghiệm thử buổi đầu tiên</strong>.
+      </p>
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.65;color:#78350f;">
+        <p style="margin:0 0 6px;font-weight:700;color:#92400e;">Cam kết bảo mật tuyệt đối cho buổi trải nghiệm:</p>
+        <p style="margin:0 0 4px;">• <strong>KHÔNG ghi nhận dữ liệu:</strong> Mọi thao tác trong buổi trải nghiệm này sẽ không được lưu vào hệ thống đánh giá dự án cho đến khi nào chính bạn thấy thật sự yên tâm, thay đổi ý định và chủ động chọn tham gia.</p>
+        <p style="margin:0;">• <strong>Không cần đăng nhập:</strong> Liên kết riêng bên dưới mở trực tiếp trên điện thoại, bạn có thể dừng lại bất cứ lúc nào.</p>
+      </div>
+      <div style="text-align:center;margin:22px 0;">
+        <a href="${safeUrl}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:12px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
+          Trải Nghiệm Buổi Đầu (Không Ghi Nhận Dữ Liệu) →
+        </a>
+        <p style="margin:10px 0 0;font-size:12px;color:#64748b;">
+          Liên kết trải nghiệm riêng đã mã hóa (không cần đăng nhập) • Hoàn toàn tự nguyện.
+        </p>
+      </div>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.5;text-align:center;">
+        Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng &bull; NurseFlow System
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+  return { subject, html };
+}
+
+/**
+ * [QWEN3] Gửi email mời điều dưỡng thực hiện Khảo sát Phát triển Năng lực cuối tuần.
+ * - Nếu truyền personalizedRecipients: gửi riêng từng người theo đúng 3 mẫu đồng thuận + link mã hóa không cần đăng nhập.
+ * - Nếu chỉ truyền recipients (tương thích ngược): gửi theo batch BCC mẫu chung.
  */
 export async function sendWeekendSurveyInviteEmail(
   options: SendWeekendSurveyInviteOptions,
@@ -1862,20 +2041,90 @@ export async function sendWeekendSurveyInviteEmail(
 }> {
   const transporter = getSmtpTransporter();
   const smtpUser = process.env.SMTP_USER_NV;
+  const personalized = options.personalizedRecipients ?? [];
+  const legacyRecipients = options.recipients ?? [];
 
   if (!transporter || !smtpUser) {
     const msg = "Thiếu cấu hình SMTP_USER_NV hoặc SMTP_PASS_NV trên Vercel.";
     return {
       success: false,
       sentCount: 0,
-      failedCount: options.recipients.length,
+      failedCount: personalized.length || legacyRecipients.length,
       errors: [msg],
+    };
+  }
+
+  // Luồng mới: Gửi cá nhân hóa 3 mẫu email kèm đường dẫn mã hóa (?t=<token>) không cần đăng nhập
+  if (personalized.length > 0) {
+    const seen = new Set<string>();
+    const validList = personalized.filter((item) => {
+      const email = item.email.trim().toLowerCase();
+      if (!email || email.length <= 5 || !email.includes("@") || seen.has(email)) return false;
+      seen.add(email);
+      return true;
+    });
+
+    if (validList.length === 0) {
+      return {
+        success: false,
+        sentCount: 0,
+        failedCount: 0,
+        errors: ["Không có địa chỉ email người nhận hợp lệ."],
+      };
+    }
+
+    let sentCount = 0;
+    let failedCount = 0;
+    const errors: string[] = [];
+    const CONCURRENCY = 5;
+
+    for (let i = 0; i < validList.length; i += CONCURRENCY) {
+      const chunk = validList.slice(i, i + CONCURRENCY);
+      const results = await Promise.allSettled(
+        chunk.map(async (recipient) => {
+          const { subject, html } = buildWeekendSurveyEmailContent({
+            weekKey: options.weekKey,
+            recipientName: recipient.name,
+            consentGroup: recipient.consentGroup,
+            surveyUrl: recipient.surveyUrl,
+            isTest: options.isTest,
+          });
+          await transporter.sendMail({
+            from: `"NurseFlow Phát Triển Năng Lực" <${smtpUser}>`,
+            to: recipient.email.trim().toLowerCase(),
+            subject,
+            html,
+          });
+        }),
+      );
+
+      results.forEach((res, idx) => {
+        if (res.status === "fulfilled") {
+          sentCount += 1;
+        } else {
+          failedCount += 1;
+          const errMsg =
+            res.reason instanceof Error ? res.reason.message : "Lỗi gửi email không xác định";
+          errors.push(`${chunk[idx].email}: ${errMsg}`);
+        }
+      });
+    }
+
+    console.log(
+      `✅ [EmailService] Hoàn tất gửi lời mời cá nhân hóa tuần ${options.weekKey}: ${sentCount} thành công, ${failedCount} thất bại.`,
+    );
+
+    return {
+      success: sentCount > 0,
+      sentCount,
+      failedCount,
+      errors,
     };
   }
 
   const validRecipients = Array.from(
     new Set(
-      options.recipients
+      legacyRecipients
         .map((email) => email.trim().toLowerCase())
         .filter((email) => email.length > 5 && email.includes("@")),
     ),

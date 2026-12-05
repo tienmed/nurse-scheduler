@@ -1,0 +1,553 @@
+[
+  {
+    "key": "exp-thu_thuat-c1-b1-bsnul",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nữ 42 tuổi đến phòng khám RHM để trám răng số 36. Sau khi tiêm thuốc tê lidocain 2%, bệnh nhân đột ngột tái mặt, vã mồ hôi, mạch nhanh yếu, huyết áp tụt còn 80/50 mmHg. Bạn là điều dưỡng trực ca, đang một mình trong phòng thủ thuật.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào tiếp theo?",
+    "sourceRef": "TT 51/2017 về xử trí phản vệ thuốc tê; SYT TP.HCM v2.0 Mục 4.2.1; WHO Emergency Triage Protocol",
+    "levels": {
+      "1": "Ngừng ngay thủ thuật, gọi đồng nghiệp hỗ trợ qua hệ thống intercom và tiếp tục theo dõi mạch huyết áp mỗi phút.",
+      "2": "Dừng tiêm, đặt bệnh nhân nằm ngửa đầu thấp, mở đường thở, đo SpO2 và huyết áp liên tục, báo bác sĩ RHM ngay.",
+      "3": "Cho bệnh nhân nằm ngửa chân cao, tiêm adrenalin 0.3mg SC ngay, chuẩn bị sẵn ống tiêm epinephrine và bộ cấp cứu khẩn cấp.",
+      "4": "Thực hiện SBAR báo bác sĩ: tình trạng phản vệ độ II–III, đã tiêm adrenalin 0.3mg SC, đang truyền NaCl 0.9% 500ml/giờ, cần hội chẩn nội khoa.",
+      "5": "Kích hoạt quy trình phản vệ khẩn cấp: ghi chép thời gian xuất hiện triệu chứng – tiêm – đáp ứng, cập nhật HIS tức thì, gửi báo cáo sự cố y khoa trong vòng 2 giờ."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c1-b1-b4uth",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau nhổ răng khôn số 38, bệnh nhân nam 28 tuổi được hướng dẫn chăm sóc tại nhà. Hai ngày sau, anh gọi điện cho phòng khám phàn nàn đau tăng, sốt nhẹ 37.8°C, vùng má sưng nề lan rộng, có dấu hiệu rỉ dịch vàng ở vị trí vết thương.",
+    "prompt": "Bạn sẽ tư vấn cho bệnh nhân như thế nào qua điện thoại?",
+    "sourceRef": "TT 16/2018 về kiểm soát nhiễm khuẩn; SYT TP.HCM v2.0 Mục 5.3.2; QĐ 130/2023 về quản lý hồ sơ điện tử BHYT",
+    "levels": {
+      "1": "Nhắc bệnh nhân uống thuốc giảm đau thêm và hẹn tái khám vào tuần sau nếu không đỡ.",
+      "2": "Hỏi kỹ về nhiệt độ đo, thời điểm bắt đầu sưng, mức độ đau và hướng dẫn súc miệng nước muối sinh lý 3 lần/ngày.",
+      "3": "Yêu cầu bệnh nhân chụp ảnh vùng sưng và gửi qua Zalo phòng khám, đồng thời hẹn khám lại trong vòng 24 giờ.",
+      "4": "Ghi nhận triệu chứng nhiễm trùng tại chỗ, lập phiếu khám lại ưu tiên trên HIS, hướng dẫn tạm ngưng aspirin nếu đang dùng, chuẩn bị kháng sinh dự phòng.",
+      "5": "Cập nhật phân loại nguy cơ nhiễm trùng trên HIS, gửi cảnh báo tự động tới bác sĩ RHM và điều dưỡng trưởng, đồng thời khởi tạo phiếu tư vấn hậu thủ thuật cá thể hóa."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c1-b1-7wgvn",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Phòng khám RHM nhận chuyển tuyến từ trạm y tế xã bệnh nhân nam 65 tuổi, mất răng toàn hàm, có tiền sử đái tháo đường type 2 kiểm soát kém (HbA1c 9.2%), đang dùng insulin. Bệnh nhân cần phục hình hàm giả toàn phần nhưng chưa được kiểm tra đường huyết buổi sáng.",
+    "prompt": "Bạn sẽ phối hợp với bác sĩ như thế nào để đảm bảo an toàn trước khi tiến hành lấy dấu?",
+    "sourceRef": "SYT TP.HCM v2.0 Mục 2.1.4; TT 16/2018 Điều 10; NĐ 96/2023 về an toàn người bệnh; QĐ 130/2023 về thanh toán BHYT",
+    "levels": {
+      "1": "Để bác sĩ tự quyết định có làm hay không, vì đây là chuyên môn của bác sĩ RHM.",
+      "2": "Kiểm tra đường huyết nhanh tại chỗ, nếu >13.9 mmol/L thì hoãn lấy dấu và tư vấn bệnh nhân tái khám khi kiểm soát tốt hơn.",
+      "3": "Đo glucose mao mạch, thông báo kết quả cho bác sĩ, đề xuất hoãn thủ thuật và lập kế hoạch theo dõi đường huyết 3 ngày liên tiếp trước hẹn lại.",
+      "4": "Lập hồ sơ đánh giá nguy cơ đa mô thức: đường huyết – huyết áp – chức năng thận – thuốc đang dùng, đề xuất kế hoạch điều chỉnh cùng bác sĩ nội tiết.",
+      "5": "Tích hợp dữ liệu đường huyết, HbA1c, thuốc và lịch khám gần nhất từ HIS và hệ thống Dược – Nội tiết liên thông, đề xuất lộ trình tối ưu hóa kiểm soát trước phục hình theo tiêu chuẩn quốc gia."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c2-b2-gbhka",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nữ 32 tuổi đến phòng khám RHM để trám răng số 16. Sau tiêm thuốc tê lidocain 2%, bệnh nhân đột ngột tái mặt, vã mồ hôi lạnh, mạch nhanh yếu, huyết áp tụt còn 85/50 mmHg. Bạn là điều dưỡng trực ca sáng, đang một mình hỗ trợ bác sĩ.",
+    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào tiếp theo?",
+    "sourceRef": "TT 51/2017/BYT về xử trí phản vệ thuốc tê",
+    "levels": {
+      "1": "Gọi bác sĩ đến ngay và tiếp tục tiêm liều thứ hai thuốc tê vì bệnh nhân chưa đạt độ tê đầy đủ.",
+      "2": "Dừng ngay thủ thuật, gọi bác sĩ hỗ trợ, đo huyết áp – mạch – SpO2 liên tục, chuẩn bị sẵn epinephrine 1/1000.",
+      "3": "Đặt bệnh nhân nằm ngửa, nâng chân, truyền dịch NaCl 0,9% tĩnh mạch, tiêm epinephrine 0,3 mg dưới da theo phác đồ.",
+      "4": "Thực hiện đánh giá nhanh ABC, khởi động quy trình phản vệ cấp tính, ghi chép thời gian tiêm – triệu chứng – can thiệp vào HIS ngay lập tức.",
+      "5": "Kích hoạt báo động nội bộ, phối hợp bác sĩ và kỹ thuật viên triển khai đầy đủ phác đồ phản vệ, đồng thời cập nhật dữ liệu vào hệ thống HIS và BHYT theo QĐ 130."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c2-b2-uhewu",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau nhổ răng khôn số 38 cho bệnh nhân nam 25 tuổi, bạn tiến hành thay băng cầm máu. Khi mở gói dụng cụ vô khuẩn, bạn phát hiện bao bì bị rách nhẹ ở góc, không thấy dấu chỉ thị hóa học đổi màu rõ ràng trên băng vô khuẩn đã hấp.",
+    "prompt": "Hành động phù hợp nhất trong tình huống này là gì?",
+    "sourceRef": "TT 16/2018/BYT về kiểm soát vô khuẩn và tiệt khuẩn",
+    "levels": {
+      "1": "Tiếp tục sử dụng bộ dụng cụ vì vết rách nhỏ và bệnh nhân đang đau nhiều, cần xử lý nhanh.",
+      "2": "Loại bỏ ngay bộ dụng cụ, lấy bộ dự phòng khác đã được xác minh vô khuẩn đầy đủ theo tiêu chuẩn.",
+      "3": "Kiểm tra lại chỉ thị hóa học, nếu có dấu hiệu đổi màu thì vẫn dùng; nếu không thì báo kỹ thuật viên kiểm tra lò hấp.",
+      "4": "Ghi nhận sự cố vào sổ kiểm soát vô khuẩn, báo trưởng khoa và tạm dừng thủ thuật cho đến khi có dụng cụ đảm bảo.",
+      "5": "Đánh giá nguyên nhân gốc rễ: kiểm tra quy trình đóng gói – vận chuyển – lưu kho, cập nhật hồ sơ giám sát vô khuẩn vào hệ thống QLCL theo IPSG."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c2-b2-uwqof",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong lúc hỗ trợ bác sĩ RHM đặt máng chống nghiến, bạn vô tình bị kim tiêm đã sử dụng đâm xuyên qua găng tay vào ngón trỏ trái. Kim vừa mới rút khỏi bệnh nhân viêm gan B dương tính, chưa biết tải lượng virus.",
+    "prompt": "Việc đầu tiên bạn cần làm sau khi rửa sạch vết thương là gì?",
+    "sourceRef": "TT 16/2018/BYT về xử trí phơi nhiễm kim đâm",
+    "levels": {
+      "1": "Tiếp tục làm việc, chỉ báo cáo sự việc vào cuối ca vì không chảy máu nhiều.",
+      "2": "Rửa vết thương bằng xà phòng và nước chảy mạnh ít nhất 5 phút, sau đó sát trùng bằng cồn 70% hoặc dung dịch PVP-I.",
+      "3": "Ghi chép chi tiết vào sổ theo dõi phơi nhiễm, xét nghiệm HBsAg và anti-HBs cho bản thân, tư vấn tại phòng khám lao – HIV.",
+      "4": "Báo ngay trưởng khoa và y tá trưởng, khởi động quy trình xử trí phơi nhiễm theo SOP, nhập dữ liệu vào HIS và hệ thống BHXH.",
+      "5": "Phối hợp với phòng KHNV phân tích nguyên nhân, đề xuất cải tiến quy trình xử lý kim sắc nhọn tại điểm chăm sóc, cập nhật đào tạo định kỳ."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c2-b2-z1zqa",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 48 tuổi đến phòng khám có thủ thuật để cắt polyp mũi. Sau gây tê cục bộ và bắt đầu thủ thuật, bệnh nhân hoảng loạn, kêu nghẹt thở, tim đập nhanh, SpO2 giảm còn 88%. Bệnh nhân có tiền sử hen phế quản chưa kiểm soát tốt.",
+    "prompt": "Bạn sẽ can thiệp như thế nào để đảm bảo an toàn người bệnh trong vòng 2 phút?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY về an toàn người bệnh ngoại trú",
+    "levels": {
+      "1": "Yêu cầu bệnh nhân bình tĩnh, tiếp tục thủ thuật vì đây chỉ là phản ứng lo âu thông thường.",
+      "2": "Dừng ngay thủ thuật, cho bệnh nhân ngồi dậy, hỗ trợ thở oxy qua mask, đo lại SpO2 và nhịp tim.",
+      "3": "Cho bệnh nhân hít salbutamol 2 nhát, theo dõi sát dấu hiệu suy hô hấp, báo bác sĩ điều chỉnh phác đồ gây tê.",
+      "4": "Áp dụng quy trình AIDET để trấn an, kết hợp đánh giá nhanh đường thở – hô hấp – tuần hoàn, ghi chép thời gian thực vào HIS.",
+      "5": "Triển khai đánh giá đa chiều: tâm lý – sinh lý – môi trường, đề xuất điều chỉnh quy trình sàng lọc trước thủ thuật cho nhóm nguy cơ cao hen phế quản."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c2-b2-k1z19",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau buổi khám RHM, bạn thu gom chất thải từ 12 phòng thủ thuật: gồm bông gạc dính máu, đầu tăm bông, mũi khoan RHM đã sử dụng, vỏ bao bì tiêm truyền, và túi nilon đựng áo choàng dùng một lần. Một số túi bị buộc lỏng và không dán nhãn đúng loại.",
+    "prompt": "Cách phân loại và xử lý chất thải phù hợp với quy định hiện hành là gì?",
+    "sourceRef": "TT 20/2021/BYT về phân loại chất thải y tế",
+    "levels": {
+      "1": "Gom tất cả vào một túi vàng vì đều là chất thải y tế, sau đó đưa đi tiêu hủy chung.",
+      "2": "Phân riêng túi màu vàng (lây nhiễm), màu đỏ (sắc nhọn), màu xanh (không lây nhiễm), dán nhãn rõ ràng trước khi vận chuyển.",
+      "3": "Kiểm tra từng loại: mũi khoan vào thùng sắc nhọn cứng, bông gạc dính máu vào túi vàng có ký hiệu sinh học, áo choàng vào túi xanh.",
+      "4": "Tuân thủ quy trình 5 bước: phân loại tại nguồn – đóng gói đúng – dán nhãn – ghi chép số lượng – bàn giao có xác nhận vào hệ thống HIS.",
+      "5": "Xây dựng checklist kiểm tra phân loại tự động trên HIS, tích hợp cảnh báo khi nhập sai mã màu túi hoặc thiếu nhãn."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c3-b3-rb3dh",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 42 tuổi đến phòng khám RHM để trám răng số 36. Sau khi tiêm thuốc tê lidocain 2%, bệnh nhân đột ngột tái mặt, vã mồ hôi, mạch nhanh nhỏ, huyết áp giảm còn 85/50 mmHg. Điều dưỡng đang trực ca sáng, chưa từng xử trí phản vệ trước đây.",
+    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào tiếp theo?",
+    "sourceRef": "TT 51/2017 về hướng dẫn xử trí phản vệ trong cơ sở khám chữa bệnh",
+    "levels": {
+      "1": "Ngừng tiêm thuốc tê ngay, gọi bác sĩ RHM và chờ chỉ đạo trong khi quan sát nhịp thở của bệnh nhân.",
+      "2": "Ngừng tiêm thuốc tê, đặt bệnh nhân nằm ngửa đầu thấp, đo mạch – HA – SpO2 liên tục, báo bác sĩ RHM ngay.",
+      "3": "Ngừng tiêm thuốc tê, đặt bệnh nhân nằm ngửa đầu thấp, tiêm adrenalin 0,3 mg dưới da, gọi bác sĩ hỗ trợ khẩn cấp.",
+      "4": "Ngừng tiêm thuốc tê, đặt bệnh nhân nằm ngửa đầu thấp, tiêm adrenalin 0,3 mg dưới da, khởi động quy trình phản vệ theo SOP phòng khám.",
+      "5": "Ngừng tiêm thuốc tê, đặt bệnh nhân nằm ngửa đầu thấp, tiêm adrenalin 0,3 mg dưới da, kích hoạt hệ thống báo động phản vệ HIS và ghi chép thời gian thực."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c3-b3-gojqx",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Điều dưỡng chuẩn bị dụng cụ cho thủ thuật nhổ răng số 17. Trong lúc kiểm tra, phát hiện đầu kìm đã bị rỉ sét nhẹ và không đạt độ bóng theo tiêu chuẩn tiệt khuẩn. Dụng cụ vừa được lấy từ tủ tiệt khuẩn tự động, có nhãn ngày giờ rõ ràng.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào?",
+    "sourceRef": "TT 16/2018 về quản lý tiệt khuẩn và kiểm soát nhiễm khuẩn trong cơ sở y tế",
+    "levels": {
+      "1": "Dùng dụng cụ luôn vì vẫn còn hạn sử dụng trên nhãn, không báo cáo gì thêm.",
+      "2": "Loại bỏ dụng cụ ra khỏi bộ, thay bằng dụng cụ dự phòng đã kiểm tra đạt chuẩn, ghi vào sổ kiểm tra dụng cụ.",
+      "3": "Loại bỏ dụng cụ, báo kỹ thuật viên tiệt khuẩn kiểm tra lại chu trình và cập nhật sự cố vào hệ thống HIS.",
+      "4": "Loại bỏ dụng cụ, báo kỹ thuật viên tiệt khuẩn, cập nhật sự cố vào HIS, đề xuất hiệu chỉnh quy trình kiểm tra định kỳ.",
+      "5": "Loại bỏ dụng cụ, báo kỹ thuật viên tiệt khuẩn, cập nhật sự cố vào HIS, phân tích nguyên nhân gốc và đề xuất cải tiến quy trình kiểm tra đầu cuối."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c3-b3-4ybad",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 68 tuổi, BHYT đúng tuyến, đến phòng khám có thủ thuật để truyền dịch NaCl 0,9% sau khám tổng quát. Khi truyền được 15 phút, bệnh nhân ho khan, khó thở nhẹ, da nổi mề đay vùng cổ và ngực. Bệnh nhân có tiền sử dị ứng penicillin.",
+    "prompt": "Bạn sẽ can thiệp như thế nào để đảm bảo an toàn và tuân thủ quy định BHYT/BHXH QĐ 130?",
+    "sourceRef": "QĐ 130/QĐ-BHXH về quy trình khám chữa bệnh và thanh toán BHYT",
+    "levels": {
+      "1": "Dừng truyền ngay, báo bác sĩ và đợi chỉ định mà không ghi chép gì vào hồ sơ điện tử.",
+      "2": "Dừng truyền ngay, báo bác sĩ, đo các dấu sinh tồn, ghi chép đầy đủ vào phần mềm HIS theo mẫu BHYT.",
+      "3": "Dừng truyền ngay, báo bác sĩ, đo các dấu sinh tồn, ghi chép đầy đủ vào HIS và lưu lại hình ảnh màn hình theo dõi.",
+      "4": "Dừng truyền ngay, báo bác sĩ, đo các dấu sinh tồn, ghi chép đầy đủ vào HIS, cập nhật mã ICD-10 T78.4 và mã thủ thuật theo QĐ 130.",
+      "5": "Dừng truyền ngay, báo bác sĩ, đo các dấu sinh tồn, ghi chép đầy đủ vào HIS, cập nhật mã ICD-10 T78.4, mã thủ thuật và cảnh báo hệ thống về nguy cơ dị ứng thuốc."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-c3-b3-9jvgg",
+    "domainCode": "C3",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong ca trực chiều, điều dưỡng phát hiện thùng rác lây nhiễm tại khu vực rửa tay RHM đã đầy tới 90%, trong khi thùng sắc nhọn chỉ mới đầy 40%. Nhân viên vệ sinh đã nghỉ ca, không thể thu gom ngay. Một ca nhổ răng phức tạp sắp bắt đầu.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn người bệnh và tuân thủ TT 20/2021?",
+    "sourceRef": "TT 20/2021 về phân loại, thu gom, vận chuyển và xử lý chất thải y tế",
+    "levels": {
+      "1": "Tiếp tục dùng thùng rác đầy, buộc chặt túi và để tạm dưới bồn rửa cho đến khi nhân viên vệ sinh quay lại.",
+      "2": "Thay túi rác lây nhiễm mới, đóng kín túi cũ theo đúng quy cách, đặt riêng tại khu vực quy định chờ thu gom.",
+      "3": "Thay túi rác lây nhiễm mới, đóng kín túi cũ theo đúng quy cách, báo quản lý khoa và cập nhật trên HIS.",
+      "4": "Thay túi rác lây nhiễm mới, đóng kín túi cũ theo đúng quy cách, báo quản lý khoa, cập nhật trên HIS và điều chỉnh lịch thu gom nội bộ.",
+      "5": "Thay túi rác lây nhiễm mới, đóng kín túi cũ theo đúng quy cách, báo quản lý khoa, cập nhật trên HIS, phân tích nguyên nhân và đề xuất điều chỉnh biểu đồ thu gom theo tải công việc thực tế."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p1-b4-i1nzm",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nữ 42 tuổi đến phòng khám RHM để trám răng số 16. Sau khi tiêm thuốc tê lidocain 2%, bệnh nhân đột ngột tái mặt, vã mồ hôi, mạch nhanh yếu, huyết áp tụt còn 85/50 mmHg. Bạn đang là điều dưỡng hỗ trợ trực tiếp tại ghế nha khoa.",
+    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào ngay lúc này?",
+    "sourceRef": "TT 51/2017 về xử trí phản vệ trong cơ sở khám chữa bệnh",
+    "levels": {
+      "1": "Đợi bác sĩ RHM ra lệnh rồi mới thao tác, đồng thời tiếp tục theo dõi mạch và huyết áp từng phút.",
+      "2": "Ngừng tiêm thuốc tê ngay lập tức, gọi bác sĩ RHM và chuẩn bị sẵn bơm tiêm adrenalin 1/1000.",
+      "3": "Đặt bệnh nhân nằm ngửa đầu thấp, mở đường thở, tiêm adrenalin 0,3 ml dưới da ngay khi có chỉ định rõ ràng.",
+      "4": "Thực hiện SBAR báo cáo khẩn cấp cho bác sĩ RHM, đồng thời khởi động quy trình phản vệ theo checklist SYT v2.0.",
+      "5": "Kích hoạt hệ thống báo động phản vệ nội bộ, ghi chép thời điểm xuất hiện triệu chứng – can thiệp – đáp ứng, cập nhật HIS ngay sau ổn định."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p1-b4-paklf",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca nhổ răng số 38, bệnh nhân nam 28 tuổi được bạn thay băng cầm máu tại vị trí ổ răng. Khi thu dọn dụng cụ, bạn phát hiện kim tiêm đã dùng chưa được đặt vào hộp đựng sắc nhọn mà vẫn nằm lẫn trong khay thép không gỉ.",
+    "prompt": "Hành động phù hợp nhất để đảm bảo an toàn sinh học và tuân thủ quy định phân loại chất thải là gì?",
+    "sourceRef": "TT 20/2021 về quản lý chất thải y tế; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Dùng tay cầm kim bỏ vào thùng rác thường vì chưa có máu nhìn thấy rõ trên kim.",
+      "2": "Đeo thêm găng tay, dùng kềm gắp kim bỏ vào hộp sắc nhọn ngay tại chỗ.",
+      "3": "Ghi nhận sự cố vào sổ kiểm soát dụng cụ, báo trưởng phòng để kiểm tra lại quy trình tiệt khuẩn.",
+      "4": "Áp dụng nguyên tắc 3 bước: dừng – cách ly – báo cáo; ghi chép đầy đủ vào phần mềm HIS theo mẫu QĐ 130.",
+      "5": "Phân tích nguyên nhân gốc bằng biểu đồ xương cá, đề xuất cải tiến quy trình đặt dụng cụ ngay sau bàn tay bác sĩ RHM."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p1-b4-yv9t0",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Bạn đang hỗ trợ bác sĩ RHM thực hiện lấy cao răng cho bệnh nhân nữ 65 tuổi. Trong lúc vận hành máy cạo vôi, đầu tay khoan vô tình chạm vào nướu gây chảy máu nhẹ. Bệnh nhân lo lắng hỏi liệu có nguy cơ nhiễm trùng hay không.",
+    "prompt": "Cách tư vấn phù hợp nhất với bệnh nhân trong bối cảnh này là gì?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 16/2018 về kiểm soát nhiễm khuẩn",
+    "levels": {
+      "1": "Nói bệnh nhân yên tâm vì đây là chuyện bình thường, không cần làm gì thêm.",
+      "2": "Giải thích ngắn gọn về quy trình tiệt khuẩn tay khoan và vệ sinh nướu sau thủ thuật.",
+      "3": "Trình bày rõ các dấu hiệu nhiễm trùng cần theo dõi và hướng dẫn chăm sóc tại nhà 3 ngày đầu.",
+      "4": "Dùng mô hình AIDET để thông tin: chào hỏi – giải thích – dự báo – cảm ơn – cảm thông trước khi tư vấn chi tiết.",
+      "5": "Tích hợp tư vấn vào hệ thống nhắc lịch tự động qua Zalo Care, kèm video minh họa chăm sóc sau lấy cao răng."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p1-b4-jicj0",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong ca tiểu phẫu nạo túi thừa lợi, bệnh nhân nam 34 tuổi bất ngờ co giật sau tiêm thuốc tê. Bạn phát hiện bệnh nhân vừa dùng thuốc chống trầm cảm SSRI và không khai báo tiền sử dị ứng thuốc.",
+    "prompt": "Hành động tiếp theo phù hợp nhất để đảm bảo an toàn người bệnh và tuân thủ quy trình chuyên môn là gì?",
+    "sourceRef": "TT 51/2017; QĐ 130/2018/BHXH về hồ sơ bệnh án điện tử; TT 16/2018",
+    "levels": {
+      "1": "Ngừng thủ thuật, chờ bác sĩ RHM quyết định xử lý mà không ghi chép gì thêm.",
+      "2": "Hỗ trợ giữ đường thở, đo SpO2 và huyết áp liên tục, đồng thời báo bác sĩ RHM ngay lập tức.",
+      "3": "Thực hiện đánh giá nhanh theo checklist phản vệ – co giật – tương tác thuốc, ghi chép đầy đủ vào HIS theo mẫu QĐ 130.",
+      "4": "Kích hoạt quy trình xử trí biến cố do thuốc tê theo SOP nội bộ, phối hợp đa chuyên khoa (RHM – Hồi sức – Dược lâm sàng).",
+      "5": "Đề xuất cập nhật hệ thống HIS tự động cảnh báo tương tác thuốc khi nhập đơn thuốc tê, tích hợp cơ sở dữ liệu Dược Quốc gia."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p1-b4-qdrp2",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Sau khi hoàn tất 5 ca thủ thuật nha khoa buổi sáng, bạn phát hiện 2 bộ dụng cụ nha khoa không đạt tiêu chuẩn tiệt khuẩn theo TT 16/2018: nhiệt độ lò hấp không duy trì đủ 134°C trong 5 phút, kết quả in băng chuyền không rõ ràng.",
+    "prompt": "Hành động phù hợp nhất để đảm bảo chất lượng và trách nhiệm chuyên môn là gì?",
+    "sourceRef": "TT 16/2018 về kiểm soát nhiễm khuẩn; TT 18/2022 về giám sát tiệt khuẩn; IPSG 2023",
+    "levels": {
+      "1": "Tiếp tục sử dụng dụng cụ vì bệnh nhân đã được tiêm kháng sinh dự phòng.",
+      "2": "Loại bỏ 2 bộ dụng cụ khỏi khu vực tiệt khuẩn, báo kỹ thuật viên kiểm tra lại thiết bị.",
+      "3": "Đánh giá lại toàn bộ chuỗi tiệt khuẩn từ khâu thu gom – rửa – đóng gói – hấp – lưu trữ trong 24h gần nhất.",
+      "4": "Lập biên bản sự cố, tạm ngừng sử dụng lò hấp, triển khai kiểm tra chéo với phòng kiểm soát nhiễm khuẩn theo IPSG.",
+      "5": "Xây dựng hệ thống giám sát nhiệt độ – thời gian – áp suất tự động kết nối HIS, gửi cảnh báo tức thì khi lệch ngưỡng."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p1-b4-6rhxb",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong 3 tháng gần đây, phòng khám ghi nhận 7 trường hợp phơi nhiễm kim đâm ở điều dưỡng hỗ trợ RHM, trong đó 3 ca xảy ra khi thu dọn dụng cụ sau ca chỉnh nha. Hệ thống báo cáo hiện tại chỉ ghi nhận dạng sự cố, không phân tích nguyên nhân sâu.",
+    "prompt": "Giải pháp hệ thống bền vững nhất để giảm thiểu nguy cơ phơi nhiễm trong nhóm vị trí {position} là gì?",
+    "sourceRef": "TT 16/2018; SYT TP.HCM v2.0 CV 3120/SYT-NVY; WHO Safe Injection Guidelines",
+    "levels": {
+      "1": "Yêu cầu điều dưỡng ký cam kết không để xảy ra phơi nhiễm thêm trong quý tới.",
+      "2": "Tổ chức lại lịch đào tạo an toàn kim đâm hàng quý cho toàn bộ nhân sự phòng khám.",
+      "3": "Thiết kế lại quy trình thu dọn dụng cụ thành 3 bước bắt buộc: gắp – đóng – xác nhận, tích hợp kiểm tra chéo.",
+      "4": "Triển khai hệ thống báo cáo sự cố điện tử có phân tích nguyên nhân gốc (RCA) và theo dõi KPI hàng tháng.",
+      "5": "Tích hợp AI phân tích video giám sát khu vực xử lý dụng cụ để phát hiện hành vi nguy cơ và đề xuất can thiệp tức thì."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p2-b5-og8gv",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nam 32 tuổi đến phòng khám RHM để trám răng số 36. Sau tiêm thuốc tê lidocain 2%, bệnh nhân đột ngột vã mồ hôi, chóng mặt, mạch nhanh 112 lần/phút, huyết áp 90/58 mmHg. Bạn đang là điều dưỡng trực ca và chưa từng xử trí phản vệ mức độ nhẹ trước đây.",
+    "prompt": "Bạn sẽ thực hiện bước đầu tiên nào trong xử trí tình huống này?",
+    "sourceRef": "TT 51/2017 về hướng dẫn xử trí phản vệ thuốc tê",
+    "levels": {
+      "1": "Ngừng ngay thủ thuật, gọi đồng nghiệp hỗ trợ, đo lại huyết áp và mạch, ghi chép thời gian xảy ra triệu chứng vào phần mềm HIS.",
+      "2": "Dừng tiêm thuốc tê, đặt bệnh nhân nằm ngửa đầu thấp, theo dõi sát mạch – HA – SpO2, báo bác sĩ RHM và chuẩn bị sẵn epinephrine 1/1000.",
+      "3": "Ngừng tiêm, đặt tư thế nằm ngửa chân cao, khởi động quy trình phản vệ theo checklist TT 51/2017, truyền NaCl 0,9% tĩnh mạch nếu có chỉ định.",
+      "4": "Áp dụng ngay phác đồ phản vệ mức độ I: tiêm SC epinephrine 0,3 ml (1/1000), đánh giá đáp ứng sau 5 phút, cập nhật hồ sơ điện tử theo QĐ 130 và BHYT.",
+      "5": "Kích hoạt hệ thống báo động phản vệ nội bộ, tiêm epinephrine đúng liều – thời điểm – đường tiêm, đồng thời kích hoạt ghi chép sự cố bất lợi trên HIS và gửi báo cáo sự cố về QLCL."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p2-b5-egdas",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau khi tháo băng cho bệnh nhân vừa nhổ răng khôn, bạn phát hiện vết thương chảy máu chậm nhưng liên tục, không đông cầm máu sau 20 phút. Bệnh nhân dùng thuốc chống đông warfarin, INR 2,8, chưa báo trước khi khám. Phòng khám không có máy đo INR tại chỗ.",
+    "prompt": "Hành động tiếp theo phù hợp nhất của bạn là gì?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY và TT 16/2018 về kiểm soát chảy máu sau thủ thuật",
+    "levels": {
+      "1": "Dùng bông gạc vô khuẩn ép nhẹ vùng nhổ răng, hướng dẫn bệnh nhân cắn chặt 30 phút, ghi chép vào phần mềm HIS.",
+      "2": "Ép cầm máu bằng gạc vô khuẩn, hỏi thêm tiền sử dùng thuốc và thời điểm uống gần nhất, thông báo ngay cho bác sĩ RHM để đánh giá cần can thiệp.",
+      "3": "Áp dụng kỹ thuật ép cầm máu kết hợp gạc collagen, kiểm tra lại lịch sử dùng thuốc trên hệ thống HIS, đề xuất xét nghiệm INR cấp tính nếu khả thi.",
+      "4": "Thực hiện cầm máu bằng gạc collagen + ép đúng kỹ thuật, phối hợp với bác sĩ RHM để tạm ngưng warfarin và lên kế hoạch theo dõi tại nhà với phiếu tư vấn rõ ràng.",
+      "5": "Triển khai quy trình xử trí chảy máu trên người dùng kháng đông: đánh giá nguy cơ – lựa chọn vật liệu cầm máu – phối hợp đa chuyên khoa – cập nhật hồ sơ BHYT và cảnh báo hệ thống HIS tự động."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p2-b5-vp0ga",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Trong lúc hỗ trợ bác sĩ RHM trám răng cho trẻ 7 tuổi, kim tiêm thuốc tê vô tình đâm vào ngón tay trái của bạn. Bạn đã rửa sạch dưới vòi nước chảy 3 phút, sát khuẩn bằng cồn 70%, nhưng chưa ghi chép sự cố. Ca làm việc còn 2 giờ nữa mới kết thúc.",
+    "prompt": "Việc bạn cần ưu tiên thực hiện ngay sau bước sơ cứu ban đầu là gì?",
+    "sourceRef": "TT 16/2018 về quản lý phơi nhiễm nghề nghiệp trong cơ sở khám chữa bệnh",
+    "levels": {
+      "1": "Tiếp tục hỗ trợ ca khám, báo trưởng khoa vào cuối ca để ghi nhận sự việc và lấy mẫu xét nghiệm.",
+      "2": "Dừng hỗ trợ, báo ngay điều dưỡng trưởng hoặc người phụ trách an toàn, điền biểu mẫu báo cáo phơi nhiễm theo mẫu SYT TP.HCM.",
+      "3": "Đăng ký báo cáo phơi nhiễm trên hệ thống HIS trong vòng 30 phút, lấy mẫu máu xét nghiệm HIV/HBV/HCV và tư vấn dự phòng ARV nếu cần.",
+      "4": "Kích hoạt quy trình báo cáo sự cố y khoa theo SYT v2.0, hoàn tất biểu mẫu 3120/SYT-NVY và gửi bản sao tới phòng QLCL trong vòng 2 giờ.",
+      "5": "Ghi nhận tự động trên HIS, kích hoạt luồng xử lý đa chiều: xét nghiệm – tư vấn – đánh giá rủi ro – cập nhật hồ sơ đào tạo an toàn – cải tiến kiểm soát kim sắc nhọn tại phòng khám."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p2-b5-p870r",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Phòng khám RHM vừa tiếp nhận 12 bệnh nhân trong buổi sáng, trong đó có 3 ca tiểu phẫu nha chu và 2 ca nhổ răng phức tạp. Hệ thống tiệt khuẩn tay khoan bị trục trặc, chỉ còn 1 lò hấp áp lực duy nhất hoạt động. Thời gian chờ tiệt khuẩn mỗi bộ dụng cụ tăng gấp đôi so với quy trình chuẩn.",
+    "prompt": "Bạn sẽ đề xuất giải pháp nào để đảm bảo an toàn vô khuẩn và duy trì tiến độ khám chữa bệnh?",
+    "sourceRef": "TT 16/2018 về tiệt khuẩn dụng cụ y tế và SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "Chuyển hết bệnh nhân sang phòng khám khác, hoãn các ca tiểu phẫu đến khi sửa xong thiết bị tiệt khuẩn.",
+      "2": "Phân bổ lại ca khám, ưu tiên ca đơn giản, sử dụng bộ dụng cụ tiệt khuẩn sẵn có, ghi chú rõ trên HIS về tình trạng thiết bị.",
+      "3": "Áp dụng phân luồng dụng cụ theo mức độ nguy cơ: tay khoan dùng cho nha chu được tiệt khuẩn ưu tiên, kèm theo giám sát kép bằng chỉ thị hóa học và sinh học.",
+      "4": "Triển khai kế hoạch dự phòng tiệt khuẩn: tái bố trí ca khám, sử dụng bộ dự phòng đã tiệt khuẩn, cập nhật nhật ký tiệt khuẩn và cảnh báo hệ thống HIS.",
+      "5": "Đề xuất cải tiến hệ thống: tích hợp cảm biến thời gian tiệt khuẩn – cảnh báo tự động khi vượt ngưỡng – đồng bộ dữ liệu với BHYT – đánh giá hiệu suất tiệt khuẩn định kỳ theo tiêu chí IPSG."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p2-b5-veoxo",
+    "domainCode": "P2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Bệnh nhân nữ 45 tuổi sau điều trị tẩy trắng răng tại phòng khám RHM được tư vấn chăm sóc tại nhà. Bà cho biết đau buốt răng kéo dài 3 ngày, không giảm dù đã dùng paracetamol và súc miệng nước muối. Bà không biết cách phân biệt giữa phản ứng bình thường và dấu hiệu biến chứng nhiễm trùng.",
+    "prompt": "Bạn sẽ cung cấp thông tin tư vấn nào để bệnh nhân tự đánh giá và hành động đúng?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY và TT 43/2018 về giáo dục sức khỏe người bệnh ngoại trú",
+    "levels": {
+      "1": "Nhắc bà uống đủ nước, tránh thức ăn nóng – lạnh, hẹn tái khám nếu không đỡ sau 5 ngày.",
+      "2": "Cung cấp tờ rơi hướng dẫn dấu hiệu cảnh báo: sưng mặt, sốt >38°C, đau tăng dần, tiết dịch mủ, kèm số điện thoại phòng khám để báo sớm.",
+      "3": "Giải thích rõ ranh giới giữa cảm giác buốt sinh lý và dấu hiệu nhiễm trùng, hướng dẫn theo dõi 5 chỉ số: nhiệt độ – sưng – đau – chức năng – tiết dịch.",
+      "4": "Cung cấp bảng tự đánh giá theo thang điểm SYT v2.0, kèm hướng dẫn hành động theo từng mức điểm và đường dây nóng hỗ trợ 24/7 của phòng khám.",
+      "5": "Tích hợp tư vấn vào hệ thống HIS: gửi nhắc định kỳ qua Zalo/SMSSYT, gắn cảnh báo tự động khi bệnh nhân nhập triệu chứng bất thường, đồng bộ với hồ sơ BHYT."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p2-b5-t6f1c",
+    "domainCode": "P2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong 3 tháng gần đây, phòng khám ghi nhận 7 trường hợp phân loại sai chất thải lây nhiễm: 4 túi vàng đựng gạc dính máu bị xếp chung với rác thông thường, 3 hộp kim sắc nhọn bị vứt vào thùng rác đen. Nguyên nhân chủ yếu do thiếu kiểm tra chéo và không có hệ thống nhắc trên HIS.",
+    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nào để ngăn tái diễn và nâng cao tuân thủ phân loại chất thải?",
+    "sourceRef": "TT 20/2021 về quản lý chất thải y tế và SYT TP.HCM v2.0 CV 3120/SYT-NVY",
+    "levels": {
+      "1": "In lại poster quy định phân loại và dán ở khu vực xử lý chất thải, nhắc nhở nhân viên trong họp tổ.",
+      "2": "Tổ chức lại khu vực phân loại theo màu sắc rõ ràng, bổ sung checklist kiểm tra chéo trước khi vận chuyển chất thải.",
+      "3": "Xây dựng quy trình kiểm tra kép: điều dưỡng – kỹ thuật viên cùng ký xác nhận phân loại trên biểu mẫu giấy và cập nhật trên HIS.",
+      "4": "Tích hợp cảnh báo phân loại chất thải vào màn hình HIS: hiện popup khi nhập mã thủ thuật có nguy cơ cao, bắt buộc chọn loại thùng trước khi lưu hồ sơ.",
+      "5": "Triển khai hệ thống quản lý chất thải số hóa: quét mã QR dụng cụ → tự động gợi ý loại thùng → ghi nhận vị trí xử lý → báo cáo tự động theo TT 20/2021 và giám sát thực địa định kỳ."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p3-b6-7p6is",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 1,
+    "scenario": "Bệnh nhân nữ 42 tuổi đến phòng khám RHM để trám răng số 16. Sau tiêm thuốc tê lidocain 2%, bệnh nhân đột ngột vã mồ hôi, chóng mặt, mạch nhanh 112 lần/phút, huyết áp 90/60 mmHg. Bạn là điều dưỡng hỗ trợ thủ thuật, đang đứng cạnh bác sĩ RHM.",
+    "prompt": "Bạn sẽ thực hiện bước đầu tiên nào để đảm bảo an toàn người bệnh trong tình huống này?",
+    "sourceRef": "TT 51/2017/BYT về xử trí phản vệ thuốc tê và hướng dẫn SYT TP.HCM v2.0 mục 4.2.1",
+    "levels": {
+      "1": "Ngừng ngay thủ thuật, gọi bác sĩ RHM đến kiểm tra, đồng thời theo dõi mạch và huyết áp mỗi 2 phút mà không can thiệp thêm.",
+      "2": "Dừng tiêm thuốc tê, đặt bệnh nhân nằm ngửa, nâng chân cao, đo mạch – HA liên tục và báo ngay cho bác sĩ RHM phụ trách.",
+      "3": "Ngừng tiêm, đặt bệnh nhân nằm ngửa, nâng chân cao, tiêm adrenalin 0,3 mg dưới da ngay lập tức theo phác đồ phản vệ mức độ II.",
+      "4": "Dừng tiêm, đặt nằm ngửa – nâng chân, tiêm adrenalin 0,3 mg dưới da, khởi động quy trình phản vệ cấp tính có ghi chép thời gian thực trên HIS.",
+      "5": "Ngừng tiêm, đặt nằm ngửa – nâng chân, tiêm adrenalin 0,3 mg dưới da, kích hoạt hệ thống báo động phản vệ nội bộ và cập nhật đầy đủ vào hồ sơ điện tử HIS theo mẫu QĐ 130."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p3-b6-k31ez",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau khi tháo băng vết khâu sau tiểu phẫu nạo túi thừa má, bạn phát hiện dịch tiết vàng nhạt rỉ nhẹ tại mép vết thương, không sưng nóng, bệnh nhân không sốt. Bệnh nhân hỏi: 'Có phải nhiễm trùng rồi không?' và tỏ vẻ lo lắng.",
+    "prompt": "Bạn sẽ tư vấn như thế nào để vừa đáp ứng nhu cầu thông tin, vừa duy trì sự an tâm và tuân thủ chăm sóc tại nhà?",
+    "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY mục 5.3.2 và nguyên tắc AIDET trong giao tiếp y khoa",
+    "levels": {
+      "1": "Nói ngắn gọn 'không sao đâu', rồi hướng dẫn bệnh nhân rửa vết thương bằng nước muối sinh lý hai lần/ngày.",
+      "2": "Giải thích dịch rỉ nhẹ là hiện tượng bình thường sau 48–72 giờ, hướng dẫn rửa vết thương bằng nước muối sinh lý và tái khám nếu có sưng nóng.",
+      "3": "Giải thích rõ cơ chế dịch rỉ do viêm đáp ứng lành tính, hướng dẫn rửa vết thương đúng cách, theo dõi dấu hiệu cảnh báo và ghi chú vào hồ sơ HIS.",
+      "4": "Giải thích cơ chế dịch rỉ, hướng dẫn chăm sóc cụ thể kèm tờ rơi in sẵn, xác nhận lại hiểu biết của bệnh nhân và cập nhật tư vấn vào HIS ngay lập tức.",
+      "5": "Giải thích cơ chế dịch rỉ, cung cấp tờ rơi cá thể hóa, xác nhận hiểu biết qua hỏi lại, ghi chép chi tiết vào HIS với mã phân loại chăm sóc sau thủ thuật và gửi nhắc lịch tái khám tự động."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p3-b6-1zkv6",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Trong lúc chuẩn bị dụng cụ cho ca nhổ răng số 38, bạn phát hiện một chiếc kềm nha khoa đã được tiệt khuẩn bằng autoclave nhưng không có nhãn ngày giờ và chỉ thị hóa học trên bao bì. Dụng cụ nằm trong tủ dụng cụ mở, bên cạnh các bao tiệt khuẩn còn hạn.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo kiểm soát vô khuẩn và tuân thủ quy định pháp lý?",
+    "sourceRef": "TT 16/2018/BYT về tiệt khuẩn và SYT TP.HCM v2.0 mục 3.1.4",
+    "levels": {
+      "1": "Dùng luôn dụng cụ vì nhìn vẫn sạch, không báo cáo ai và tiếp tục chuẩn bị ca thủ thuật.",
+      "2": "Loại bỏ dụng cụ ra khỏi khu vực tiệt khuẩn, báo cho điều dưỡng trưởng và ghi chú sơ lược vào sổ kiểm tra dụng cụ.",
+      "3": "Loại bỏ dụng cụ, báo ngay điều dưỡng trưởng và bác sĩ RHM, kiểm tra lại quy trình đóng gói – tiệt khuẩn – lưu trữ trong ca trực.",
+      "4": "Loại bỏ dụng cụ, báo điều dưỡng trưởng và bác sĩ RHM, lập biên bản vi phạm kiểm soát vô khuẩn và cập nhật vào hệ thống quản lý chất lượng HIS.",
+      "5": "Loại bỏ dụng cụ, báo điều dưỡng trưởng và bác sĩ RHM, lập biên bản vi phạm, phân tích nguyên nhân gốc và đề xuất cải tiến quy trình đóng gói – dán nhãn trên hệ thống HIS."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p3-b6-73w86",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau ca lấy tủy răng, bệnh nhân nam 35 tuổi mang theo thẻ BHYT và giấy chuyển tuyến từ trạm y tế phường. Bạn phát hiện mã thẻ BHYT đã hết hạn từ 12 ngày, nhưng bệnh nhân khẳng định 'đang chờ cấp lại' và rất cần điều trị gấp.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo quyền lợi người bệnh, tuân thủ quy định BHYT và duy trì hiệu quả vận hành phòng khám?",
+    "sourceRef": "QĐ 130/QĐ-BHXH năm 2023 và SYT TP.HCM v2.0 CV 3120/SYT-NVY mục 2.5.1",
+    "levels": {
+      "1": "Từ chối tiếp nhận vì thẻ hết hạn, yêu cầu bệnh nhân quay lại khi có thẻ mới và không giải thích thêm.",
+      "2": "Giải thích tình trạng thẻ hết hạn, hướng dẫn bệnh nhân làm thủ tục cấp lại tại BHXH quận và tạm ứng chi phí điều trị theo giá viện phí.",
+      "3": "Giải thích rõ quy định, hỗ trợ bệnh nhân làm thủ tục cấp lại thẻ tại chỗ qua cổng dịch vụ công, đồng thời thu tạm ứng phần không thanh toán BHYT.",
+      "4": "Giải thích quy định, hỗ trợ bệnh nhân đăng ký cấp lại thẻ qua Cổng Dịch vụ công, thu tạm ứng theo biểu giá, cập nhật đầy đủ vào hồ sơ HIS và báo cáo quản lý tài chính.",
+      "5": "Giải thích quy định, hỗ trợ bệnh nhân cấp lại thẻ qua Cổng Dịch vụ công, thu tạm ứng theo biểu giá, cập nhật vào HIS, đồng thời đề xuất cải tiến quy trình kiểm tra thẻ tự động trên hệ thống HIS để giảm sai sót."
+    }
+  },
+  {
+    "key": "exp-thu_thuat-p3-b6-idsf3",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thu_thuat"
+    ],
+    "targetTier": 3,
+    "scenario": "Khi phân loại rác sau ca nhổ răng, bạn phát hiện một bao tải màu vàng đựng chất thải lây nhiễm bị rách, lộ ra nhiều đầu kim và miếng gạc dính máu. Bao tải đang đặt gần khu vực rửa tay của nhân viên và chưa được niêm phong.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn sinh học, tuân thủ phân loại rác và duy trì môi trường làm việc an toàn?",
+    "sourceRef": "TT 20/2021/BYT về quản lý chất thải y tế và SYT TP.HCM v2.0 CV 3120/SYT-NVY mục 3.4.2",
+    "levels": {
+      "1": "Dùng tay đeo găng thay bao mới, đổ toàn bộ rác vào bao khác và tiếp tục làm việc mà không báo cáo.",
+      "2": "Đeo găng – khẩu trang – kính bảo hộ, thay bao mới đúng loại, niêm phong kỹ và báo cho nhân viên thu gom chất thải.",
+      "3": "Đeo đầy đủ PPE, thay bao mới, niêm phong, ghi nhãn đầy đủ, báo nhân viên thu gom và cập nhật sự cố vào sổ theo dõi chất thải.",
+      "4": "Đeo đầy đủ PPE, thay bao mới, niêm phong, ghi nhãn, báo nhân viên thu gom và cập nhật chi tiết sự cố vào hệ thống HIS theo mã phân loại rác lây nhiễm.",
+      "5": "Đeo đầy đủ PPE, thay bao mới, niêm phong, ghi nhãn, báo nhân viên thu gom và Khoa Kiểm soát Nhiễm khuẩn, phân tích nguyên nhân và đề xuất cải tiến quy trình đóng gói tại nguồn trên HIS."
+    }
+  }
+]

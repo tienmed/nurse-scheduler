@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { createCronAuthErrorResponse, verifyCronRequest } from "@/lib/cron-auth";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import { loadCompetencyStore } from "@/lib/competency-store";
-import { sendWeekendSurveyInviteEmail } from "@/lib/email-service";
+import {
+  createCompetencyAccessToken,
+  type SurveyConsentGroup,
+} from "@/lib/competency-token";
+import {
+  sendWeekendSurveyInviteEmail,
+  type WeekendSurveyRecipient,
+} from "@/lib/email-service";
 import { listProjectConsents } from "@/lib/project-consent-store";
 import { getAppData } from "@/lib/repository";
 import { isAssignableNursingStaff } from "@/lib/schedule";
@@ -10,10 +17,18 @@ import { isAssignableNursingStaff } from "@/lib/schedule";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+function resolvePublicBaseUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    "https://nurse-scheduler-flax.vercel.app";
+  return raw.replace(/\/+$/, "");
+}
+
 /**
  * [QWEN3] Tác vụ tự động 07:00 sáng Thứ Bảy hằng tuần:
- * Gửi email mời làm Khảo sát Phát triển Năng lực cuối tuần tới toàn bộ điều dưỡng tham gia
- * (tự động bỏ qua người đã hoàn thành tuần này hoặc đã rút khỏi danh sách project_consents).
+ * Gửi email cá nhân hóa theo 3 nhóm đồng thuận (accepted / pending / declined)
+ * kèm đường dẫn bài khảo sát mã hóa không cần đăng nhập (?t=<HMAC-SHA256 token>).
  */
 async function handleSurveySaturdayInviteCron(req: NextRequest) {
   const auth = verifyCronRequest(req);
@@ -23,21 +38,34 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
 
   try {
     const queryDryRun = req.nextUrl.searchParams.get("dryRun");
+    const queryIncludeDeclined = req.nextUrl.searchParams.get("includeDeclined");
     let bodyDryRun = false;
+    let bodyIncludeDeclined: boolean | undefined;
     let weekKeyOverride: string | undefined;
 
     if (req.method === "POST") {
       const body = (await req.json().catch(() => ({}))) as {
         dryRun?: boolean;
+        includeDeclined?: boolean;
         weekKey?: string;
       };
       bodyDryRun = Boolean(body.dryRun);
+      if (typeof body.includeDeclined === "boolean") {
+        bodyIncludeDeclined = body.includeDeclined;
+      }
       weekKeyOverride = body.weekKey;
     }
 
     const dryRun = queryDryRun === "true" || queryDryRun === "1" || bodyDryRun;
+    // Mặc định true cho buổi đầu tiên để gửi đủ 3 mẫu (nhóm Không đồng ý nhận link chế độ trial không ghi nhận dữ liệu)
+    const includeDeclined =
+      bodyIncludeDeclined !== undefined
+        ? bodyIncludeDeclined
+        : queryIncludeDeclined !== "false" && queryIncludeDeclined !== "0";
+
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = weekKeyOverride?.trim() || windowInfo.weekKey;
+    const baseUrl = resolvePublicBaseUrl();
 
     const [appData, store, consents] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
@@ -45,11 +73,18 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
       listProjectConsents().catch(() => []),
     ]);
 
-    const withdrawnEmails = new Set(
-      consents
-        .filter((item) => item.status === "withdrawn")
-        .map((item) => item.email.trim().toLowerCase()),
-    );
+    const consentStatusByEmail = new Map<string, SurveyConsentGroup>();
+    for (const item of consents) {
+      const email = item.email.trim().toLowerCase();
+      if (!email) continue;
+      if (item.status === "confirmed") {
+        consentStatusByEmail.set(email, "accepted");
+      } else if (item.status === "withdrawn") {
+        consentStatusByEmail.set(email, "declined");
+      } else {
+        consentStatusByEmail.set(email, "pending");
+      }
+    }
 
     const completedStaffIds = new Set(
       store.surveys
@@ -57,34 +92,60 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
         .map((s) => s.staffId),
     );
 
-    const recipientEmails: string[] = [];
+    const personalizedRecipients: WeekendSurveyRecipient[] = [];
+    const seenEmails = new Set<string>();
+
+    const addParticipant = (staffId: string, name: string, rawEmail?: string) => {
+      const email = rawEmail?.trim().toLowerCase() || "";
+      if (!email || !email.includes("@") || seenEmails.has(email)) return;
+      if (completedStaffIds.has(staffId)) return;
+
+      const consentGroup: SurveyConsentGroup = consentStatusByEmail.get(email) ?? "pending";
+      if (consentGroup === "declined" && !includeDeclined) return;
+
+      seenEmails.add(email);
+      const token = createCompetencyAccessToken({
+        staffId,
+        email,
+        weekKey,
+        consentGroup,
+        mode: consentGroup === "declined" ? "trial" : "official",
+        ttlDays: 10,
+      });
+      personalizedRecipients.push({
+        email,
+        name,
+        consentGroup,
+        surveyUrl: `${baseUrl}/phat-trien?t=${encodeURIComponent(token)}`,
+      });
+    };
 
     for (const member of appData.staff.filter(isAssignableNursingStaff)) {
-      const email = member.email?.trim().toLowerCase() || "";
-      if (!email || !email.includes("@")) continue;
-      if (withdrawnEmails.has(email) || completedStaffIds.has(member.id)) continue;
-      recipientEmails.push(email);
+      addParticipant(member.id, member.name, member.email);
     }
 
     for (const ext of appData.externalSubscribers || []) {
-      const email = ext.email?.trim().toLowerCase() || "";
       const hasCompetency =
         Array.isArray(ext.channels) &&
         ext.channels.map((c) => c.toLowerCase()).includes("competency");
-      if (ext.active === false || !hasCompetency || !email || !email.includes("@")) continue;
-      if (withdrawnEmails.has(email) || completedStaffIds.has(ext.id)) continue;
-      recipientEmails.push(email);
+      if (ext.active === false || !hasCompetency) continue;
+      addParticipant(ext.id, ext.name, ext.email);
     }
 
-    const uniqueRecipients = Array.from(new Set(recipientEmails));
+    const breakdown = {
+      accepted: personalizedRecipients.filter((r) => r.consentGroup === "accepted").length,
+      pending: personalizedRecipients.filter((r) => r.consentGroup === "pending").length,
+      declined: personalizedRecipients.filter((r) => r.consentGroup === "declined").length,
+    };
 
-    if (uniqueRecipients.length === 0) {
+    if (personalizedRecipients.length === 0) {
       return NextResponse.json({
         success: true,
         task: "survey-saturday-invite",
         skipped: true,
         weekKey,
         recipientCount: 0,
+        breakdown,
         reason: "Không có điều dưỡng nào cần gửi lời mời khảo sát tuần này (hoặc đã hoàn thành hết).",
       });
     }
@@ -95,14 +156,15 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
         task: "survey-saturday-invite",
         dryRun: true,
         weekKey,
-        recipientCount: uniqueRecipients.length,
-        message: `[DRY RUN] Sẵn sàng gửi lời mời khảo sát cuối tuần ${weekKey} tới ${uniqueRecipients.length} điều dưỡng.`,
+        recipientCount: personalizedRecipients.length,
+        breakdown,
+        message: `[DRY RUN] Sẵn sàng gửi lời mời cá nhân hóa tuần ${weekKey} tới ${personalizedRecipients.length} điều dưỡng (Đã đồng ý: ${breakdown.accepted}, Chưa đồng ý: ${breakdown.pending}, Không đồng ý - trải nghiệm: ${breakdown.declined}).`,
       });
     }
 
     const result = await sendWeekendSurveyInviteEmail({
       weekKey,
-      recipients: uniqueRecipients,
+      personalizedRecipients,
       isTest: false,
     });
 
@@ -112,6 +174,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
           success: false,
           task: "survey-saturday-invite",
           weekKey,
+          breakdown,
           sentCount: result.sentCount,
           failedCount: result.failedCount,
           errors: result.errors,
@@ -124,7 +187,8 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
       success: true,
       task: "survey-saturday-invite",
       weekKey,
-      recipientCount: uniqueRecipients.length,
+      recipientCount: personalizedRecipients.length,
+      breakdown,
       sentCount: result.sentCount,
       failedCount: result.failedCount,
       errors: result.errors,

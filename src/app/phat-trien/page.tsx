@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Compass, HeartPulse, ShieldCheck } from "lucide-react";
 import { signIn } from "@/auth";
 import { getUserContext } from "@/lib/session";
+import { verifyCompetencyAccessToken } from "@/lib/competency-token";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
 import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
@@ -17,19 +18,21 @@ const PRIVILEGED_EMAILS = new Set([
 ]);
 
 interface PageProps {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; t?: string }>;
 }
 
 /**
  * [QWEN3] Trang Phát triển Năng lực Điều dưỡng (/phat-trien)
  * Tích hợp vào App Cá nhân hóa Mobile 4 tab (Tuần này • Nghỉ phép • Phát triển • Tập san).
+ * Hỗ trợ mở trực tiếp bằng đường dẫn mã hóa (?t=<token>) không cần đăng nhập Google.
  */
 export default async function CompetencyDevelopmentPage({ searchParams }: PageProps) {
-  const { view } = await searchParams;
+  const { view, t } = await searchParams;
+  const tokenPayload = verifyCompetencyAccessToken(t);
   const { authEnabled, user } = await getUserContext({ required: false });
   const windowStatus = isWeekendSurveyWindowOpen();
 
-  if (authEnabled && !user) {
+  if (authEnabled && !user && !tokenPayload) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl border border-slate-200/80 text-center space-y-5">
@@ -141,7 +144,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
         {activeView === "quan-ly" ? (
           <ManagerCompetencyDashboard />
         ) : (
-          <MobileSurveyRunner />
+          <MobileSurveyRunner accessToken={tokenPayload ? t : undefined} />
         )}
       </main>
 
