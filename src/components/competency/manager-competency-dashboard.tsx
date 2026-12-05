@@ -131,6 +131,12 @@ export function ManagerCompetencyDashboard() {
   const [projectPhaseFocus, setProjectPhaseFocus] = useState("");
   const [savingDirection, setSavingDirection] = useState(false);
   const [savingCrossTrain, setSavingCrossTrain] = useState(false);
+  const [draftOrientationStaffId, setDraftOrientationStaffId] = useState<string | null>(null);
+  const [draftOrientationTargets, setDraftOrientationTargets] = useState<
+    Array<{ positionId: string; positionName: string }>
+  >([]);
+  const [draftOrientationMode, setDraftOrientationMode] = useState<"explore" | "specialize">("explore");
+  const [draftCskhFocus, setDraftCskhFocus] = useState(false);
   const [consultingStaffId, setConsultingStaffId] = useState<string | null>(null);
   const [extName, setExtName] = useState("");
   const [extEmail, setExtEmail] = useState("");
@@ -227,6 +233,17 @@ export function ManagerCompetencyDashboard() {
     loadAdminData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!data?.staffReports?.length) return;
+    const current =
+      data.staffReports.find((r) => r.staffId === selectedStaffId) || data.staffReports[0] || null;
+    if (!current) return;
+    setDraftOrientationStaffId(current.staffId);
+    setDraftOrientationTargets(current.orientationTargets || []);
+    setDraftOrientationMode(current.orientationMode || "explore");
+    setDraftCskhFocus(Boolean(current.cskhFocus));
+  }, [data, selectedStaffId]);
 
   async function handlePregenerateAll(force = false) {
     try {
@@ -357,7 +374,23 @@ export function ManagerCompetencyDashboard() {
           ? `Đã lưu định hướng: ${summaryParts.join(" + ")}.`
           : "Đã xóa các định hướng mục tiêu của nhân sự.",
       );
-      await loadAdminData();
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          staffReports: prev.staffReports.map((r) =>
+            r.staffId === staffId
+              ? {
+                  ...r,
+                  orientationTargets: targets,
+                  orientationMode: mode,
+                  cskhFocus,
+                  crossTrainingTarget: targets[0] || null,
+                }
+              : r,
+          ),
+        };
+      });
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Có lỗi khi lưu cấu hình định hướng.");
     } finally {
@@ -1170,117 +1203,170 @@ export function ManagerCompetencyDashboard() {
                   </div>
                 )}
 
-                {!activeStaff.isExternal && (data.positions?.length || 0) > 0 && (
-                  <div className="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-bold text-teal-900">
-                          Định hướng đa vị trí &amp; Mảng CSKH (Trước &amp; Trong khám)
-                        </p>
-                        <p className="text-[11px] text-teal-700/80">
-                          Chọn nhiều vị trí cùng lúc để đánh giá hiệu quả trước khi chốt định hướng chuyên sâu.
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={savingCrossTrain}
-                          onClick={() =>
-                            handleSaveOrientation(
-                              activeStaff.staffId,
-                              activeStaff.orientationTargets || [],
-                              "explore",
-                              Boolean(activeStaff.cskhFocus),
-                            )
-                          }
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                            (activeStaff.orientationMode || "explore") === "explore"
-                              ? "bg-teal-600 text-white shadow-sm"
-                              : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
-                          }`}
-                        >
-                          Đánh giá đa vị trí
-                        </button>
-                        <button
-                          type="button"
-                          disabled={savingCrossTrain}
-                          onClick={() =>
-                            handleSaveOrientation(
-                              activeStaff.staffId,
-                              activeStaff.orientationTargets || [],
-                              "specialize",
-                              Boolean(activeStaff.cskhFocus),
-                            )
-                          }
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                            activeStaff.orientationMode === "specialize"
-                              ? "bg-indigo-600 text-white shadow-sm"
-                              : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
-                          }`}
-                        >
-                          Chuyên sâu
-                        </button>
-                      </div>
-                    </div>
+                {!activeStaff.isExternal && (data.positions?.length || 0) > 0 && (() => {
+                  const isDraftSynced = draftOrientationStaffId === activeStaff.staffId;
+                  const currentTargets = isDraftSynced
+                    ? draftOrientationTargets
+                    : activeStaff.orientationTargets || [];
+                  const currentMode = isDraftSynced
+                    ? draftOrientationMode
+                    : activeStaff.orientationMode || "explore";
+                  const currentCskh = isDraftSynced
+                    ? draftCskhFocus
+                    : Boolean(activeStaff.cskhFocus);
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={savingCrossTrain}
-                        onClick={() =>
-                          handleSaveOrientation(
-                            activeStaff.staffId,
-                            activeStaff.orientationTargets || [],
-                            activeStaff.orientationMode || "explore",
-                            !activeStaff.cskhFocus,
-                          )
-                        }
-                        className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
-                          activeStaff.cskhFocus
-                            ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                            : "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"
-                        }`}
-                      >
-                        {activeStaff.cskhFocus ? "✓ Đang bật: " : "+ "}CSKH (Trước &amp; Trong khám)
-                      </button>
+                  const savedTargetIds = (activeStaff.orientationTargets || [])
+                    .map((t) => t.positionId)
+                    .sort()
+                    .join(",");
+                  const draftTargetIds = currentTargets
+                    .map((t) => t.positionId)
+                    .sort()
+                    .join(",");
+                  const hasOrientationChanges =
+                    draftTargetIds !== savedTargetIds ||
+                    currentMode !== (activeStaff.orientationMode || "explore") ||
+                    currentCskh !== Boolean(activeStaff.cskhFocus);
 
-                      {(data.positions || []).map((pos) => {
-                        const currentTargets = activeStaff.orientationTargets || [];
-                        const isSelected = currentTargets.some((t) => t.positionId === pos.id);
-                        return (
+                  return (
+                    <div className="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-teal-900">
+                            Định hướng đa vị trí &amp; Mảng CSKH (Trước &amp; Trong khám)
+                          </p>
+                          <p className="text-[11px] text-teal-700/80">
+                            Chọn nhiều vị trí cùng lúc rồi bấm <strong>Lưu định hướng</strong> 1 lần (không tải lại trang).
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
                           <button
-                            key={pos.id}
                             type="button"
                             disabled={savingCrossTrain}
                             onClick={() => {
-                              const nextTargets = isSelected
-                                ? currentTargets.filter((t) => t.positionId !== pos.id)
-                                : [...currentTargets, { positionId: pos.id, positionName: pos.name }];
-                              const nextMode =
-                                nextTargets.length > 1
-                                  ? activeStaff.orientationMode || "explore"
-                                  : activeStaff.orientationMode || "specialize";
-                              handleSaveOrientation(
-                                activeStaff.staffId,
-                                nextTargets,
-                                nextMode,
-                                Boolean(activeStaff.cskhFocus),
-                              );
+                              setDraftOrientationStaffId(activeStaff.staffId);
+                              setDraftOrientationMode("explore");
                             }}
-                            className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
-                              isSelected
-                                ? "bg-teal-600 text-white border-teal-600 shadow-sm"
-                                : "bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-teal-50/40"
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                              currentMode === "explore"
+                                ? "bg-teal-600 text-white shadow-sm"
+                                : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
                             }`}
                           >
-                            {isSelected ? "✓ " : "+ "}
-                            {pos.name}
+                            Đánh giá đa vị trí
                           </button>
-                        );
-                      })}
+                          <button
+                            type="button"
+                            disabled={savingCrossTrain}
+                            onClick={() => {
+                              setDraftOrientationStaffId(activeStaff.staffId);
+                              setDraftOrientationMode("specialize");
+                            }}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                              currentMode === "specialize"
+                                ? "bg-indigo-600 text-white shadow-sm"
+                                : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
+                            }`}
+                          >
+                            Chuyên sâu
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={savingCrossTrain}
+                          onClick={() => {
+                            setDraftOrientationStaffId(activeStaff.staffId);
+                            setDraftCskhFocus(!currentCskh);
+                          }}
+                          className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
+                            currentCskh
+                              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                              : "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"
+                          }`}
+                        >
+                          {currentCskh ? "✓ Đang bật: " : "+ "}CSKH (Trước &amp; Trong khám)
+                        </button>
+
+                        {(data.positions || []).map((pos) => {
+                          const isSelected = currentTargets.some((t) => t.positionId === pos.id);
+                          return (
+                            <button
+                              key={pos.id}
+                              type="button"
+                              disabled={savingCrossTrain}
+                              onClick={() => {
+                                const nextTargets = isSelected
+                                  ? currentTargets.filter((t) => t.positionId !== pos.id)
+                                  : [...currentTargets, { positionId: pos.id, positionName: pos.name }];
+                                setDraftOrientationStaffId(activeStaff.staffId);
+                                setDraftOrientationTargets(nextTargets);
+                              }}
+                              className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
+                                isSelected
+                                  ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                                  : "bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-teal-50/40"
+                              }`}
+                            >
+                              {isSelected ? "✓ " : "+ "}
+                              {pos.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-teal-100/80">
+                        <span className="text-[11px] text-teal-800/80">
+                          Đã chọn: <strong>{currentTargets.length}</strong> vị trí
+                          {currentCskh ? " + CSKH" : ""}
+                          {hasOrientationChanges && (
+                            <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                              Chưa lưu
+                            </span>
+                          )}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {hasOrientationChanges && (
+                            <button
+                              type="button"
+                              disabled={savingCrossTrain}
+                              onClick={() => {
+                                setDraftOrientationStaffId(activeStaff.staffId);
+                                setDraftOrientationTargets(activeStaff.orientationTargets || []);
+                                setDraftOrientationMode(activeStaff.orientationMode || "explore");
+                                setDraftCskhFocus(Boolean(activeStaff.cskhFocus));
+                              }}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition"
+                            >
+                              Hoàn tác
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={savingCrossTrain || !hasOrientationChanges}
+                            onClick={() =>
+                              handleSaveOrientation(
+                                activeStaff.staffId,
+                                currentTargets,
+                                currentMode,
+                                currentCskh,
+                              )
+                            }
+                            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                              hasOrientationChanges
+                                ? "bg-teal-600 text-white shadow-sm hover:bg-teal-700"
+                                : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                            }`}
+                          >
+                            {savingCrossTrain ? "Đang lưu..." : "Lưu định hướng"}
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* KHUNG THAM VẤN HỘI ĐỒNG CHUYÊN GIA CHO CHỦ DỰ ÁN */}
                 <div className="rounded-2xl bg-indigo-50/50 border border-indigo-100 p-4 space-y-3">

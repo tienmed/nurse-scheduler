@@ -13,6 +13,7 @@ describe("[QWEN3] Competency Fallback Bank - Phân tách nghiệp vụ KHNV vs L
     adjacentPositionNames: ["Tiếp nhận"],
     supportPositionNames: ["Hỗ trợ điều phối"],
     accumulatedHours: { POS_KHNV: 120 },
+    primaryHours: 120,
     totalHours: 120,
     anchorBennerLevel: 3,
   };
@@ -27,6 +28,7 @@ describe("[QWEN3] Competency Fallback Bank - Phân tách nghiệp vụ KHNV vs L
     adjacentPositionNames: ["Đo sinh hiệu"],
     supportPositionNames: ["Hỗ trợ lâm sàng"],
     accumulatedHours: { POS_NOI1: 200 },
+    primaryHours: 200,
     totalHours: 200,
     anchorBennerLevel: 4,
   };
