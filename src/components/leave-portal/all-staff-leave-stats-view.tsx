@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Fragment, useState, useMemo } from "react";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 import {
@@ -433,140 +433,140 @@ export function AllStaffLeaveStatsView({
                   const hasLeaves = item.allLeavesInYear.length > 0;
 
                   return (
-                    <tr
-                      key={item.staff.id}
-                      className={`group transition hover:bg-slate-50/80 ${
-                        isExpanded ? "bg-teal-50/20" : ""
-                      }`}
-                    >
-                      <td colSpan={9} className="p-0">
-                        {/* Hàng tóm tắt nhân sự */}
-                        <div className="grid grid-cols-12 items-center py-3 px-3 text-xs">
-                          {/* STT */}
-                          <div className="col-span-1 text-center font-bold text-slate-400">
-                            {idx + 1}
-                          </div>
+                    <Fragment key={item.staff.id}>
+                      {/* Hàng tóm tắt nhân sự */}
+                      <tr
+                        className={`group transition hover:bg-slate-50/80 ${
+                          isExpanded ? "bg-teal-50/20" : ""
+                        }`}
+                      >
+                        {/* STT */}
+                        <td className="py-3 px-2.5 text-center font-bold text-slate-400">
+                          {idx + 1}
+                        </td>
 
-                          {/* Mã NV */}
-                          <div className="col-span-1 font-mono font-bold text-slate-600 text-center">
-                            {item.staff.code}
-                          </div>
+                        {/* Mã NV */}
+                        <td className="py-3 px-2 font-mono font-bold text-slate-600 text-center whitespace-nowrap">
+                          {item.staff.code}
+                        </td>
 
-                          {/* Họ và tên & email */}
-                          <div className="col-span-3 pr-2">
-                            <span className="font-bold text-slate-900 group-hover:text-teal-700 transition">
-                              {item.staff.name}
+                        {/* Họ và tên & email */}
+                        <td className="py-3 px-3 min-w-[180px]">
+                          <span className="font-bold text-slate-900 group-hover:text-teal-700 transition">
+                            {item.staff.name}
+                          </span>
+                          {item.staff.active === false && (
+                            <span className="ml-1.5 inline-block rounded bg-slate-100 px-1 py-0.2 text-[10px] text-slate-400 font-medium">
+                              Đã ngưng
                             </span>
-                            {item.staff.active === false && (
-                              <span className="ml-1.5 inline-block rounded bg-slate-100 px-1 py-0.2 text-[10px] text-slate-400 font-medium">
-                                Đã ngưng
-                              </span>
-                            )}
-                            <span className="block text-[11px] text-slate-400 truncate">
-                              {item.staff.email}
-                            </span>
-                          </div>
+                          )}
+                          <span className="block text-[11px] text-slate-400 truncate max-w-[240px]">
+                            {item.staff.email}
+                          </span>
+                        </td>
 
-                          {/* Cột 1: Tổng vắng thực tế */}
-                          <div className="col-span-1 text-center bg-slate-50/80 py-1 rounded-lg">
-                            <span
-                              className={`inline-flex items-baseline gap-0.5 font-black text-sm ${
-                                item.totalAbsenceDays > 0 ? "text-slate-900" : "text-slate-300 font-normal"
+                        {/* Cột 1: Tổng vắng thực tế */}
+                        <td className="py-3 px-2 text-center bg-slate-50/80 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-baseline gap-0.5 font-black text-sm ${
+                              item.totalAbsenceDays > 0 ? "text-slate-900" : "text-slate-300 font-normal"
+                            }`}
+                          >
+                            {item.totalAbsenceDays}
+                            <span className="text-[10px] font-semibold text-slate-500">ng</span>
+                          </span>
+                          {item.totalAbsenceDays > 0 && (
+                            <span className="block text-[9px] text-slate-400">
+                              ({item.totalAbsenceSessions}b)
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Cột 2: Phép năm */}
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-baseline gap-0.5 font-bold ${
+                              item.approvedPaidDays > 0 ? "text-emerald-700" : "text-slate-300 font-normal"
+                            }`}
+                          >
+                            {item.approvedPaidDays}
+                            <span className="text-[10px] font-semibold text-emerald-800">ng</span>
+                          </span>
+                          {item.approvedPaidDays > 0 && (
+                            <span className="block text-[9px] text-slate-400">
+                              ({item.approvedPaidSessions}b)
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Cột 3: Đi học */}
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          {item.dihocSessions > 0 ? (
+                            <span className="font-bold text-indigo-700">
+                              {item.dihocSessions} b
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+
+                        {/* Cột 4: Ốm & Không lương */}
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          {item.omSessions + item.khacSessions > 0 ? (
+                            <span className="font-bold text-rose-700">
+                              {item.omSessions + item.khacSessions} b
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+
+                        {/* Cột 5: Chờ duyệt */}
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          {item.pendingPaidLeaves.length > 0 ? (
+                            <span className="inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800">
+                              {item.pendingPaidLeaves.length} ca
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+
+                        {/* Nút xem chi tiết */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          {hasLeaves ? (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedStaffId(isExpanded ? null : item.staff.id)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                                isExpanded
+                                  ? "bg-teal-600 text-white"
+                                  : "border border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-700 shadow-xs"
                               }`}
                             >
-                              {item.totalAbsenceDays}
-                              <span className="text-[10px] font-semibold text-slate-500">ng</span>
-                            </span>
-                            {item.totalAbsenceDays > 0 && (
-                              <span className="block text-[9px] text-slate-400">
-                                ({item.totalAbsenceSessions}b)
-                              </span>
-                            )}
-                          </div>
+                              {isExpanded ? (
+                                <>
+                                  <span>Đóng</span>
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  <span>Chi tiết ({item.allLeavesInYear.length})</span>
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-300 italic">Không có ca</span>
+                          )}
+                        </td>
+                      </tr>
 
-                          {/* Cột 2: Phép năm */}
-                          <div className="col-span-1 text-center">
-                            <span
-                              className={`inline-flex items-baseline gap-0.5 font-bold ${
-                                item.approvedPaidDays > 0 ? "text-emerald-700" : "text-slate-300 font-normal"
-                              }`}
-                            >
-                              {item.approvedPaidDays}
-                              <span className="text-[10px] font-semibold text-emerald-800">ng</span>
-                            </span>
-                            {item.approvedPaidDays > 0 && (
-                              <span className="block text-[9px] text-slate-400">
-                                ({item.approvedPaidSessions}b)
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Cột 3: Đi học */}
-                          <div className="col-span-1 text-center">
-                            {item.dihocSessions > 0 ? (
-                              <span className="font-bold text-indigo-700">
-                                {item.dihocSessions} b
-                              </span>
-                            ) : (
-                              <span className="text-slate-300">—</span>
-                            )}
-                          </div>
-
-                          {/* Cột 4: Ốm & Không lương */}
-                          <div className="col-span-1 text-center">
-                            {item.omSessions + item.khacSessions > 0 ? (
-                              <span className="font-bold text-rose-700">
-                                {item.omSessions + item.khacSessions} b
-                              </span>
-                            ) : (
-                              <span className="text-slate-300">—</span>
-                            )}
-                          </div>
-
-                          {/* Cột 5: Chờ duyệt */}
-                          <div className="col-span-1 text-center">
-                            {item.pendingPaidLeaves.length > 0 ? (
-                              <span className="inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800">
-                                {item.pendingPaidLeaves.length} ca
-                              </span>
-                            ) : (
-                              <span className="text-slate-300">—</span>
-                            )}
-                          </div>
-
-                          {/* Nút xem chi tiết */}
-                          <div className="col-span-2 text-center">
-                            {hasLeaves ? (
-                              <button
-                                type="button"
-                                onClick={() => setExpandedStaffId(isExpanded ? null : item.staff.id)}
-                                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                                  isExpanded
-                                    ? "bg-teal-600 text-white"
-                                    : "border border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-700 shadow-xs"
-                                }`}
-                              >
-                                {isExpanded ? (
-                                  <>
-                                    <span>Đóng</span>
-                                    <ChevronUp className="h-3.5 w-3.5" />
-                                  </>
-                                ) : (
-                                  <>
-                                    <span>Chi tiết ({item.allLeavesInYear.length})</span>
-                                    <ChevronDown className="h-3.5 w-3.5" />
-                                  </>
-                                )}
-                              </button>
-                            ) : (
-                              <span className="text-[11px] text-slate-300 italic">Không có ca</span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Khung mở rộng chi tiết các ngày nghỉ của nhân viên này */}
-                        {isExpanded && (
-                          <div className="border-t border-teal-100 bg-teal-50/30 p-4 sm:p-5 space-y-3">
+                      {/* Khung mở rộng chi tiết các ngày nghỉ của nhân viên này */}
+                      {isExpanded && (
+                        <tr>
+                          <td colSpan={9} className="p-0">
+                            <div className="border-t border-teal-100 bg-teal-50/30 p-4 sm:p-5 space-y-3">
                             <div className="flex items-center justify-between">
                               <h4 className="text-xs sm:text-sm font-bold text-teal-900 flex items-center gap-1.5">
                                 <Sparkles className="h-3.5 w-3.5 text-teal-600" />
@@ -657,10 +657,11 @@ export function AllStaffLeaveStatsView({
                                   );
                                 })}
                             </div>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })
               ) : (
