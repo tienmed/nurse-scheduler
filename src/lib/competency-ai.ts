@@ -1208,7 +1208,7 @@ export async function consultStaffOrientationWithExpertPanel(params: {
   }>;
   responses: Array<{
     surveyId: string;
-    questionId: string;
+    questionIndex: number;
     bennerLevel: number;
   }>;
   projectDirection?: { endGoal: string; phaseFocus: string };
@@ -1245,17 +1245,18 @@ export async function consultStaffOrientationWithExpertPanel(params: {
   const generatedAt = new Date().toISOString();
 
   // 1. Thống kê khách quan điểm trung bình theo từng vị trí từ lịch sử khảo sát
-  const questionById = new Map<string, CompetencyQuestion>();
+  const questionByIdx = new Map<string, CompetencyQuestion>();
   for (const sv of surveys) {
-    for (const q of sv.questions || []) {
-      questionById.set(`${sv.id}::${q.id}`, q);
-    }
+    (sv.questions || []).forEach((q, arrIdx) => {
+      const idx = typeof q.index === "number" ? q.index : arrIdx;
+      questionByIdx.set(`${sv.id}::${idx}`, q);
+    });
   }
 
   const posStats = new Map<string, { sum: number; count: number }>();
   for (const r of responses) {
     if (!r.bennerLevel || r.bennerLevel <= 0) continue;
-    const q = questionById.get(`${r.surveyId}::${r.questionId}`);
+    const q = questionByIdx.get(`${r.surveyId}::${r.questionIndex}`);
     const posName = q?.positionName?.trim() || primaryPositionName;
     const prev = posStats.get(posName) || { sum: 0, count: 0 };
     posStats.set(posName, { sum: prev.sum + r.bennerLevel, count: prev.count + 1 });
