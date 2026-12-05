@@ -45,6 +45,7 @@ function resolveCurrentParticipant(
     return {
       id: matchedStaff.id,
       name: matchedStaff.name,
+      email: matchedStaff.email?.trim().toLowerCase() || lower,
       isExternal: false,
       profile: resolveStaffPositionMatrix(
         matchedStaff,
@@ -65,6 +66,7 @@ function resolveCurrentParticipant(
     return {
       id: matchedExternal.id,
       name: matchedExternal.name,
+      email: matchedExternal.email.trim().toLowerCase(),
       isExternal: true,
       profile: resolveExternalNurseProfile(matchedExternal),
     };
@@ -79,6 +81,7 @@ function resolveCurrentParticipant(
       return {
         id: fallbackStaff.id,
         name: fallbackStaff.name,
+        email: fallbackStaff.email?.trim().toLowerCase() || "",
         isExternal: false,
         profile: resolveStaffPositionMatrix(
           fallbackStaff,
