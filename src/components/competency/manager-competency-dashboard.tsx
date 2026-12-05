@@ -8,6 +8,7 @@ import {
   EyeOff,
   Loader2,
   RefreshCw,
+  Send,
   ShieldCheck,
   Sparkles,
   Users,
@@ -115,7 +116,66 @@ export function ManagerCompetencyDashboard() {
   const [extUnit, setExtUnit] = useState("Ngoài PK");
   const [extIncludeCompetency, setExtIncludeCompetency] = useState(true);
   const [savingExternal, setSavingExternal] = useState(false);
+  const [sendingInviteEmails, setSendingInviteEmails] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  /**
+   * [QWEN3] Kiểm tra trước số lượng 3 nhóm điều dưỡng (dryRun) rồi xác nhận gửi email mời khảo sát
+   * buổi đầu kèm đường dẫn mã hóa (?t=<token>) không cần đăng nhập.
+   */
+  async function handleSendWeekendInviteEmails() {
+    try {
+      setSendingInviteEmails(true);
+      setToast("Đang kiểm tra danh sách 3 nhóm điều dưỡng trước khi gửi...");
+      const dryRes = await fetch("/api/cron/survey-saturday-invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dryRun: true, includeDeclined: true }),
+      });
+      const dryJson = await dryRes.json();
+      if (!dryRes.ok || !dryJson.success) {
+        throw new Error(dryJson.error || "Không thể kiểm tra danh sách gửi email.");
+      }
+      if (!dryJson.recipientCount) {
+        setToast(dryJson.reason || "Không có điều dưỡng nào cần gửi email tuần này.");
+        return;
+      }
+
+      const b = dryJson.breakdown || { accepted: 0, pending: 0, declined: 0 };
+      const confirmed = window.confirm(
+        `Xác nhận gửi email mời khảo sát tuần ${dryJson.weekKey} tới ${dryJson.recipientCount} điều dưỡng?\n\n` +
+          `• Nhóm Đã đồng ý: ${b.accepted} người (link chính thức)\n` +
+          `• Nhóm Chưa đồng ý / Chưa phản hồi: ${b.pending} người (mời trải nghiệm)\n` +
+          `• Nhóm Không đồng ý: ${b.declined} người (chế độ trải nghiệm an toàn, không ghi nhận dữ liệu)\n\n` +
+          `Mỗi email sẽ kèm đường dẫn cá nhân đã mã hóa, vào thẳng không cần đăng nhập.`,
+      );
+      if (!confirmed) {
+        setToast("Đã hủy thao tác gửi email.");
+        return;
+      }
+
+      setToast(`Đang gửi email cá nhân hóa tới ${dryJson.recipientCount} điều dưỡng...`);
+      const sendRes = await fetch("/api/cron/survey-saturday-invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dryRun: false, includeDeclined: true }),
+      });
+      const sendJson = await sendRes.json();
+      if (!sendRes.ok || !sendJson.success) {
+        throw new Error(sendJson.error || sendJson.errors?.[0] || "Gửi email thất bại.");
+      }
+
+      const sb = sendJson.breakdown || b;
+      setToast(
+        `Đã gửi thành công ${sendJson.sentCount}/${sendJson.recipientCount} email tuần ${sendJson.weekKey} ` +
+          `(Đã đồng ý: ${sb.accepted}, Chưa đồng ý: ${sb.pending}, Không đồng ý - trải nghiệm: ${sb.declined}).`,
+      );
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Lỗi gửi email mời khảo sát.");
+    } finally {
+      setSendingInviteEmails(false);
+    }
+  }
 
   async function loadAdminData() {
     try {
@@ -472,6 +532,20 @@ export function ManagerCompetencyDashboard() {
               {forceRegenProgress
                 ? `Đang sinh lại ${forceRegenProgress.current}/${forceRegenProgress.total}: ${forceRegenProgress.currentName}`
                 : "Sinh lại toàn bộ (ghi đè đề cũ)"}
+            </button>
+
+            <button
+              type="button"
+              disabled={sendingInviteEmails || pregenerating || Boolean(regeneratingStaffId)}
+              onClick={handleSendWeekendInviteEmails}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {sendingInviteEmails ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              {sendingInviteEmails ? "Đang gửi email..." : "Gửi email mời khảo sát (3 nhóm)"}
             </button>
           </div>
         </div>

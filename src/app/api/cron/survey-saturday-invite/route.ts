@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCronAuthErrorResponse, verifyCronRequest } from "@/lib/cron-auth";
+import { getUserContext } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import { loadCompetencyStore } from "@/lib/competency-store";
 import {
@@ -17,6 +18,13 @@ import { isAssignableNursingStaff } from "@/lib/schedule";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const PRIVILEGED_EMAILS = new Set([
+  "tienmed@gmail.com",
+  "bstien@pnt.edu.vn",
+  "nghiadn.pk@pnt.edu.vn",
+  "admin@nurseflow.local",
+]);
+
 function resolvePublicBaseUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -33,7 +41,16 @@ function resolvePublicBaseUrl(): string {
 async function handleSurveySaturdayInviteCron(req: NextRequest) {
   const auth = verifyCronRequest(req);
   if (!auth.authorized) {
-    return createCronAuthErrorResponse(auth);
+    // [QWEN3] Cho phép Quản lý đã đăng nhập kích hoạt gửi trực tiếp từ Dashboard /phat-trien?view=quan-ly
+    const { authEnabled, user } = await getUserContext({ required: false });
+    const isManager =
+      !authEnabled ||
+      user?.role === "admin" ||
+      user?.role === "coordinator" ||
+      PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase());
+    if (!isManager) {
+      return createCronAuthErrorResponse(auth);
+    }
   }
 
   try {
