@@ -439,6 +439,10 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
         : null;
 
     const orientation = input.crossTrainingTargets[member.staffId];
+    const adaptabilityTargets =
+      orientation?.adaptabilityTargets?.map((t) => t.positionName).filter(Boolean) || [];
+    const sustainabilityTargets =
+      orientation?.sustainabilityTargets?.map((t) => t.positionName).filter(Boolean) || [];
     const orientationTargets =
       orientation?.targets?.map((t) => t.positionName).filter(Boolean) ||
       (orientation?.positionName ? [orientation.positionName] : []);
@@ -460,6 +464,17 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
           ? orientation.bhytFocus
           : true;
 
+    const dualOrientationNote = [
+      adaptabilityTargets.length > 0
+        ? `thích ứng đa vị trí (${adaptabilityTargets.slice(0, 2).join(", ")})`
+        : "",
+      sustainabilityTargets.length > 0
+        ? `chuyên sâu bền vững (${sustainabilityTargets.slice(0, 2).join(", ")})`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" và ");
+
     let shortRecommendation = "";
     if (statusThisWeek === "not_started") {
       shortRecommendation = "Chưa tham gia tuần này; khuyến khích nhẹ nhàng vào kỳ cuối tuần tới (không tạo áp lực).";
@@ -469,15 +484,20 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     } else if (needsDirectObservation) {
       shortRecommendation = `Cần quan sát trực tiếp tại vị trí ${member.primaryPositionName}${weakLabels ? ` (ưu tiên ${weakLabels})` : ""} để hiệu chỉnh kèm cặp 1-1.`;
     } else if (deltaFromPrev !== null && deltaFromPrev >= 0.25) {
-      shortRecommendation = `Tiến bộ rõ (+${deltaFromPrev.toFixed(2)} bậc); có thể tăng cường tình huống đào tạo chéo${orientationTargets.length > 0 ? ` sang ${orientationTargets[0]}` : ""}.`;
+      shortRecommendation = dualOrientationNote
+        ? `Tiến bộ rõ (+${deltaFromPrev.toFixed(2)} bậc); tiếp tục mở rộng đánh giá ${dualOrientationNote}.`
+        : `Tiến bộ rõ (+${deltaFromPrev.toFixed(2)} bậc); có thể tăng cường tình huống đào tạo chéo${orientationTargets.length > 0 ? ` sang ${orientationTargets[0]}` : ""}.`;
     } else if (weakLabels) {
       const extraFocus = [
+        dualOrientationNote,
         orientation?.cskhFocus ? "CSKH trước/trong khám" : "",
         bhytFocus ? "chuyên môn & phối hợp BHYT" : "",
       ]
         .filter(Boolean)
-        .join(" và ");
+        .join(", ");
       shortRecommendation = `Duy trì ổn định; tuần tới tập trung bồi dưỡng thêm nhóm ${weakLabels}${extraFocus ? ` cùng ${extraFocus}` : ""}.`;
+    } else if (dualOrientationNote) {
+      shortRecommendation = `Phong độ ổn định tại ${member.primaryPositionName}; tiếp tục theo dõi lộ trình ${dualOrientationNote}.`;
     } else {
       shortRecommendation = `Phong độ ổn định tại ${member.primaryPositionName}; sẵn sàng giữ vai trò hỗ trợ đồng nghiệp lân cận.`;
     }
@@ -489,6 +509,8 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       primaryPositionName: member.primaryPositionName,
       orientationTargets,
       orientationMode: orientation?.mode || "explore",
+      adaptabilityTargets,
+      sustainabilityTargets,
       cskhFocus: Boolean(orientation?.cskhFocus),
       bhytFocus,
       statusThisWeek,

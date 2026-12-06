@@ -88,8 +88,8 @@ interface SurveyApiData {
       updatedAt: string | null;
     };
     personalFocus: {
-      mode: "explore" | "specialize";
-      targetPositionNames: string[];
+      mode?: "explore" | "specialize";
+      targetPositionNames?: string[];
       cskhFocus: boolean;
       bhytFocus: boolean;
     };
@@ -712,14 +712,6 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
               <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700">
                 Vị trí hiện tại: {staff.primaryPositionName}
               </span>
-              {personalRoadmap.personalFocus.targetPositionNames.length > 0 && (
-                <span className="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-[11px] font-medium text-teal-800">
-                  {personalRoadmap.personalFocus.mode === "specialize"
-                    ? "Định hướng chuyên sâu: "
-                    : "Định hướng mở rộng: "}
-                  {personalRoadmap.personalFocus.targetPositionNames.join(", ")}
-                </span>
-              )}
               {personalRoadmap.personalFocus.cskhFocus && (
                 <span className="inline-flex items-center rounded-full bg-sky-50 border border-sky-200 px-2.5 py-1 text-[11px] font-medium text-sky-800">
                   Trọng tâm CSKH trước &amp; trong khám

@@ -375,6 +375,8 @@ export interface WeeklyOwnerStaffProgressItem {
   primaryPositionName: string;
   orientationTargets: string[];
   orientationMode: "explore" | "specialize";
+  adaptabilityTargets?: string[];
+  sustainabilityTargets?: string[];
   cskhFocus: boolean;
   bhytFocus?: boolean;
   statusThisWeek: "completed" | "in_progress" | "not_started";

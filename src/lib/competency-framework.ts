@@ -154,7 +154,7 @@ export interface StaffPositionMatrix {
   crossTrainingTargetGroup?: PositionGroupKey;
   currentBennerLevel?: number;
   crossTrainingBennerLevel?: number;
-  /** [QWEN3] Hỗ trợ định hướng nhiều vị trí cùng lúc để đánh giá hiệu quả trước khi chuyên sâu */
+  /** [QWEN3] Tương thích ngược: danh sách gộp vị trí mục tiêu */
   orientationTargets?: Array<{
     positionId: string;
     positionName: string;
@@ -162,6 +162,20 @@ export interface StaffPositionMatrix {
     bennerLevel?: number;
   }>;
   orientationMode?: "explore" | "specialize";
+  /** [QWEN3] Mảng 1 — Đánh giá đa vị trí: đánh giá tính thích ứng với các vị trí được chọn */
+  adaptabilityTargets?: Array<{
+    positionId: string;
+    positionName: string;
+    group: PositionGroupKey;
+    bennerLevel?: number;
+  }>;
+  /** [QWEN3] Mảng 2 — Chuyên sâu: đánh giá khả năng bền vững lâu dài với các vị trí được chọn trong tương lai */
+  sustainabilityTargets?: Array<{
+    positionId: string;
+    positionName: string;
+    group: PositionGroupKey;
+    bennerLevel?: number;
+  }>;
   /** [QWEN3] Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
   cskhFocus?: boolean;
   /** [QWEN3] Bật định hướng mảng BHYT (chuyên môn & phối hợp phòng ngừa/xử lý xuất toán) - mặc định bật cho điều dưỡng nội bộ */

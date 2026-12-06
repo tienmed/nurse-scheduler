@@ -17,6 +17,20 @@ import type {
   WebPushSubscriptionRecord,
 } from "@/lib/types";
 
+import {
+  buildOrientationConfigFromInput,
+  normalizeOrientationEntry,
+  type CrossTrainingTargetItem,
+  type ExpertOrientationConsultation,
+  type StaffOrientationConfig,
+} from "@/lib/competency-orientation";
+
+export type {
+  CrossTrainingTargetItem,
+  ExpertOrientationConsultation,
+  StaffOrientationConfig,
+};
+
 const DATA_DIR = path.join(process.cwd(), "data");
 const LOCAL_STORE_FILE = path.join(DATA_DIR, "competency-store.json");
 
@@ -444,91 +458,10 @@ export async function saveWeeklyHotspots(weekKey: string, hotspots: string[]): P
 }
 
 /**
- * [QWEN3] Cấu hình định hướng đa vị trí & mảng CSKH do Quản lý / Chủ dự án chỉ định cho từng điều dưỡng.
- * Tương thích ngược hoàn toàn với dữ liệu cũ { positionId, positionName }.
+ * [QWEN3] Cấu hình 2 mảng định hướng độc lập (Đánh giá đa vị trí — Tính thích ứng & Chuyên sâu — Khả năng bền vững tương lai)
+ * cùng mảng CSKH / BHYT do Quản lý / Chủ dự án chỉ định cho từng điều dưỡng.
+ * Tương thích ngược hoàn toàn với dữ liệu cũ { positionId, positionName, targets, mode }.
  */
-export interface CrossTrainingTargetItem {
-  positionId: string;
-  positionName: string;
-}
-
-export interface StaffOrientationConfig {
-  /** Tương thích ngược: vị trí mục tiêu đầu tiên */
-  positionId: string;
-  positionName: string;
-  /** Danh sách nhiều vị trí định hướng cùng lúc (đánh giá hiệu quả trước khi chuyên sâu) */
-  targets: CrossTrainingTargetItem[];
-  /** explore: đánh giá đa vị trí | specialize: định hướng chuyên sâu */
-  mode: "explore" | "specialize";
-  /** Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
-  cskhFocus: boolean;
-  /** Bật định hướng mảng BHYT (chuyên môn & liên kết phối hợp phòng ngừa/xử lý xuất toán) - mặc định true */
-  bhytFocus: boolean;
-  updatedAt?: string;
-}
-
-export interface ExpertOrientationConsultation {
-  staffId: string;
-  staffName: string;
-  generatedAt: string;
-  generatedBy: "qwen3-local" | "rule-based-fallback";
-  summary: string;
-  aptitudes: string[];
-  positionComparisons: Array<{
-    positionName: string;
-    avgScore: number;
-    sampleCount: number;
-    assessment: string;
-  }>;
-  recommendedLongTermTrack: string;
-  readinessToSpecialize: string;
-  actionableAdvice: string[];
-}
-
-function normalizeOrientationEntry(raw: unknown): StaffOrientationConfig | null {
-  if (!raw || typeof raw !== "object") return null;
-  const obj = raw as Record<string, unknown>;
-  const rawTargets = Array.isArray(obj.targets)
-    ? obj.targets
-        .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === "object"))
-        .map((t) => ({
-          positionId: String(t.positionId || "").trim(),
-          positionName: String(t.positionName || "").trim(),
-        }))
-        .filter((t) => t.positionId && t.positionName)
-    : [];
-
-  const legacyId = String(obj.positionId || "").trim();
-  const legacyName = String(obj.positionName || "").trim();
-  const targets: CrossTrainingTargetItem[] =
-    rawTargets.length > 0
-      ? rawTargets
-      : legacyId && legacyName
-        ? [{ positionId: legacyId, positionName: legacyName }]
-        : [];
-
-  const cskhFocus = Boolean(obj.cskhFocus);
-  // Mặc định bật mảng BHYT (true) nếu chưa từng tắt thủ công
-  const bhytFocus = typeof obj.bhytFocus === "boolean" ? obj.bhytFocus : true;
-  if (targets.length === 0 && !cskhFocus && bhytFocus) return null;
-
-  const mode: "explore" | "specialize" =
-    obj.mode === "explore" || obj.mode === "specialize"
-      ? obj.mode
-      : targets.length > 1
-        ? "explore"
-        : "specialize";
-
-  return {
-    positionId: targets[0]?.positionId || "",
-    positionName: targets[0]?.positionName || "",
-    targets,
-    mode,
-    cskhFocus,
-    bhytFocus,
-    updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : undefined,
-  };
-}
 
 export async function getCrossTrainingTargets(): Promise<Record<string, StaffOrientationConfig>> {
   const store = await loadCompetencyStore();
@@ -551,6 +484,8 @@ export async function getCrossTrainingTargets(): Promise<Record<string, StaffOri
 export async function saveStaffOrientation(
   staffId: string,
   input: {
+    adaptabilityTargets?: CrossTrainingTargetItem[];
+    sustainabilityTargets?: CrossTrainingTargetItem[];
     targets?: CrossTrainingTargetItem[];
     mode?: "explore" | "specialize";
     cskhFocus?: boolean;
@@ -560,45 +495,11 @@ export async function saveStaffOrientation(
   },
 ): Promise<Record<string, StaffOrientationConfig>> {
   const current = await getCrossTrainingTargets();
-  const dedupMap = new Map<string, CrossTrainingTargetItem>();
-  const rawList = Array.isArray(input.targets)
-    ? input.targets
-    : input.positionId && input.positionName
-      ? [{ positionId: input.positionId, positionName: input.positionName }]
-      : [];
-  for (const item of rawList) {
-    const pid = String(item?.positionId || "").trim();
-    const pname = String(item?.positionName || "").trim();
-    if (pid && pname && !dedupMap.has(pid)) {
-      dedupMap.set(pid, { positionId: pid, positionName: pname });
-    }
-  }
-  const targets = Array.from(dedupMap.values());
-  const cskhFocus = Boolean(input.cskhFocus);
-  // Mặc định bật BHYT (true); giữ bản ghi nếu người dùng chủ động tắt (bhytFocus === false)
-  const bhytFocus =
-    typeof input.bhytFocus === "boolean"
-      ? input.bhytFocus
-      : current[staffId]?.bhytFocus ?? true;
-
-  if (targets.length === 0 && !cskhFocus && bhytFocus) {
+  const built = buildOrientationConfigFromInput(input, current[staffId] || null);
+  if (!built) {
     delete current[staffId];
   } else {
-    const mode: "explore" | "specialize" =
-      input.mode === "explore" || input.mode === "specialize"
-        ? input.mode
-        : targets.length > 1
-          ? "explore"
-          : "specialize";
-    current[staffId] = {
-      positionId: targets[0]?.positionId || "",
-      positionName: targets[0]?.positionName || "",
-      targets,
-      mode,
-      cskhFocus,
-      bhytFocus,
-      updatedAt: new Date().toISOString(),
-    };
+    current[staffId] = built;
   }
 
   const nowIso = new Date().toISOString();

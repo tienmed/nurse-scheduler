@@ -129,6 +129,8 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
           positionId: "pos-tn",
           positionName: "Tiếp nhận",
           targets: [{ positionId: "pos-tn", positionName: "Tiếp nhận" }],
+          adaptabilityTargets: [{ positionId: "pos-tn", positionName: "Tiếp nhận" }],
+          sustainabilityTargets: [],
           mode: "explore",
           cskhFocus: true,
           bhytFocus: false,

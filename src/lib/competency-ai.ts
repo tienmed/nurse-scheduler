@@ -27,6 +27,7 @@ import {
   normalizeScenarioFingerprint,
 } from "@/lib/competency-fallback-bank";
 import { getAllMagazineIssues } from "@/lib/magazine-data";
+import { computeOrientationQuestionBudgets } from "@/lib/competency-orientation";
 
 /**
  * [QWEN3] Engine AI Nội Viện (Tầng 1 duy nhất: https://pnt.badt.vn)
@@ -625,7 +626,7 @@ export async function generatePersonalizedSurveyQuestions(
   const quarterlyGoalBlock = isExternalGeneral
     ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Khơi lại tình yêu nghề điều dưỡng, giữ ấm bản sắc chăm sóc người bệnh, xóa bỏ tâm lý e ngại 'lâu không làm lâm sàng sợ quên tay nghề' và đánh giá/nuôi dưỡng khả năng từng bước quay lại đúng lĩnh vực điều dưỡng đã được đào tạo trong tương lai."
     : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
-  const orientationList =
+  const legacyOrientationList =
     profile.orientationTargets && profile.orientationTargets.length > 0
       ? profile.orientationTargets
       : profile.crossTrainingTargetPositionName
@@ -638,16 +639,37 @@ export async function generatePersonalizedSurveyQuestions(
             },
           ]
         : [];
-  const orientationModeLabel =
-    profile.orientationMode === "explore" || orientationList.length > 1
-      ? "ĐÁNH GIÁ ĐA VỊ TRÍ (so sánh hiệu quả giữa các vị trí trước khi định hướng chuyên sâu)"
-      : "ĐỊNH HƯỚNG CHUYÊN SÂU";
-  const crossTrainBlock =
-    !isExternalGeneral && orientationList.length > 0
-      ? `\n- ĐỊNH HƯỚNG PHÁT TRIỂN / ĐÀO TẠO CHÉO DO CHỦ DỰ ÁN CHỈ ĐỊNH (${orientationModeLabel}): ${orientationList
+  const hasExplicitTwoTracks =
+    Array.isArray(profile.adaptabilityTargets) || Array.isArray(profile.sustainabilityTargets);
+  const adaptabilityList = hasExplicitTwoTracks
+    ? profile.adaptabilityTargets || []
+    : profile.orientationMode === "specialize"
+      ? []
+      : legacyOrientationList;
+  const sustainabilityList = hasExplicitTwoTracks
+    ? profile.sustainabilityTargets || []
+    : profile.orientationMode === "specialize"
+      ? legacyOrientationList
+      : [];
+
+  const { maxAdaptability, maxSustainability } = computeOrientationQuestionBudgets(
+    adaptabilityList.length,
+    sustainabilityList.length,
+  );
+
+  const adaptabilityBlock =
+    !isExternalGeneral && adaptabilityList.length > 0
+      ? `\n- MẢNG ĐÁNH GIÁ ĐA VỊ TRÍ (TÍNH THÍCH ỨNG) DO CHỦ DỰ ÁN CHỈ ĐỊNH: ${adaptabilityList
           .map((t) => `"${t.positionName}" (mức khởi điểm Bậc ${t.bennerLevel ?? 1.5}/5)`)
-          .join(", ")} -> BẮT BUỘC phân bổ ít nhất ${orientationList.length > 1 ? Math.min(4, orientationList.length * 2) : 2} tình huống thực tế cho các vị trí này để đánh giá tố chất và nâng dần năng lực.`
+          .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxAdaptability} tình huống thực tế (xoay xở khi tăng cường/kiêm nhiệm đột xuất, chuyển đổi bối cảnh nhanh, phối hợp liên phòng, xử lý khi chưa quen nhịp) để đánh giá TÍNH THÍCH ỨNG của nhân sự với các vị trí này.`
       : "";
+  const sustainabilityBlock =
+    !isExternalGeneral && sustainabilityList.length > 0
+      ? `\n- MẢNG CHUYÊN SÂU (KHẢ NĂNG BỀN VỮNG TRONG TƯƠNG LAI) DO CHỦ DỰ ÁN CHỈ ĐỊNH: ${sustainabilityList
+          .map((t) => `"${t.positionName}" (mốc hiện tại Bậc ${t.bennerLevel ?? profile.currentBennerLevel ?? 2.5}/5)`)
+          .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxSustainability} tình huống thực chiến có chiều sâu (làm chủ chuyên môn phức tạp, duy trì ổn định dưới áp lực kéo dài/chống kiệt sức, chủ động chuẩn hóa quy trình/cải tiến PDCA, kèm cặp đồng nghiệp mới và gắn bó dài hạn) để đánh giá KHẢ NĂNG BỀN VỮNG với các vị trí này trong tương lai.`
+      : "";
+  const crossTrainBlock = `${adaptabilityBlock}${sustainabilityBlock}`;
   const cskhFocusBlock =
     !isExternalGeneral && profile.cskhFocus
       ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
@@ -1367,8 +1389,10 @@ export async function consultStaffOrientationWithExpertPanel(params: {
   staffId: string;
   staffName: string;
   primaryPositionName: string;
-  orientationTargets: Array<{ positionId: string; positionName: string }>;
-  orientationMode: "explore" | "specialize";
+  orientationTargets?: Array<{ positionId: string; positionName: string }>;
+  orientationMode?: "explore" | "specialize";
+  adaptabilityTargets?: Array<{ positionId: string; positionName: string }>;
+  sustainabilityTargets?: Array<{ positionId: string; positionName: string }>;
   cskhFocus: boolean;
   bhytFocus?: boolean;
   summaries: Array<{
@@ -1402,6 +1426,8 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     assessment: string;
   }>;
   recommendedLongTermTrack: string;
+  adaptabilityAssessment: string;
+  sustainabilityAssessment: string;
   readinessToSpecialize: string;
   actionableAdvice: string[];
 }> {
@@ -1409,8 +1435,8 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     staffId,
     staffName,
     primaryPositionName,
-    orientationTargets,
-    orientationMode,
+    orientationTargets = [],
+    orientationMode = "explore",
     cskhFocus,
     bhytFocus = true,
     summaries,
@@ -1418,6 +1444,19 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     responses,
     projectDirection,
   } = params;
+
+  const hasExplicitTracks =
+    Array.isArray(params.adaptabilityTargets) || Array.isArray(params.sustainabilityTargets);
+  const adaptabilityTargets = hasExplicitTracks
+    ? params.adaptabilityTargets || []
+    : orientationMode === "specialize"
+      ? []
+      : orientationTargets;
+  const sustainabilityTargets = hasExplicitTracks
+    ? params.sustainabilityTargets || []
+    : orientationMode === "specialize"
+      ? orientationTargets
+      : [];
 
   const generatedAt = new Date().toISOString();
 
@@ -1510,19 +1549,44 @@ export async function consultStaffOrientationWithExpertPanel(params: {
 
   const bestPos = positionComparisons[0];
   const focusTags = [cskhFocus ? "CSKH" : "", bhytFocus ? "BHYT" : ""].filter(Boolean).join(" & ");
-  const recommendedLongTermTrack =
-    cskhFocus && domainAverages.C1 >= 3.5
-      ? `Nòng cốt mảng CSKH trước & trong khám kết hợp chuyên sâu tại ${bestPos?.positionName || primaryPositionName}${bhytFocus ? " (giữ vững chuẩn phối hợp BHYT)" : ""}`
-      : bestPos && bestPos.positionName !== primaryPositionName && bestPos.avgScore >= 3.4
-        ? `Chuyên sâu phát triển sang ${bestPos.positionName} (hiệu quả khảo sát đạt ${bestPos.avgScore}/5)${bhytFocus ? " kết hợp kiểm soát chuyên môn BHYT" : ""}`
-        : `Củng cố chuyên sâu tại ${primaryPositionName}${focusTags ? ` kết hợp bồi dưỡng mảng ${focusTags}` : ""}`;
+  const adaptNames = adaptabilityTargets.map((t) => t.positionName);
+  const sustNames = sustainabilityTargets.map((t) => t.positionName);
 
-  const readinessToSpecialize =
-    summaries.length < 2
-      ? "Nên tiếp tục ở chế độ Đánh giá đa vị trí thêm 1–2 tuần để có đủ mẫu so sánh khách quan trước khi chốt chuyên sâu."
-      : orientationMode === "explore" && orientationTargets.length > 1
-        ? `Đã có ${summaries.length} kỳ khảo sát — Chủ dự án có thể cân nhắc chốt chuyên sâu vào ${bestPos?.positionName || primaryPositionName}.`
-        : `Đang theo lộ trình chuyên sâu ổn định (${summaries.length} kỳ khảo sát).`;
+  const adaptStats = positionComparisons.filter((p) =>
+    adaptNames.some((n) => p.positionName.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(p.positionName.toLowerCase())),
+  );
+  const sustStats = positionComparisons.filter((p) =>
+    sustNames.some((n) => p.positionName.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(p.positionName.toLowerCase())),
+  );
+
+  const recommendedLongTermTrack =
+    sustNames.length > 0 && adaptNames.length > 0
+      ? `Phát triển song hành: củng cố độ bền vững chuyên sâu tại ${sustNames.join(", ")} đồng thời mở rộng tính thích ứng kiêm nhiệm tại ${adaptNames.join(", ")}${focusTags ? ` (kèm mảng ${focusTags})` : ""}`
+      : sustNames.length > 0
+        ? `Củng cố khả năng bền vững chuyên sâu lâu dài tại ${sustNames.join(", ")}${focusTags ? ` kết hợp mảng ${focusTags}` : ""}`
+        : adaptNames.length > 0
+          ? `Rèn tính thích ứng linh hoạt tại ${adaptNames.join(", ")}${bestPos ? ` (hiện nổi bật nhất ở ${bestPos.positionName}: ${bestPos.avgScore}/5)` : ""}${focusTags ? ` kết hợp ${focusTags}` : ""}`
+          : `Củng cố nền tảng tại ${primaryPositionName}${focusTags ? ` kết hợp bồi dưỡng mảng ${focusTags}` : ""}`;
+
+  const adaptabilityAssessment =
+    adaptNames.length === 0
+      ? "Chưa chọn vị trí trong mảng Đánh giá đa vị trí (Tính thích ứng). Chủ dự án có thể chọn thêm các vị trí muốn kiểm tra khả năng xoay xở/kiêm nhiệm."
+      : summaries.length === 0
+        ? `Đang theo dõi tính thích ứng tại ${adaptNames.join(", ")} — cần 1–2 kỳ khảo sát hoàn tất để có tín hiệu so sánh độ linh hoạt giữa các vị trí.`
+        : adaptStats.length > 0
+          ? `Tính thích ứng tốt nhất ghi nhận tại ${adaptStats[0].positionName} (${adaptStats[0].avgScore}/5 trên ${adaptStats[0].sampleCount} tình huống); ${adaptStats.length > 1 ? `các vị trí còn lại đạt từ ${adaptStats[adaptStats.length - 1].avgScore}/5.` : "nên tiếp tục bồi đắp thêm tình huống chuyển đổi bối cảnh ở các vị trí đã chọn."}`
+          : `Đã cấu hình đánh giá thích ứng cho ${adaptNames.join(", ")} nhưng chưa có đủ mẫu câu hỏi riêng của các vị trí này ở các kỳ trước; kết quả sẽ rõ dần từ kỳ khảo sát kế tiếp.`;
+
+  const sustainabilityAssessment =
+    sustNames.length === 0
+      ? "Chưa chọn vị trí trong mảng Chuyên sâu (Khả năng bền vững tương lai). Có thể chọn vị trí hiện tại hoặc vị trí đích dài hạn để theo dõi độ vững nghề."
+      : summaries.length === 0
+        ? `Đang đặt trọng tâm đánh giá khả năng bền vững tương lai tại ${sustNames.join(", ")} — cần tối thiểu 2 kỳ khảo sát để theo dõi độ ổn định chuyên môn và sức bền dài hạn.`
+        : sustStats.length > 0
+          ? `Khả năng bền vững tại ${sustStats[0].positionName} đạt ${sustStats[0].avgScore}/5 (${sustStats[0].sampleCount} tình huống${domainAverages.P1 >= 3.5 && domainAverages.P2 >= 3.5 ? ", nền tảng chuyên môn & tư duy cải tiến vững để gắn bó lâu dài" : ", cần tiếp tục bồi đắp chiều sâu chuyên môn và khả năng chịu tải dài hạn"}).`
+          : `Đã đặt mục tiêu đánh giá độ bền vững tương lai cho ${sustNames.join(", ")} (hiện có ${summaries.length} kỳ khảo sát tổng quát); các kỳ tới sẽ bổ sung thêm tình huống chuyên sâu để đo sức bền nghề nghiệp.`;
+
+  const readinessToSpecialize = sustainabilityAssessment;
 
   const fallbackResult = {
     staffId,
@@ -1531,22 +1595,24 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     generatedBy: "rule-based-fallback" as const,
     summary:
       summaries.length === 0
-        ? `${staffName} chưa có dữ liệu khảo sát hoàn tất. Khuyến nghị duy trì chế độ đánh giá đa vị trí (${orientationTargets.map((t) => t.positionName).join(", ") || primaryPositionName}${focusTags ? ` + ${focusTags}` : ""}) trong 2 kỳ đầu để thu thập tín hiệu tố chất.`
+        ? `${staffName} chưa có dữ liệu khảo sát hoàn tất. Hệ thống sẽ bắt đầu thu thập tín hiệu theo các mảng đã chọn (${[adaptNames.length > 0 ? `Thích ứng: ${adaptNames.join(", ")}` : "", sustNames.length > 0 ? `Chuyên sâu bền vững: ${sustNames.join(", ")}` : "", focusTags].filter(Boolean).join(" | ") || primaryPositionName}) trong 1–2 kỳ đầu.`
         : `Qua ${summaries.length} kỳ khảo sát, ${staffName} thể hiện điểm mạnh nổi trội ở ${topDomains.map((d) => COMPETENCY_DOMAINS[d].shortLabel).join(" & ") || "nền tảng chuyên môn"}. ${bestPos ? `Hiệu quả cao nhất ghi nhận tại ${bestPos.positionName} (${bestPos.avgScore}/5 trên ${bestPos.sampleCount} tình huống).` : ""}`,
     aptitudes: fallbackAptitudes.slice(0, 4),
     positionComparisons: positionComparisons.slice(0, 6),
     recommendedLongTermTrack,
+    adaptabilityAssessment,
+    sustainabilityAssessment,
     readinessToSpecialize,
     actionableAdvice: [
+      adaptNames.length > 0
+        ? `Mảng Đa vị trí (Tính thích ứng): quan sát thêm phản xạ chuyển nhịp và phối hợp liên phòng của ${staffName} khi tăng cường tại ${adaptNames.join(", ")}.`
+        : "Nếu cần kiểm tra khả năng kiêm nhiệm/hỗ trợ khi thiếu người, có thể chọn thêm vị trí ở mảng Đánh giá đa vị trí.",
+      sustNames.length > 0
+        ? `Mảng Chuyên sâu (Bền vững tương lai): giao thêm đầu việc chuẩn hóa quy trình/kèm cặp tại ${sustNames.join(", ")} để kiểm chứng độ bền vững dài hạn.`
+        : `Có thể chọn ${primaryPositionName} hoặc vị trí đích vào mảng Chuyên sâu để đánh giá khả năng gắn bó bền vững trong tương lai.`,
       bhytFocus
         ? "Tiếp tục rèn phản xạ đối chiếu chỉ định/chứng từ BHYT và phối hợp kịp thời với tổ BHYT khi có cảnh báo nguy cơ xuất toán."
         : "Cân nhắc bật lại mảng BHYT nếu nhân sự tham gia trực tiếp quy trình có thanh toán BHYT tại phòng khám.",
-      cskhFocus
-        ? "Giao thêm tình huống thực tế đón tiếp khách ưu tiên/giải tỏa chờ đợi để kiểm chứng tố chất CSKH."
-        : "Cân nhắc bật cờ Định hướng CSKH nếu muốn đánh giá thêm năng lực chăm sóc khách hàng trước & trong khám.",
-      orientationTargets.length > 1
-        ? "So sánh điểm giữa các vị trí mục tiêu sau 2–3 kỳ khảo sát rồi chuyển từ Đánh giá đa vị trí sang Chuyên sâu."
-        : "Duy trì khảo sát tăng dần độ khó theo khung Benner và kết hợp quan sát thực tế tại vị trí mục tiêu.",
     ],
   };
 
@@ -1556,18 +1622,21 @@ export async function consultStaffOrientationWithExpertPanel(params: {
 
   // 4. Gọi AI Tầng 1 Local (Qwen3, 0đ) để phân tích chuyên sâu như Hội đồng Chuyên gia
   const systemPrompt = `Bạn là Hội đồng Chuyên gia phát triển nhân lực điều dưỡng (gồm Điều dưỡng trưởng, Bác sĩ Phòng KHNV và Chuyên gia Quản trị Nhân sự Y tế) đang tham vấn riêng cho Chủ dự án.
+Lưu ý quan trọng: "Đánh giá đa vị trí" (đánh giá tính thích ứng với các vị trí được chọn) và "Chuyên sâu" (đánh giá khả năng bền vững lâu dài với các vị trí được chọn trong tương lai) là 2 MẢNG ĐỘC LẬP, không phải 2 bước nối tiếp nhau.
 Trả về DUY NHẤT JSON hợp lệ (tiếng Việt chuyên nghiệp, khách quan, súc tích):
 {
-  "summary": "2-3 câu tổng quan tố chất và tiềm năng phát triển dài hạn của nhân sự",
+  "summary": "2-3 câu tổng quan tố chất và triển vọng phát triển của nhân sự",
   "aptitudes": ["Tố chất 1", "Tố chất 2", "Tố chất 3"],
-  "recommendedLongTermTrack": "1 câu khuyến nghị hướng phát triển dài hạn phù hợp nhất",
-  "readinessToSpecialize": "1 câu nhận định nên tiếp tục đánh giá đa vị trí hay đã sẵn sàng chuyển sang chuyên sâu",
+  "recommendedLongTermTrack": "1 câu khuyến nghị hướng phát triển phù hợp nhất",
+  "adaptabilityAssessment": "1-2 câu đánh giá riêng về TÍNH THÍCH ỨNG với các vị trí đã chọn ở mảng Đánh giá đa vị trí",
+  "sustainabilityAssessment": "1-2 câu đánh giá riêng về KHẢ NĂNG BỀN VỮNG TRONG TƯƠNG LAI với các vị trí đã chọn ở mảng Chuyên sâu",
   "actionableAdvice": ["Khuyến nghị 1 cho Chủ dự án", "Khuyến nghị 2 cho Chủ dự án"]
 }`;
 
   const userPrompt = `Dữ liệu tổng hợp quá trình khảo sát của điều dưỡng ${staffName}:
-- Vị trí chính: ${primaryPositionName}
-- Các vị trí đang định hướng: ${orientationTargets.map((t) => t.positionName).join(", ") || "Chưa chỉ định"} (Chế độ: ${orientationMode === "explore" ? "Đánh giá đa vị trí" : "Chuyên sâu"})
+- Vị trí chính hiện tại: ${primaryPositionName}
+- Mảng 1 — Đánh giá đa vị trí (Tính thích ứng): ${adaptNames.join(", ") || "Chưa chọn"}
+- Mảng 2 — Chuyên sâu (Khả năng bền vững tương lai): ${sustNames.join(", ") || "Chưa chọn"}
 - Định hướng mảng CSKH trước & trong khám: ${cskhFocus ? "ĐANG BẬT" : "Chưa bật"}
 - Định hướng mảng BHYT (chuyên môn & phối hợp phòng ngừa/xử lý xuất toán): ${bhytFocus ? "ĐANG BẬT" : "Đang tắt"}
 - Số tuần khảo sát đã hoàn thành: ${summaries.length}
@@ -1584,6 +1653,16 @@ Trả về DUY NHẤT JSON hợp lệ (tiếng Việt chuyên nghiệp, khách q
       try {
         const parsed = JSON.parse(aiRaw.slice(start, end + 1)) as Partial<typeof fallbackResult>;
         if (parsed.summary && parsed.summary.trim().length > 20) {
+          const parsedAdaptability =
+            typeof parsed.adaptabilityAssessment === "string" && parsed.adaptabilityAssessment.trim()
+              ? parsed.adaptabilityAssessment.trim()
+              : fallbackResult.adaptabilityAssessment;
+          const parsedSustainability =
+            typeof parsed.sustainabilityAssessment === "string" && parsed.sustainabilityAssessment.trim()
+              ? parsed.sustainabilityAssessment.trim()
+              : typeof parsed.readinessToSpecialize === "string" && parsed.readinessToSpecialize.trim()
+                ? parsed.readinessToSpecialize.trim()
+                : fallbackResult.sustainabilityAssessment;
           return {
             staffId,
             staffName,
@@ -1599,10 +1678,9 @@ Trả về DUY NHẤT JSON hợp lệ (tiếng Việt chuyên nghiệp, khách q
               typeof parsed.recommendedLongTermTrack === "string" && parsed.recommendedLongTermTrack.trim()
                 ? parsed.recommendedLongTermTrack.trim()
                 : fallbackResult.recommendedLongTermTrack,
-            readinessToSpecialize:
-              typeof parsed.readinessToSpecialize === "string" && parsed.readinessToSpecialize.trim()
-                ? parsed.readinessToSpecialize.trim()
-                : fallbackResult.readinessToSpecialize,
+            adaptabilityAssessment: parsedAdaptability,
+            sustainabilityAssessment: parsedSustainability,
+            readinessToSpecialize: parsedSustainability,
             actionableAdvice:
               Array.isArray(parsed.actionableAdvice) && parsed.actionableAdvice.length > 0
                 ? parsed.actionableAdvice.map((x) => String(x).trim()).filter(Boolean).slice(0, 3)

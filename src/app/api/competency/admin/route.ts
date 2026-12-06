@@ -160,6 +160,8 @@ export async function GET() {
         crossTrainingTargetPositionName: ct?.positionName || "",
         orientationTargets: ct?.targets || [],
         orientationMode: ct?.mode || "explore",
+        adaptabilityTargets: ct?.adaptabilityTargets || [],
+        sustainabilityTargets: ct?.sustainabilityTargets || [],
         cskhFocus: Boolean(ct?.cskhFocus),
         bhytFocus: ct ? ct.bhytFocus : true,
         expertConsultation: expertConsultations[member.id] || null,
@@ -238,6 +240,8 @@ export async function GET() {
         crossTrainingTargetPositionName: "",
         orientationTargets: [],
         orientationMode: "explore" as const,
+        adaptabilityTargets: [],
+        sustainabilityTargets: [],
         cskhFocus: false,
         bhytFocus: profile.primaryGroup !== "dieu_duong_tong_quat",
         expertConsultation: expertConsultations[ext.id] || null,
@@ -390,15 +394,19 @@ export async function POST(request: Request) {
       const staffId = String(body?.staffId || "").trim();
       const positionId = String(body?.positionId || "").trim();
       const positionName = String(body?.positionName || "").trim();
-      const targets = Array.isArray(body?.targets)
-        ? body.targets
-            .filter((t: unknown): t is Record<string, unknown> => Boolean(t && typeof t === "object"))
-            .map((t: Record<string, unknown>) => ({
-              positionId: String(t.positionId || "").trim(),
-              positionName: String(t.positionName || "").trim(),
-            }))
-            .filter((t: { positionId: string; positionName: string }) => t.positionId && t.positionName)
-        : undefined;
+      const parseTargetList = (raw: unknown) =>
+        Array.isArray(raw)
+          ? raw
+              .filter((t: unknown): t is Record<string, unknown> => Boolean(t && typeof t === "object"))
+              .map((t: Record<string, unknown>) => ({
+                positionId: String(t.positionId || "").trim(),
+                positionName: String(t.positionName || "").trim(),
+              }))
+              .filter((t: { positionId: string; positionName: string }) => t.positionId && t.positionName)
+          : undefined;
+      const adaptabilityTargets = parseTargetList(body?.adaptabilityTargets);
+      const sustainabilityTargets = parseTargetList(body?.sustainabilityTargets);
+      const targets = parseTargetList(body?.targets);
       const mode =
         body?.mode === "explore" || body?.mode === "specialize"
           ? (body.mode as "explore" | "specialize")
@@ -410,6 +418,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "Thiếu staffId." }, { status: 400 });
       }
       const updated = await saveStaffOrientation(staffId, {
+        adaptabilityTargets,
+        sustainabilityTargets,
         targets,
         mode,
         cskhFocus,
@@ -460,6 +470,8 @@ export async function POST(request: Request) {
         staffId,
         staffName,
         primaryPositionName,
+        adaptabilityTargets: ct?.adaptabilityTargets || [],
+        sustainabilityTargets: ct?.sustainabilityTargets || [],
         orientationTargets: ct?.targets || [],
         orientationMode: ct?.mode || "explore",
         cskhFocus: Boolean(ct?.cskhFocus),

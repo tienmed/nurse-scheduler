@@ -1,5 +1,20 @@
 # NurseFlow Versioning
 
+## v1.12.3 (2026-12-06)
+### Tách 2 Mảng Định Hướng Độc Lập: Đánh Giá Đa Vị Trí (Tính Thích Ứng) & Chuyên Sâu (Khả Năng Bền Vững Tương Lai) [QWEN3]
+- **Mô-đun Thuần & Kho Lưu Trữ Tương Thích Ngược (`src/lib/competency-orientation.ts`, `src/lib/competency-store.ts`, `src/lib/competency-framework.ts`, `src/lib/types.ts`):**
+  - Tách 2 mảng vị trí hoàn toàn độc lập trong `StaffOrientationConfig` (cho phép chọn nhiều vị trí ở từng mảng, bật riêng hoặc bật song song cả 2, không đổi `SHEET_HEADERS`):
+    1. `adaptabilityTargets` — **Đánh giá đa vị trí**: đánh giá **tính thích ứng** với những vị trí được chọn.
+    2. `sustainabilityTargets` — **Chuyên sâu**: đánh giá **khả năng bền vững** với những vị trí này trong tương lai (bao gồm cả vị trí chính hiện tại).
+  - Tự động migrate dữ liệu `crosstrain-targets` cũ (`explore` → `adaptabilityTargets`, `specialize` → `sustainabilityTargets`) qua `normalizeOrientationEntry`.
+- **Phân Hóa Sinh Câu Hỏi & Tham Vấn Chuyên Gia AI Nội Viện 0đ (`src/lib/competency-ai.ts`, `src/lib/competency-fallback-bank.ts`):**
+  - Phân hóa rõ bản chất tình huống trong cùng bộ câu hỏi tuần (`computeOrientationQuestionBudgets` tự cân đối tỉ lệ khi bật cả 2 mảng): mảng Đa vị trí tập trung xoay xở/kiêm nhiệm/phối hợp liên phòng (`C2`, `P3`); mảng Chuyên sâu tập trung chiều sâu làm chủ chuyên môn, chịu tải dài hạn, chuẩn hóa/PDCA và gắn bó lâu dài (`P1`, `P2`, `C3`, tier ≥ 3, không loại trừ `primaryGroup`).
+  - `consultStaffOrientationWithExpertPanel` trả về 2 nhận định độc lập `adaptabilityAssessment` và `sustainabilityAssessment` (giữ `readinessToSpecialize` tương thích ngược cho bản ghi cũ).
+- **API, Báo Cáo Tuần & Giao Diện Quản Lý / Điều Dưỡng (`admin/route.ts`, `pregenerate/route.ts`, `survey/route.ts`, `competency-weekly-report.ts`, `manager-competency-dashboard.tsx`, `mobile-survey-runner.tsx`):**
+  - Dashboard Quản lý tách 2 khối chọn nhiều vị trí độc lập (tông Teal cho Đa vị trí và tông Indigo cho Chuyên sâu có nhãn `(Hiện tại)` tại vị trí chính) + 2 ô nhận định độc lập trong khung Tham vấn Hội đồng Chuyên gia.
+  - Ẩn hoàn toàn 2 mảng này ở cả giao diện (`/phat-trien`) lẫn JSON payload trả về trình duyệt Điều dưỡng để giữ trải nghiệm nhẹ nhàng, không áp lực.
+  - Bổ sung bộ kiểm thử đơn vị `tests/unit/competency-orientation.test.ts` (14/14 tests PASS cùng `competency-weekly-report.test.ts`, `tsc --noEmit` 0 lỗi).
+
 ## v1.12.2 (2026-12-06)
 ### Thông Báo Đẩy PWA Web Push Trên Điện Thoại Cá Nhân Nhắc Khảo Sát Lúc 20:00 Chủ Nhật (Không Gửi Email) [QWEN3]
 - **Hạ Tầng PWA & Service Worker (`public/sw.js`, `public/icons/icon-192.png`, `public/icons/icon-512.png`, `src/app/manifest.ts`, `src/proxy.ts`):**

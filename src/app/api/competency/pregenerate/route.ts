@@ -99,26 +99,34 @@ export async function POST(request: Request) {
         // Mặc định bật mảng BHYT cho toàn bộ điều dưỡng nội bộ trừ khi Chủ dự án chủ động tắt
         profile.bhytFocus = ct ? ct.bhytFocus : true;
         if (ct) {
+          const mapTargetItems = (items?: Array<{ positionId: string; positionName: string }>) =>
+            (items || [])
+              .map((t) => {
+                const targetPos = appData.positions.find((p) => p.id === t.positionId);
+                if (!targetPos) return null;
+                const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
+                return {
+                  positionId: targetPos.id,
+                  positionName: targetPos.name,
+                  group: classifyPositionGroup(targetPos),
+                  bennerLevel:
+                    targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
+                };
+              })
+              .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
           profile.crossTrainingTargetPositionId = ct.positionId;
           profile.crossTrainingTargetPositionName = ct.positionName;
           profile.orientationMode = ct.mode;
           profile.cskhFocus = ct.cskhFocus;
-          profile.orientationTargets = ct.targets
-            .map((t) => {
-              const targetPos = appData.positions.find((p) => p.id === t.positionId);
-              if (!targetPos) return null;
-              const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
-              return {
-                positionId: targetPos.id,
-                positionName: targetPos.name,
-                group: classifyPositionGroup(targetPos),
-                bennerLevel:
-                  targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
-              };
-            })
-            .filter((x): x is NonNullable<typeof x> => Boolean(x));
+          profile.adaptabilityTargets = mapTargetItems(ct.adaptabilityTargets);
+          profile.sustainabilityTargets = mapTargetItems(ct.sustainabilityTargets);
+          profile.orientationTargets = mapTargetItems(ct.targets);
 
-          const firstTarget = profile.orientationTargets[0];
+          const firstTarget =
+            profile.adaptabilityTargets[0] ||
+            profile.sustainabilityTargets[0] ||
+            profile.orientationTargets[0];
           if (firstTarget) {
             profile.crossTrainingTargetGroup = firstTarget.group;
             profile.crossTrainingBennerLevel = firstTarget.bennerLevel;

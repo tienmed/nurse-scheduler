@@ -6,6 +6,33 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-12] Dọn `.git/index.lock` Trên OneDrive, Tiền Kiểm `tsc` + Merge Đa Máy & Kiểm Tra HTTP Vercel Bằng Node `fetch`
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Tệp `.git/index.lock` 0-byte mồ côi mang thuộc tính OneDrive (`Pinned | ReparsePoint`) có thể kháng lệnh PowerShell `Remove-Item -Force`.
+  2. Khi làm việc luân phiên đa máy trên OneDrive (`Thinkpad X280` / `BSTIEN-LAPTOP`), nhánh `origin/main` dễ phân kỳ với `HEAD` local, đồng thời các chỉnh sửa type mới (như `WeeklyAssignment`, `bhytFocus`, `prefersOvertime`, `CompetencyQuestion.id`) có thể làm fail Vercel build nếu không chạy `tsc --noEmit` trước khi push.
+  3. Trên Windows, `curl.exe` (`exit 60` Schannel) và PowerShell `Invoke-WebRequest` dễ báo lỗi chứng chỉ/redirect 308 khi kiểm tra URL Production Vercel.
+- **Quy tắc bắt buộc:**
+  1. Nếu gặp `.git/index.lock` mà `Get-Process git` trống và `Remove-Item -Force` không xóa được, dùng `cmd /c del /f /a ".git\index.lock"` để dọn sạch trước khi chạy lại `git add`/`git commit`.
+  2. Trước khi `git push origin main`, luôn chạy `npx tsc --noEmit` + `npm run build`, sau đó `git fetch origin` và hợp nhất sạch với `origin/main` (ưu tiên giữ bản đầy đủ mới nhất của `scripts/` và `.agents/memory/learnings.md`).
+  3. Sau khi `npx vercel inspect <url>` báo `● Ready`, xác minh mã phản hồi Production bằng `node -e "fetch('<prod-url>').then(r=>console.log('HTTP', r.status, r.statusText))"`.
+- **Phạm vi áp dụng:** [Git Multi-Machine | OneDrive Lock | Vercel CI/CD Verification]
+
+---
+
+### [P0-OPS-12] Tách 2 Mảng Định Hướng Độc Lập (Đánh Giá Đa Vị Trí — Tính Thích Ứng & Chuyên Sâu — Khả Năng Bền Vững) & Narrowing Closure TypeScript
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Thiết kế cũ gộp `explore` ("Đánh giá đa vị trí") và `specialize` ("Chuyên sâu") thành 2 chế độ loại trừ nhau trên cùng 1 mảng `targets[]` và lọc bỏ `primaryGroup` trong `competency-fallback-bank.ts`, không đáp ứng nghiệp vụ thực tế coi đây là **2 mảng độc lập** (Đánh giá đa vị trí = tính thích ứng; Chuyên sâu = khả năng bền vững lâu dài kể cả ở vị trí chính hiện tại).
+  2. Gán biến ngoài (`tpl`, `activeCrossTarget`) bên trong hàm lồng closure khiến TypeScript control-flow narrowing suy luận sai kiểu `never`/`undefined`; đồng thời nhánh sinh khảo sát on-demand trong `src/app/api/competency/survey/route.ts` cần luôn đồng bộ ánh xạ cấu hình định hướng giống `pregenerate/route.ts` và lược bỏ thông tin định hướng nội bộ khỏi payload trả về trình duyệt Điều dưỡng.
+- **Quy tắc bắt buộc:**
+  1. Giữ logic thuần chuẩn hóa/cân đối ngân sách câu hỏi trong `src/lib/competency-orientation.ts` (`normalizeOrientationEntry`, `buildOrientationConfigFromInput`, `computeOrientationQuestionBudgets`), bảo đảm tương thích ngược dữ liệu `crosstrain-targets` cũ và không đổi `SHEET_HEADERS`.
+  2. Trong hàm chọn câu hỏi (`competency-fallback-bank.ts`), luôn trả về object kết quả từ helper thay vì mutate biến ngoài closure để tránh lỗi TypeScript narrowing trên Vercel build.
+  3. Ẩn hoàn toàn nhãn 2 mảng định hướng ở cả giao diện (`mobile-survey-runner.tsx`) lẫn JSON payload (`survey/route.ts` → `personalFocus`) gửi xuống Điều dưỡng.
+- **Phạm vi áp dụng:** [Competency Orientation | AI Tier 1 Local | Fallback Bank | TypeScript Strict | Privacy]
+
+---
+
 ### [P0-OPS-11] Theo Dõi Đủ 4 Trạng Thái Tham Gia Đánh Giá Năng Lực & Kiểm Định Nhanh Node ESM Trên Node v26
 - **Ngày ghi nhận:** 2026-12-06
 - **Bối cảnh & Nguyên nhân gốc rễ:**

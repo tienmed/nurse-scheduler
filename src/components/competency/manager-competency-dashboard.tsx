@@ -53,6 +53,8 @@ interface StaffReport {
   externalUnit?: string;
   crossTrainingTargetPositionId?: string;
   crossTrainingTargetPositionName?: string;
+  adaptabilityTargets?: Array<{ positionId: string; positionName: string }>;
+  sustainabilityTargets?: Array<{ positionId: string; positionName: string }>;
   orientationTargets?: Array<{ positionId: string; positionName: string }>;
   orientationMode?: "explore" | "specialize";
   cskhFocus?: boolean;
@@ -71,6 +73,8 @@ interface StaffReport {
       assessment: string;
     }>;
     recommendedLongTermTrack: string;
+    adaptabilityAssessment?: string;
+    sustainabilityAssessment?: string;
     readinessToSpecialize: string;
     actionableAdvice: string[];
   } | null;
@@ -152,10 +156,12 @@ export function ManagerCompetencyDashboard() {
   const [savingDirection, setSavingDirection] = useState(false);
   const [savingCrossTrain, setSavingCrossTrain] = useState(false);
   const [draftOrientationStaffId, setDraftOrientationStaffId] = useState<string | null>(null);
-  const [draftOrientationTargets, setDraftOrientationTargets] = useState<
+  const [draftAdaptabilityTargets, setDraftAdaptabilityTargets] = useState<
     Array<{ positionId: string; positionName: string }>
   >([]);
-  const [draftOrientationMode, setDraftOrientationMode] = useState<"explore" | "specialize">("explore");
+  const [draftSustainabilityTargets, setDraftSustainabilityTargets] = useState<
+    Array<{ positionId: string; positionName: string }>
+  >([]);
   const [draftCskhFocus, setDraftCskhFocus] = useState(false);
   const [draftBhytFocus, setDraftBhytFocus] = useState(true);
   const [consultingStaffId, setConsultingStaffId] = useState<string | null>(null);
@@ -261,8 +267,8 @@ export function ManagerCompetencyDashboard() {
       data.staffReports.find((r) => r.staffId === selectedStaffId) || data.staffReports[0] || null;
     if (!current) return;
     setDraftOrientationStaffId(current.staffId);
-    setDraftOrientationTargets(current.orientationTargets || []);
-    setDraftOrientationMode(current.orientationMode || "explore");
+    setDraftAdaptabilityTargets(current.adaptabilityTargets || []);
+    setDraftSustainabilityTargets(current.sustainabilityTargets || []);
     setDraftCskhFocus(Boolean(current.cskhFocus));
     setDraftBhytFocus(current.bhytFocus ?? !current.isExternal);
   }, [data, selectedStaffId]);
@@ -366,8 +372,8 @@ export function ManagerCompetencyDashboard() {
 
   async function handleSaveOrientation(
     staffId: string,
-    targets: Array<{ positionId: string; positionName: string }>,
-    mode: "explore" | "specialize",
+    adaptabilityTargets: Array<{ positionId: string; positionName: string }>,
+    sustainabilityTargets: Array<{ positionId: string; positionName: string }>,
     cskhFocus: boolean,
     bhytFocus: boolean,
   ) {
@@ -379,8 +385,8 @@ export function ManagerCompetencyDashboard() {
         body: JSON.stringify({
           action: "save_cross_training",
           staffId,
-          targets,
-          mode,
+          adaptabilityTargets,
+          sustainabilityTargets,
           cskhFocus,
           bhytFocus,
         }),
@@ -389,15 +395,19 @@ export function ManagerCompetencyDashboard() {
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Không thể lưu cấu hình định hướng.");
       }
-      const modeText = mode === "explore" ? "Đánh giá đa vị trí" : "Định hướng chuyên sâu";
       const summaryParts: string[] = [];
-      if (targets.length > 0) summaryParts.push(`${targets.length} vị trí (${modeText})`);
-      if (cskhFocus) summaryParts.push("mảng CSKH trước & trong khám");
-      if (bhytFocus) summaryParts.push("mảng BHYT (chuyên môn & xuất toán)");
+      if (adaptabilityTargets.length > 0) {
+        summaryParts.push(`Đánh giá đa vị trí (${adaptabilityTargets.length} vị trí)`);
+      }
+      if (sustainabilityTargets.length > 0) {
+        summaryParts.push(`Chuyên sâu (${sustainabilityTargets.length} vị trí)`);
+      }
+      if (cskhFocus) summaryParts.push("CSKH trước & trong khám");
+      if (bhytFocus) summaryParts.push("BHYT (chuyên môn & xuất toán)");
       setToast(
         summaryParts.length > 0
           ? `Đã lưu định hướng: ${summaryParts.join(" + ")}.`
-          : "Đã lưu cấu hình định hướng (đã tắt tất cả mảng bổ trợ).",
+          : "Đã lưu cấu hình định hướng (đã tắt tất cả mảng đánh giá & bổ trợ).",
       );
       setData((prev) => {
         if (!prev) return prev;
@@ -407,11 +417,14 @@ export function ManagerCompetencyDashboard() {
             r.staffId === staffId
               ? {
                   ...r,
-                  orientationTargets: targets,
-                  orientationMode: mode,
+                  adaptabilityTargets,
+                  sustainabilityTargets,
                   cskhFocus,
                   bhytFocus,
-                  crossTrainingTarget: targets[0] || null,
+                  crossTrainingTargetPositionId:
+                    adaptabilityTargets[0]?.positionId || sustainabilityTargets[0]?.positionId,
+                  crossTrainingTargetPositionName:
+                    adaptabilityTargets[0]?.positionName || sustainabilityTargets[0]?.positionName,
                 }
               : r,
           ),
@@ -1647,140 +1660,224 @@ export function ManagerCompetencyDashboard() {
 
                 {!activeStaff.isExternal && (data.positions?.length || 0) > 0 && (() => {
                   const isDraftSynced = draftOrientationStaffId === activeStaff.staffId;
-                  const currentTargets = isDraftSynced
-                    ? draftOrientationTargets
-                    : activeStaff.orientationTargets || [];
-                  const currentMode = isDraftSynced
-                    ? draftOrientationMode
-                    : activeStaff.orientationMode || "explore";
+                  const savedAdaptability = activeStaff.adaptabilityTargets || [];
+                  const savedSustainability = activeStaff.sustainabilityTargets || [];
+                  const currentAdaptability = isDraftSynced
+                    ? draftAdaptabilityTargets
+                    : savedAdaptability;
+                  const currentSustainability = isDraftSynced
+                    ? draftSustainabilityTargets
+                    : savedSustainability;
                   const currentCskh = isDraftSynced
                     ? draftCskhFocus
                     : Boolean(activeStaff.cskhFocus);
                   const savedBhyt = activeStaff.bhytFocus ?? true;
                   const currentBhyt = isDraftSynced ? draftBhytFocus : savedBhyt;
 
-                  const savedTargetIds = (activeStaff.orientationTargets || [])
+                  const savedAdaptIds = savedAdaptability
                     .map((t) => t.positionId)
                     .sort()
                     .join(",");
-                  const draftTargetIds = currentTargets
+                  const draftAdaptIds = currentAdaptability
                     .map((t) => t.positionId)
                     .sort()
                     .join(",");
+                  const savedSustainIds = savedSustainability
+                    .map((t) => t.positionId)
+                    .sort()
+                    .join(",");
+                  const draftSustainIds = currentSustainability
+                    .map((t) => t.positionId)
+                    .sort()
+                    .join(",");
+
                   const hasOrientationChanges =
-                    draftTargetIds !== savedTargetIds ||
-                    currentMode !== (activeStaff.orientationMode || "explore") ||
+                    draftAdaptIds !== savedAdaptIds ||
+                    draftSustainIds !== savedSustainIds ||
                     currentCskh !== Boolean(activeStaff.cskhFocus) ||
                     currentBhyt !== savedBhyt;
 
+                  const ensureDraftSynced = () => {
+                    if (!isDraftSynced) {
+                      setDraftOrientationStaffId(activeStaff.staffId);
+                      setDraftAdaptabilityTargets(savedAdaptability);
+                      setDraftSustainabilityTargets(savedSustainability);
+                      setDraftCskhFocus(Boolean(activeStaff.cskhFocus));
+                      setDraftBhytFocus(savedBhyt);
+                    }
+                  };
+
+                  const primaryPosNormalized = (activeStaff.primaryPositionName || "")
+                    .trim()
+                    .toLowerCase();
+
                   return (
-                    <div className="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-bold text-teal-900">
-                            Định hướng đa vị trí &amp; Mảng trọng tâm (CSKH / BHYT)
-                          </p>
-                          <p className="text-[11px] text-teal-700/80">
-                            Mảng <strong>BHYT</strong> bật mặc định cho điều dưỡng nội bộ; chọn nhiều mục rồi bấm <strong>Lưu định hướng</strong> 1 lần (không tải lại trang).
-                          </p>
+                    <div className="rounded-2xl bg-gradient-to-br from-teal-50/60 via-white to-indigo-50/50 border border-teal-100 p-3.5 sm:p-4 space-y-3">
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">
+                          Định hướng đánh giá (2 mảng độc lập) &amp; Mảng trọng tâm
+                        </p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          Có thể chọn riêng từng mảng hoặc bật đồng thời cả 2 mảng trên cùng một nhân sự; chọn nhiều mục rồi bấm <strong>Lưu định hướng</strong> 1 lần (không tải lại trang).
+                        </p>
+                      </div>
+
+                      {/* Khối 1: Mảng Đánh giá đa vị trí (Tính thích ứng) */}
+                      <div className="rounded-xl bg-teal-50/60 border border-teal-200/70 p-3 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <div>
+                            <p className="text-xs font-bold text-teal-900">
+                              1. Đánh giá đa vị trí (Tính thích ứng)
+                            </p>
+                            <p className="text-[11px] text-teal-700/85">
+                              Đánh giá tính thích ứng với những vị trí được chọn (chọn nhiều vị trí).
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
+                            Đã chọn: {currentAdaptability.length}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(data.positions || []).map((pos) => {
+                            const isSelected = currentAdaptability.some(
+                              (t) => t.positionId === pos.id,
+                            );
+                            return (
+                              <button
+                                key={`adapt-${pos.id}`}
+                                type="button"
+                                disabled={savingCrossTrain}
+                                onClick={() => {
+                                  ensureDraftSynced();
+                                  const nextTargets = isSelected
+                                    ? currentAdaptability.filter((t) => t.positionId !== pos.id)
+                                    : [
+                                        ...currentAdaptability,
+                                        { positionId: pos.id, positionName: pos.name },
+                                      ];
+                                  setDraftAdaptabilityTargets(nextTargets);
+                                }}
+                                className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
+                                  isSelected
+                                    ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                                    : "bg-white text-slate-700 border-teal-200/80 hover:border-teal-400 hover:bg-teal-50"
+                                }`}
+                              >
+                                {isSelected ? "✓ " : "+ "}
+                                {pos.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Khối 2: Mảng Chuyên sâu (Khả năng bền vững tương lai) */}
+                      <div className="rounded-xl bg-indigo-50/60 border border-indigo-200/70 p-3 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <div>
+                            <p className="text-xs font-bold text-indigo-950">
+                              2. Chuyên sâu (Khả năng bền vững tương lai)
+                            </p>
+                            <p className="text-[11px] text-indigo-700/85">
+                              Đánh giá khả năng bền vững với những vị trí này trong tương lai (chọn nhiều vị trí, kể cả vị trí hiện tại).
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
+                            Đã chọn: {currentSustainability.length}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(data.positions || []).map((pos) => {
+                            const isSelected = currentSustainability.some(
+                              (t) => t.positionId === pos.id,
+                            );
+                            const isCurrentPrimary =
+                              primaryPosNormalized.length > 0 &&
+                              pos.name.trim().toLowerCase() === primaryPosNormalized;
+                            return (
+                              <button
+                                key={`sustain-${pos.id}`}
+                                type="button"
+                                disabled={savingCrossTrain}
+                                onClick={() => {
+                                  ensureDraftSynced();
+                                  const nextTargets = isSelected
+                                    ? currentSustainability.filter((t) => t.positionId !== pos.id)
+                                    : [
+                                        ...currentSustainability,
+                                        { positionId: pos.id, positionName: pos.name },
+                                      ];
+                                  setDraftSustainabilityTargets(nextTargets);
+                                }}
+                                className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
+                                  isSelected
+                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                                    : "bg-white text-slate-700 border-indigo-200/80 hover:border-indigo-400 hover:bg-indigo-50"
+                                }`}
+                              >
+                                {isSelected ? "✓ " : "+ "}
+                                {pos.name}
+                                {isCurrentPrimary && (
+                                  <span
+                                    className={`ml-1 text-[10px] font-semibold ${
+                                      isSelected ? "text-indigo-100" : "text-indigo-600"
+                                    }`}
+                                  >
+                                    (Hiện tại)
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Khối 3: Mảng trọng tâm bổ trợ */}
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-bold text-slate-700">
+                          3. Mảng trọng tâm bổ trợ
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             disabled={savingCrossTrain}
                             onClick={() => {
-                              setDraftOrientationStaffId(activeStaff.staffId);
-                              setDraftOrientationMode("explore");
+                              ensureDraftSynced();
+                              setDraftBhytFocus(!currentBhyt);
                             }}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                              currentMode === "explore"
-                                ? "bg-teal-600 text-white shadow-sm"
-                                : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
+                            className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
+                              currentBhyt
+                                ? "bg-sky-600 text-white border-sky-600 shadow-sm"
+                                : "bg-white text-sky-800 border-sky-200 hover:bg-sky-50"
                             }`}
                           >
-                            Đánh giá đa vị trí
+                            {currentBhyt ? "✓ Đang bật: " : "+ "}BHYT (Chuyên môn &amp; Xuất toán)
                           </button>
+
                           <button
                             type="button"
                             disabled={savingCrossTrain}
                             onClick={() => {
-                              setDraftOrientationStaffId(activeStaff.staffId);
-                              setDraftOrientationMode("specialize");
+                              ensureDraftSynced();
+                              setDraftCskhFocus(!currentCskh);
                             }}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                              currentMode === "specialize"
-                                ? "bg-indigo-600 text-white shadow-sm"
-                                : "bg-white text-slate-600 border border-teal-200 hover:bg-teal-50"
+                            className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
+                              currentCskh
+                                ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                                : "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"
                             }`}
                           >
-                            Chuyên sâu
+                            {currentCskh ? "✓ Đang bật: " : "+ "}CSKH (Trước &amp; Trong khám)
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={savingCrossTrain}
-                          onClick={() => {
-                            setDraftOrientationStaffId(activeStaff.staffId);
-                            setDraftBhytFocus(!currentBhyt);
-                          }}
-                          className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
-                            currentBhyt
-                              ? "bg-sky-600 text-white border-sky-600 shadow-sm"
-                              : "bg-white text-sky-800 border-sky-200 hover:bg-sky-50"
-                          }`}
-                        >
-                          {currentBhyt ? "✓ Đang bật: " : "+ "}BHYT (Chuyên môn &amp; Xuất toán)
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={savingCrossTrain}
-                          onClick={() => {
-                            setDraftOrientationStaffId(activeStaff.staffId);
-                            setDraftCskhFocus(!currentCskh);
-                          }}
-                          className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
-                            currentCskh
-                              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                              : "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"
-                          }`}
-                        >
-                          {currentCskh ? "✓ Đang bật: " : "+ "}CSKH (Trước &amp; Trong khám)
-                        </button>
-
-                        {(data.positions || []).map((pos) => {
-                          const isSelected = currentTargets.some((t) => t.positionId === pos.id);
-                          return (
-                            <button
-                              key={pos.id}
-                              type="button"
-                              disabled={savingCrossTrain}
-                              onClick={() => {
-                                const nextTargets = isSelected
-                                  ? currentTargets.filter((t) => t.positionId !== pos.id)
-                                  : [...currentTargets, { positionId: pos.id, positionName: pos.name }];
-                                setDraftOrientationStaffId(activeStaff.staffId);
-                                setDraftOrientationTargets(nextTargets);
-                              }}
-                              className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
-                                isSelected
-                                  ? "bg-teal-600 text-white border-teal-600 shadow-sm"
-                                  : "bg-white text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-teal-50/40"
-                              }`}
-                            >
-                              {isSelected ? "✓ " : "+ "}
-                              {pos.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-teal-100/80">
-                        <span className="text-[11px] text-teal-800/80">
-                          Đã chọn: <strong>{currentTargets.length}</strong> vị trí
+                      {/* Chân thẻ */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-teal-100/80">
+                        <span className="text-[11px] text-slate-700">
+                          Đa vị trí: <strong className="text-teal-800">{currentAdaptability.length}</strong>{" "}
+                          | Chuyên sâu:{" "}
+                          <strong className="text-indigo-800">{currentSustainability.length}</strong>
                           {currentBhyt ? " + BHYT" : ""}
                           {currentCskh ? " + CSKH" : ""}
                           {hasOrientationChanges && (
@@ -1796,8 +1893,8 @@ export function ManagerCompetencyDashboard() {
                               disabled={savingCrossTrain}
                               onClick={() => {
                                 setDraftOrientationStaffId(activeStaff.staffId);
-                                setDraftOrientationTargets(activeStaff.orientationTargets || []);
-                                setDraftOrientationMode(activeStaff.orientationMode || "explore");
+                                setDraftAdaptabilityTargets(savedAdaptability);
+                                setDraftSustainabilityTargets(savedSustainability);
                                 setDraftCskhFocus(Boolean(activeStaff.cskhFocus));
                                 setDraftBhytFocus(savedBhyt);
                               }}
@@ -1812,8 +1909,8 @@ export function ManagerCompetencyDashboard() {
                             onClick={() =>
                               handleSaveOrientation(
                                 activeStaff.staffId,
-                                currentTargets,
-                                currentMode,
+                                currentAdaptability,
+                                currentSustainability,
                                 currentCskh,
                                 currentBhyt,
                               )
@@ -1899,8 +1996,8 @@ export function ManagerCompetencyDashboard() {
                         </div>
                       )}
 
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <div className="rounded-xl bg-white/80 border border-emerald-200/80 p-2.5">
+                      <div className="space-y-2">
+                        <div className="rounded-xl bg-white/85 border border-emerald-200/80 p-2.5">
                           <p className="text-[11px] font-bold text-emerald-900">
                             Khuyến nghị định hướng dài hạn
                           </p>
@@ -1908,13 +2005,26 @@ export function ManagerCompetencyDashboard() {
                             {activeStaff.expertConsultation.recommendedLongTermTrack}
                           </p>
                         </div>
-                        <div className="rounded-xl bg-white/80 border border-amber-200/80 p-2.5">
-                          <p className="text-[11px] font-bold text-amber-900">
-                            Đánh giá chuyển sang Chuyên sâu
-                          </p>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-700">
-                            {activeStaff.expertConsultation.readinessToSpecialize}
-                          </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <div className="rounded-xl bg-white/85 border border-teal-200/80 p-2.5">
+                            <p className="text-[11px] font-bold text-teal-900">
+                              Tính thích ứng đa vị trí
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-700">
+                              {activeStaff.expertConsultation.adaptabilityAssessment ||
+                                "Chưa có nhận định riêng — bấm Cập nhật tham vấn để phân tích."}
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-white/85 border border-indigo-200/80 p-2.5">
+                            <p className="text-[11px] font-bold text-indigo-900">
+                              Khả năng bền vững chuyên sâu trong tương lai
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-700">
+                              {activeStaff.expertConsultation.sustainabilityAssessment ||
+                                activeStaff.expertConsultation.readinessToSpecialize ||
+                                "Chưa có nhận định riêng — bấm Cập nhật tham vấn để phân tích."}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>
