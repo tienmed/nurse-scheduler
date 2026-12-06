@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { isAuthConfigured } from "@/lib/env";
+import { getAppData } from "@/lib/repository";
+import { isExternalOnlyParticipant } from "@/lib/competency-otp";
 import type { Role, SessionUser } from "@/lib/types";
 
 interface RequiredUserContext {
@@ -16,13 +18,15 @@ interface OptionalUserContext {
 export async function getUserContext(options?: {
   required?: true;
   callbackUrl?: string;
+  allowExternalOnly?: boolean;
 }): Promise<RequiredUserContext>;
 export async function getUserContext(options: {
   required: false;
   callbackUrl?: string;
+  allowExternalOnly?: boolean;
 }): Promise<OptionalUserContext>;
 export async function getUserContext(
-  options: { required?: boolean; callbackUrl?: string } = {},
+  options: { required?: boolean; callbackUrl?: string; allowExternalOnly?: boolean } = {},
 ) {
   // Nếu chưa cấu hình Google OAuth trong biến môi trường, dùng tài khoản admin@nurseflow.local mặc định để phát triển
   if (!isAuthConfigured()) {
@@ -56,6 +60,14 @@ export async function getUserContext(
   const email = (session.user.email ?? "").trim().toLowerCase();
   const isAdminSpecial = email === "admin@nurseflow.local";
 
+  // [QWEN3] Cách ly tuyệt đối Điều dưỡng ngoài PK: mọi trang nội bộ (required !== false) tự động chuyển về /phat-trien
+  if ((options.required ?? true) && !options.allowExternalOnly && email && !isAdminSpecial) {
+    const appData = await getAppData({ ignoreHorizon: true });
+    if (isExternalOnlyParticipant(appData, email)) {
+      redirect("/phat-trien");
+    }
+  }
+
   const user: SessionUser = {
     name: session.user.name ?? session.user.email ?? "Người dùng",
     email: session.user.email ?? "",
@@ -72,6 +84,26 @@ export async function getUserContext(
 
 export function canEdit(role: Role) {
   return role === "admin" || role === "coordinator";
+}
+
+/**
+ * [QWEN3] Kiểm tra email có phải điều dưỡng ngoài PK thuần túy không.
+ */
+export async function isExternalOnlyEmail(email: string | null | undefined): Promise<boolean> {
+  const normalized = (email ?? "").trim().toLowerCase();
+  if (!normalized || normalized === "admin@nurseflow.local") return false;
+  const appData = await getAppData({ ignoreHorizon: true });
+  return isExternalOnlyParticipant(appData, normalized);
+}
+
+/**
+ * [QWEN3] Tự động chuyển hướng điều dưỡng ngoài PK về /phat-trien nếu mở trang nội bộ
+ * (lịch làm việc, đăng ký nghỉ phép, app cá nhân PK).
+ */
+export async function redirectIfExternalOnly(email: string | null | undefined): Promise<void> {
+  if (await isExternalOnlyEmail(email)) {
+    redirect("/phat-trien");
+  }
 }
 
 /**

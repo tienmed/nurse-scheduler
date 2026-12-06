@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LogOut, CalendarCheck, ShieldAlert, HeartPulse, CalendarDays, BarChart3, Compass, CheckSquare, LayoutDashboard } from "lucide-react";
 import { signIn, signOut } from "@/auth";
 import { getAppData, calculateYearlyApprovedLeaveStats } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { getUserContext, redirectIfExternalOnly } from "@/lib/session";
 import { getWeekStartFromInput } from "@/lib/date";
 import { FlexibleLeaveForm } from "@/components/leave-portal/flexible-leave-form";
 import { PortalLeaveCalendar } from "@/components/leave-portal/portal-leave-calendar";
@@ -39,6 +39,10 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
   const currentPathWithQuery = `/dang-ky-phep${queryString ? `?${queryString}` : ""}`;
 
   const { authEnabled, user } = await getUserContext({ required: false });
+
+  if (user?.email) {
+    await redirectIfExternalOnly(user.email);
+  }
 
   // 1. KIỂM TRA ĐĂNG NHẬP
   if (authEnabled && !user) {

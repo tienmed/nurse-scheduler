@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import {
   Building2,
+  CheckCircle2,
+  CircleDashed,
+  Clock3,
   Compass,
   Eye,
   EyeOff,
@@ -21,6 +24,12 @@ import {
   CAREER_TRACK_META,
   COMPETENCY_DOMAINS,
 } from "@/lib/competency-framework";
+import {
+  formatVnDateTime,
+  type ParticipationStatus,
+  type StaffParticipationProgress,
+  type TeamParticipationSummary,
+} from "@/lib/competency-participation";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -39,6 +48,7 @@ interface StaffReport {
   totalHours: number;
   anchorBennerLevel: number;
   completedWeeksCount: number;
+  participation?: StaffParticipationProgress;
   isExternal?: boolean;
   externalUnit?: string;
   crossTrainingTargetPositionId?: string;
@@ -96,6 +106,7 @@ interface AdminApiPayload {
     totalNurses: number;
     participatedCount: number;
     pregeneratedCount: number;
+    participationSummary?: TeamParticipationSummary;
     teamRadar: CompetencyRadarScores | null;
     teamPrevRadar: CompetencyRadarScores | null;
     teamWeakDomains: CompetencyDomainCode[];
@@ -118,6 +129,12 @@ export function ManagerCompetencyDashboard() {
     "individual" | "anonymous_team" | "preview" | "weekly_reports"
   >("individual");
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
+  const [participationFilter, setParticipationFilter] = useState<
+    "all" | "completed" | "in_progress" | "not_started"
+  >("all");
+  const [expandedParticipationGroup, setExpandedParticipationGroup] = useState<
+    ParticipationStatus | null
+  >("in_progress");
   const [pregenerating, setPregenerating] = useState(false);
   const [forceRegenProgress, setForceRegenProgress] = useState<{
     current: number;
@@ -577,8 +594,87 @@ export function ManagerCompetencyDashboard() {
   }
 
   const { teamOverview, staffReports, windowStatus } = data;
+
+  const getStaffParticipation = (rep: StaffReport): StaffParticipationProgress => {
+    if (rep.participation) return rep.participation;
+    const isCompleted = rep.currentSurvey?.status === "completed";
+    const totalQuestions = rep.currentSurvey?.questions?.length || 0;
+    return {
+      status: isCompleted
+        ? "completed"
+        : rep.currentSurvey?.status === "in_progress"
+          ? "in_progress"
+          : rep.currentSurvey
+            ? "not_started"
+            : "no_survey",
+      weekKey: windowStatus.weekKey,
+      answeredCount: isCompleted ? totalQuestions : 0,
+      totalQuestions,
+      completionPercent: isCompleted ? 100 : 0,
+      lastActivityAt: isCompleted ? rep.currentSurvey?.updatedAt || null : null,
+      completedAt: isCompleted ? rep.currentSurvey?.updatedAt || null : null,
+      hasAnyParticipation: rep.completedWeeksCount > 0 || isCompleted,
+      incompleteWeeksCount: 0,
+      latestIncompleteWeekKey: null,
+    };
+  };
+
+  const completedMembers = staffReports.filter(
+    (r) => getStaffParticipation(r).status === "completed",
+  );
+  const inProgressMembers = staffReports.filter(
+    (r) => getStaffParticipation(r).status === "in_progress",
+  );
+  const notStartedMembers = staffReports.filter(
+    (r) => getStaffParticipation(r).status === "not_started",
+  );
+  const noSurveyMembers = staffReports.filter(
+    (r) => getStaffParticipation(r).status === "no_survey",
+  );
+
+  const participationSummary: TeamParticipationSummary = teamOverview.participationSummary || {
+    weekKey: windowStatus.weekKey,
+    totalEligible: staffReports.length,
+    completedCount: completedMembers.length,
+    inProgressCount: inProgressMembers.length,
+    notStartedCount: notStartedMembers.length,
+    noSurveyCount: noSurveyMembers.length,
+    everParticipatedCount: staffReports.filter((r) => getStaffParticipation(r).hasAnyParticipation)
+      .length,
+  };
+
+  const filteredStaffReports = staffReports.filter((rep) => {
+    if (participationFilter === "all") return true;
+    const st = getStaffParticipation(rep).status;
+    if (participationFilter === "not_started") {
+      return st === "not_started" || st === "no_survey";
+    }
+    return st === participationFilter;
+  });
+
   const activeStaff =
-    staffReports.find((r) => r.staffId === selectedStaffId) || staffReports[0] || null;
+    staffReports.find((r) => r.staffId === selectedStaffId) ||
+    filteredStaffReports[0] ||
+    staffReports[0] ||
+    null;
+
+  const activeParticipation = activeStaff ? getStaffParticipation(activeStaff) : null;
+
+  const activeGroupMembers =
+    expandedParticipationGroup === "completed"
+      ? completedMembers
+      : expandedParticipationGroup === "in_progress"
+        ? inProgressMembers
+        : expandedParticipationGroup === "not_started"
+          ? notStartedMembers
+          : expandedParticipationGroup === "no_survey"
+            ? noSurveyMembers
+            : [];
+
+  function handleJumpToStaff(staffId: string) {
+    setSelectedStaffId(staffId);
+    setViewMode("individual");
+  }
 
   return (
     <div className="space-y-4">
@@ -592,10 +688,16 @@ export function ManagerCompetencyDashboard() {
             <p className="text-xs text-slate-500">
               Tuần {windowStatus.weekKey} • Đã chuẩn bị sẵn{" "}
               <strong>
-                {teamOverview.pregeneratedCount}/{teamOverview.totalNurses}
+                {teamOverview.pregeneratedCount}/{participationSummary.totalEligible}
               </strong>{" "}
-              bộ câu hỏi • Đã có Radar:{" "}
-              <strong>{teamOverview.participatedCount}</strong> điều dưỡng
+              bộ câu hỏi • Tuần này:{" "}
+              <strong className="text-emerald-700">{participationSummary.completedCount} hoàn tất</strong>
+              {", "}
+              <strong className="text-amber-700">{participationSummary.inProgressCount} đang làm dở</strong>
+              {", "}
+              <strong className="text-slate-700">
+                {participationSummary.notStartedCount + participationSummary.noSurveyCount} chưa làm
+              </strong>
             </p>
           </div>
 
@@ -644,6 +746,190 @@ export function ManagerCompetencyDashboard() {
               {sendingInviteEmails ? "Đang gửi email..." : "Gửi email mời khảo sát (3 nhóm)"}
             </button>
           </div>
+        </div>
+
+        {/* Theo dõi tiến độ tham gia đánh giá năng lực tuần hiện tại */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-slate-900">
+                Theo dõi thành viên tham gia đánh giá năng lực (Tuần {windowStatus.weekKey})
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Bấm vào từng nhóm trạng thái để xem danh sách thành viên chi tiết (kể cả người đang làm dở chưa hoàn tất).
+              </p>
+            </div>
+            <span className="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-teal-800">
+              Đã từng tham gia: {participationSummary.everParticipatedCount}/
+              {participationSummary.totalEligible} TV
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedParticipationGroup((prev) =>
+                  prev === "completed" ? null : "completed",
+                )
+              }
+              className={`rounded-2xl border p-2.5 text-left transition ${
+                expandedParticipationGroup === "completed"
+                  ? "border-emerald-400 bg-emerald-50 ring-2 ring-emerald-200/70"
+                  : "border-emerald-200/80 bg-emerald-50/50 hover:bg-emerald-50"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-emerald-800">
+                <span>Đã hoàn tất</span>
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+              </div>
+              <p className="mt-1 font-mono text-lg font-bold text-emerald-900">
+                {participationSummary.completedCount}
+              </p>
+              <p className="text-[10px] text-emerald-700/80">Đã nộp bài tuần này</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedParticipationGroup((prev) =>
+                  prev === "in_progress" ? null : "in_progress",
+                )
+              }
+              className={`rounded-2xl border p-2.5 text-left transition ${
+                expandedParticipationGroup === "in_progress"
+                  ? "border-amber-400 bg-amber-50 ring-2 ring-amber-200/70"
+                  : "border-amber-200/80 bg-amber-50/60 hover:bg-amber-50"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-amber-900">
+                <span>Đang làm dở</span>
+                <Clock3 className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+              </div>
+              <p className="mt-1 font-mono text-lg font-bold text-amber-900">
+                {participationSummary.inProgressCount}
+              </p>
+              <p className="text-[10px] text-amber-800/80">Có câu trả lời, chưa nộp</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedParticipationGroup((prev) =>
+                  prev === "not_started" ? null : "not_started",
+                )
+              }
+              className={`rounded-2xl border p-2.5 text-left transition ${
+                expandedParticipationGroup === "not_started"
+                  ? "border-slate-400 bg-slate-100 ring-2 ring-slate-200"
+                  : "border-slate-200 bg-slate-50/70 hover:bg-slate-100/80"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-slate-700">
+                <span>Chưa bắt đầu</span>
+                <CircleDashed className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+              </div>
+              <p className="mt-1 font-mono text-lg font-bold text-slate-900">
+                {participationSummary.notStartedCount}
+              </p>
+              <p className="text-[10px] text-slate-500">Đã có đề, 0 câu trả lời</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedParticipationGroup((prev) =>
+                  prev === "no_survey" ? null : "no_survey",
+                )
+              }
+              className={`rounded-2xl border p-2.5 text-left transition ${
+                expandedParticipationGroup === "no_survey"
+                  ? "border-rose-300 bg-rose-50 ring-2 ring-rose-200/70"
+                  : "border-slate-200 bg-white hover:bg-slate-50"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-slate-600">
+                <span>Chưa sinh đề</span>
+                <Sparkles className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              </div>
+              <p className="mt-1 font-mono text-lg font-bold text-slate-800">
+                {participationSummary.noSurveyCount}
+              </p>
+              <p className="text-[10px] text-slate-500">Chưa có bộ đề tuần này</p>
+            </button>
+          </div>
+
+          {expandedParticipationGroup && (
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold text-slate-700">
+                  {expandedParticipationGroup === "completed"
+                    ? `Thành viên đã hoàn tất tuần ${windowStatus.weekKey} (${activeGroupMembers.length})`
+                    : expandedParticipationGroup === "in_progress"
+                      ? `Thành viên đang làm dở chưa hoàn tất (${activeGroupMembers.length})`
+                      : expandedParticipationGroup === "not_started"
+                        ? `Thành viên đã có bộ khảo sát nhưng chưa làm (${activeGroupMembers.length})`
+                        : `Thành viên chưa sinh bộ câu hỏi tuần này (${activeGroupMembers.length})`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setExpandedParticipationGroup(null)}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+                >
+                  Thu gọn ▴
+                </button>
+              </div>
+
+              {activeGroupMembers.length === 0 ? (
+                <p className="text-xs italic text-slate-500">
+                  Không có thành viên nào trong nhóm này.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {activeGroupMembers.map((rep) => {
+                    const p = getStaffParticipation(rep);
+                    const timeLabel = formatVnDateTime(p.lastActivityAt);
+                    return (
+                      <button
+                        key={rep.staffId}
+                        type="button"
+                        onClick={() => handleJumpToStaff(rep.staffId)}
+                        className={`inline-flex flex-wrap items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-[11px] transition hover:shadow-xs ${
+                          expandedParticipationGroup === "completed"
+                            ? "border-emerald-200 bg-white text-emerald-950 hover:border-emerald-400"
+                            : expandedParticipationGroup === "in_progress"
+                              ? "border-amber-300 bg-white text-amber-950 hover:border-amber-500"
+                              : "border-slate-200 bg-white text-slate-800 hover:border-teal-400"
+                        }`}
+                      >
+                        <span className="font-bold">{rep.staffName}</span>
+                        {rep.isExternal && (
+                          <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] font-medium text-slate-600">
+                            Ngoài PK
+                          </span>
+                        )}
+                        {p.status === "in_progress" && (
+                          <span className="rounded-md bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900">
+                            {p.answeredCount}/{p.totalQuestions || 24} câu ({p.completionPercent}%)
+                          </span>
+                        )}
+                        {p.status === "completed" && (
+                          <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
+                            {p.answeredCount}/{p.totalQuestions || 24} câu
+                          </span>
+                        )}
+                        {timeLabel && (
+                          <span className="font-mono text-[10px] text-slate-500">
+                            • {timeLabel}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* 2 thẻ tóm tắt nhanh: Định hướng nghề nghiệp & Mức độ sẵn sàng Bệnh viện */}
@@ -1112,71 +1398,130 @@ export function ManagerCompetencyDashboard() {
       {viewMode === "individual" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Cột danh sách nhân sự */}
-          <div className="glass-card rounded-3xl p-4 space-y-2 max-h-[540px] overflow-y-auto">
-            <p className="px-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              Danh sách điều dưỡng ({staffReports.length})
-            </p>
-            {staffReports.map((rep) => {
-              const selected = rep.staffId === activeStaff?.staffId;
-              return (
-                <button
-                  key={rep.staffId}
-                  type="button"
-                  onClick={() => setSelectedStaffId(rep.staffId)}
-                  className={`w-full rounded-2xl p-3 text-left transition ${
-                    selected
-                      ? "bg-teal-600 text-white shadow-sm"
-                      : "bg-white/80 text-slate-800 hover:bg-teal-50"
-                  }`}
-                >
-                  <p className="text-sm font-bold leading-snug break-words">{rep.staffName}</p>
-                  <p
-                    className={`mt-0.5 text-[11px] ${
-                      selected ? "text-teal-100" : "text-slate-500"
+          <div className="glass-card rounded-3xl p-4 space-y-2.5 max-h-[580px] overflow-y-auto">
+            <div className="space-y-2 px-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Danh sách điều dưỡng ({filteredStaffReports.length}/{staffReports.length})
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {(
+                  [
+                    { key: "all", label: `Tất cả (${staffReports.length})` },
+                    { key: "completed", label: `Hoàn tất (${completedMembers.length})` },
+                    { key: "in_progress", label: `Làm dở (${inProgressMembers.length})` },
+                    {
+                      key: "not_started",
+                      label: `Chưa làm (${notStartedMembers.length + noSurveyMembers.length})`,
+                    },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setParticipationFilter(tab.key)}
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      participationFilter === tab.key
+                        ? "bg-teal-600 text-white shadow-xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
-                    {rep.isExternal
-                      ? `${rep.primaryPositionName} • ${rep.completedWeeksCount} kỳ`
-                      : `${rep.primaryPositionName} • ${rep.totalHours} giờ • ${rep.completedWeeksCount} kỳ`}
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-1.5 pt-1.5 border-t border-current/10 text-[10px]">
-                    <div className="min-w-0">
-                      <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
-                        Định hướng:
-                      </span>
-                      <p
-                        className={`font-semibold leading-snug break-words ${
-                          selected ? "text-white" : "text-slate-700"
-                        }`}
-                      >
-                        {rep.strategicProfile?.dominantCareerLabel || "Chưa có dữ liệu"}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
-                        Sẵn sàng BV:
-                      </span>
-                      <p
-                        className={`font-mono font-bold ${
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {filteredStaffReports.length === 0 ? (
+              <p className="px-2 py-6 text-center text-xs text-slate-500">
+                Không có thành viên nào khớp bộ lọc trạng thái này.
+              </p>
+            ) : (
+              filteredStaffReports.map((rep) => {
+                const selected = rep.staffId === activeStaff?.staffId;
+                const p = getStaffParticipation(rep);
+                return (
+                  <button
+                    key={rep.staffId}
+                    type="button"
+                    onClick={() => setSelectedStaffId(rep.staffId)}
+                    className={`w-full rounded-2xl p-3 text-left transition ${
+                      selected
+                        ? "bg-teal-600 text-white shadow-sm"
+                        : "bg-white/80 text-slate-800 hover:bg-teal-50"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-bold leading-snug break-words">{rep.staffName}</p>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
                           selected
-                            ? "text-white"
-                            : rep.strategicProfile?.readinessTier === "high"
-                              ? "text-emerald-700"
-                              : rep.strategicProfile?.readinessTier === "medium"
-                                ? "text-amber-700"
-                                : "text-slate-500"
+                            ? "bg-white/20 text-white"
+                            : p.status === "completed"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : p.status === "in_progress"
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-slate-100 text-slate-600"
                         }`}
                       >
-                        {rep.strategicProfile?.avgReadinessScore !== null &&
-                        rep.strategicProfile?.avgReadinessScore !== undefined
-                          ? `${rep.strategicProfile.avgReadinessScore.toFixed(1)}/5`
-                          : "—"}
-                      </p>
+                        {p.status === "completed"
+                          ? "Hoàn tất"
+                          : p.status === "in_progress"
+                            ? `Làm dở ${p.answeredCount}/${p.totalQuestions || 24}`
+                            : p.status === "not_started"
+                              ? "Chưa làm"
+                              : "Chưa có đề"}
+                      </span>
                     </div>
-                  </div>
-                </button>
-              );
-            })}
+                    <p
+                      className={`mt-0.5 text-[11px] ${
+                        selected ? "text-teal-100" : "text-slate-500"
+                      }`}
+                    >
+                      {rep.isExternal
+                        ? `${rep.primaryPositionName} • ${rep.completedWeeksCount} kỳ hoàn tất`
+                        : `${rep.primaryPositionName} • ${rep.totalHours} giờ • ${rep.completedWeeksCount} kỳ`}
+                      {p.incompleteWeeksCount > 0 && p.status !== "in_progress"
+                        ? ` • ${p.incompleteWeeksCount} kỳ làm dở`
+                        : ""}
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5 pt-1.5 border-t border-current/10 text-[10px]">
+                      <div className="min-w-0">
+                        <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
+                          Định hướng:
+                        </span>
+                        <p
+                          className={`font-semibold leading-snug break-words ${
+                            selected ? "text-white" : "text-slate-700"
+                          }`}
+                        >
+                          {rep.strategicProfile?.dominantCareerLabel || "Chưa có dữ liệu"}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
+                          Sẵn sàng BV:
+                        </span>
+                        <p
+                          className={`font-mono font-bold ${
+                            selected
+                              ? "text-white"
+                              : rep.strategicProfile?.readinessTier === "high"
+                                ? "text-emerald-700"
+                                : rep.strategicProfile?.readinessTier === "medium"
+                                  ? "text-amber-700"
+                                  : "text-slate-500"
+                          }`}
+                        >
+                          {rep.strategicProfile?.avgReadinessScore !== null &&
+                          rep.strategicProfile?.avgReadinessScore !== undefined
+                            ? `${rep.strategicProfile.avgReadinessScore.toFixed(1)}/5`
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
           </div>
 
           {/* Cột Radar 5 vòng Benner & phân tích sâu */}
@@ -1199,6 +1544,81 @@ export function ManagerCompetencyDashboard() {
                       : `Mỏ neo giờ: Bậc ${activeStaff.anchorBennerLevel} (${activeStaff.totalHours}h)`}
                   </span>
                 </div>
+
+                {/* Trạng thái & tiến độ khảo sát tuần hiện tại của nhân sự */}
+                {activeParticipation && (
+                  <div
+                    className={`rounded-2xl border p-3.5 space-y-2 ${
+                      activeParticipation.status === "completed"
+                        ? "border-emerald-200 bg-emerald-50/50"
+                        : activeParticipation.status === "in_progress"
+                          ? "border-amber-200 bg-amber-50/60"
+                          : "border-slate-200 bg-slate-50/70"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+                          activeParticipation.status === "completed"
+                            ? "text-emerald-900"
+                            : activeParticipation.status === "in_progress"
+                              ? "text-amber-900"
+                              : "text-slate-700"
+                        }`}
+                      >
+                        {activeParticipation.status === "completed" ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : activeParticipation.status === "in_progress" ? (
+                          <Clock3 className="h-4 w-4 text-amber-600" />
+                        ) : (
+                          <CircleDashed className="h-4 w-4 text-slate-500" />
+                        )}
+                        Tuần {activeParticipation.weekKey}:{" "}
+                        {activeParticipation.status === "completed"
+                          ? "Đã hoàn tất bài đánh giá"
+                          : activeParticipation.status === "in_progress"
+                            ? "Đang làm dở (chưa bấm hoàn tất)"
+                            : activeParticipation.status === "not_started"
+                              ? "Đã có bộ khảo sát nhưng chưa bắt đầu"
+                              : "Chưa sinh bộ khảo sát tuần này"}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-800">
+                        {activeParticipation.totalQuestions > 0
+                          ? `${activeParticipation.answeredCount}/${activeParticipation.totalQuestions} câu (${activeParticipation.completionPercent}%)`
+                          : "0 câu"}
+                      </span>
+                    </div>
+
+                    {activeParticipation.totalQuestions > 0 && (
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/90 border border-slate-200/70">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            activeParticipation.status === "completed"
+                              ? "bg-emerald-500"
+                              : activeParticipation.status === "in_progress"
+                                ? "bg-amber-500"
+                                : "bg-slate-300"
+                          }`}
+                          style={{ width: `${activeParticipation.completionPercent}%` }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                      <span>
+                        {activeParticipation.lastActivityAt
+                          ? `Tương tác gần nhất: ${formatVnDateTime(activeParticipation.lastActivityAt)}`
+                          : "Chưa ghi nhận lượt trả lời nào trong tuần này."}
+                      </span>
+                      <span>
+                        Lịch sử: <strong>{activeStaff.completedWeeksCount}</strong> kỳ hoàn tất
+                        {activeParticipation.incompleteWeeksCount > 0
+                          ? ` • ${activeParticipation.incompleteWeeksCount} kỳ làm dở`
+                          : ""}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* 2 cột chỉ số tích lũy Định hướng nghề nghiệp & Sẵn sàng Bệnh viện (chỉ Quản lý thấy) */}
                 {activeStaff.strategicProfile && (
@@ -1524,7 +1944,11 @@ export function ManagerCompetencyDashboard() {
                   </>
                 ) : (
                   <p className="py-8 text-center text-sm text-slate-500">
-                    Nhân sự chưa hoàn thành kỳ khảo sát đầu tiên.
+                    {activeParticipation?.status === "in_progress"
+                      ? `Nhân sự đang làm dở tuần ${activeParticipation.weekKey} (${activeParticipation.answeredCount}/${activeParticipation.totalQuestions || 24} câu), chưa đủ dữ liệu hoàn tất để lập Radar chính thức.`
+                      : activeParticipation?.status === "not_started"
+                        ? `Nhân sự đã có bộ khảo sát tuần ${activeParticipation.weekKey} nhưng chưa bắt đầu trả lời câu nào.`
+                        : "Nhân sự chưa tham gia kỳ khảo sát nào."}
                   </p>
                 )}
               </>

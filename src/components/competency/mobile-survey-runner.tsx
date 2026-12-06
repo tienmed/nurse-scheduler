@@ -35,6 +35,7 @@ interface SurveyApiData {
     primaryPositionName: string;
     adjacentPositionNames: string[];
     totalHours: number;
+    isExternal?: boolean;
   };
   survey: {
     id: string;
@@ -69,6 +70,37 @@ interface SurveyApiData {
     completedAt: string;
   } | null;
   completedWeeksCount: number;
+  authSource?: "token" | "otp" | "google" | "demo";
+  personalRoadmap?: {
+    projectWeekNumber: number;
+    completedWeeksCount: number;
+    inProgressWeeksCount: number;
+    currentStageTitle: string;
+    stages: Array<{
+      key: string;
+      title: string;
+      description: string;
+      status: "completed" | "active" | "upcoming";
+    }>;
+    projectDirection: {
+      endGoal: string;
+      phaseFocus: string;
+      updatedAt: string | null;
+    };
+    personalFocus: {
+      mode: "explore" | "specialize";
+      targetPositionNames: string[];
+      cskhFocus: boolean;
+      bhytFocus: boolean;
+    };
+    weeklyTimeline: Array<{
+      weekKey: string;
+      status: "completed" | "in_progress" | "ready";
+      answeredCount: number;
+      totalQuestions: number;
+      completedAt: string | null;
+    }>;
+  };
 }
 
 const DOMAIN_BADGE_LABELS: Record<CompetencyDomainCode, string> = {
@@ -235,7 +267,15 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
 
   if (!data) return null;
 
-  const { windowStatus, staff, survey, latestSummary, personalReport, completedWeeksCount } = data;
+  const {
+    windowStatus,
+    staff,
+    survey,
+    latestSummary,
+    personalReport,
+    completedWeeksCount,
+    personalRoadmap,
+  } = data;
   const answeredCount = Object.keys(answers).length;
   const totalQ = survey?.totalQuestions || 24;
   const isCompletedThisWeek = survey?.status === "completed";
@@ -571,16 +611,165 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
               <p className="font-semibold text-slate-900">{windowStatus.nextOpenLabel}</p>
               <p className="text-slate-600">
                 Khung giờ mở cổng định kỳ: <strong>{windowStatus.windowLabel}</strong>. Trong tuần,
-                bạn có thể xem lại Biểu đồ Radar diễn tiến và đọc{" "}
-                <Link href="/magazine" className="font-semibold text-teal-700 underline">
-                  Tập san Điều dưỡng
-                </Link>{" "}
-                bên dưới.
+                bạn có thể theo dõi Lộ trình triển khai cá nhân, Đánh giá cá nhân và Biểu đồ Radar
+                diễn tiến ngay bên dưới
+                {!staff.isExternal && (
+                  <>
+                    {" "}
+                    hoặc đọc{" "}
+                    <Link href="/magazine" className="font-semibold text-teal-700 underline">
+                      Tập san Điều dưỡng
+                    </Link>
+                  </>
+                )}
+                .
               </p>
             </div>
           </div>
         )}
       </div>
+
+      {/* Lộ trình triển khai dự án theo cá nhân */}
+      {personalRoadmap && (
+        <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Lộ trình triển khai dự án của bạn
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {personalRoadmap.currentStageTitle}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-[11px] font-semibold text-teal-800">
+                Tuần dự án thứ {personalRoadmap.projectWeekNumber}
+              </span>
+              <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                Đã hoàn tất {personalRoadmap.completedWeeksCount} kỳ
+              </span>
+            </div>
+          </div>
+
+          {/* 4 giai đoạn triển khai */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {personalRoadmap.stages.map((st) => (
+              <div
+                key={st.key}
+                className={`rounded-2xl border p-3.5 transition ${
+                  st.status === "active"
+                    ? "border-teal-300 bg-teal-50/75 shadow-sm"
+                    : st.status === "completed"
+                      ? "border-emerald-200 bg-emerald-50/50"
+                      : "border-slate-200/80 bg-white/70"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-xs font-bold ${
+                      st.status === "active"
+                        ? "text-teal-900"
+                        : st.status === "completed"
+                          ? "text-emerald-800"
+                          : "text-slate-600"
+                    }`}
+                  >
+                    {st.title}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      st.status === "active"
+                        ? "bg-teal-600 text-white"
+                        : st.status === "completed"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {st.status === "active"
+                      ? "Đang đồng hành"
+                      : st.status === "completed"
+                        ? "Đã qua"
+                        : "Sắp tới"}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                  {st.description}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Định hướng & trọng tâm cá nhân */}
+          <div className="rounded-2xl bg-white/90 border border-slate-200/80 p-4 space-y-2.5">
+            <div className="text-xs font-bold text-slate-800">
+              Định hướng &amp; Trọng tâm phát triển hiện tại
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">
+              <strong className="text-slate-800">Trọng tâm giai đoạn:</strong>{" "}
+              {personalRoadmap.projectDirection.phaseFocus}
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700">
+                Vị trí hiện tại: {staff.primaryPositionName}
+              </span>
+              {personalRoadmap.personalFocus.targetPositionNames.length > 0 && (
+                <span className="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-[11px] font-medium text-teal-800">
+                  {personalRoadmap.personalFocus.mode === "specialize"
+                    ? "Định hướng chuyên sâu: "
+                    : "Định hướng mở rộng: "}
+                  {personalRoadmap.personalFocus.targetPositionNames.join(", ")}
+                </span>
+              )}
+              {personalRoadmap.personalFocus.cskhFocus && (
+                <span className="inline-flex items-center rounded-full bg-sky-50 border border-sky-200 px-2.5 py-1 text-[11px] font-medium text-sky-800">
+                  Trọng tâm CSKH trước &amp; trong khám
+                </span>
+              )}
+              {personalRoadmap.personalFocus.bhytFocus && (
+                <span className="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-medium text-indigo-800">
+                  Trọng tâm chuẩn hóa BHYT
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Lịch sử các tuần cá nhân */}
+          {personalRoadmap.weeklyTimeline.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-slate-800">
+                Nhật ký các kỳ khảo sát của bạn
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {personalRoadmap.weeklyTimeline.map((item) => {
+                  const [y, m, d] = item.weekKey.split("-");
+                  const vnWeekDate = d && m && y ? `${d}/${m}/${y}` : item.weekKey;
+                  return (
+                    <div
+                      key={item.weekKey}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs ${
+                        item.status === "completed"
+                          ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                          : item.status === "in_progress"
+                            ? "border-amber-200 bg-amber-50/70 text-amber-800"
+                            : "border-slate-200 bg-slate-50 text-slate-600"
+                      }`}
+                    >
+                      <span className="font-semibold">Tuần {vnWeekDate}</span>
+                      <span className="text-[11px] opacity-85">
+                        {item.status === "completed"
+                          ? `• Hoàn tất (${item.answeredCount}/${item.totalQuestions})`
+                          : item.status === "in_progress"
+                            ? `• Đang làm (${item.answeredCount}/${item.totalQuestions})`
+                            : "• Chưa bắt đầu"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Biểu đồ Radar 6 trục & Báo cáo Cá nhân theo diễn tiến */}
       <MobilePushReminderCard accessToken={accessToken} />

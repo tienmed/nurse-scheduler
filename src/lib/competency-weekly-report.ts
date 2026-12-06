@@ -33,7 +33,7 @@ import type {
   WeeklyOwnerStaffProgressItem,
   WeeklyReportExpertOpinion,
   WeeklyReportExpertPanelReview,
-  WeeklyShiftAssignment,
+  WeeklyAssignment,
   WeeklyTeamDomainTrendItem,
   WeeklyTeamEvaluationReport,
 } from "@/lib/types";
@@ -280,7 +280,7 @@ export interface BuildWeeklyReportsInput {
   staff: StaffMember[];
   externalSubscribers: ExternalSubscriber[];
   positions: Position[];
-  weeklySchedule: WeeklyShiftAssignment[];
+  weeklySchedule: WeeklyAssignment[];
   surveys: CompetencySurvey[];
   responses: CompetencyResponse[];
   summaries: CompetencySummary[];

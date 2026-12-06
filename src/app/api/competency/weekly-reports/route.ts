@@ -3,6 +3,7 @@ import { getAppData } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
+import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import {
   getWeeklyOwnerReport,
   getWeeklyTeamReport,
@@ -89,10 +90,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // scope === "team": Cho phép mọi nhân sự đã đăng nhập hoặc có token khảo sát hợp lệ
+    // scope === "team": Cho phép mọi nhân sự đã đăng nhập (Google / OTP 7 ngày) hoặc có token khảo sát hợp lệ
     const { authEnabled, user } = await getUserContext({ required: false });
     const tokenPayload = token ? verifyCompetencyAccessToken(token) : null;
-    if (authEnabled && !user && !tokenPayload) {
+    const otpSession = await readCompetencySessionFromCookies();
+    if (authEnabled && !user && !tokenPayload && !otpSession) {
       return NextResponse.json(
         { ok: false, error: "Vui lòng đăng nhập để xem Báo cáo Tập thể." },
         { status: 401 },

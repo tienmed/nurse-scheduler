@@ -6,6 +6,19 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-11] Theo Dõi Đủ 4 Trạng Thái Tham Gia Đánh Giá Năng Lực & Kiểm Định Nhanh Node ESM Trên Node v26
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Trang quản lý năng lực của Chủ dự án (`GET /api/competency/admin` + `ManagerCompetencyDashboard`) trước đây chỉ dựa vào `completedWeeksCount` (`store.summaries`), khiến các thành viên đã có bộ khảo sát và đang làm dở (`responses > 0`, chưa bấm hoàn tất) bị ẩn như người chưa làm.
+  2. Trên máy Windows cài Node v26.14 + OneDrive Files On-Demand, Vitest 5.1 gặp lỗi worker `TypeError: Cannot read properties of undefined (reading 'config')` và `tsc`/`eslint` dễ timeout nếu `node_modules` chưa pin cục bộ; `graphify` cài trong `$env:USERPROFILE\.local\bin\graphify.exe` có thể không nằm trong PATH mặc định.
+- **Quy tắc bắt buộc:**
+  1. Luôn tính và hiển thị đủ **4 trạng thái tham gia** tuần hiện tại qua module thuần `src/lib/competency-participation.ts`: `completed` (Đã hoàn tất), `in_progress` (Đang làm dở — đếm `questionIndex` duy nhất tránh đếm trùng khi đổi đáp án), `not_started` (Đã có đề, 0 câu), `no_survey` (Chưa sinh đề), áp dụng cho cả nội bộ và thành viên ngoài PK bật kênh `competency`.
+  2. Mốc tương tác gần nhất (`lastActivityAt`) chỉ tính khi `completed` hoặc `in_progress`, hiển thị chuẩn VN `dd/mm/yyyy, hh:mm:ss` (`Intl.DateTimeFormat('en-GB', { hourCycle: 'h23' }).formatToParts` + guard `24 → 00`); không đổi cấu trúc cột Google Sheets (`SHEET_HEADERS`).
+  3. Khi Vitest 5.1 lỗi worker trên Node v26, luôn giữ logic nghiệp vụ thuần trong `src/lib/*` để kiểm định tức thì (`< 1s`) bằng `node --import ./scripts/register-alias.mjs`, và chạy `graphify` bằng đường dẫn động `"$env:USERPROFILE\.local\bin\graphify.exe"` kèm `$env:GRAPHIFY_BACKEND='none'`.
+- **Phạm vi áp dụng:** [Competency Dashboard | Participation Tracking | Pure Logic Testing | Graphify Windows]
+
+---
+
 ### [P0-OPS-10] PWA Web Push Nhắc Khảo Sát 20:00 Chủ Nhật (Không Gửi Email), Dynamic Import `web-push` & Tách Logic Thuần Cho Vitest
 - **Ngày ghi nhận:** 2026-12-06
 - **Bối cảnh & Nguyên nhân gốc rễ:**
@@ -255,11 +268,11 @@
 - **Ngày ghi nhận:** 2026-11-10
 - **Bối cảnh & Nghiệp vụ:** Điều phối các vị trí then chốt (Tiếp nhận, Hồ sơ thời vụ, Hành chính KHNV).
 - **Quy tắc bắt buộc:**
-  1. **Tiếp nhận (Sảnh):**
+  1. **Tiếp nhận (Sảnh):** *(Đã cập nhật thay thế bởi `[P0-RULES-03]` từ 12/2026: ĐD Thủy rút khỏi nhóm xoay Tiếp nhận; luôn có Lyna hoặc Phúc Anh và đúng 2 người/ca khi chuyên khoa thiếu.)*
      - **Vị trí Tiếp nhận đúng 2 nhân sự/ca** (không bố trí dư 3 người).
      - Hiện thời **xoay đều giữa 3 điều dưỡng: Lyna (DD21), Phúc Anh (DD20), Thủy (DD11)** để đảm bảo công bằng và sẵn sàng thay thế khi 1 người vắng.
      - Khi có ≥ 2 người trong nhóm xoay nghỉ cùng ca mới bổ sung người khác và phát cảnh báo.
-  2. **Làm hồ sơ thời vụ (Nhập liệu KSK):**
+  2. **Làm hồ sơ thời vụ (Nhập liệu KSK):** *(Đã cập nhật thay thế bởi `[P0-RULES-03]` từ 12/2026: ĐD Thịnh dừng hoàn toàn vị trí nhập liệu/hỗ trợ hồ sơ KSK.)*
      - **Thịnh (Nguyễn Phú Thịnh - DD10)** chỉ làm công việc hồ sơ theo thời vụ; các tuần tiếp theo vẫn tiếp tục duy trì làm hồ sơ (không điều chuyển sang phòng khám lâm sàng).
   3. **Hành chính KHNV:**
      - **Tú Trang (Đặng Lê Tú Trang - DD01)** CHỈ làm những công việc hành chính tại phòng KHNV (không điều động sang làm hồ sơ KSK hay tiếp nhận).
@@ -382,13 +395,15 @@
      - Khi có đơn nghỉ phép trong tuần (dù tự động duyệt hay quản lý duyệt qua email), hệ thống tự động xác định các vị trí bị khuyết và gán ứng viên thay thế tối ưu nhất (#1, ưu tiên người rảnh ca).
      - Email gửi ĐD Nghĩa hiển thị rõ từng vị trí cùng Người thay thế được chỉ định và nút 1-Click: `⚡ ĐỒNG Ý CÁC VỊ TRÍ THAY THẾ & BÁO NHÂN SỰ` trỏ tới `/api/schedule/substitute-confirm?token=...`.
      - Nhấp link sẽ tự động cập nhật `weeklySchedule` trên Google Sheets (gán nhân sự mới kèm note "Thay thế ĐD [Tên]"), đồng thời gửi email thông báo riêng tới từng nhân sự nhận thêm ca kèm link xem toàn bộ lịch vị trí cá nhân (`/dang-ky-phep?tab=my-schedule`).
-  2. **Cơ cấu điều phối nhân sự & tập huấn chuyên môn:**
-     - **ĐD Hạnh (Ngọc Hạnh - DD02):** Bắt đầu tập huấn tại khâu Tiếp nhận sảnh.
-     - **ĐD Thịnh (Nguyễn Phú Thịnh - DD10):** Dừng làm hồ sơ KSK; rút tên khỏi vị trí Nhập liệu KSK; tạm thời không phân công vị trí cố định trên lịch nền.
-     - **ĐD Thủy (Đỗ Thị Thu Thủy - DD11):** Rút khỏi nhóm xoay Tiếp nhận; chuyển sang hoạt động chuyên trách tại toàn bộ khu vực Tầng trệt bên Trái (tùy tình hình mở phòng khám lâm sàng).
-     - **ĐD Lyna (Nguyễn Lyna - DD21):** Tiếp tục ở nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
+  2. **Cơ cấu điều phối nhân sự & tập huấn chuyên môn (Cập nhật 06/12/2026):**
+     - **ĐD Thịnh (Nguyễn Phú Thịnh - DD10):** Dừng hoàn toàn vị trí nhập liệu / Hỗ trợ hồ sơ KSK; không xếp KSK đè lên các ca lâm sàng (Cấp cứu, Đo sinh hiệu, Nội 2, Nội TK).
+     - **Nhóm Tiếp nhận (Sảnh):**
+       - **Luôn có ít nhất ĐD Lyna (DD21) hoặc ĐD Phúc Anh (DD20)** trong mọi ca để đảm bảo vận hành ổn định.
+       - **Khi nhân sự phòng khám chuyên khoa thiếu** (có người nghỉ ốm/nghỉ phép), Tiếp nhận **chỉ bố trí đúng 2 người/ca** (không giữ dư 3 người/ca).
+       - Khi kèm **ĐD Ngọc Hạnh (DD02)** tập huấn Tiếp nhận trong ngày thiếu người, ưu tiên ghép **1 người cứng (Lyna hoặc Phúc Anh) + Hạnh** (đủ 2 người), giải phóng nhân sự cứng còn lại hỗ trợ lâm sàng/Siêu âm/Đo sinh hiệu.
+     - **ĐD Thủy (Đỗ Thị Thu Thủy - DD11):** Rút khỏi nhóm xoay Tiếp nhận; chuyên trách khu vực Tầng trệt cánh trái (tránh kéo lên Lầu 2 trực Mắt khi Chuyền có thể đảm nhận).
+     - **ĐD Lyna (Nguyễn Lyna - DD21):** Nòng cốt nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
      - **ĐD Bích Thảo (Trần Bích Thảo - DD09):** Thường trực phòng Siêu âm (P1.6), đồng thời tập huấn thêm tại Đo sinh hiệu.
-     - **Nhóm Tiếp nhận mới:** Xoay chính giữa Lyna (DD21) và Phúc Anh (DD20), bắt đầu kèm ĐD Ngọc Hạnh (DD02) tập huấn.
 - **Phạm vi áp dụng:** [Schedule Rules | Room Assignment | Substitution Logic | Email Notification]
 
 ---

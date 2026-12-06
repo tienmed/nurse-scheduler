@@ -7,6 +7,7 @@ import { BookOpen, CalendarDays, ClipboardCheck, Compass } from "lucide-react";
 interface MobileBottomNavProps {
   surveyOpen?: boolean;
   surveyCompleted?: boolean;
+  externalOnly?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -43,8 +44,14 @@ const NAV_ITEMS = [
 export function MobileBottomNav({
   surveyOpen = false,
   surveyCompleted = false,
+  externalOnly = false,
 }: MobileBottomNavProps) {
   const pathname = usePathname() || "";
+
+  // [QWEN3] Điều dưỡng ngoài PK chỉ xem không gian Dự án Phát triển, không hiển thị thanh điều hướng nội bộ (Lịch tuần / Nghỉ phép)
+  if (externalOnly) {
+    return null;
+  }
 
   return (
     <nav

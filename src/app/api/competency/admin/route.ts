@@ -28,6 +28,10 @@ import {
   consultStaffOrientationWithExpertPanel,
   regenerateSingleQuestionWithAI,
 } from "@/lib/competency-ai";
+import {
+  computeStaffParticipation,
+  summarizeTeamParticipation,
+} from "@/lib/competency-participation";
 import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -106,6 +110,12 @@ export async function GET() {
       const ct = crossTrainingTargets[member.id];
       const staffResponses = store.responses.filter((r) => r.staffId === member.id);
       const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
+      const participation = computeStaffParticipation({
+        weekKey: windowStatus.weekKey,
+        currentSurvey,
+        staffSummaries: summaries,
+        staffResponses,
+      });
       const currentWeekResponses = currentSurvey
         ? staffResponses.filter((r) => r.surveyId === currentSurvey.id)
         : [];
@@ -141,6 +151,7 @@ export async function GET() {
         totalHours: profile.totalHours,
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
+        participation,
         latestSummary: latest || fallbackDraftSummary,
         strategicProfile,
         isExternal: false,
@@ -177,6 +188,12 @@ export async function GET() {
       );
       const staffResponses = store.responses.filter((r) => r.staffId === ext.id);
       const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
+      const participation = computeStaffParticipation({
+        weekKey: windowStatus.weekKey,
+        currentSurvey,
+        staffSummaries: summaries,
+        staffResponses,
+      });
       const currentWeekResponses = currentSurvey
         ? staffResponses.filter((r) => r.surveyId === currentSurvey.id)
         : [];
@@ -212,6 +229,7 @@ export async function GET() {
         totalHours: 0,
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
+        participation,
         latestSummary: latest || fallbackDraftSummary,
         strategicProfile,
         isExternal: true,
@@ -294,6 +312,10 @@ export async function GET() {
       staffReports.map((r) => r.strategicProfile),
       windowStatus.weekKey,
     );
+    const participationSummary = summarizeTeamParticipation(
+      windowStatus.weekKey,
+      staffReports.map((r) => r.participation),
+    );
 
     return NextResponse.json({
       ok: true,
@@ -308,6 +330,7 @@ export async function GET() {
         totalNurses: nursingStaff.length,
         participatedCount: completedReports.length,
         pregeneratedCount: staffReports.filter((r) => r.currentSurvey).length,
+        participationSummary,
         teamRadar: completedReports.length > 0 ? teamRadar : null,
         teamPrevRadar: prevCount > 0 ? teamPrevRadar : null,
         teamWeakDomains,

@@ -131,6 +131,7 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
           targets: [{ positionId: "pos-tn", positionName: "Tiếp nhận" }],
           mode: "explore",
           cskhFocus: true,
+          bhytFocus: false,
         },
       },
       anonymousFeedbacks: [{ text: "Tình huống tuần này rất sát thực tế", createdAt: "2026-12-06T12:00:00Z" }],

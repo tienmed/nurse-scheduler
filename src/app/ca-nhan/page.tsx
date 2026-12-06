@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { signIn } from "@/auth";
 import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { getUserContext, redirectIfExternalOnly } from "@/lib/session";
 import { getWeekStartFromInput } from "@/lib/date";
 import {
   isWeekendSurveyWindowOpen,
@@ -32,6 +32,10 @@ export default async function PersonalMobileHubPage({ searchParams }: PageProps)
   const { week } = await searchParams;
   const weekStart = getWeekStartFromInput(week);
   const { authEnabled, user } = await getUserContext({ required: false });
+
+  if (user?.email) {
+    await redirectIfExternalOnly(user.email);
+  }
 
   if (authEnabled && !user) {
     return (

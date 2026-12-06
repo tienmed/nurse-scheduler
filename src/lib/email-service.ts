@@ -2229,3 +2229,89 @@ export async function sendWeekendSurveyInviteEmail(
     errors,
   };
 }
+
+/**
+ * [QWEN3] Gửi mã OTP 6 số xác thực đăng nhập trang cá nhân Dự án Phát triển Năng lực.
+ */
+export async function sendCompetencyOtpEmail(params: {
+  to: string;
+  staffName: string;
+  otpCode: string;
+  expiresMinutes?: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  const transporter = getSmtpTransporter();
+  const smtpUser = process.env.SMTP_USER_NV;
+  if (!transporter || !smtpUser) {
+    return {
+      ok: false,
+      error: "Hệ thống gửi email SMTP chưa được cấu hình trên máy chủ.",
+    };
+  }
+
+  const expiresMinutes = params.expiresMinutes ?? 10;
+  const nowParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const pMap: Record<string, string> = {};
+  for (const part of nowParts) pMap[part.type] = part.value;
+  const vnHour = pMap.hour === "24" ? "00" : pMap.hour || "00";
+  const sentAtVn = `${pMap.day}/${pMap.month}/${pMap.year}, ${vnHour}:${pMap.minute}:${pMap.second}`;
+
+  const safeName = escapeEmailHtml(params.staffName || "Anh/Chị");
+  const safeOtp = escapeEmailHtml(params.otpCode);
+  const portalUrl = `${getBaseUrl()}/phat-trien`;
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:16px;background:#f0fdfa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #ccfbf1;overflow:hidden;">
+    <tr>
+      <td style="background:#0d9488;padding:20px 24px;color:#ffffff;">
+        <div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.9;">NurseFlow • Dự án Phát triển Năng lực</div>
+        <h1 style="margin:6px 0 0;font-size:18px;line-height:1.35;">Mã xác thực đăng nhập trang cá nhân</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Chào <strong>${safeName}</strong>,</p>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;">
+          Đây là mã OTP 6 số để mở trang cá nhân Dự án Phát triển (xem Lộ trình triển khai cá nhân, Đánh giá cá nhân và Biểu đồ Radar của riêng bạn):
+        </p>
+        <div style="margin:0 0 18px;padding:16px;background:#f0fdfa;border:1.5px dashed #14b8a6;border-radius:14px;text-align:center;">
+          <div style="font-size:32px;font-weight:800;letter-spacing:0.28em;color:#0f766e;font-family:'Courier New',monospace;">${safeOtp}</div>
+          <div style="margin-top:6px;font-size:12px;color:#475569;">Hiệu lực trong ${expiresMinutes} phút • Tạo lúc ${escapeEmailHtml(sentAtVn)} (GMT+7)</div>
+        </div>
+        <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#475569;">
+          Sau khi nhập đúng mã, phiên đăng nhập của bạn sẽ được duy trì trong <strong>7 ngày</strong> trên thiết bị này. Vui lòng không chia sẻ mã OTP này cho người khác.
+        </p>
+        <p style="margin:0;font-size:12px;color:#64748b;">
+          Truy cập lại bất kỳ lúc nào tại: <a href="${escapeEmailHtml(portalUrl)}" style="color:#0d9488;text-decoration:underline;">${escapeEmailHtml(portalUrl)}</a>
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  try {
+    await transporter.sendMail({
+      from: `"NurseFlow Phát Triển Năng Lực" <${smtpUser}>`,
+      to: params.to,
+      subject: `[NurseFlow] Mã OTP đăng nhập trang cá nhân: ${params.otpCode}`,
+      html,
+    });
+    return { ok: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi gửi email SMTP không xác định";
+    console.error("❌ [EmailService] Lỗi gửi email OTP:", message);
+    return { ok: false, error: "Không thể gửi email OTP qua SMTP lúc này." };
+  }
+}

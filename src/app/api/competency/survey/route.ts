@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
+import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import { confirmProjectConsentByEmail } from "@/lib/project-consent-store";
 import {
   COMPETENCY_DOMAIN_CODES,
@@ -16,6 +17,7 @@ import {
 import {
   addAnonymousFeedback,
   getCrossTrainingTargets,
+  getProjectDirection,
   getWeeklyHotspots,
   loadCompetencyStore,
   saveCompetencyResponse,
@@ -106,22 +108,24 @@ export async function GET(request: Request) {
   try {
     const reqUrl = new URL(request.url);
     const tokenPayload = verifyCompetencyAccessToken(reqUrl.searchParams.get("t"));
+    const otpSession = await readCompetencySessionFromCookies();
     const { authEnabled, user } = await getUserContext({ required: false });
-    if (authEnabled && !user && !tokenPayload) {
+    if (authEnabled && !user && !tokenPayload && !otpSession) {
       return NextResponse.json({ ok: false, error: "Chưa đăng nhập." }, { status: 401 });
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
-    const [appData, store, weeklyHotspots, crossTrainingTargets] = await Promise.all([
+    const [appData, store, weeklyHotspots, crossTrainingTargets, projectDirection] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
       getWeeklyHotspots(windowStatus.weekKey),
       getCrossTrainingTargets(),
+      getProjectDirection(),
     ]);
 
     const currentParticipant = resolveCurrentParticipant(
       appData,
-      tokenPayload?.email || user?.email || "",
+      tokenPayload?.email || otpSession?.email || user?.email || "",
     );
     if (!currentParticipant) {
       return NextResponse.json(
@@ -368,6 +372,145 @@ export async function GET(request: Request) {
           : null,
       personalReport,
       completedWeeksCount: historySummaries.length,
+      authSource: tokenPayload
+        ? "token"
+        : otpSession
+          ? "otp"
+          : user?.demo
+            ? "demo"
+            : "google",
+      personalRoadmap: (() => {
+        const allProjectWeeks = Array.from(
+          new Set([
+            ...store.surveys
+              .map((s) => s.weekKey)
+              .filter((wk) => /^\d{4}-\d{2}-\d{2}$/.test(wk)),
+            ...store.summaries
+              .map((sm) => sm.weekKey)
+              .filter((wk) => /^\d{4}-\d{2}-\d{2}$/.test(wk)),
+            windowStatus.weekKey,
+          ]),
+        ).sort();
+        const projectWeekNumber = Math.max(1, allProjectWeeks.indexOf(windowStatus.weekKey) + 1);
+
+        const staffSurveys = store.surveys
+          .filter(
+            (s) =>
+              s.staffId === currentParticipant.id &&
+              /^\d{4}-\d{2}-\d{2}$/.test(s.weekKey),
+          )
+          .sort((a, b) => b.weekKey.localeCompare(a.weekKey));
+
+        const summaryByWeek = new Map(historySummaries.map((sm) => [sm.weekKey, sm]));
+        const responseCountByWeek = new Map<string, Set<number>>();
+        for (const resp of store.responses) {
+          if (resp.staffId !== currentParticipant.id) continue;
+          const set = responseCountByWeek.get(resp.weekKey) || new Set<number>();
+          set.add(resp.questionIndex);
+          responseCountByWeek.set(resp.weekKey, set);
+        }
+
+        const weekKeysMerged = Array.from(
+          new Set([
+            ...staffSurveys.map((s) => s.weekKey),
+            ...historySummaries.map((sm) => sm.weekKey),
+          ]),
+        )
+          .sort((a, b) => b.localeCompare(a))
+          .slice(0, 8);
+
+        const weeklyTimeline = weekKeysMerged.map((wk) => {
+          const sv = staffSurveys.find((s) => s.weekKey === wk);
+          const sm = summaryByWeek.get(wk);
+          const answeredCount = responseCountByWeek.get(wk)?.size ?? (sm ? sv?.questions.length || 24 : 0);
+          const totalQuestions = sv?.questions.length || 24;
+          const status: "completed" | "in_progress" | "ready" =
+            sm || sv?.status === "completed"
+              ? "completed"
+              : answeredCount > 0 || sv?.status === "in_progress"
+                ? "in_progress"
+                : "ready";
+          return {
+            weekKey: wk,
+            status,
+            answeredCount,
+            totalQuestions,
+            completedAt: sm?.completedAt || null,
+          };
+        });
+
+        const completedCount = historySummaries.length;
+        const inProgressCount = weeklyTimeline.filter((w) => w.status === "in_progress").length;
+
+        const activeStageIndex =
+          completedCount === 0
+            ? 0
+            : completedCount <= 2
+              ? 1
+              : completedCount <= 5
+                ? 2
+                : 3;
+
+        const stages = [
+          {
+            key: "kickoff",
+            title: "Giai đoạn 1: Khởi động & Bản đồ năng lực ban đầu",
+            description: "Làm quen nhịp khảo sát nhẹ nhàng và thiết lập biểu đồ Radar 6 trục đầu tiên.",
+          },
+          {
+            key: "foundation",
+            title: "Giai đoạn 2: Củng cố nền tảng & Tự phản chiếu",
+            description: "Theo dõi diễn tiến qua từng tuần với các tình huống sát thực tế vị trí.",
+          },
+          {
+            key: "expand",
+            title: "Giai đoạn 3: Mở rộng định hướng & Nâng tầm nghề nghiệp",
+            description: "Tập trung trọng tâm phát triển riêng theo định hướng của Chủ dự án.",
+          },
+          {
+            key: "mastery",
+            title: "Giai đoạn 4: Phát triển bền vững dài hạn",
+            description: "Duy trì phong độ chuyên môn và sẵn sàng cho các mục tiêu nghề nghiệp mới.",
+          },
+        ].map((st, idx) => ({
+          ...st,
+          status:
+            idx < activeStageIndex
+              ? ("completed" as const)
+              : idx === activeStageIndex
+                ? ("active" as const)
+                : ("upcoming" as const),
+        }));
+
+        const orientation = crossTrainingTargets[currentParticipant.id] || null;
+        const targetPositionNames = orientation?.targets?.length
+          ? orientation.targets.map((t) => t.positionName).filter(Boolean)
+          : orientation?.positionName
+            ? [orientation.positionName]
+            : [];
+
+        return {
+          projectWeekNumber,
+          completedWeeksCount: completedCount,
+          inProgressWeeksCount: inProgressCount,
+          currentStageTitle: stages[activeStageIndex].title,
+          stages,
+          projectDirection: {
+            endGoal: projectDirection.endGoal,
+            phaseFocus: projectDirection.phaseFocus,
+            updatedAt: projectDirection.updatedAt || null,
+          },
+          personalFocus: {
+            mode: orientation?.mode || "explore",
+            targetPositionNames,
+            cskhFocus: Boolean(orientation?.cskhFocus),
+            bhytFocus: currentParticipant.isExternal
+              ? Boolean(orientation?.bhytFocus)
+              : orientation?.bhytFocus !== false,
+          },
+          weeklyTimeline,
+        };
+      })(),
     });
   } catch (error) {
     console.error("❌ [API competency/survey GET] Lỗi:", error);
@@ -390,8 +533,9 @@ export async function POST(request: Request) {
     const tokenPayload = verifyCompetencyAccessToken(
       typeof body?.accessToken === "string" ? body.accessToken : reqUrl.searchParams.get("t"),
     );
+    const otpSession = await readCompetencySessionFromCookies();
     const { authEnabled, user } = await getUserContext({ required: false });
-    if (authEnabled && !user && !tokenPayload) {
+    if (authEnabled && !user && !tokenPayload && !otpSession) {
       return NextResponse.json({ ok: false, error: "Chưa đăng nhập." }, { status: 401 });
     }
 
@@ -417,7 +561,7 @@ export async function POST(request: Request) {
 
     const currentParticipant = resolveCurrentParticipant(
       appData,
-      tokenPayload?.email || user?.email || "",
+      tokenPayload?.email || otpSession?.email || user?.email || "",
     );
     if (!currentParticipant) {
       return NextResponse.json({ ok: false, error: "Không tìm thấy hồ sơ điều dưỡng." }, { status: 404 });

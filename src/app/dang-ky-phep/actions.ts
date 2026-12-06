@@ -4,7 +4,7 @@ import { format, parseISO } from "date-fns";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAppData, invalidateAppDataCache, upsertManyLeaveRequests, calculateYearlyApprovedLeaveStats, writeAppDataKeysToSheets } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { getUserContext, isExternalOnlyEmail } from "@/lib/session";
 import {
   sendLeaveApprovalRequestEmail,
   sendLeaveApprovedNotificationEmail,
@@ -42,6 +42,9 @@ export async function submitLeavePortalAction(formData: FormData) {
     const { user } = await getUserContext({ required: false });
     if (!user?.email) {
       throw new Error("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.");
+    }
+    if (await isExternalOnlyEmail(user.email)) {
+      throw new Error("Tài khoản tham gia Dự án Phát triển ngoài phòng khám không thuộc phạm vi đăng ký nghỉ phép nội bộ.");
     }
 
     const data = await getAppData();

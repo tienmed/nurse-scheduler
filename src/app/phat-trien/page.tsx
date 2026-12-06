@@ -1,9 +1,18 @@
 import Link from "next/link";
 import { Compass, HeartHandshake, HeartPulse, ShieldCheck } from "lucide-react";
 import { signIn } from "@/auth";
+import { getAppData } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
+import {
+  isExternalOnlyParticipant,
+  readCompetencySessionFromCookies,
+} from "@/lib/competency-otp";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
+import {
+  CompetencyOtpLogoutButton,
+  EmailOtpLoginCard,
+} from "@/components/competency/email-otp-login-card";
 import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
 import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
 import { WeeklyTeamReportView } from "@/components/competency/weekly-team-report-view";
@@ -30,23 +39,38 @@ interface PageProps {
 export default async function CompetencyDevelopmentPage({ searchParams }: PageProps) {
   const { view, tab, t } = await searchParams;
   const tokenPayload = verifyCompetencyAccessToken(t);
-  const { authEnabled, user } = await getUserContext({ required: false });
+  const otpSession = await readCompetencySessionFromCookies();
+  const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
   const windowStatus = isWeekendSurveyWindowOpen();
 
-  if (authEnabled && !user && !tokenPayload) {
+  if (authEnabled && !user && !tokenPayload && !otpSession) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl border border-slate-200/80 text-center space-y-5">
+      <div className="min-h-screen bg-gradient-to-b from-teal-50/70 via-slate-50 to-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-7 shadow-xl border border-slate-200/80 text-center space-y-5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-100 text-teal-700">
             <HeartPulse className="h-7 w-7" />
           </div>
-          <div className="space-y-2">
-            <h1 className="text-xl font-bold text-slate-900">Phát triển Năng lực Điều dưỡng</h1>
-            <p className="text-sm text-slate-500">
-              Đăng nhập bằng tài khoản cơ quan để tham gia khảo sát cuối tuần và xem Biểu đồ Radar
-              diễn tiến cá nhân.
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-bold text-slate-900">Dự án Phát triển Năng lực</h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Xem lộ trình triển khai cá nhân, đánh giá cá nhân, Biểu đồ Radar và tham gia khảo sát
+              cuối tuần.
             </p>
           </div>
+
+          <EmailOtpLoginCard />
+
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase">
+              <span className="bg-white px-2.5 text-slate-400 font-medium">
+                Hoặc nhân sự nội bộ phòng khám
+              </span>
+            </div>
+          </div>
+
           <form
             action={async () => {
               "use server";
@@ -55,7 +79,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
           >
             <button
               type="submit"
-              className="w-full rounded-2xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-600/20 hover:bg-teal-700"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"
             >
               Đăng nhập bằng Google cơ quan
             </button>
@@ -65,11 +89,18 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
     );
   }
 
+  const activeEmail = (tokenPayload?.email || otpSession?.email || user?.email || "").toLowerCase();
+  const appData = await getAppData({ ignoreHorizon: true });
+  const isExternalOnly =
+    Boolean(otpSession?.isExternal) ||
+    isExternalOnlyParticipant(appData, activeEmail);
+
   const isManager =
-    !authEnabled ||
-    user?.role === "admin" ||
-    user?.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase());
+    !isExternalOnly &&
+    (!authEnabled ||
+      user?.role === "admin" ||
+      user?.role === "coordinator" ||
+      PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase()));
 
   const activeView =
     view === "quan-ly" && isManager
@@ -99,24 +130,29 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/ca-nhan"
-              className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              App Cá nhân
-            </Link>
-            <Link
-              href="/dang-ky-phep"
-              className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Nghỉ phép
-            </Link>
-            <Link
-              href="/magazine"
-              className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Tập san
-            </Link>
+            {!isExternalOnly && (
+              <>
+                <Link
+                  href="/ca-nhan"
+                  className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  App Cá nhân
+                </Link>
+                <Link
+                  href="/dang-ky-phep"
+                  className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Nghỉ phép
+                </Link>
+                <Link
+                  href="/magazine"
+                  className="hidden md:inline-flex rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Tập san
+                </Link>
+              </>
+            )}
+            {otpSession && !user && <CompetencyOtpLogoutButton />}
           </div>
         </div>
       </header>
@@ -169,7 +205,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
         )}
       </main>
 
-      <MobileBottomNav surveyOpen={windowStatus.isOpen} />
+      <MobileBottomNav surveyOpen={windowStatus.isOpen} externalOnly={isExternalOnly} />
     </div>
   );
 }

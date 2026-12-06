@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
+import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import {
   listWebPushSubscriptions,
   pruneWebPushSubscriptions,
@@ -17,9 +18,10 @@ export async function POST(request: Request) {
     const reqUrl = new URL(request.url);
     const tokenRaw = reqUrl.searchParams.get("t");
     const tokenPayload = verifyCompetencyAccessToken(tokenRaw);
+    const otpSession = await readCompetencySessionFromCookies();
     const { authEnabled, user } = await getUserContext({ required: false });
 
-    if (authEnabled && !user && !tokenPayload) {
+    if (authEnabled && !user && !tokenPayload && !otpSession) {
       return NextResponse.json(
         { ok: false, error: "Chưa xác thực người dùng." },
         { status: 401 },

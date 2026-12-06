@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
+import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import {
   listWebPushSubscriptions,
   removeWebPushSubscription,
@@ -18,13 +19,14 @@ async function resolvePushActor(request: Request): Promise<{
 } | null> {
   const reqUrl = new URL(request.url);
   const tokenPayload = verifyCompetencyAccessToken(reqUrl.searchParams.get("t"));
+  const otpSession = await readCompetencySessionFromCookies();
   const { authEnabled, user } = await getUserContext({ required: false });
 
-  if (authEnabled && !user && !tokenPayload) {
+  if (authEnabled && !user && !tokenPayload && !otpSession) {
     return null;
   }
 
-  const email = (tokenPayload?.email || user?.email || "").trim().toLowerCase();
+  const email = (tokenPayload?.email || otpSession?.email || user?.email || "").trim().toLowerCase();
   const appData = await getAppData({ ignoreHorizon: true });
 
   if (tokenPayload?.staffId) {
