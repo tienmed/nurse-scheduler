@@ -6,6 +6,7 @@ import {
   aggregateStaffStrategicProfile,
   aggregateTeamStrategicOverview,
   COMPETENCY_DOMAIN_CODES,
+  computeRadarCoverageFromResponses,
   isWeekendSurveyWindowOpen,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
@@ -105,6 +106,32 @@ export async function GET() {
       const ct = crossTrainingTargets[member.id];
       const staffResponses = store.responses.filter((r) => r.staffId === member.id);
       const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
+      const currentWeekResponses = currentSurvey
+        ? staffResponses.filter((r) => r.surveyId === currentSurvey.id)
+        : [];
+      const fallbackDraftSummary =
+        !latest && currentWeekResponses.length > 0 && currentSurvey
+          ? (() => {
+              const cov = computeRadarCoverageFromResponses(currentWeekResponses, null);
+              const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
+                .sort((a, b) => cov.radar[a] - cov.radar[b])
+                .slice(0, 2);
+              return {
+                id: `draft-${currentSurvey.weekKey}-${member.id}`,
+                weekKey: currentSurvey.weekKey,
+                staffId: member.id,
+                staffName: member.name,
+                radar: cov.radar,
+                prevRadar: null,
+                weakDomains,
+                aiNarrativeNurse: "",
+                aiInsightManager: `[Bản nháp sơ bộ — ${cov.answeredTotalCount}/${currentSurvey.questions.length} câu, phủ ${cov.coveredDomains.length}/6 miền]: Điều dưỡng đang làm dở khảo sát tuần này; Radar thể hiện kết quả bước đầu theo các câu đã chọn.`,
+                completedAt:
+                  currentWeekResponses[currentWeekResponses.length - 1]?.answeredAt ||
+                  currentSurvey.updatedAt,
+              };
+            })()
+          : null;
 
       return {
         staffId: member.id,
@@ -114,7 +141,7 @@ export async function GET() {
         totalHours: profile.totalHours,
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
-        latestSummary: latest,
+        latestSummary: latest || fallbackDraftSummary,
         strategicProfile,
         isExternal: false,
         externalUnit: "",
@@ -123,6 +150,7 @@ export async function GET() {
         orientationTargets: ct?.targets || [],
         orientationMode: ct?.mode || "explore",
         cskhFocus: Boolean(ct?.cskhFocus),
+        bhytFocus: ct ? ct.bhytFocus : true,
         expertConsultation: expertConsultations[member.id] || null,
         currentSurvey: currentSurvey
           ? {
@@ -149,6 +177,32 @@ export async function GET() {
       );
       const staffResponses = store.responses.filter((r) => r.staffId === ext.id);
       const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
+      const currentWeekResponses = currentSurvey
+        ? staffResponses.filter((r) => r.surveyId === currentSurvey.id)
+        : [];
+      const fallbackDraftSummary =
+        !latest && currentWeekResponses.length > 0 && currentSurvey
+          ? (() => {
+              const cov = computeRadarCoverageFromResponses(currentWeekResponses, null);
+              const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
+                .sort((a, b) => cov.radar[a] - cov.radar[b])
+                .slice(0, 2);
+              return {
+                id: `draft-${currentSurvey.weekKey}-${ext.id}`,
+                weekKey: currentSurvey.weekKey,
+                staffId: ext.id,
+                staffName: ext.name,
+                radar: cov.radar,
+                prevRadar: null,
+                weakDomains,
+                aiNarrativeNurse: "",
+                aiInsightManager: `[Bản nháp sơ bộ — ${cov.answeredTotalCount}/${currentSurvey.questions.length} câu, phủ ${cov.coveredDomains.length}/6 miền]: Điều dưỡng đang làm dở khảo sát tuần này; Radar thể hiện kết quả bước đầu theo các câu đã chọn.`,
+                completedAt:
+                  currentWeekResponses[currentWeekResponses.length - 1]?.answeredAt ||
+                  currentSurvey.updatedAt,
+              };
+            })()
+          : null;
 
       return {
         staffId: ext.id,
@@ -158,7 +212,7 @@ export async function GET() {
         totalHours: 0,
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
-        latestSummary: latest,
+        latestSummary: latest || fallbackDraftSummary,
         strategicProfile,
         isExternal: true,
         externalUnit: ext.unit || "Ngoài PK",
@@ -167,6 +221,7 @@ export async function GET() {
         orientationTargets: [],
         orientationMode: "explore" as const,
         cskhFocus: false,
+        bhytFocus: profile.primaryGroup !== "dieu_duong_tong_quat",
         expertConsultation: expertConsultations[ext.id] || null,
         currentSurvey: currentSurvey
           ? {
@@ -184,8 +239,10 @@ export async function GET() {
 
     const staffReports = [...internalReports, ...externalReports];
 
-    // Tính trung bình Radar toàn đội ngũ nội bộ phòng khám (cho chế độ họp giao ban ẩn tên)
-    const completedReports = internalReports.filter((r) => r.latestSummary);
+    // Tính trung bình Radar toàn đội ngũ nội bộ phòng khám (chỉ tính các bản đã hoàn tất chính thức)
+    const completedReports = internalReports.filter(
+      (r) => r.completedWeeksCount > 0 && r.latestSummary,
+    );
     const teamRadar: CompetencyRadarScores = {
       C1: 0,
       C2: 0,
@@ -324,6 +381,7 @@ export async function POST(request: Request) {
           ? (body.mode as "explore" | "specialize")
           : undefined;
       const cskhFocus = typeof body?.cskhFocus === "boolean" ? body.cskhFocus : undefined;
+      const bhytFocus = typeof body?.bhytFocus === "boolean" ? body.bhytFocus : undefined;
 
       if (!staffId) {
         return NextResponse.json({ ok: false, error: "Thiếu staffId." }, { status: 400 });
@@ -332,6 +390,7 @@ export async function POST(request: Request) {
         targets,
         mode,
         cskhFocus,
+        bhytFocus,
         positionId,
         positionName,
       });
@@ -360,9 +419,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "Không tìm thấy nhân sự." }, { status: 404 });
       }
 
-      const primaryPositionName = member
-        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule).primaryPositionName
-        : resolveExternalNurseProfile(extMember!).primaryPositionName;
+      const primaryProfile = member
+        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
+        : resolveExternalNurseProfile(extMember!);
+      const primaryPositionName = primaryProfile.primaryPositionName;
+      const isExternalGeneral = primaryProfile.primaryGroup === "dieu_duong_tong_quat";
       const staffName = member ? member.name : extMember!.name;
       const ct = crossTrainingTargets[staffId];
 
@@ -379,6 +440,7 @@ export async function POST(request: Request) {
         orientationTargets: ct?.targets || [],
         orientationMode: ct?.mode || "explore",
         cskhFocus: Boolean(ct?.cskhFocus),
+        bhytFocus: isExternalGeneral ? false : (ct ? ct.bhytFocus : true),
         summaries,
         surveys,
         responses,

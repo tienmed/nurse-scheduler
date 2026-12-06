@@ -6,7 +6,7 @@ import { confirmProjectConsentByEmail } from "@/lib/project-consent-store";
 import {
   COMPETENCY_DOMAIN_CODES,
   computeAdaptivePlan,
-  computeRadarFromResponses,
+  computeRadarCoverageFromResponses,
   encodeStrategicSourceRef,
   isWeekendSurveyWindowOpen,
   resolveExternalNurseProfile,
@@ -23,8 +23,10 @@ import {
   saveCompetencySurvey,
 } from "@/lib/competency-store";
 import {
+  buildPersonalReportInsights,
   generateLongitudinalNarrativeWithAI,
   generatePersonalizedSurveyQuestions,
+  type PersonalReportSummary,
 } from "@/lib/competency-ai";
 import type {
   CompetencyDomainCode,
@@ -182,6 +184,148 @@ export async function GET(request: Request) {
 
     const latestSummary = historySummaries[0] || null;
 
+    // [QWEN3] Dựng Báo cáo cá nhân & Radar từ dữ liệu hiện có (kể cả làm dở chưa bấm Hoàn tất hoặc hoàn tất bán phần)
+    let personalReport: PersonalReportSummary | null = null;
+    if (tokenPayload?.mode !== "trial") {
+      if (survey && draftResponses.length > 0) {
+        const prevBeforeCurrent =
+          historySummaries.find((sm) => sm.weekKey !== survey!.weekKey) || null;
+        const thisWeekSummary =
+          historySummaries.find((sm) => sm.weekKey === survey!.weekKey) || null;
+        const coverage = computeRadarCoverageFromResponses(
+          draftResponses,
+          prevBeforeCurrent?.radar || null,
+        );
+        const totalQuestions = survey.questions.length || 24;
+        const isPartial =
+          coverage.answeredTotalCount < totalQuestions || coverage.missingDomains.length > 0;
+        const isDraft = !thisWeekSummary;
+        const insights = buildPersonalReportInsights({
+          staffName: currentParticipant.name,
+          primaryPositionName: profile.primaryPositionName,
+          currentRadar: coverage.radar,
+          prevRadar: prevBeforeCurrent?.radar || null,
+          coveredDomains: coverage.coveredDomains,
+          missingDomains: coverage.missingDomains,
+          answeredCount: coverage.answeredTotalCount,
+          totalQuestions,
+          isDraft,
+        });
+        personalReport = {
+          weekKey: survey.weekKey,
+          radar: coverage.radar,
+          prevRadar: prevBeforeCurrent?.radar || null,
+          coveredDomains: coverage.coveredDomains,
+          missingDomains: coverage.missingDomains,
+          answeredCount: coverage.answeredTotalCount,
+          totalQuestions,
+          isPartial,
+          isDraft,
+          aiNarrativeNurse: thisWeekSummary
+            ? thisWeekSummary.aiNarrativeNurse
+            : insights.instantNarrativeNurse,
+          highlights: insights.highlights,
+          completionBenefitNote: insights.completionBenefitNote,
+          completedAt:
+            thisWeekSummary?.completedAt ||
+            draftResponses[draftResponses.length - 1]?.answeredAt ||
+            survey.updatedAt,
+        };
+      } else if (latestSummary) {
+        const latestWeekResponses = store.responses.filter(
+          (r) => r.staffId === currentParticipant.id && r.weekKey === latestSummary.weekKey,
+        );
+        const latestWeekSurvey = store.surveys.find(
+          (s) => s.staffId === currentParticipant.id && s.weekKey === latestSummary.weekKey,
+        );
+        const totalQuestions = latestWeekSurvey?.questions.length || 24;
+        const coverage =
+          latestWeekResponses.length > 0
+            ? computeRadarCoverageFromResponses(latestWeekResponses, latestSummary.prevRadar)
+            : null;
+        const coveredDomains = coverage
+          ? coverage.coveredDomains
+          : [...COMPETENCY_DOMAIN_CODES];
+        const missingDomains = coverage ? coverage.missingDomains : [];
+        const answeredCount = coverage ? coverage.answeredTotalCount : totalQuestions;
+        const isPartial = answeredCount < totalQuestions || missingDomains.length > 0;
+        const insights = buildPersonalReportInsights({
+          staffName: currentParticipant.name,
+          primaryPositionName: profile.primaryPositionName,
+          currentRadar: latestSummary.radar,
+          prevRadar: latestSummary.prevRadar,
+          coveredDomains,
+          missingDomains,
+          answeredCount,
+          totalQuestions,
+          isDraft: false,
+        });
+        personalReport = {
+          weekKey: latestSummary.weekKey,
+          radar: latestSummary.radar,
+          prevRadar: latestSummary.prevRadar,
+          coveredDomains,
+          missingDomains,
+          answeredCount,
+          totalQuestions,
+          isPartial,
+          isDraft: false,
+          aiNarrativeNurse: latestSummary.aiNarrativeNurse,
+          highlights: insights.highlights,
+          completionBenefitNote: insights.completionBenefitNote,
+          completedAt: latestSummary.completedAt,
+        };
+      } else {
+        // Trường hợp chưa có summary nào nhưng từng trả lời dở ở một kỳ trước đó
+        const allStaffResponses = store.responses.filter(
+          (r) => r.staffId === currentParticipant.id,
+        );
+        if (allStaffResponses.length > 0) {
+          const latestDraftWeekKey = [...new Set(allStaffResponses.map((r) => r.weekKey))]
+            .sort((a, b) => b.localeCompare(a))[0];
+          const weekResponses = allStaffResponses.filter(
+            (r) => r.weekKey === latestDraftWeekKey,
+          );
+          const weekSurvey = store.surveys.find(
+            (s) => s.staffId === currentParticipant.id && s.weekKey === latestDraftWeekKey,
+          );
+          const totalQuestions = weekSurvey?.questions.length || 24;
+          const coverage = computeRadarCoverageFromResponses(weekResponses, null);
+          const isPartial =
+            coverage.answeredTotalCount < totalQuestions || coverage.missingDomains.length > 0;
+          const insights = buildPersonalReportInsights({
+            staffName: currentParticipant.name,
+            primaryPositionName: profile.primaryPositionName,
+            currentRadar: coverage.radar,
+            prevRadar: null,
+            coveredDomains: coverage.coveredDomains,
+            missingDomains: coverage.missingDomains,
+            answeredCount: coverage.answeredTotalCount,
+            totalQuestions,
+            isDraft: true,
+          });
+          personalReport = {
+            weekKey: latestDraftWeekKey,
+            radar: coverage.radar,
+            prevRadar: null,
+            coveredDomains: coverage.coveredDomains,
+            missingDomains: coverage.missingDomains,
+            answeredCount: coverage.answeredTotalCount,
+            totalQuestions,
+            isPartial,
+            isDraft: true,
+            aiNarrativeNurse: insights.instantNarrativeNurse,
+            highlights: insights.highlights,
+            completionBenefitNote: insights.completionBenefitNote,
+            completedAt:
+              weekResponses[weekResponses.length - 1]?.answeredAt ||
+              weekSurvey?.updatedAt ||
+              new Date().toISOString(),
+          };
+        }
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       windowStatus,
@@ -205,15 +349,24 @@ export async function GET(request: Request) {
       savedAnswers: tokenPayload?.mode === "trial" ? {} : savedAnswers,
       accessMode: tokenPayload?.mode || "official",
       consentGroup: tokenPayload?.consentGroup || "accepted",
-      latestSummary: latestSummary
+      latestSummary: personalReport
         ? {
-            weekKey: latestSummary.weekKey,
-            radar: latestSummary.radar,
-            prevRadar: latestSummary.prevRadar,
-            aiNarrativeNurse: latestSummary.aiNarrativeNurse,
-            completedAt: latestSummary.completedAt,
+            weekKey: personalReport.weekKey,
+            radar: personalReport.radar,
+            prevRadar: personalReport.prevRadar,
+            aiNarrativeNurse: personalReport.aiNarrativeNurse,
+            completedAt: personalReport.completedAt,
           }
-        : null,
+        : latestSummary
+          ? {
+              weekKey: latestSummary.weekKey,
+              radar: latestSummary.radar,
+              prevRadar: latestSummary.prevRadar,
+              aiNarrativeNurse: latestSummary.aiNarrativeNurse,
+              completedAt: latestSummary.completedAt,
+            }
+          : null,
+      personalReport,
       completedWeeksCount: historySummaries.length,
     });
   } catch (error) {
@@ -377,7 +530,8 @@ export async function POST(request: Request) {
         .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
       const prevRadar = prevSummaries[0]?.radar || null;
       // Tính năng lực dựa trên đúng những câu có trả lời; miền chưa trả lời giữ mốc kỳ trước (nếu có)
-      const currentRadar = computeRadarFromResponses(finalResponses, prevRadar);
+      const coverage = computeRadarCoverageFromResponses(finalResponses, prevRadar);
+      const currentRadar = coverage.radar;
 
       // Xác định 2 miền thấp nhất để thúc đẩy tuần kế tiếp
       const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
@@ -395,9 +549,26 @@ export async function POST(request: Request) {
           prevRadar,
           weakDomains,
           completedWeeksCount: prevSummaries.length + 1,
-          answeredCount: finalResponses.length,
+          answeredCount: coverage.answeredTotalCount,
           totalQuestions: survey.questions.length,
+          coveredDomains: coverage.coveredDomains,
+          missingDomains: coverage.missingDomains,
         });
+
+      const isPartial =
+        coverage.answeredTotalCount < survey.questions.length ||
+        coverage.missingDomains.length > 0;
+      const personalInsights = buildPersonalReportInsights({
+        staffName: currentParticipant.name,
+        primaryPositionName: profile.primaryPositionName,
+        currentRadar,
+        prevRadar,
+        coveredDomains: coverage.coveredDomains,
+        missingDomains: coverage.missingDomains,
+        answeredCount: coverage.answeredTotalCount,
+        totalQuestions: survey.questions.length,
+        isDraft: false,
+      });
 
       const summary: CompetencySummary = {
         id: `sum-${survey.weekKey}-${currentParticipant.id}`,
@@ -410,6 +581,22 @@ export async function POST(request: Request) {
         aiNarrativeNurse,
         aiInsightManager,
         completedAt: nowIso,
+      };
+
+      const personalReport: PersonalReportSummary = {
+        weekKey: summary.weekKey,
+        radar: summary.radar,
+        prevRadar: summary.prevRadar,
+        coveredDomains: coverage.coveredDomains,
+        missingDomains: coverage.missingDomains,
+        answeredCount: coverage.answeredTotalCount,
+        totalQuestions: survey.questions.length,
+        isPartial,
+        isDraft: false,
+        aiNarrativeNurse: summary.aiNarrativeNurse,
+        highlights: personalInsights.highlights,
+        completionBenefitNote: personalInsights.completionBenefitNote,
+        completedAt: summary.completedAt,
       };
 
       const anonymousFeedback =
@@ -448,6 +635,7 @@ export async function POST(request: Request) {
           aiNarrativeNurse: summary.aiNarrativeNurse,
           completedAt: summary.completedAt,
         },
+        personalReport,
         completedWeeksCount: prevSummaries.length + (isTrialMode ? 0 : 1),
       });
     }

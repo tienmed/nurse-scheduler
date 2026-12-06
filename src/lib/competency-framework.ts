@@ -164,6 +164,8 @@ export interface StaffPositionMatrix {
   orientationMode?: "explore" | "specialize";
   /** [QWEN3] Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
   cskhFocus?: boolean;
+  /** [QWEN3] Bật định hướng mảng BHYT (chuyên môn & phối hợp phòng ngừa/xử lý xuất toán) - mặc định bật cho điều dưỡng nội bộ */
+  bhytFocus?: boolean;
   isExternal?: boolean;
   externalUnit?: string;
 }
@@ -1151,14 +1153,26 @@ export function aggregateTeamStrategicOverview(
   };
 }
 
+export interface RadarCoverageResult {
+  radar: CompetencyRadarScores;
+  coveredDomains: CompetencyDomainCode[];
+  missingDomains: CompetencyDomainCode[];
+  domainAnswerCounts: Record<CompetencyDomainCode, number>;
+  answeredCompetencyCount: number;
+  answeredTotalCount: number;
+}
+
 /**
- * Tính giá trị trung bình 6 trục Radar (1.0 .. 5.0) từ danh sách câu trả lời.
- * Tự động loại trừ câu hỏi chiến lược (Định hướng nghề nghiệp / Sẵn sàng Bệnh viện).
+ * [QWEN3] Tính giá trị trung bình 6 trục Radar (1.0 .. 5.0) kèm thống kê độ phủ từng miền.
+ * - Miền có câu trả lời dùng điểm trung bình thực tế của kỳ này.
+ * - Miền chưa có câu trả lời giữ mốc kỳ trước (fallbackRadar) hoặc mốc nền trung tính 2.5 để vẽ trọn hình Radar,
+ *   đồng thời liệt kê rõ trong `missingDomains` để UI và báo cáo cá nhân hiển thị minh bạch.
+ * - Tự động loại trừ câu hỏi chiến lược khỏi 6 trục Radar nhưng vẫn đếm trong `answeredTotalCount`.
  */
-export function computeRadarFromResponses(
+export function computeRadarCoverageFromResponses(
   responses: CompetencyResponse[],
   fallbackRadar?: CompetencyRadarScores | null,
-): CompetencyRadarScores {
+): RadarCoverageResult {
   const buckets: Record<CompetencyDomainCode, number[]> = {
     C1: [],
     C2: [],
@@ -1168,10 +1182,15 @@ export function computeRadarFromResponses(
     P3: [],
   };
 
+  const uniqueQuestionIndexes = new Set<number>();
+  let answeredCompetencyCount = 0;
+
   for (const r of responses) {
+    uniqueQuestionIndexes.add(r.questionIndex);
     if (isStrategicResponse(r)) continue;
     if (buckets[r.domainCode] && r.bennerLevel >= 1 && r.bennerLevel <= 5) {
       buckets[r.domainCode].push(r.bennerLevel);
+      answeredCompetencyCount++;
     }
   }
 
@@ -1184,13 +1203,46 @@ export function computeRadarFromResponses(
     P3: fallbackRadar?.P3 ?? 2.5,
   };
 
+  const domainAnswerCounts: Record<CompetencyDomainCode, number> = {
+    C1: 0,
+    C2: 0,
+    C3: 0,
+    P1: 0,
+    P2: 0,
+    P3: 0,
+  };
+  const coveredDomains: CompetencyDomainCode[] = [];
+  const missingDomains: CompetencyDomainCode[] = [];
+
   for (const code of COMPETENCY_DOMAIN_CODES) {
     const arr = buckets[code];
+    domainAnswerCounts[code] = arr.length;
     if (arr.length > 0) {
       const avg = arr.reduce((sum, v) => sum + v, 0) / arr.length;
       radar[code] = Math.round(avg * 10) / 10;
+      coveredDomains.push(code);
+    } else {
+      missingDomains.push(code);
     }
   }
 
-  return radar;
+  return {
+    radar,
+    coveredDomains,
+    missingDomains,
+    domainAnswerCounts,
+    answeredCompetencyCount,
+    answeredTotalCount: uniqueQuestionIndexes.size,
+  };
+}
+
+/**
+ * Tính giá trị trung bình 6 trục Radar (1.0 .. 5.0) từ danh sách câu trả lời.
+ * Tự động loại trừ câu hỏi chiến lược (Định hướng nghề nghiệp / Sẵn sàng Bệnh viện).
+ */
+export function computeRadarFromResponses(
+  responses: CompetencyResponse[],
+  fallbackRadar?: CompetencyRadarScores | null,
+): CompetencyRadarScores {
+  return computeRadarCoverageFromResponses(responses, fallbackRadar).radar;
 }

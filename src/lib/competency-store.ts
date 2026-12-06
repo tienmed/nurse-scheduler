@@ -14,6 +14,7 @@ import type {
   PositionScope,
   WeeklyOwnerEvaluationReport,
   WeeklyTeamEvaluationReport,
+  WebPushSubscriptionRecord,
 } from "@/lib/types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -894,4 +895,114 @@ export async function saveWeeklyEvaluationReports(
 
   await saveCompetencySurvey(ownerMarker);
   await saveCompetencySurvey(teamMarker);
+}
+
+/**
+ * [QWEN3] Lưu & quản lý danh sách đăng ký PWA Web Push trên thiết bị di động cá nhân
+ * dưới dạng 1 marker row duy nhất trên tab `competency_surveys` (giữ nguyên 100% SHEET_HEADERS).
+ */
+export const PUSH_SUBSCRIPTIONS_MARKER_ID = "push-subscriptions-global";
+export const PUSH_SUBSCRIPTIONS_STAFF_ID = "__push_subscriptions__";
+
+function extractPushSubscriptionsFromStore(
+  surveys: CompetencySurvey[],
+): WebPushSubscriptionRecord[] {
+  const rec = surveys.find(
+    (s) =>
+      s.id === PUSH_SUBSCRIPTIONS_MARKER_ID ||
+      s.staffId === PUSH_SUBSCRIPTIONS_STAFF_ID,
+  );
+  if (!rec || !Array.isArray(rec.questions)) return [];
+  const raw = rec.questions as unknown as Array<Partial<WebPushSubscriptionRecord>>;
+  return raw.filter(
+    (item): item is WebPushSubscriptionRecord =>
+      Boolean(
+        item &&
+          typeof item.endpoint === "string" &&
+          item.endpoint.startsWith("http") &&
+          item.keys &&
+          typeof item.keys.p256dh === "string" &&
+          typeof item.keys.auth === "string" &&
+          typeof item.staffId === "string",
+      ),
+  );
+}
+
+async function savePushSubscriptionsMarker(
+  records: WebPushSubscriptionRecord[],
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const marker: CompetencySurvey = {
+    id: PUSH_SUBSCRIPTIONS_MARKER_ID,
+    weekKey: "__global__",
+    staffId: PUSH_SUBSCRIPTIONS_STAFF_ID,
+    staffName: "PWA Web Push Subscriptions",
+    primaryPositionId: "web-push",
+    primaryPositionName: "PWA Web Push",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: records as unknown as CompetencyQuestion[],
+    status: "ready",
+    generatedBy: "web-push-registry",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await saveCompetencySurvey(marker);
+}
+
+export async function listWebPushSubscriptions(): Promise<WebPushSubscriptionRecord[]> {
+  const store = await loadCompetencyStore();
+  return extractPushSubscriptionsFromStore(store.surveys);
+}
+
+export async function upsertWebPushSubscription(
+  input: Omit<WebPushSubscriptionRecord, "createdAt" | "updatedAt">,
+): Promise<WebPushSubscriptionRecord> {
+  const current = await listWebPushSubscriptions();
+  const nowIso = new Date().toISOString();
+  const normalizedEndpoint = input.endpoint.trim();
+  const existing = current.find((item) => item.endpoint === normalizedEndpoint);
+  const record: WebPushSubscriptionRecord = {
+    endpoint: normalizedEndpoint,
+    keys: {
+      p256dh: input.keys.p256dh.trim(),
+      auth: input.keys.auth.trim(),
+    },
+    staffId: input.staffId.trim(),
+    staffName: input.staffName.trim(),
+    email: input.email.trim().toLowerCase(),
+    userAgent: input.userAgent?.slice(0, 180),
+    createdAt: existing?.createdAt || nowIso,
+    updatedAt: nowIso,
+  };
+  const next = [
+    ...current.filter((item) => item.endpoint !== normalizedEndpoint),
+    record,
+  ];
+  await savePushSubscriptionsMarker(next);
+  return record;
+}
+
+export async function removeWebPushSubscription(endpoint: string): Promise<boolean> {
+  const normalized = endpoint.trim();
+  if (!normalized) return false;
+  const current = await listWebPushSubscriptions();
+  const next = current.filter((item) => item.endpoint !== normalized);
+  if (next.length === current.length) return false;
+  await savePushSubscriptionsMarker(next);
+  return true;
+}
+
+export async function pruneWebPushSubscriptions(endpoints: string[]): Promise<number> {
+  if (!endpoints.length) return 0;
+  const toRemove = new Set(endpoints.map((e) => e.trim()).filter(Boolean));
+  if (toRemove.size === 0) return 0;
+  const current = await listWebPushSubscriptions();
+  const next = current.filter((item) => !toRemove.has(item.endpoint));
+  const removed = current.length - next.length;
+  if (removed > 0) {
+    await savePushSubscriptionsMarker(next);
+  }
+  return removed;
 }

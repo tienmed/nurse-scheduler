@@ -6,6 +6,19 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-10] PWA Web Push Nhắc Khảo Sát 20:00 Chủ Nhật (Không Gửi Email), Dynamic Import `web-push` & Tách Logic Thuần Cho Vitest
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Cần gửi thông báo đẩy trực tiếp lên điện thoại cá nhân lúc **20:00 Chủ Nhật** chỉ khi điều dưỡng còn bài khảo sát tuần chưa hoàn thành (không gửi email).
+  2. Gói `web-push` là CommonJS; `import webpush from "web-push"` ở top-level bị lỗi `does not provide an export named 'default'` khi chạy kịch bản Node ESM qua `scripts/register-alias.mjs`. Đồng thời, import trực tiếp module có kéo `next/cache` vào Vitest 5.1 gây lỗi môi trường worker mặc định.
+- **Quy tắc bắt buộc:**
+  1. Luôn tách hàm thuần không phụ thuộc Next.js/Google Sheets sang `*-logic.ts` (`src/lib/push-logic.ts`), nạp `web-push` bằng dynamic `await import("web-push")` (`mod.default || mod`), và chạy Vitest trên Windows với `--pool=forks` khi cần cách ly worker.
+  2. Lưu `WebPushSubscriptionRecord` bằng marker row `push-subscriptions-global` trên `competency_surveys` (không đổi `SHEET_HEADERS`), tự động dọn thiết bị trả `HTTP 404/410`, và loại trừ `sw.js`, `icons/` khỏi `src/proxy.ts`.
+  3. Đăng ký tác vụ thứ 11 **`NurseFlow_Survey_Sunday_Reminder_2000`** (`20:00` Chủ Nhật, `wscript.exe //B //NoLogo`, `Priority = 4`); trên Vercel Production cần khai báo 3 biến `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- **Phạm vi áp dụng:** [PWA Web Push | Service Worker | Windows Task Scheduler | Node ESM | Vitest]
+
+---
+
 ### [P0-OPS-09] Hệ Thống 2 Bảng Đánh Giá Tuần Qua Tổ Thẩm Định 6 Chuyên Gia (11:30 Thứ Hai) & Shim Next.js Cho Script Node Local
 - **Ngày ghi nhận:** 2026-12-06
 - **Bối cảnh & Nguyên nhân gốc rễ:**

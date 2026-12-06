@@ -4,6 +4,7 @@ import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
   COMPETENCY_DOMAIN_CODES,
   COMPETENCY_DOMAINS,
+  computeRadarCoverageFromResponses,
   getVietnamDateParts,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
@@ -419,7 +420,12 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     }
 
     const latestForScore = thisWeekSummary || prevSummary;
-    const currentBennerLevel = averageRadar(latestForScore?.radar);
+    const partialCoverage =
+      !thisWeekSummary && answeredCount > 0
+        ? computeRadarCoverageFromResponses(thisWeekResponses, prevSummary?.radar || null)
+        : null;
+    const effectiveRadar = latestForScore?.radar || partialCoverage?.radar || null;
+    const currentBennerLevel = averageRadar(effectiveRadar);
     const prevBennerLevel = averageRadar(prevSummary?.radar);
     const baselineBennerLevel = averageRadar(baselineSummary?.radar);
 
@@ -458,7 +464,8 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     if (statusThisWeek === "not_started") {
       shortRecommendation = "Chưa tham gia tuần này; khuyến khích nhẹ nhàng vào kỳ cuối tuần tới (không tạo áp lực).";
     } else if (statusThisWeek === "in_progress") {
-      shortRecommendation = `Đã trả lời ${answeredCount}/${totalQuestions} câu; ghi nhận nỗ lực tự đánh giá và tiếp tục đồng hành kỳ tới.`;
+      const coveredCount = partialCoverage?.coveredDomains.length ?? 0;
+      shortRecommendation = `Đã trả lời ${answeredCount}/${totalQuestions} câu (${coveredCount}/6 miền); đã dựng Radar sơ bộ từ dữ liệu hiện có — khuyến khích hoàn thiện đầy đủ kỳ tới để đánh giá sát thực hơn.`;
     } else if (needsDirectObservation) {
       shortRecommendation = `Cần quan sát trực tiếp tại vị trí ${member.primaryPositionName}${weakLabels ? ` (ưu tiên ${weakLabels})` : ""} để hiệu chỉnh kèm cặp 1-1.`;
     } else if (deltaFromPrev !== null && deltaFromPrev >= 0.25) {
@@ -493,7 +500,7 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       baselineBennerLevel,
       deltaFromPrev,
       deltaFromBaseline,
-      radar: latestForScore?.radar || null,
+      radar: effectiveRadar,
       weakDomains,
       consensusPercent,
       needsDirectObservation,

@@ -219,6 +219,146 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     },
   },
 
+  // ==================== MẢNG BHYT (CHUYÊN MÔN & PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) ====================
+  // Ghi chú mở rộng: Có thể bổ sung thêm tình huống BHYT thực tế phát sinh của phòng khám với tiền tố key "bhyt-" tại khối này.
+  {
+    key: "bhyt-tiep-nhan-eligibility-gate",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["tiep_nhan"],
+    targetTier: 2,
+    scenario:
+      "Tại khu Tiếp nhận, một người bệnh đăng ký khám BHYT mang giấy chuyển tuyến đã quá hạn hiệu lực và thông tin trên CCCD chưa khớp dữ liệu cổng tra cứu BHXH, trong khi người bệnh đề nghị vẫn mở phiếu BHYT ngay.",
+    prompt: "Bạn sẽ kiểm soát điều kiện BHYT đầu vào và phối hợp xử lý tình huống này như thế nào?",
+    sourceRef: "QĐ 130/QĐ-BYT, Luật BHYT & Quy trình kiểm soát đầu vào phòng ngừa xuất toán",
+    levels: {
+      1: "Tạm nhập thông tin thẻ theo lời người bệnh để kịp lượt khám rồi để bộ phận kế toán BHYT cuối tháng tự rà soát lại sau.",
+      2: "Từ chối đăng ký BHYT ngay tại quầy và yêu cầu người bệnh quay về tuyến dưới xin lại giấy chuyển tuyến mới rồi quay lại sau.",
+      3: "Giải thích nhẹ nhàng quy định hiệu lực giấy chuyển tuyến và thông tin tra cứu trên cổng BHXH, hướng dẫn người bệnh lựa chọn khám dịch vụ hoặc bổ sung giấy tờ.",
+      4: "Kiểm tra kỹ trạng thái thẻ trên cổng giám định BHXH, giải thích minh bạch quyền lợi cho người bệnh và liên hệ nhanh tổ BHYT xác nhận phương án hợp lệ trước khi mở phiếu.",
+      5: "Đối chiếu chuẩn dữ liệu cổng BHXH, giải thích thấu cảm các lựa chọn phù hợp quy định, phối hợp tổ BHYT xử lý trường hợp lệch thông tin và ghi nhận lỗi thường gặp để ngăn xuất toán.",
+    },
+  },
+  {
+    key: "bhyt-sinh-hieu-ecg-order-verification",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["sinh_hieu", "ecg"],
+    targetTier: 2,
+    scenario:
+      "Tại {position}, người bệnh BHYT mang phiếu chỉ định đo ECG nhưng bạn nhận thấy trên hệ thống HIS đã ghi nhận một lượt đo ECG cùng ngày trước đó chưa rõ lý do chỉ định lại, dễ bị giám định BHYT cảnh báo xuất toán.",
+    prompt: "Bạn sẽ đối chiếu chuyên môn và phối hợp liên khu vực trong tình huống này ra sao?",
+    sourceRef: "QĐ 130/QĐ-BYT – Chuẩn dữ liệu XML 4210 & Ghi chép thời gian thực kỹ thuật điều dưỡng",
+    levels: {
+      1: "Thực hiện đo ECG ngay theo phiếu người bệnh mang tới vì đã có chỉ định trên giấy, không cần kiểm tra lại lịch sử trong ngày.",
+      2: "Hỏi qua người bệnh xem lúc sáng đã đo ECG chưa rồi mới quyết định có thực hiện tiếp hay không để đỡ mất thời gian chờ.",
+      3: "Tạm dừng thực hiện, kiểm tra lại lịch sử chỉ định trên HIS và gọi điện thoại nội bộ cho phòng khám xác nhận rõ mục đích chỉ định lần hai.",
+      4: "Đối chiếu chỉ định trên HIS, liên hệ bác sĩ phòng khám xác nhận y lệnh bổ sung có ghi rõ lý do lâm sàng và cập nhật đúng giờ thực hiện cùng chữ ký xác nhận.",
+      5: "Chủ động xác minh chỉ định trùng lặp với bác sĩ và tổ BHYT trước khi thực hiện, bảo đảm ghi nhận thời gian thực khớp dữ liệu XML và giảm nguy cơ xuất toán hồ sơ.",
+    },
+  },
+  {
+    key: "bhyt-phong-kham-order-bhxh-review",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["phong_kham"],
+    targetTier: 3,
+    scenario:
+      "Tại {position}, trước khi kết thúc lượt khám BHYT và in giấy chứng nhận nghỉ việc hưởng BHXH, bạn phát hiện số ngày nghỉ và một dịch vụ kỹ thuật trên bảng kê HIS có sai lệch so với thực tế thực hiện.",
+    prompt: "Bạn sẽ xử lý và phối hợp với bác sĩ cùng bộ phận BHYT như thế nào?",
+    sourceRef: "QĐ 130/QĐ-BYT, TT 18/2022/TT-BYT (Giấy nghỉ hưởng BHXH) & Quy trình rà soát bảng kê 01/BV",
+    levels: {
+      1: "In luôn bảng kê và giấy nghỉ hưởng BHXH theo dữ liệu sẵn trên máy để giải phóng nhanh hàng chờ bệnh nhân bên ngoài phòng khám.",
+      2: "Sửa tay lại thông tin sai lệch trên tờ giấy in ra rồi đưa người bệnh mang sang quầy thu ngân thanh toán cho kịp giờ.",
+      3: "Tạm giữ hồ sơ chưa in hoàn tất, báo ngay cho bác sĩ khám điều chỉnh lại chỉ định và số ngày nghỉ đúng trên HIS rồi mới in lại bản chuẩn.",
+      4: "Đối chiếu kỹ bảng kê chi phí với thực tế thực hiện, phối hợp bác sĩ hiệu chỉnh đồng bộ dữ liệu HIS và kiểm tra lại giấy nghỉ BHXH trước khi bàn giao người bệnh.",
+      5: "Chặn sai sót ngay tại phòng khám bằng cách đối chiếu chéo y lệnh, bảng kê và giấy nghỉ BHXH, phối hợp tổ BHYT khi cần mở khóa chỉnh sửa và ghi nhận điểm hay lệch để rút kinh nghiệm.",
+    },
+  },
+  {
+    key: "bhyt-thu-thuat-consumables-signature",
+    domainCode: "P1",
+    defaultScope: "primary",
+    onlyGroups: ["thu_thuat"],
+    targetTier: 3,
+    scenario:
+      "Trong ca hỗ trợ thủ thuật có thanh toán BHYT tại {position}, thực tế phát sinh thay đổi loại vật tư tiêu hao so với phiếu dự trù trên HIS và người bệnh chuẩn bị ra về khi chưa ký xác nhận phiếu thực hiện thủ thuật.",
+    prompt: "Bạn sẽ kiểm soát chứng từ BHYT và phối hợp cập nhật như thế nào để tránh xuất toán?",
+    sourceRef: "QĐ 130/QĐ-BYT, TT 32/2023/TT-BYT & Quy chuẩn đối chiếu vật tư – biên bản thủ thuật BHYT",
+    levels: {
+      1: "Để người bệnh ra về trước cho thuận tiện rồi cuối buổi tự cập nhật lại danh mục vật tư trên phần mềm theo trí nhớ của ca trực.",
+      2: "Nhắc người bệnh ký xác nhận nhanh vào phiếu thủ thuật cũ, còn phần vật tư chênh lệch sẽ ghi chú ngoài giấy để cuối ngày tính sau.",
+      3: "Mời người bệnh nán lại ít phút ký xác nhận phiếu thực hiện thủ thuật và báo bác sĩ điều chỉnh đúng vật tư tiêu hao đã dùng trên HIS.",
+      4: "Đối chiếu khớp tên thủ thuật, giờ thực hiện, vật tư tiêu hao thực dùng trên HIS và hướng dẫn người bệnh ký xác nhận đầy đủ trước khi kết thúc lượt.",
+      5: "Bảo đảm tính khớp nối 100% giữa thực tế thủ thuật, dữ liệu vật tư HIS và chữ ký xác nhận, chủ động báo tổ BHYT kiểm tra mã vật tư ngoài gói nếu phát sinh để tránh bị xuất toán.",
+    },
+  },
+  {
+    key: "bhyt-sieu-am-practitioner-scope",
+    domainCode: "P2",
+    defaultScope: "primary",
+    onlyGroups: ["sieu_am"],
+    targetTier: 3,
+    scenario:
+      "Phòng khám chuyên khoa chuyển sang {position} một người bệnh có chỉ định siêu âm BHYT, nhưng bác sĩ siêu âm trực ca hôm đó không thuộc danh sách đăng ký thực hiện dịch vụ BHYT nên hồ sơ chắc chắn bị xuất toán nếu vẫn làm theo diện BHYT.",
+    prompt: "Bạn sẽ phối hợp xử lý với phòng khám, tổ BHYT và người bệnh như thế nào?",
+    sourceRef: "NĐ 96/2023/NĐ-CP, QĐ 130/QĐ-BYT – Phạm vi hành nghề & Nhân lực đăng ký BHYT",
+    levels: {
+      1: "Vẫn tiến hành siêu âm như bình thường để người bệnh khỏi chờ đợi rồi nhờ bác sĩ khác ký tên trên phiếu kết quả vào cuối buổi.",
+      2: "Báo trực tiếp với người bệnh là hôm nay máy hoặc bác sĩ không làm BHYT nên đề nghị người bệnh tự quay lại quầy thu ngân hủy phiếu.",
+      3: "Tạm dừng thực hiện, liên hệ ngay bác sĩ phòng khám và tổ BHYT để thống nhất phương án chuyển phòng siêu âm có bác sĩ BHYT hoặc tư vấn đổi dịch vụ phù hợp.",
+      4: "Chủ động chặn sai phạm nhân lực BHYT ngay trước khi làm, phối hợp điện thoại nội bộ với phòng khám và tổ BHYT sắp xếp phương án hợp lệ và giải thích rõ ràng cho người bệnh.",
+      5: "Tuân thủ nghiêm quy định nhân lực BHYT, điều phối trơn tru giữa phòng khám – tổ BHYT – KHNV để người bệnh không bị phiền hà, đồng thời cập nhật thông báo sớm đầu ca tránh chỉ định nhầm.",
+    },
+  },
+  {
+    key: "bhyt-khnv-audit-rejection-pdca",
+    domainCode: "P2",
+    defaultScope: "primary",
+    onlyGroups: ["khnv"],
+    targetTier: 4,
+    scenario:
+      "Cuối tháng, tổ BHYT chuyển Phòng KHNV danh sách một số hồ sơ ngoại trú bị cảnh báo nguy cơ xuất toán trên cổng giám định BHXH liên quan đến khâu điều dưỡng như thiếu chữ ký xác nhận thực hiện kỹ thuật và lệch giờ thực hiện trên HIS.",
+    prompt: "Với vai trò Phòng KHNV, bạn sẽ phối hợp với tổ BHYT và đội ngũ điều dưỡng xử lý ra sao?",
+    sourceRef: "QĐ 130/QĐ-BYT, TT 43/2018/TT-BYT (Văn hóa an toàn) & SYT TP.HCM v2.0 (Quản trị BHYT/PDCA)",
+    levels: {
+      1: "Chuyển nguyên danh sách hồ sơ cảnh báo cho từng điều dưỡng liên quan tự viết bản kiểm điểm và tự tìm cách giải trình với tổ BHYT.",
+      2: "Nhắc chung trong cuộc họp giao ban yêu cầu toàn bộ điều dưỡng cẩn thận hơn khi nhập HIS và ký phiếu để tháng sau không bị nhắc tên.",
+      3: "Phối hợp tổ BHYT rà soát từng nhóm lỗi hồ sơ, làm việc trực tiếp với điều dưỡng liên quan để bổ sung chứng từ giải trình hợp lệ theo đúng quy định.",
+      4: "Cùng tổ BHYT phân loại nguyên nhân gốc của từng nhóm sai sót điều dưỡng, hoàn thiện hồ sơ giải trình minh bạch và ban hành bảng kiểm nhanh trước khi kết thúc lượt khám.",
+      5: "Chủ trì phối hợp liên phòng KHNV – Tổ BHYT theo tinh thần không đổ lỗi, vừa giải trình chặt chẽ giảm xuất toán kỳ hiện tại vừa chuẩn hóa quy trình PDCA và đào tạo lại điểm hay sai.",
+    },
+  },
+  {
+    key: "bhyt-cross-team-error-coordination",
+    domainCode: "C2",
+    defaultScope: "primary",
+    onlyGroups: [
+      "phong_kham",
+      "thu_thuat",
+      "sieu_am",
+      "ecg",
+      "tiep_nhan",
+      "sinh_hieu",
+      "khnv",
+      "noi_soi_tmh",
+      "cap_cuu",
+      "ksk",
+    ],
+    targetTier: 3,
+    scenario:
+      "Tổ BHYT liên hệ khu vực {position} thông báo một hồ sơ khám hôm qua đang bị giữ lại trước khi đẩy cổng XML do ghi nhận thiếu thông tin xác nhận thực hiện từ khâu điều dưỡng, cần phối hợp kiểm tra gấp trong ngày.",
+    prompt: "Bạn sẽ phối hợp với tổ BHYT để đối chiếu và khắc phục sai sót này như thế nào?",
+    sourceRef: "QĐ 130/QĐ-BYT – Phối hợp liên phòng xử lý sai sót hồ sơ BHYT & TT 43/2018/TT-BYT",
+    levels: {
+      1: "Báo bận đang đông bệnh nhân nên hẹn tổ BHYT để sang tuần sau rảnh sẽ kiểm tra lại sổ sách và trả lời sau.",
+      2: "Trả lời nhanh qua điện thoại rằng hôm qua ca trực đã làm đúng quy trình rồi, đề nghị tổ BHYT tự đối chiếu lại với bác sĩ.",
+      3: "Tiếp nhận rõ mã hồ sơ từ tổ BHYT, tranh thủ khoảng trống giữa hai lượt khám kiểm tra lại sổ thực hiện và phản hồi kết quả đối chiếu trong ngày.",
+      4: "Ghi nhận chi tiết mã hồ sơ và mốc thời gian cần đối chiếu, phối hợp xác minh khách quan với ca trực liên quan, phản hồi đủ chứng từ cho tổ BHYT đúng hạn đẩy cổng.",
+      5: "Chủ động phối hợp nhanh, minh bạch với tổ BHYT để hoàn tất đối chiếu đúng hạn cổng XML, đồng thời rút kinh nghiệm ngay trong nhóm trực để chặn lặp lại lỗi tương tự.",
+    },
+  },
+
   // ==================== C2: GIAO TIẾP & PHỐI HỢP ĐỒNG NGHIỆP ====================
   {
     key: "c2-overload-support",
@@ -2349,6 +2489,22 @@ export function buildFallbackQuestions(
   let cskhInjectedCount = 0;
   const maxCskhInject = profile.cskhFocus ? Math.min(3, cskhPool.length) : 0;
 
+  // Kho câu hỏi BHYT (chuyên môn & phối hợp phòng ngừa/xử lý xuất toán) - mặc định bật cho điều dưỡng nội bộ
+  const bhytPool = profile.bhytFocus
+    ? allEligibleTemplates
+        .filter((tpl) => tpl.key.startsWith("bhyt-"))
+        .sort((a, b) => {
+          const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
+          const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
+          if (aSeen !== bSeen) return aSeen - bSeen;
+          const aSpec = a.onlyGroups?.length === 1 && a.onlyGroups[0] === profile.primaryGroup ? 0 : 1;
+          const bSpec = b.onlyGroups?.length === 1 && b.onlyGroups[0] === profile.primaryGroup ? 0 : 1;
+          return aSpec - bSpec;
+        })
+    : [];
+  let bhytInjectedCount = 0;
+  const maxBhytInject = profile.bhytFocus ? Math.min(2, bhytPool.length) : 0;
+
   let qIndex = 0;
 
   for (const domainCode of COMPETENCY_DOMAIN_CODES) {
@@ -2391,6 +2547,17 @@ export function buildFallbackQuestions(
         if (cskhMatch) {
           tpl = cskhMatch;
           cskhInjectedCount++;
+        }
+      }
+
+      // Lồng ghép câu hỏi mảng BHYT (chuyên môn & phối hợp xuất toán/sai sót) khi nhân sự bật bhytFocus
+      if (!tpl && bhytInjectedCount < maxBhytInject && (i === 0 || (i === 1 && needed >= 2))) {
+        const bhytMatch = bhytPool.find(
+          (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
+        );
+        if (bhytMatch) {
+          tpl = bhytMatch;
+          bhytInjectedCount++;
         }
       }
 

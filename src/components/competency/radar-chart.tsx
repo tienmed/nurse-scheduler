@@ -8,6 +8,7 @@ interface CompetencyRadarChartProps {
   previous?: CompetencyRadarScores | null;
   mode: "nurse" | "manager";
   weakDomains?: CompetencyDomainCode[];
+  missingDomains?: CompetencyDomainCode[];
   size?: number;
   className?: string;
 }
@@ -63,6 +64,7 @@ export function CompetencyRadarChart({
   previous = null,
   mode,
   weakDomains = [],
+  missingDomains = [],
   size = 310,
   className = "",
 }: CompetencyRadarChartProps) {
@@ -72,6 +74,7 @@ export function CompetencyRadarChart({
   const cy = viewSize / 2;
   const maxRadius = size * 0.44;
   const weakSet = new Set(weakDomains);
+  const missingSet = new Set(missingDomains);
 
   const currentPoints = buildPolygonPoints(current, cx, cy, maxRadius);
   const previousPoints = previous ? buildPolygonPoints(previous, cx, cy, maxRadius) : null;
@@ -165,15 +168,17 @@ export function CompetencyRadarChart({
           const r = (clamped / MAX_LEVEL) * maxRadius;
           const p = polarToCartesian(cx, cy, r, idx, AXES.length);
           const isWeak = mode === "manager" && weakSet.has(axis.code);
+          const isMissing = missingSet.has(axis.code);
           return (
             <circle
               key={`dot-${axis.code}`}
               cx={p.x}
               cy={p.y}
               r={4.2}
-              fill={isWeak ? "#f59e0b" : "#0d9488"}
-              stroke="#ffffff"
+              fill={isMissing ? "#ffffff" : isWeak ? "#f59e0b" : "#0d9488"}
+              stroke={isMissing ? "#94a3b8" : "#ffffff"}
               strokeWidth={1.8}
+              strokeDasharray={isMissing ? "2 1.5" : undefined}
             />
           );
         })}
@@ -182,6 +187,7 @@ export function CompetencyRadarChart({
         {AXES.map((axis, idx) => {
           const labelPos = polarToCartesian(cx, cy, maxRadius + 28, idx, AXES.length);
           const isWeak = mode === "manager" && weakSet.has(axis.code);
+          const isMissing = missingSet.has(axis.code);
           const val = Number(current[axis.code] ?? 0);
 
           let textAnchor: "start" | "middle" | "end" = "middle";
@@ -199,7 +205,7 @@ export function CompetencyRadarChart({
                 textAnchor={textAnchor}
                 fontSize="11.5"
                 fontWeight="600"
-                fill={isWeak ? "#b45309" : "#0f172a"}
+                fill={isMissing ? "#64748b" : isWeak ? "#b45309" : "#0f172a"}
                 fontFamily="var(--font-be-vietnam-pro), sans-serif"
               >
                 {axis.label}
@@ -211,11 +217,11 @@ export function CompetencyRadarChart({
                   textAnchor={textAnchor}
                   fontSize="10"
                   fontWeight="500"
-                  fill={isWeak ? "#d97706" : "#0d9488"}
+                  fill={isMissing ? "#94a3b8" : isWeak ? "#d97706" : "#0d9488"}
                   fontFamily="var(--font-plex-mono), monospace"
                 >
                   {axis.code}: {val.toFixed(1)}
-                  {isWeak ? " • Thúc đẩy" : ""}
+                  {isMissing ? " • Chưa có" : isWeak ? " • Thúc đẩy" : ""}
                 </text>
               ) : (
                 <text
@@ -223,10 +229,10 @@ export function CompetencyRadarChart({
                   y={labelPos.y + dyOffset + 12}
                   textAnchor={textAnchor}
                   fontSize="9.5"
-                  fill="#64748b"
+                  fill={isMissing ? "#94a3b8" : "#64748b"}
                   fontFamily="var(--font-be-vietnam-pro), sans-serif"
                 >
-                  {axis.subLabel}
+                  {isMissing ? "Chưa đủ dữ liệu" : axis.subLabel}
                 </text>
               )}
             </g>
@@ -244,6 +250,12 @@ export function CompetencyRadarChart({
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-4 border-b-2 border-dashed border-slate-400" />
             Giai đoạn trước
+          </span>
+        )}
+        {missingDomains.length > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-slate-500">
+            <span className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-slate-400 bg-white" />
+            Miền chưa có dữ liệu kỳ này
           </span>
         )}
         {mode === "manager" && weakDomains.length > 0 && (

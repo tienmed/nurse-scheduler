@@ -1,5 +1,30 @@
 # NurseFlow Versioning
 
+## v1.12.2 (2026-12-06)
+### Thông Báo Đẩy PWA Web Push Trên Điện Thoại Cá Nhân Nhắc Khảo Sát Lúc 20:00 Chủ Nhật (Không Gửi Email) [QWEN3]
+- **Hạ Tầng PWA & Service Worker (`public/sw.js`, `public/icons/icon-192.png`, `public/icons/icon-512.png`, `src/app/manifest.ts`, `src/proxy.ts`):**
+  - Tạo Service Worker `public/sw.js` xử lý sự kiện `push` (hiển thị thông báo tiếng Việt) và `notificationclick` (mở thẳng link bài khảo sát cá nhân hóa `/phat-trien?t=...`).
+  - Bổ sung bộ icon PNG chuẩn NurseFlow (`192×192`, `512×512`) và loại trừ `sw.js`, `icons/` khỏi `matcher` trong `src/proxy.ts`.
+- **Tầng Lưu Trữ & API Web Push VAPID (`src/lib/types.ts`, `src/lib/competency-store.ts`, `src/lib/push-logic.ts`, `src/lib/push-service.ts`, `src/app/api/push/{subscribe,test}/route.ts`, `src/app/api/cron/survey-sunday-push/route.ts`):**
+  - Lưu danh sách `PushSubscription` theo từng thiết bị dưới dạng marker row `push-subscriptions-global` trên tab `competency_surveys` (giữ nguyên 100% `SHEET_HEADERS`).
+  - Hỗ trợ xác thực cả phiên đăng nhập Google lẫn link mã hóa `?t=<HMAC-SHA256>`, tự động dọn thiết bị hết hạn (`HTTP 404/410`), và **chỉ gửi PWA Web Push — tuyệt đối không gửi email**.
+- **Giao Diện Di Động Cho Điều Dưỡng (`src/components/competency/mobile-push-reminder-card.tsx`, `src/components/competency/mobile-survey-runner.tsx`):**
+  - Thêm thẻ bật/tắt thông báo nhắc 20:00 Chủ Nhật kèm nút **Gửi thử thông báo ngay** và hướng dẫn 2 bước tự nhận diện iPhone/iOS (Safari → *Thêm vào Màn hình chính*).
+- **Tác Vụ Tự Động Thứ 11 Trên Windows Task Scheduler (`NurseFlow_Survey_Sunday_Reminder_2000`):**
+  - Tự động chạy lúc **`20:00` Chủ Nhật hằng tuần** (`scripts/send-survey-sunday-push.mjs`, `scripts/local-task-runner.mjs`, `scripts/install-all-local-tasks.ps1`, chạy ngầm chuẩn `wscript.exe //B //NoLogo`, `Priority = 4`).
+
+## v1.12.1 (2026-12-06)
+### Bổ Sung Mảng Trọng Tâm BHYT (Chuyên Môn & Phối Hợp Phòng Ngừa/Xử Lý Xuất Toán) Trong Phát Triển Điều Dưỡng [QWEN3]
+- **Bật Mặc Định Cho Điều Dưỡng Nội Bộ (`src/lib/competency-store.ts`, `src/lib/competency-framework.ts`, `src/lib/types.ts`):**
+  - Bổ sung cờ `bhytFocus: boolean` (mặc định `true` cho toàn bộ điều dưỡng nội bộ và RHM dùng chung hệ thống BHYT/BHXH; tắt riêng cho nhóm Điều dưỡng Tổng quát ngoài PK theo quy chuẩn) trong `StaffOrientationConfig` và `StaffCompetencyProfile`, không thay đổi `SHEET_HEADERS` và tương thích ngược 100%.
+  - Cho phép Chủ dự án tắt/bật linh hoạt theo từng nhân sự mà không bị ghi đè lại mặc định.
+- **Ngân Hàng 7 Tình Huống Thực Chiến BHYT Chuẩn SJT (`src/lib/competency-fallback-bank.ts`):**
+  - Bổ sung 7 tình huống tiền tố `bhyt-*` phân tách đúng ranh giới nghiệp vụ (`tiep_nhan`, `sinh_hieu`/`ecg`, `phong_kham`, `thu_thuat`, `sieu_am`, `khnv` và phối hợp liên vị trí) tập trung 2 trục: nắm vững hoạt động BHYT từ góc nhìn chuyên môn (`QĐ 130/QĐ-BYT`, `TT 32/2023/TT-BYT`, `NĐ 96/2023/NĐ-CP`, `TT 18/2022/TT-BYT`) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (`TT 43/2018/TT-BYT`).
+  - Lồng ghép tự động tối đa 2 tình huống BHYT/tuần khi bật `bhytFocus` kèm chống lặp xuyên tuần; sẵn sàng mở rộng thêm tình huống thực tế của phòng khám.
+- **Tích Hợp AI Sinh Đề, Tham Vấn Chuyên Gia, Báo Cáo Tuần & Giao Diện Quản Lý (`competency-ai.ts`, `admin/route.ts`, `pregenerate/route.ts`, `competency-weekly-report.ts`, `manager-competency-dashboard.tsx`, `weekly-owner-report-view.tsx`):**
+  - Nạp khối `bhytFocusBlock` vào prompt AI Tầng 1 Local (`0đ`) và đưa `bhytFocus` vào Hội đồng Chuyên gia tham vấn lộ trình nhân sự.
+  - Bổ sung nút bật/tắt nhanh **BHYT (Chuyên môn & Xuất toán)** ngay cạnh nút CSKH trên Dashboard Quản lý (chọn gộp, lưu 1 lần không tải lại trang) và hiển thị nhãn `BHYT` trong Bảng Đánh Giá Tuần Chủ dự án.
+
 ## v1.12.0 (2026-12-06)
 ### Hệ Thống 2 Bảng Đánh Giá Tuần Sau Khảo Sát Năng Lực Qua Tổ Thẩm Định 6 Chuyên Gia (Tự Động 11:30 Thứ Hai) [QWEN3]
 - **2 Bảng Đánh Giá Độc Lập (`src/lib/competency-weekly-report.ts`, `src/lib/competency-store.ts`, `src/lib/types.ts`):**

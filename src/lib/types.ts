@@ -497,3 +497,46 @@ export interface WeeklyTeamEvaluationReport {
     summaryNote: string;
   };
 }
+
+/**
+ * [QWEN3] Bản ghi đăng ký nhận thông báo đẩy PWA Web Push trên thiết bị di động cá nhân.
+ * Lưu dạng marker row trên tab `competency_surveys` (không thay đổi SHEET_HEADERS).
+ */
+export interface WebPushSubscriptionRecord {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  staffId: string;
+  staffName: string;
+  email: string;
+  userAgent?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebPushNotificationPayload {
+  title: string;
+  body: string;
+  url: string;
+  tag?: string;
+  icon?: string;
+  badge?: string;
+}
+
+export interface SundayPushReminderResult {
+  success: boolean;
+  weekKey: string;
+  dryRun: boolean;
+  configured: boolean;
+  totalSubscriptions: number;
+  eligiblePendingStaffCount: number;
+  targetedDeviceCount: number;
+  sentCount: number;
+  failedCount: number;
+  prunedGoneCount: number;
+  skippedCompletedCount: number;
+  errors: string[];
+  message: string;
+}

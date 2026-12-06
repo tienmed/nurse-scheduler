@@ -96,6 +96,8 @@ export async function POST(request: Request) {
           appData.weeklySchedule,
         );
         const ct = crossTrainingTargets[member.id];
+        // Mặc định bật mảng BHYT cho toàn bộ điều dưỡng nội bộ trừ khi Chủ dự án chủ động tắt
+        profile.bhytFocus = ct ? ct.bhytFocus : true;
         if (ct) {
           profile.crossTrainingTargetPositionId = ct.positionId;
           profile.crossTrainingTargetPositionName = ct.positionName;
@@ -132,12 +134,17 @@ export async function POST(request: Request) {
           Array.isArray(ext.channels) &&
           ext.channels.map((c) => c.toLowerCase()).includes("competency"),
       )
-      .map((ext) => ({
-        id: ext.id,
-        name: ext.name,
-        profile: resolveExternalNurseProfile(ext),
-        isExternal: true,
-      }));
+      .map((ext) => {
+        const profile = resolveExternalNurseProfile(ext);
+        // RHM dùng chung hệ thống BHYT/BHXH nên bật mặc định; Tổng quát ngoài PK không hỏi BHYT nội bộ
+        profile.bhytFocus = profile.primaryGroup !== "dieu_duong_tong_quat";
+        return {
+          id: ext.id,
+          name: ext.name,
+          profile,
+          isExternal: true,
+        };
+      });
 
     let targetParticipants = [...internalTargets, ...externalTargets];
     if (targetStaffId) {

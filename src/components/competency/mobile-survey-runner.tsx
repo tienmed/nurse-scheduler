@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
+import { MobilePushReminderCard } from "@/components/competency/mobile-push-reminder-card";
 import type {
   CompetencyDomainCode,
   CompetencyRadarScores,
@@ -50,6 +51,21 @@ interface SurveyApiData {
     radar: CompetencyRadarScores;
     prevRadar: CompetencyRadarScores | null;
     aiNarrativeNurse: string;
+    completedAt: string;
+  } | null;
+  personalReport?: {
+    weekKey: string;
+    radar: CompetencyRadarScores;
+    prevRadar: CompetencyRadarScores | null;
+    coveredDomains: CompetencyDomainCode[];
+    missingDomains: CompetencyDomainCode[];
+    answeredCount: number;
+    totalQuestions: number;
+    isPartial: boolean;
+    isDraft: boolean;
+    aiNarrativeNurse: string;
+    highlights: string[];
+    completionBenefitNote: string | null;
     completedAt: string;
   } | null;
   completedWeeksCount: number;
@@ -178,6 +194,7 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
                 ? { ...prev.survey, status: json.trialNotRecorded ? prev.survey.status : "completed" }
                 : null,
               latestSummary: json.summary,
+              personalReport: json.personalReport ?? prev.personalReport ?? null,
               completedWeeksCount: json.completedWeeksCount,
             }
           : prev,
@@ -218,13 +235,47 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
 
   if (!data) return null;
 
-  const { windowStatus, staff, survey, latestSummary, completedWeeksCount } = data;
+  const { windowStatus, staff, survey, latestSummary, personalReport, completedWeeksCount } = data;
   const answeredCount = Object.keys(answers).length;
   const totalQ = survey?.totalQuestions || 24;
   const isCompletedThisWeek = survey?.status === "completed";
+  const remainingQuestionsCount = Math.max(0, totalQ - answeredCount);
+  const hasRemainingQuestions = Boolean(survey && remainingQuestionsCount > 0);
+  const activeReport = personalReport || (latestSummary
+    ? {
+        weekKey: latestSummary.weekKey,
+        radar: latestSummary.radar,
+        prevRadar: latestSummary.prevRadar,
+        coveredDomains: ["C1", "C2", "C3", "P1", "P2", "P3"] as CompetencyDomainCode[],
+        missingDomains: [] as CompetencyDomainCode[],
+        answeredCount: totalQ,
+        totalQuestions: totalQ,
+        isPartial: false,
+        isDraft: false,
+        aiNarrativeNurse: latestSummary.aiNarrativeNurse,
+        highlights: [] as string[],
+        completionBenefitNote: null as string | null,
+        completedAt: latestSummary.completedAt,
+      }
+    : null);
+
+  function openSurveyAtFirstUnanswered() {
+    if (survey) {
+      const firstUnanswered = survey.questions.findIndex((q) => !answers[q.index]);
+      setCurrentIndex(firstUnanswered >= 0 ? firstUnanswered : 0);
+    }
+    setInSurvey(true);
+  }
+
+  async function handleExitToOverview() {
+    setInSurvey(false);
+    if (data?.accessMode !== "trial" && answeredCount > 0) {
+      await fetchSurvey();
+    }
+  }
 
   // GIAO DIỆN LÀM BÀI KHẢO SÁT NÚT KHỐI (1 CÂU / MÀN HÌNH)
-  if (inSurvey && survey && windowStatus.isOpen && !isCompletedThisWeek) {
+  if (inSurvey && survey && windowStatus.isOpen && (!isCompletedThisWeek || hasRemainingQuestions)) {
     const q = survey.questions[currentIndex];
     const selectedId = answers[q.index];
     const progressPct = Math.round(((currentIndex + 1) / survey.questions.length) * 100);
@@ -244,11 +295,11 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
           <div className="flex items-center justify-between gap-2 text-xs">
             <button
               type="button"
-              onClick={() => setInSurvey(false)}
+              onClick={handleExitToOverview}
               className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-teal-700"
             >
               <ChevronLeft className="h-4 w-4" />
-              Lưu nháp & Quay lại
+              Lưu nháp & Xem Radar
             </button>
             <span className="font-mono font-semibold text-teal-700">
               Câu {currentIndex + 1} / {survey.questions.length}
@@ -469,14 +520,30 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
               </button>
             </div>
           ) : isCompletedThisWeek ? (
-            <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-4 flex items-center gap-3">
-              <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
-              <div className="text-xs sm:text-sm text-emerald-900">
-                <p className="font-semibold">Bạn đã hoàn thành khảo sát cuối tuần này!</p>
-                <p className="text-emerald-700 mt-0.5">
-                  Biểu đồ Radar và nhận xét diễn tiến mới nhất đã được cập nhật bên dưới.
-                </p>
+            <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+                <div className="text-xs sm:text-sm text-emerald-900">
+                  <p className="font-semibold">
+                    {hasRemainingQuestions
+                      ? `Bạn đã ghi nhận ${answeredCount}/${totalQ} tình huống cuối tuần này!`
+                      : "Bạn đã hoàn thành trọn vẹn khảo sát cuối tuần này!"}
+                  </p>
+                  <p className="text-emerald-700 mt-0.5">
+                    Biểu đồ Radar và báo cáo cá nhân mới nhất đã được cập nhật bên dưới.
+                  </p>
+                </div>
               </div>
+              {hasRemainingQuestions && (
+                <button
+                  type="button"
+                  onClick={openSurveyAtFirstUnanswered}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Bổ sung thêm {remainingQuestionsCount} câu còn lại để báo cáo đầy đủ hơn
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
@@ -487,7 +554,7 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
               </p>
               <button
                 type="button"
-                onClick={() => setInSurvey(true)}
+                onClick={openSurveyAtFirstUnanswered}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-600/20 hover:bg-teal-700 active:scale-[0.99] transition"
               >
                 <Sparkles className="h-4 w-4" />
@@ -515,35 +582,87 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
         )}
       </div>
 
-      {/* Biểu đồ Radar 6 trục & Nhận xét diễn tiến theo thời gian */}
-      {latestSummary ? (
+      {/* Biểu đồ Radar 6 trục & Báo cáo Cá nhân theo diễn tiến */}
+      <MobilePushReminderCard accessToken={accessToken} />
+
+      {activeReport ? (
         <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-900">
-              Bản đồ Năng lực Theo Diễn tiến
-            </h3>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-slate-900">
+                Bản đồ Năng lực &amp; Báo cáo Cá nhân
+              </h3>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
+                  activeReport.isPartial
+                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}
+              >
+                {activeReport.isPartial
+                  ? `Sơ bộ • ${activeReport.answeredCount}/${activeReport.totalQuestions} câu (${activeReport.coveredDomains.length}/6 miền)`
+                  : `Đầy đủ ${activeReport.answeredCount}/${activeReport.totalQuestions} câu • 6/6 miền`}
+              </span>
+            </div>
             <p className="text-xs text-slate-500">
-              {completedWeeksCount > 1
-                ? `Tổng hợp qua ${completedWeeksCount} kỳ cuối tuần — đường nét liền thể hiện sự mở rộng góc nhìn hiện tại so với giai đoạn trước.`
-                : "Bức ảnh khởi điểm góc nhìn thực hành của bạn. Từ kỳ sau sẽ hiển thị thêm lớp đối chiếu theo thời gian."}
+              {activeReport.isPartial
+                ? "Bản đồ được dựng ngay từ những tình huống bạn đã chia sẻ — giúp bạn nhìn thấy kết quả bước đầu mà không cần chờ hoàn tất toàn bộ."
+                : completedWeeksCount > 1
+                  ? `Tổng hợp qua ${completedWeeksCount} kỳ cuối tuần — đường nét liền thể hiện sự mở rộng góc nhìn hiện tại so với giai đoạn trước.`
+                  : "Bức ảnh khởi điểm góc nhìn thực hành của bạn trên cả 6 miền năng lực. Từ kỳ sau sẽ hiển thị thêm lớp đối chiếu theo thời gian."}
             </p>
           </div>
 
           <CompetencyRadarChart
-            current={latestSummary.radar}
-            previous={latestSummary.prevRadar}
+            current={activeReport.radar}
+            previous={activeReport.prevRadar}
+            missingDomains={activeReport.missingDomains}
             mode="nurse"
           />
+
+          {activeReport.highlights.length > 0 && (
+            <div className="rounded-2xl bg-white/85 border border-slate-200/80 p-4 space-y-2">
+              <div className="text-xs font-bold text-slate-800">
+                Tóm tắt Báo cáo Cá nhân từ dữ liệu hiện có
+              </div>
+              <ul className="space-y-1.5 text-xs sm:text-sm leading-relaxed text-slate-700 list-disc pl-4">
+                {activeReport.highlights.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="rounded-2xl bg-teal-50/75 border border-teal-100 p-4 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-teal-800">
               <Sparkles className="h-4 w-4 text-teal-600" />
-              Nhận xét phát triển theo thời gian (AI Nội viện)
+              Nhận xét phát triển cá nhân (AI Nội viện)
             </div>
             <p className="text-sm leading-relaxed text-slate-700">
-              {latestSummary.aiNarrativeNurse}
+              {activeReport.aiNarrativeNurse}
             </p>
           </div>
+
+          {activeReport.isPartial && activeReport.completionBenefitNote && (
+            <div className="rounded-2xl bg-amber-50/80 border border-amber-200/90 p-4 space-y-2.5">
+              <div className="text-xs font-bold text-amber-900">
+                Hoàn thành đầy đủ để kết quả đánh giá sát thực &amp; trọn vẹn hơn
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed text-amber-950/90">
+                {activeReport.completionBenefitNote}
+              </p>
+              {windowStatus.isOpen && hasRemainingQuestions && (
+                <button
+                  type="button"
+                  onClick={openSurveyAtFirstUnanswered}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Làm tiếp {remainingQuestionsCount} tình huống còn lại
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="glass-card rounded-3xl p-6 text-center space-y-2">
@@ -551,8 +670,8 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
             Chưa có dữ liệu Biểu đồ Radar cá nhân
           </p>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Hoàn thành kỳ khảo sát cuối tuần đầu tiên để khởi tạo bản đồ 6 miền năng lực và nhận
-            nhận xét diễn tiến cá nhân hóa từ AI nội viện.
+            Chỉ cần trả lời từ 1 tình huống trở lên trong kỳ khảo sát cuối tuần, hệ thống sẽ khởi
+            tạo ngay bản đồ Radar và báo cáo cá nhân theo những gì bạn đã chia sẻ.
           </p>
         </div>
       )}

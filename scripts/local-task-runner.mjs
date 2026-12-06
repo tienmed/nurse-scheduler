@@ -80,6 +80,13 @@ const TASKS = {
     args: [],
     extraEnv: {},
   },
+  "survey-sunday-push": {
+    title: "PWA Web Push nhắc khảo sát chưa hoàn thành (20:00 Chủ Nhật, không gửi email)",
+    script: "scripts/send-survey-sunday-push.mjs",
+    useAlias: true,
+    args: [],
+    extraEnv: {},
+  },
   "survey-weekly-eval": {
     title: "Tổng hợp & Thẩm định 6 chuyên gia 2 bảng đánh giá tuần (11:30 Thứ Hai)",
     script: "scripts/run-survey-weekly-eval.mjs",

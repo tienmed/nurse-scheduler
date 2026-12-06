@@ -652,6 +652,10 @@ export async function generatePersonalizedSurveyQuestions(
     !isExternalGeneral && profile.cskhFocus
       ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
       : "";
+  const bhytFocusBlock =
+    !isExternalGeneral && profile.bhytFocus
+      ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT theo góc nhìn chuyên môn (QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
+      : "";
   const currentLevelBlock = `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ TẠI VỊ TRÍ CHÍNH: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`;
   const projectDirectionBlock = projectDirection
     ? `\n- ĐỊNH HƯỚNG PHÁT TRIỂN TỪ CHỦ DỰ ÁN (BẮT BUỘC BÁM SÁT ĐỂ ĐẠT MỤC TIÊU CUỐI DỰ ÁN):\n  + Mục tiêu cuối dự án: ${projectDirection.endGoal}\n  + Trọng tâm giai đoạn hiện tại: ${projectDirection.phaseFocus}`
@@ -672,7 +676,7 @@ export async function generatePersonalizedSurveyQuestions(
     : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${cskhFocusBlock}${antiRepeatBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -1080,9 +1084,141 @@ Hãy đưa ra đánh giá độc lập theo đúng chuyên môn của bạn.`;
   }
 }
 
+export interface PersonalReportSummary {
+  weekKey: string;
+  radar: CompetencyRadarScores;
+  prevRadar: CompetencyRadarScores | null;
+  coveredDomains: CompetencyDomainCode[];
+  missingDomains: CompetencyDomainCode[];
+  answeredCount: number;
+  totalQuestions: number;
+  isPartial: boolean;
+  isDraft: boolean;
+  aiNarrativeNurse: string;
+  highlights: string[];
+  completionBenefitNote: string | null;
+  completedAt: string;
+}
+
+/**
+ * [QWEN3] Dựng nhanh điểm sáng cá nhân & thông điệp khích lệ hoàn thiện bộ khảo sát (0đ, < 2ms).
+ * Tuyệt đối không hiển thị con số điểm hay bậc Benner 1-5 cho điều dưỡng.
+ */
+export function buildPersonalReportInsights(params: {
+  staffName: string;
+  primaryPositionName: string;
+  currentRadar: CompetencyRadarScores;
+  prevRadar: CompetencyRadarScores | null;
+  coveredDomains: CompetencyDomainCode[];
+  missingDomains: CompetencyDomainCode[];
+  answeredCount: number;
+  totalQuestions: number;
+  isDraft?: boolean;
+}): {
+  highlights: string[];
+  completionBenefitNote: string | null;
+  instantNarrativeNurse: string;
+} {
+  const {
+    staffName,
+    primaryPositionName,
+    currentRadar,
+    prevRadar,
+    coveredDomains,
+    missingDomains,
+    answeredCount,
+    totalQuestions,
+    isDraft = false,
+  } = params;
+
+  const safeTotal = Math.max(totalQuestions, answeredCount, 1);
+  const isPartial = answeredCount < safeTotal || missingDomains.length > 0;
+  const remainingCount = Math.max(0, safeTotal - answeredCount);
+
+  const activePool =
+    coveredDomains.length > 0 ? coveredDomains : [...COMPETENCY_DOMAIN_CODES];
+  const strongestCovered = [...activePool].sort(
+    (a, b) => currentRadar[b] - currentRadar[a],
+  )[0];
+  const focusCovered = [...activePool].sort(
+    (a, b) => currentRadar[a] - currentRadar[b],
+  )[0];
+
+  let mostImproved: CompetencyDomainCode | null = null;
+  if (prevRadar && coveredDomains.length > 0) {
+    const diffs = coveredDomains
+      .map((c) => ({ code: c, diff: currentRadar[c] - prevRadar[c] }))
+      .sort((a, b) => b.diff - a.diff);
+    if (diffs[0] && diffs[0].diff > 0.15) {
+      mostImproved = diffs[0].code;
+    }
+  }
+
+  const highlights: string[] = [];
+  if (coveredDomains.length > 0) {
+    highlights.push(
+      `Điểm sáng bước đầu: Nổi bật ở khía cạnh ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()} tại vị trí ${primaryPositionName}.`,
+    );
+  }
+  if (mostImproved) {
+    highlights.push(
+      `Dấu ấn tiến triển: Góc nhìn về ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} có bước mở rộng rõ rệt so với giai đoạn trước.`,
+    );
+  } else if (coveredDomains.length >= 2 && focusCovered !== strongestCovered) {
+    highlights.push(
+      `Gợi ý quan sát thêm trong tuần: Tiếp tục trải nghiệm và trao đổi thêm quanh tình huống ${COMPETENCY_DOMAINS[focusCovered].fullLabel.toLowerCase()}.`,
+    );
+  }
+  if (missingDomains.length > 0) {
+    const missingNames = missingDomains
+      .map((d) => COMPETENCY_DOMAINS[d].shortLabel)
+      .join(", ");
+    highlights.push(
+      `Miền chưa có dữ liệu kỳ này (${missingDomains.length}/6): ${missingNames} — tạm giữ mốc tham chiếu để bạn dễ hình dung tổng thể.`,
+    );
+  }
+
+  const completionBenefitNote = isPartial
+    ? `Bạn đã chia sẻ ${answeredCount}/${safeTotal} tình huống (${coveredDomains.length}/6 miền năng lực). Bản đồ Radar và báo cáo hiện tại đã phản ánh bước đầu những gì bạn vừa chọn; tuy nhiên ${
+        missingDomains.length > 0
+          ? `vẫn còn ${missingDomains.length} miền chưa có dữ liệu thực tế kỳ này`
+          : `vẫn còn ${remainingCount} tình huống chưa trả lời`
+      }. Khi bạn dành thêm ít phút hoàn thành đầy đủ bộ câu hỏi, biểu đồ Radar sẽ mở đủ sắc nét cả 6 trục và báo cáo cá nhân sẽ đánh giá chính xác, đầy đủ và sát với thế mạnh thực tế của bạn hơn.`
+    : null;
+
+  const missingNamesFull = missingDomains
+    .slice(0, 3)
+    .map((d) => COMPETENCY_DOMAINS[d].shortLabel.toLowerCase())
+    .join(", ");
+
+  const instantNarrativeNurse = isPartial
+    ? `Cảm ơn ${staffName} đã dành thời gian chia sẻ ${answeredCount}/${safeTotal} tình huống thực tế tại vị trí ${primaryPositionName}! ${
+        isDraft
+          ? "Hệ thống đã tự động tổng hợp trước bản đồ Radar và báo cáo cá nhân sơ bộ từ các câu bạn vừa chọn"
+          : "Hệ thống đã ghi nhận trọn vẹn các lựa chọn của bạn để dựng bản đồ Radar hiện tại"
+      }${
+        coveredDomains.length > 0
+          ? `, nổi bật ở góc nhìn ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}`
+          : ""
+      }. ${
+        missingDomains.length > 0
+          ? `Do một số miền như ${missingNamesFull} chưa có đủ tình huống kỳ này, nếu có thời gian bạn hãy hoàn thiện thêm các câu còn lại để kết quả đánh giá cá nhân được đầy đủ và sát thực nhất nhé!`
+          : `Nếu có thêm ít phút bổ sung ${remainingCount} tình huống còn lại, báo cáo cá nhân sẽ phản ánh toàn diện và chính xác hơn hành trình phát triển của bạn!`
+      }`
+    : prevRadar
+      ? `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát cuối tuần tại vị trí ${primaryPositionName}! So với giai đoạn trước, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn trên cả 6 miền năng lực.`
+      : `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh đầy đủ cả 6 miền năng lực của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}.`;
+
+  return {
+    highlights,
+    completionBenefitNote,
+    instantNarrativeNurse,
+  };
+}
+
 /**
  * Sinh nhận xét diễn tiến theo thời gian bằng AI nội viện Tầng 1:
- * - Bản điều dưỡng: Ấm áp, ghi nhận, chỉ nói về diễn tiến mở rộng góc nhìn (KHÔNG điểm số).
+ * - Bản điều dưỡng: Ấm áp, ghi nhận, chỉ nói về diễn tiến mở rộng góc nhìn (KHÔNG điểm số); nhận thức mức độ hoàn thành.
  * - Bản quản lý: Phân tích chuyên sâu 6 miền + Đồng thuận Hội đồng 6 Chuyên gia Độc lập.
  */
 export async function generateLongitudinalNarrativeWithAI(params: {
@@ -1095,6 +1231,8 @@ export async function generateLongitudinalNarrativeWithAI(params: {
   completedWeeksCount: number;
   answeredCount?: number;
   totalQuestions?: number;
+  coveredDomains?: CompetencyDomainCode[];
+  missingDomains?: CompetencyDomainCode[];
 }): Promise<{ aiNarrativeNurse: string; aiInsightManager: string }> {
   const {
     staffName,
@@ -1104,18 +1242,33 @@ export async function generateLongitudinalNarrativeWithAI(params: {
     prevRadar,
     weakDomains,
     completedWeeksCount,
+    answeredCount,
+    totalQuestions,
+    coveredDomains = [...COMPETENCY_DOMAIN_CODES],
+    missingDomains = [],
   } = params;
 
-  // Tìm miền tiến bộ nhất so với kỳ trước (nếu có)
-  const strongestDomain = [...COMPETENCY_DOMAIN_CODES].sort(
+  const hasCounts =
+    typeof answeredCount === "number" &&
+    typeof totalQuestions === "number" &&
+    totalQuestions > 0;
+  const isPartial =
+    (hasCounts && answeredCount < totalQuestions) || missingDomains.length > 0;
+
+  // Tìm miền tiến bộ nhất so với kỳ trước (ưu tiên trong các miền đã có dữ liệu)
+  const activePool =
+    coveredDomains.length > 0 ? coveredDomains : [...COMPETENCY_DOMAIN_CODES];
+  const strongestDomain = [...activePool].sort(
     (a, b) => currentRadar[b] - currentRadar[a],
   )[0];
   let mostImproved: CompetencyDomainCode | null = null;
   if (prevRadar) {
-    const diffs = COMPETENCY_DOMAIN_CODES.map((c) => ({
-      code: c,
-      diff: currentRadar[c] - prevRadar[c],
-    })).sort((a, b) => b.diff - a.diff);
+    const diffs = activePool
+      .map((c) => ({
+        code: c,
+        diff: currentRadar[c] - prevRadar[c],
+      }))
+      .sort((a, b) => b.diff - a.diff);
     if (diffs[0] && diffs[0].diff > 0.15) {
       mostImproved = diffs[0].code;
     }
@@ -1124,22 +1277,44 @@ export async function generateLongitudinalNarrativeWithAI(params: {
   const weakLabels = weakDomains.map((d) => COMPETENCY_DOMAINS[d].fullLabel).join(" và ");
   const adjLabel = adjacentPositionNames[0] || "các khu vực lân cận";
 
-  // Fallback chuẩn y khoa (luôn sẵn sàng nếu AI nội viện gián đoạn)
-  const fallbackNurse = prevRadar
-    ? `Cảm ơn ${staffName} đã dành thời gian cuối tuần đồng hành cùng NurseFlow! So với giai đoạn trước, góc nhìn thực hành của bạn tại vị trí ${primaryPositionName}${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn. Trong tuần làm việc tới, khi có dịp phối hợp với ${adjLabel}, bạn có thể thử quan sát thêm những tình huống liên quan đến ${weakLabels.toLowerCase()} để vùng năng lực trên biểu đồ Radar tiếp tục mở rộng tự nhiên nhé!`
-    : `Cảm ơn ${staffName} đã hoàn thành kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh góc nhìn thực hành đầu tiên của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestDomain].fullLabel.toLowerCase()}. Từ những cuối tuần sau, biểu đồ sẽ hiển thị thêm lớp đối chiếu theo thời gian để bạn nhìn rõ hành trình trưởng thành của chính mình qua từng tuần.`;
+  const partialInsights = buildPersonalReportInsights({
+    staffName,
+    primaryPositionName,
+    currentRadar,
+    prevRadar,
+    coveredDomains,
+    missingDomains,
+    answeredCount: answeredCount ?? totalQuestions ?? 24,
+    totalQuestions: totalQuestions ?? answeredCount ?? 24,
+    isDraft: false,
+  });
 
-  const fallbackManager = `Nhân sự ${staffName} (vị trí chính: ${primaryPositionName}, đã hoàn thành ${completedWeeksCount} kỳ): Nổi bật ở ${COMPETENCY_DOMAINS[strongestDomain].shortLabel} (${currentRadar[strongestDomain].toFixed(1)}/5). Hai miền ưu tiên thúc đẩy tự động ở các tuần tới là ${weakDomains.map((d) => `${d} (${currentRadar[d].toFixed(1)})`).join(", ")}. Gợi ý kèm cặp 1-1: lồng ghép trao đổi nhanh ca thực tế giữa ${primaryPositionName} và ${adjLabel}.`;
+  // Fallback chuẩn y khoa (luôn sẵn sàng nếu AI nội viện gián đoạn)
+  const fallbackNurse = isPartial
+    ? partialInsights.instantNarrativeNurse
+    : prevRadar
+      ? `Cảm ơn ${staffName} đã dành thời gian cuối tuần đồng hành cùng NurseFlow! So với giai đoạn trước, góc nhìn thực hành của bạn tại vị trí ${primaryPositionName}${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn. Trong tuần làm việc tới, khi có dịp phối hợp với ${adjLabel}, bạn có thể thử quan sát thêm những tình huống liên quan đến ${weakLabels.toLowerCase()} để vùng năng lực trên biểu đồ Radar tiếp tục mở rộng tự nhiên nhé!`
+      : `Cảm ơn ${staffName} đã hoàn thành kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh góc nhìn thực hành đầu tiên của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestDomain].fullLabel.toLowerCase()}. Từ những cuối tuần sau, biểu đồ sẽ hiển thị thêm lớp đối chiếu theo thời gian để bạn nhìn rõ hành trình trưởng thành của chính mình qua từng tuần.`;
+
+  const coverageTagManager = isPartial
+    ? ` [Khảo sát bán phần: ${answeredCount ?? "?"}/${totalQuestions ?? "?"} câu, phủ ${coveredDomains.length}/6 miền${missingDomains.length > 0 ? `, thiếu ${missingDomains.join(", ")}` : ""}]`
+    : "";
+
+  const fallbackManager = `Nhân sự ${staffName} (vị trí chính: ${primaryPositionName}, đã hoàn thành ${completedWeeksCount} kỳ)${coverageTagManager}: Nổi bật ở ${COMPETENCY_DOMAINS[strongestDomain].shortLabel} (${currentRadar[strongestDomain].toFixed(1)}/5). Hai miền ưu tiên thúc đẩy tự động ở các tuần tới là ${weakDomains.map((d) => `${d} (${currentRadar[d].toFixed(1)})`).join(", ")}. Gợi ý kèm cặp 1-1: lồng ghép trao đổi nhanh ca thực tế giữa ${primaryPositionName} và ${adjLabel}.`;
 
   const systemPrompt =
     "Bạn là chuyên gia phát triển đội ngũ điều dưỡng phòng khám ngoại trú. " +
     "Hãy trả về JSON Object thuần gồm đúng 2 khóa: \"nurse\" và \"manager\". " +
     "KHÓA \"nurse\": Viết 3-4 câu tiếng Việt ấm áp, khích lệ, nói về diễn tiến phát triển theo thời gian gắn vị trí làm việc; TUYỆT ĐỐI KHÔNG nhắc con số điểm, KHÔNG nhắc bậc 1-5, KHÔNG đánh giá đúng/sai. " +
-    "KHÓA \"manager\": Viết 2-3 câu phân tích chuyên môn sắc gọn cho quản lý về xu hướng 6 miền và gợi ý kèm cặp 1-1.";
+    (isPartial
+      ? "Do điều dưỡng mới hoàn thành một phần khảo sát, hãy trân trọng ghi nhận kết quả từ những câu đã làm và khéo léo, nhẹ nhàng giúp họ thấy rằng hoàn thành đầy đủ toàn bộ câu hỏi sẽ giúp biểu đồ Radar và báo cáo cá nhân phản ánh đầy đủ, chính xác hơn trên cả 6 miền năng lực (tuyệt đối không trách móc hay gây áp lực). "
+      : "") +
+    "KHÓA \"manager\": Viết 2-3 câu phân tích chuyên môn sắc gọn cho quản lý về xu hướng 6 miền, nêu rõ nếu dữ liệu là bán phần, và gợi ý kèm cặp 1-1.";
 
   const userPrompt = `Dữ liệu diễn tiến của điều dưỡng ${staffName}:
 - Vị trí chính: ${primaryPositionName}; Lân cận: ${adjacentPositionNames.join(", ")}
 - Số kỳ đã tham gia: ${completedWeeksCount}
+- Mức độ hoàn thành kỳ này: ${hasCounts ? `${answeredCount}/${totalQuestions} câu` : "Đầy đủ"} (đã có dữ liệu ${coveredDomains.length}/6 miền${missingDomains.length > 0 ? `; chưa có dữ liệu kỳ này: ${missingDomains.map((d) => COMPETENCY_DOMAINS[d].shortLabel).join(", ")}` : ""})
 - Radar hiện tại (1-5): ${JSON.stringify(currentRadar)}
 - Radar giai đoạn trước: ${prevRadar ? JSON.stringify(prevRadar) : "Chưa có (kỳ đầu tiên)"}
 - Miền cần tiếp tục thúc đẩy tuần sau: ${weakDomains.map((d) => `${d} - ${COMPETENCY_DOMAINS[d].fullLabel}`).join("; ")}`;
@@ -1195,6 +1370,7 @@ export async function consultStaffOrientationWithExpertPanel(params: {
   orientationTargets: Array<{ positionId: string; positionName: string }>;
   orientationMode: "explore" | "specialize";
   cskhFocus: boolean;
+  bhytFocus?: boolean;
   summaries: Array<{
     weekKey: string;
     radar: CompetencyRadarScores;
@@ -1236,6 +1412,7 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     orientationTargets,
     orientationMode,
     cskhFocus,
+    bhytFocus = true,
     summaries,
     surveys,
     responses,
@@ -1311,7 +1488,11 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     fallbackAptitudes.push("Phối hợp liên khu vực & hỗ trợ đồng nghiệp linh hoạt");
   }
   if (domainAverages.P1 >= 3.5) {
-    fallbackAptitudes.push("Vững quy trình chuyên môn cốt lõi và thực hành an toàn");
+    fallbackAptitudes.push(
+      bhytFocus
+        ? "Vững quy trình chuyên môn cốt lõi, kiểm soát chứng từ BHYT và thực hành an toàn"
+        : "Vững quy trình chuyên môn cốt lõi và thực hành an toàn",
+    );
   }
   if (domainAverages.P2 >= 3.5) {
     fallbackAptitudes.push("Tư duy quản lý chất lượng, điều phối vận hành & cải tiến (KHNV/QLCL)");
@@ -1328,12 +1509,13 @@ export async function consultStaffOrientationWithExpertPanel(params: {
   }
 
   const bestPos = positionComparisons[0];
+  const focusTags = [cskhFocus ? "CSKH" : "", bhytFocus ? "BHYT" : ""].filter(Boolean).join(" & ");
   const recommendedLongTermTrack =
     cskhFocus && domainAverages.C1 >= 3.5
-      ? `Nòng cốt mảng CSKH trước & trong khám kết hợp chuyên sâu tại ${bestPos?.positionName || primaryPositionName}`
+      ? `Nòng cốt mảng CSKH trước & trong khám kết hợp chuyên sâu tại ${bestPos?.positionName || primaryPositionName}${bhytFocus ? " (giữ vững chuẩn phối hợp BHYT)" : ""}`
       : bestPos && bestPos.positionName !== primaryPositionName && bestPos.avgScore >= 3.4
-        ? `Chuyên sâu phát triển sang ${bestPos.positionName} (hiệu quả khảo sát đạt ${bestPos.avgScore}/5)`
-        : `Củng cố chuyên sâu tại ${primaryPositionName}${cskhFocus ? " kết hợp bồi dưỡng mảng CSKH" : ""}`;
+        ? `Chuyên sâu phát triển sang ${bestPos.positionName} (hiệu quả khảo sát đạt ${bestPos.avgScore}/5)${bhytFocus ? " kết hợp kiểm soát chuyên môn BHYT" : ""}`
+        : `Củng cố chuyên sâu tại ${primaryPositionName}${focusTags ? ` kết hợp bồi dưỡng mảng ${focusTags}` : ""}`;
 
   const readinessToSpecialize =
     summaries.length < 2
@@ -1349,13 +1531,16 @@ export async function consultStaffOrientationWithExpertPanel(params: {
     generatedBy: "rule-based-fallback" as const,
     summary:
       summaries.length === 0
-        ? `${staffName} chưa có dữ liệu khảo sát hoàn tất. Khuyến nghị duy trì chế độ đánh giá đa vị trí (${orientationTargets.map((t) => t.positionName).join(", ") || primaryPositionName}${cskhFocus ? " + CSKH" : ""}) trong 2 kỳ đầu để thu thập tín hiệu tố chất.`
+        ? `${staffName} chưa có dữ liệu khảo sát hoàn tất. Khuyến nghị duy trì chế độ đánh giá đa vị trí (${orientationTargets.map((t) => t.positionName).join(", ") || primaryPositionName}${focusTags ? ` + ${focusTags}` : ""}) trong 2 kỳ đầu để thu thập tín hiệu tố chất.`
         : `Qua ${summaries.length} kỳ khảo sát, ${staffName} thể hiện điểm mạnh nổi trội ở ${topDomains.map((d) => COMPETENCY_DOMAINS[d].shortLabel).join(" & ") || "nền tảng chuyên môn"}. ${bestPos ? `Hiệu quả cao nhất ghi nhận tại ${bestPos.positionName} (${bestPos.avgScore}/5 trên ${bestPos.sampleCount} tình huống).` : ""}`,
     aptitudes: fallbackAptitudes.slice(0, 4),
     positionComparisons: positionComparisons.slice(0, 6),
     recommendedLongTermTrack,
     readinessToSpecialize,
     actionableAdvice: [
+      bhytFocus
+        ? "Tiếp tục rèn phản xạ đối chiếu chỉ định/chứng từ BHYT và phối hợp kịp thời với tổ BHYT khi có cảnh báo nguy cơ xuất toán."
+        : "Cân nhắc bật lại mảng BHYT nếu nhân sự tham gia trực tiếp quy trình có thanh toán BHYT tại phòng khám.",
       cskhFocus
         ? "Giao thêm tình huống thực tế đón tiếp khách ưu tiên/giải tỏa chờ đợi để kiểm chứng tố chất CSKH."
         : "Cân nhắc bật cờ Định hướng CSKH nếu muốn đánh giá thêm năng lực chăm sóc khách hàng trước & trong khám.",
@@ -1384,6 +1569,7 @@ Trả về DUY NHẤT JSON hợp lệ (tiếng Việt chuyên nghiệp, khách q
 - Vị trí chính: ${primaryPositionName}
 - Các vị trí đang định hướng: ${orientationTargets.map((t) => t.positionName).join(", ") || "Chưa chỉ định"} (Chế độ: ${orientationMode === "explore" ? "Đánh giá đa vị trí" : "Chuyên sâu"})
 - Định hướng mảng CSKH trước & trong khám: ${cskhFocus ? "ĐANG BẬT" : "Chưa bật"}
+- Định hướng mảng BHYT (chuyên môn & phối hợp phòng ngừa/xử lý xuất toán): ${bhytFocus ? "ĐANG BẬT" : "Đang tắt"}
 - Số tuần khảo sát đã hoàn thành: ${summaries.length}
 - Điểm trung bình 6 miền năng lực (thang 1-5): ${JSON.stringify(domainAverages)}
 - Radar kỳ gần nhất: ${latestRadar ? JSON.stringify(latestRadar) : "Chưa có"}
