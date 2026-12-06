@@ -11,9 +11,11 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
+import { WeeklyOwnerReportView } from "@/components/competency/weekly-owner-report-view";
 import {
   CAREER_TRACK_CODES,
   CAREER_TRACK_META,
@@ -44,6 +46,7 @@ interface StaffReport {
   orientationTargets?: Array<{ positionId: string; positionName: string }>;
   orientationMode?: "explore" | "specialize";
   cskhFocus?: boolean;
+  bhytFocus?: boolean;
   expertConsultation?: {
     staffId: string;
     staffName: string;
@@ -111,9 +114,9 @@ export function ManagerCompetencyDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [viewMode, setViewMode] = useState<"individual" | "anonymous_team" | "preview">(
-    "individual",
-  );
+  const [viewMode, setViewMode] = useState<
+    "individual" | "anonymous_team" | "preview" | "weekly_reports"
+  >("individual");
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [pregenerating, setPregenerating] = useState(false);
   const [forceRegenProgress, setForceRegenProgress] = useState<{
@@ -137,6 +140,7 @@ export function ManagerCompetencyDashboard() {
   >([]);
   const [draftOrientationMode, setDraftOrientationMode] = useState<"explore" | "specialize">("explore");
   const [draftCskhFocus, setDraftCskhFocus] = useState(false);
+  const [draftBhytFocus, setDraftBhytFocus] = useState(true);
   const [consultingStaffId, setConsultingStaffId] = useState<string | null>(null);
   const [extName, setExtName] = useState("");
   const [extEmail, setExtEmail] = useState("");
@@ -243,6 +247,7 @@ export function ManagerCompetencyDashboard() {
     setDraftOrientationTargets(current.orientationTargets || []);
     setDraftOrientationMode(current.orientationMode || "explore");
     setDraftCskhFocus(Boolean(current.cskhFocus));
+    setDraftBhytFocus(current.bhytFocus ?? !current.isExternal);
   }, [data, selectedStaffId]);
 
   async function handlePregenerateAll(force = false) {
@@ -347,6 +352,7 @@ export function ManagerCompetencyDashboard() {
     targets: Array<{ positionId: string; positionName: string }>,
     mode: "explore" | "specialize",
     cskhFocus: boolean,
+    bhytFocus: boolean,
   ) {
     try {
       setSavingCrossTrain(true);
@@ -359,6 +365,7 @@ export function ManagerCompetencyDashboard() {
           targets,
           mode,
           cskhFocus,
+          bhytFocus,
         }),
       });
       const json = await res.json();
@@ -369,10 +376,11 @@ export function ManagerCompetencyDashboard() {
       const summaryParts: string[] = [];
       if (targets.length > 0) summaryParts.push(`${targets.length} vị trí (${modeText})`);
       if (cskhFocus) summaryParts.push("mảng CSKH trước & trong khám");
+      if (bhytFocus) summaryParts.push("mảng BHYT (chuyên môn & xuất toán)");
       setToast(
         summaryParts.length > 0
           ? `Đã lưu định hướng: ${summaryParts.join(" + ")}.`
-          : "Đã xóa các định hướng mục tiêu của nhân sự.",
+          : "Đã lưu cấu hình định hướng (đã tắt tất cả mảng bổ trợ).",
       );
       setData((prev) => {
         if (!prev) return prev;
@@ -385,6 +393,7 @@ export function ManagerCompetencyDashboard() {
                   orientationTargets: targets,
                   orientationMode: mode,
                   cskhFocus,
+                  bhytFocus,
                   crossTrainingTarget: targets[0] || null,
                 }
               : r,
@@ -718,8 +727,8 @@ export function ManagerCompetencyDashboard() {
           </div>
         )}
 
-        {/* 3 nút chế độ xem */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {/* 4 nút chế độ xem */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <button
             type="button"
             onClick={() => setViewMode("individual")}
@@ -761,6 +770,19 @@ export function ManagerCompetencyDashboard() {
           >
             <ShieldCheck className="h-4 w-4" />
             Xem trước & Điều chỉnh câu hỏi
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode("weekly_reports")}
+            className={`inline-flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold transition ${
+              viewMode === "weekly_reports"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/70"
+            }`}
+          >
+            <TrendingUp className="h-4 w-4" />
+            2 Bảng Đánh Giá Tuần
           </button>
         </div>
 
@@ -1214,6 +1236,8 @@ export function ManagerCompetencyDashboard() {
                   const currentCskh = isDraftSynced
                     ? draftCskhFocus
                     : Boolean(activeStaff.cskhFocus);
+                  const savedBhyt = activeStaff.bhytFocus ?? true;
+                  const currentBhyt = isDraftSynced ? draftBhytFocus : savedBhyt;
 
                   const savedTargetIds = (activeStaff.orientationTargets || [])
                     .map((t) => t.positionId)
@@ -1226,17 +1250,18 @@ export function ManagerCompetencyDashboard() {
                   const hasOrientationChanges =
                     draftTargetIds !== savedTargetIds ||
                     currentMode !== (activeStaff.orientationMode || "explore") ||
-                    currentCskh !== Boolean(activeStaff.cskhFocus);
+                    currentCskh !== Boolean(activeStaff.cskhFocus) ||
+                    currentBhyt !== savedBhyt;
 
                   return (
                     <div className="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-xs font-bold text-teal-900">
-                            Định hướng đa vị trí &amp; Mảng CSKH (Trước &amp; Trong khám)
+                            Định hướng đa vị trí &amp; Mảng trọng tâm (CSKH / BHYT)
                           </p>
                           <p className="text-[11px] text-teal-700/80">
-                            Chọn nhiều vị trí cùng lúc rồi bấm <strong>Lưu định hướng</strong> 1 lần (không tải lại trang).
+                            Mảng <strong>BHYT</strong> bật mặc định cho điều dưỡng nội bộ; chọn nhiều mục rồi bấm <strong>Lưu định hướng</strong> 1 lần (không tải lại trang).
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -1274,6 +1299,22 @@ export function ManagerCompetencyDashboard() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={savingCrossTrain}
+                          onClick={() => {
+                            setDraftOrientationStaffId(activeStaff.staffId);
+                            setDraftBhytFocus(!currentBhyt);
+                          }}
+                          className={`rounded-xl px-2.5 py-1 text-xs font-semibold border transition ${
+                            currentBhyt
+                              ? "bg-sky-600 text-white border-sky-600 shadow-sm"
+                              : "bg-white text-sky-800 border-sky-200 hover:bg-sky-50"
+                          }`}
+                        >
+                          {currentBhyt ? "✓ Đang bật: " : "+ "}BHYT (Chuyên môn &amp; Xuất toán)
+                        </button>
+
                         <button
                           type="button"
                           disabled={savingCrossTrain}
@@ -1320,6 +1361,7 @@ export function ManagerCompetencyDashboard() {
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-teal-100/80">
                         <span className="text-[11px] text-teal-800/80">
                           Đã chọn: <strong>{currentTargets.length}</strong> vị trí
+                          {currentBhyt ? " + BHYT" : ""}
                           {currentCskh ? " + CSKH" : ""}
                           {hasOrientationChanges && (
                             <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
@@ -1337,6 +1379,7 @@ export function ManagerCompetencyDashboard() {
                                 setDraftOrientationTargets(activeStaff.orientationTargets || []);
                                 setDraftOrientationMode(activeStaff.orientationMode || "explore");
                                 setDraftCskhFocus(Boolean(activeStaff.cskhFocus));
+                                setDraftBhytFocus(savedBhyt);
                               }}
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition"
                             >
@@ -1352,6 +1395,7 @@ export function ManagerCompetencyDashboard() {
                                 currentTargets,
                                 currentMode,
                                 currentCskh,
+                                currentBhyt,
                               )
                             }
                             className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
@@ -1656,6 +1700,9 @@ export function ManagerCompetencyDashboard() {
           )}
         </div>
       )}
+
+      {/* CHẾ ĐỘ 4: 2 BẢNG ĐÁNH GIÁ TUẦN (CHỦ DỰ ÁN + XEM TRƯỚC TẬP THỂ + TỔ THẨM ĐỊNH 6 CHUYÊN GIA) */}
+      {viewMode === "weekly_reports" && <WeeklyOwnerReportView />}
     </div>
   );
 }

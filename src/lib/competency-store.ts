@@ -12,6 +12,8 @@ import type {
   CompetencySurvey,
   CompetencySurveyStatus,
   PositionScope,
+  WeeklyOwnerEvaluationReport,
+  WeeklyTeamEvaluationReport,
 } from "@/lib/types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -459,6 +461,8 @@ export interface StaffOrientationConfig {
   mode: "explore" | "specialize";
   /** Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
   cskhFocus: boolean;
+  /** Bật định hướng mảng BHYT (chuyên môn & liên kết phối hợp phòng ngừa/xử lý xuất toán) - mặc định true */
+  bhytFocus: boolean;
   updatedAt?: string;
 }
 
@@ -503,7 +507,9 @@ function normalizeOrientationEntry(raw: unknown): StaffOrientationConfig | null 
         : [];
 
   const cskhFocus = Boolean(obj.cskhFocus);
-  if (targets.length === 0 && !cskhFocus) return null;
+  // Mặc định bật mảng BHYT (true) nếu chưa từng tắt thủ công
+  const bhytFocus = typeof obj.bhytFocus === "boolean" ? obj.bhytFocus : true;
+  if (targets.length === 0 && !cskhFocus && bhytFocus) return null;
 
   const mode: "explore" | "specialize" =
     obj.mode === "explore" || obj.mode === "specialize"
@@ -518,6 +524,7 @@ function normalizeOrientationEntry(raw: unknown): StaffOrientationConfig | null 
     targets,
     mode,
     cskhFocus,
+    bhytFocus,
     updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : undefined,
   };
 }
@@ -546,6 +553,7 @@ export async function saveStaffOrientation(
     targets?: CrossTrainingTargetItem[];
     mode?: "explore" | "specialize";
     cskhFocus?: boolean;
+    bhytFocus?: boolean;
     positionId?: string;
     positionName?: string;
   },
@@ -566,8 +574,13 @@ export async function saveStaffOrientation(
   }
   const targets = Array.from(dedupMap.values());
   const cskhFocus = Boolean(input.cskhFocus);
+  // Mặc định bật BHYT (true); giữ bản ghi nếu người dùng chủ động tắt (bhytFocus === false)
+  const bhytFocus =
+    typeof input.bhytFocus === "boolean"
+      ? input.bhytFocus
+      : current[staffId]?.bhytFocus ?? true;
 
-  if (targets.length === 0 && !cskhFocus) {
+  if (targets.length === 0 && !cskhFocus && bhytFocus) {
     delete current[staffId];
   } else {
     const mode: "explore" | "specialize" =
@@ -582,6 +595,7 @@ export async function saveStaffOrientation(
       targets,
       mode,
       cskhFocus,
+      bhytFocus,
       updatedAt: new Date().toISOString(),
     };
   }
@@ -791,4 +805,93 @@ export async function addAnonymousFeedback(weekKey: string, text: string): Promi
     updatedAt: nowIso,
   };
   await saveCompetencySurvey(marker);
+}
+
+/**
+ * [QWEN3] Lưu & đọc 2 bảng đánh giá tuần (Bảng 1: Chủ dự án, Bảng 2: Tập thể)
+ * dưới dạng marker rows trên tab competency_surveys (giữ nguyên 100% SHEET_HEADERS).
+ */
+export const WEEKLY_EVAL_OWNER_STAFF_ID = "__eval_owner__";
+export const WEEKLY_EVAL_TEAM_STAFF_ID = "__eval_team__";
+
+export async function listWeeklyOwnerReports(): Promise<WeeklyOwnerEvaluationReport[]> {
+  const store = await loadCompetencyStore();
+  const reports: WeeklyOwnerEvaluationReport[] = [];
+  for (const rec of store.surveys) {
+    if (rec.staffId !== WEEKLY_EVAL_OWNER_STAFF_ID && !rec.id.startsWith("weekly-eval-owner-")) {
+      continue;
+    }
+    const payload = (rec.questions as unknown as Array<WeeklyOwnerEvaluationReport>)[0];
+    if (payload && typeof payload === "object" && payload.weekKey) {
+      reports.push(payload);
+    }
+  }
+  return reports.sort((a, b) => b.weekKey.localeCompare(a.weekKey));
+}
+
+export async function listWeeklyTeamReports(): Promise<WeeklyTeamEvaluationReport[]> {
+  const store = await loadCompetencyStore();
+  const reports: WeeklyTeamEvaluationReport[] = [];
+  for (const rec of store.surveys) {
+    if (rec.staffId !== WEEKLY_EVAL_TEAM_STAFF_ID && !rec.id.startsWith("weekly-eval-team-")) {
+      continue;
+    }
+    const payload = (rec.questions as unknown as Array<WeeklyTeamEvaluationReport>)[0];
+    if (payload && typeof payload === "object" && payload.weekKey) {
+      reports.push(payload);
+    }
+  }
+  return reports.sort((a, b) => b.weekKey.localeCompare(a.weekKey));
+}
+
+export async function getWeeklyOwnerReport(weekKey: string): Promise<WeeklyOwnerEvaluationReport | null> {
+  const list = await listWeeklyOwnerReports();
+  return list.find((r) => r.weekKey === weekKey) || null;
+}
+
+export async function getWeeklyTeamReport(weekKey: string): Promise<WeeklyTeamEvaluationReport | null> {
+  const list = await listWeeklyTeamReports();
+  return list.find((r) => r.weekKey === weekKey) || null;
+}
+
+export async function saveWeeklyEvaluationReports(
+  ownerReport: WeeklyOwnerEvaluationReport,
+  teamReport: WeeklyTeamEvaluationReport,
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const ownerMarker: CompetencySurvey = {
+    id: `weekly-eval-owner-${ownerReport.weekKey}`,
+    weekKey: ownerReport.weekKey,
+    staffId: WEEKLY_EVAL_OWNER_STAFF_ID,
+    staffName: `Đánh giá tuần Chủ dự án ${ownerReport.weekKey}`,
+    primaryPositionId: "eval-owner",
+    primaryPositionName: "Báo cáo Chủ dự án",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: [ownerReport as unknown as CompetencyQuestion],
+    status: "ready",
+    generatedBy: `weekly-eval-owner:${ownerReport.generatedBy}`,
+    createdAt: ownerReport.generatedAt || nowIso,
+    updatedAt: nowIso,
+  };
+  const teamMarker: CompetencySurvey = {
+    id: `weekly-eval-team-${teamReport.weekKey}`,
+    weekKey: teamReport.weekKey,
+    staffId: WEEKLY_EVAL_TEAM_STAFF_ID,
+    staffName: `Đánh giá tuần Tập thể ${teamReport.weekKey}`,
+    primaryPositionId: "eval-team",
+    primaryPositionName: "Báo cáo Tập thể",
+    adjacentPositionIds: [],
+    accumulatedHours: {},
+    focusDomains: [],
+    questions: [teamReport as unknown as CompetencyQuestion],
+    status: "ready",
+    generatedBy: `weekly-eval-team:${teamReport.generatedBy}`,
+    createdAt: teamReport.generatedAt || nowIso,
+    updatedAt: nowIso,
+  };
+
+  await saveCompetencySurvey(ownerMarker);
+  await saveCompetencySurvey(teamMarker);
 }

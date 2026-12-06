@@ -6,6 +6,36 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-09] Hệ Thống 2 Bảng Đánh Giá Tuần Qua Tổ Thẩm Định 6 Chuyên Gia (11:30 Thứ Hai) & Shim Next.js Cho Script Node Local
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Cần tự động tạo 2 bảng đánh giá sau mỗi tuần khảo sát năng lực: **Bảng 1 (Chủ dự án)** theo dõi giai đoạn, tiến triển theo thời gian và từng đối tượng; **Bảng 2 (Tập thể)** tổng quát giúp tập thể thấy rõ giá trị dự án mang lại và **ẩn danh 100%** (0% tên, email, mã nhân sự, điểm cá nhân). Cả 2 bảng bắt buộc đi qua **Tổ thẩm định 6 chuyên gia độc lập** (`I-CVI >= 0.83`, 3 chuyên gia lõi + 3 liên ngành, chạy 100% AI Tầng 1 Local `0đ` kèm fallback deterministic).
+  2. Khi chạy script Node local (`scripts/run-survey-weekly-eval.mjs`) trực tiếp qua `scripts/register-alias.mjs`, các module dùng chung (`src/lib/google-sheets.ts`, `src/lib/repository.ts`) import `next/cache` và `next/headers` gây lỗi `ERR_MODULE_NOT_FOUND` ngoài runtime Next.js.
+  3. Trong `src/lib/competency-framework.ts`, `COMPETENCY_DOMAINS` dùng thuộc tính `shortLabel` và `fullLabel` (không có `label`), còn `StaffMember.role` chỉ nhận `"admin" | "coordinator" | "viewer"`.
+- **Quy tắc bắt buộc:**
+  1. **Tác vụ tự động thứ 10 (`NurseFlow_Survey_Weekly_Eval_Mon1130`):** Chạy `11:30` Thứ Hai hằng tuần qua Windows Task Scheduler cục bộ (`wscript.exe //B //NoLogo`), chỉ lưu lên Google Sheets để hiển thị Web (không gửi email tự động; gửi email tay qua nút bấm trên `/phat-trien?view=quan-ly`).
+  2. **Lưu trữ không đổi cột Google Sheets:** Lưu 2 bảng đánh giá bằng marker rows `weekly-eval-owner-${weekKey}` (`__eval_owner__`) và `weekly-eval-team-${weekKey}` (`__eval_team__`) trên `competency_surveys`; API `scope=team` chỉ trả `WeeklyTeamEvaluationReport` đã qua cổng `auditTeamReportPrivacy`.
+  3. **Shim `next/cache` và `next/headers` trong `scripts/register-alias.mjs`:** Cho phép mọi kịch bản Node local import trực tiếp module `@/lib/*` mà không cần vòng qua HTTP/Vercel timeout.
+  4. **Đối chiếu `types.ts` & `COMPETENCY_DOMAINS` trước khi `git push`:** Luôn dùng `COMPETENCY_DOMAINS[code].fullLabel` / `.shortLabel` và kiểm tra khớp `StaffMember` / `Position` interface để tránh lỗi TypeScript trên Vercel build.
+- **Phạm vi áp dụng:** [Competency Weekly Reports | 6-Expert Panel | Privacy Audit | Windows Task Scheduler | Node ESM Shims]
+
+---
+
+### [P0-OPS-08] Chuyển Toàn Bộ 9 Tác Vụ Tự Động Về Windows Task Scheduler Cục Bộ Chạy Ngầm & Pin OneDrive `googleapis`
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Người dùng chuyển toàn bộ tự động hóa về chạy cục bộ trên Windows Task Scheduler (`ServerLaptop`) và dọn sạch cron trên `cron-job.org` (0 job), Vercel Schedules (0 job), giữ `.github/workflows/scheduled-tasks.yml` ở chế độ `workflow_dispatch`.
+  2. Các tệp `.bat` cũ dùng `--env-file=email.env` gây lỗi khi máy chỉ đồng bộ `.env.local` (chứa đủ SMTP), đồng thời gán trực tiếp `.bat` vào Task Scheduler vi phạm `[P0-NO-CONSOLE-FLASH]`.
+  3. Thư mục `node_modules\googleapis` nằm trong OneDrive ở chế độ Files On-Demand (`ReparsePoint`) làm lần `import('googleapis')` đầu tiên bị treo ~5 phút.
+- **Quy tắc bắt buộc:**
+  1. Cài đặt đa máy qua `scripts/install-all-local-tasks.ps1` (9 tác vụ `NurseFlow_*`, đã bỏ `NurseFlow_Daily_Notify`), 100% bọc `wscript.exe //B //NoLogo "<root>\scripts\run-task-silent.vbs" <task-key>` gọi `scripts/local-task-runner.mjs` (nạp `--env-file-if-exists=.env.local --env-file-if-exists=email.env`, `windowsHide: true`, ghi log chuẩn VN `dd/mm/yyyy, hh:mm:ss` vào `%LOCALAPPDATA%\NurseScheduler\logs` ngoài OneDrive).
+  2. Ghim cục bộ (`attrib -U +P`) `.env.local`, `scripts`, `src` và các gói lõi trong `node_modules` (`googleapis`, `googleapis-common`, `google-auth-library`, `gaxios`, `nodemailer`, `date-fns`, `exceljs`, `zod`) để giảm thời gian nạp `googleapis` từ ~297s xuống ~4.4s.
+  3. Dùng Global Skill `/calendar` (`%OneDrive%\Projects\_GLOBAL_RULES\skills-shared\calendar\SKILL.md`) để xem nhanh lịch biểu chạy của mọi dự án sắp xếp từ gần tới xa.
+  4. **Lưu ý còn mở:** 3 tác vụ khảo sát cuối tuần (`survey-pregenerate`, `survey-review-email`, `survey-saturday-invite`) hiện gọi API Production bằng `CRON_SECRET`; nếu `CRON_SECRET` trong `.env.local` lệch với Vercel (`HTTP 401`) cần đồng bộ lại `CRON_SECRET` hoặc chuyển sang chạy thuần local trước Thứ Sáu `11/12/2026`.
+- **Phạm vi áp dụng:** [Windows Task Scheduler | OneDrive Sync | Silent Background Runner | Global Skill /calendar]
+
+---
+
 ### [P0-OPS-07] Chuyển Cron Sang `cron-job.org` & Phân Tách Nghiệp Vụ Bộ Câu Hỏi Khảo Sát (KHNV / Đo Sinh Hiệu / Phòng Khám)
 - **Ngày ghi nhận:** 2026-12-04
 - **Sự cố thực tế & Nguyên nhân gốc rễ:**

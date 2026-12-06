@@ -1,5 +1,18 @@
 # NurseFlow Versioning
 
+## v1.12.0 (2026-12-06)
+### Hệ Thống 2 Bảng Đánh Giá Tuần Sau Khảo Sát Năng Lực Qua Tổ Thẩm Định 6 Chuyên Gia (Tự Động 11:30 Thứ Hai) [QWEN3]
+- **2 Bảng Đánh Giá Độc Lập (`src/lib/competency-weekly-report.ts`, `src/lib/competency-store.ts`, `src/lib/types.ts`):**
+  - **Bảng 1 — Chủ dự án (`WeeklyOwnerEvaluationReport`):** Theo dõi tiến độ từng giai đoạn dự án (`ProjectOwnerDirection`), chuỗi phát triển theo thời gian qua nhiều tuần, tổng hợp theo nhóm vị trí, chi tiết từng đối tượng (Benner hiện tại, `Δ` tuần trước/tuần đầu, đồng thuận 6 chuyên gia, cờ cần quan sát 1-1, mục tiêu đa vị trí/CSKH) và góp ý ẩn danh.
+  - **Bảng 2 — Tập thể (`WeeklyTeamEvaluationReport`):** Tổng quát cho toàn thể điều dưỡng thấy rõ dự án đang giúp tập thể những gì; áp dụng cổng kiểm toán ẩn danh `auditTeamReportPrivacy` bảo đảm **0% tên, email, mã nhân sự hay điểm cá nhân**.
+- **Tổ Thẩm Định 6 Chuyên Gia Độc Lập (`reviewWeeklyReportsWith6ExpertPanel`, chuẩn `I-CVI >= 0.83`):**
+  - 3 chuyên gia lõi (*Điều dưỡng trưởng lâu năm*, *Bác sĩ Phòng KHNV*, *Chuyên gia Đo lường Benner*) + 3 chuyên gia liên ngành (*QLCL & IPSG*, *Tâm lý Giao tiếp & An toàn tâm lý*, *Quản trị Dự án & Nhân sự Y tế*) chạy 100% AI Tầng 1 Local (`0đ`) kèm fallback deterministic.
+- **Giao Diện Web & Nút Gửi Email Thủ Công (`weekly-owner-report-view.tsx`, `weekly-team-report-view.tsx`, `/phat-trien`):**
+  - Tab **2 Bảng Đánh Giá Tuần** trên Dashboard Quản lý (kèm nút *Tổng hợp & Thẩm định lại* và nút *Gửi Email tay* cho từng đối tượng).
+  - Tab **Thành quả Tập thể** trên `/phat-trien?tab=tap-the` cho mọi điều dưỡng tự xem bất kỳ lúc nào (dữ liệu chỉ đọc từ API `scope=team` đã tách biệt hoàn toàn ở tầng server).
+- **Tác Vụ Tự Động Thứ 10 Trên Windows Task Scheduler (`NurseFlow_Survey_Weekly_Eval_Mon1130`):**
+  - Tự động chạy lúc **`11:30` Thứ Hai hằng tuần** (`scripts/run-survey-weekly-eval.mjs`, `scripts/local-task-runner.mjs`, `scripts/install-all-local-tasks.ps1`, chạy ngầm không chớp cửa sổ qua `wscript.exe //B //NoLogo`), chỉ lưu lên Web (không gửi email tự động).
+
 ## v1.11.3 (2026-12-04)
 ### Vá Lỗi Quota Google Sheets API (Batch Write) Cho `project_consents` & Tối Ưu Lịch Phút Lẻ GitHub Actions Cron [QWEN3]
 - **Chống Vượt Hạn Mức 60 Write Requests/Phút & Chống Mất Dữ Liệu (`src/lib/project-consent-store.ts`):**

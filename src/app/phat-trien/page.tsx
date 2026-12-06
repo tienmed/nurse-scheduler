@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Compass, HeartPulse, ShieldCheck } from "lucide-react";
+import { Compass, HeartHandshake, HeartPulse, ShieldCheck } from "lucide-react";
 import { signIn } from "@/auth";
 import { getUserContext } from "@/lib/session";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
 import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
+import { WeeklyTeamReportView } from "@/components/competency/weekly-team-report-view";
 import { MobileBottomNav } from "@/components/mobile-portal/mobile-bottom-nav";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ const PRIVILEGED_EMAILS = new Set([
 ]);
 
 interface PageProps {
-  searchParams: Promise<{ view?: string; t?: string }>;
+  searchParams: Promise<{ view?: string; tab?: string; t?: string }>;
 }
 
 /**
@@ -27,7 +28,7 @@ interface PageProps {
  * Hỗ trợ mở trực tiếp bằng đường dẫn mã hóa (?t=<token>) không cần đăng nhập Google.
  */
 export default async function CompetencyDevelopmentPage({ searchParams }: PageProps) {
-  const { view, t } = await searchParams;
+  const { view, tab, t } = await searchParams;
   const tokenPayload = verifyCompetencyAccessToken(t);
   const { authEnabled, user } = await getUserContext({ required: false });
   const windowStatus = isWeekendSurveyWindowOpen();
@@ -70,7 +71,14 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
     user?.role === "coordinator" ||
     PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase());
 
-  const activeView = view === "quan-ly" && isManager ? "quan-ly" : "ca-nhan";
+  const activeView =
+    view === "quan-ly" && isManager
+      ? "quan-ly"
+      : view === "tap-the" || tab === "tap-the"
+        ? "tap-the"
+        : "ca-nhan";
+  const tokenQuery = tokenPayload && t ? `&t=${encodeURIComponent(t)}` : "";
+  const tokenOnlyQuery = tokenPayload && t ? `?t=${encodeURIComponent(t)}` : "";
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50/60 via-slate-50 to-white pb-24 md:pb-12">
@@ -114,22 +122,33 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
-        {isManager && (
-          <div className="inline-flex rounded-2xl bg-white p-1 border border-slate-200/80 shadow-sm">
-            <Link
-              href="/phat-trien"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                activeView === "ca-nhan"
-                  ? "bg-teal-600 text-white shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Compass className="h-3.5 w-3.5" />
-              Góc nhìn Cá nhân
-            </Link>
+        <div className="inline-flex flex-wrap rounded-2xl bg-white p-1 border border-slate-200/80 shadow-sm gap-1">
+          <Link
+            href={`/phat-trien${tokenOnlyQuery}`}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              activeView === "ca-nhan"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            Khảo sát của tôi
+          </Link>
+          <Link
+            href={`/phat-trien?tab=tap-the${tokenQuery}`}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              activeView === "tap-the"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <HeartHandshake className="h-3.5 w-3.5" />
+            Thành quả Tập thể
+          </Link>
+          {isManager && (
             <Link
               href="/phat-trien?view=quan-ly"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                 activeView === "quan-ly"
                   ? "bg-teal-600 text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
@@ -138,11 +157,13 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
               <ShieldCheck className="h-3.5 w-3.5" />
               Quản lý & Kiểm duyệt
             </Link>
-          </div>
-        )}
+          )}
+        </div>
 
         {activeView === "quan-ly" ? (
           <ManagerCompetencyDashboard />
+        ) : activeView === "tap-the" ? (
+          <WeeklyTeamReportView mode="public" accessToken={tokenPayload ? t : undefined} />
         ) : (
           <MobileSurveyRunner accessToken={tokenPayload ? t : undefined} />
         )}

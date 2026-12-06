@@ -7,6 +7,12 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === "next/cache" || specifier === "next/headers") {
+      return {
+        url: `node-shim:${specifier}`,
+        shortCircuit: true,
+      };
+    }
     if (specifier.startsWith("@/")) {
       const subPath = specifier.slice(2);
       const candidates = [
@@ -22,5 +28,24 @@ registerHooks({
       }
     }
     return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url === "node-shim:next/cache") {
+      return {
+        format: "module",
+        source:
+          "export function revalidateTag() {}\nexport function revalidatePath() {}\nexport function unstable_cache(fn) { return fn; }\n",
+        shortCircuit: true,
+      };
+    }
+    if (url === "node-shim:next/headers") {
+      return {
+        format: "module",
+        source:
+          "export async function cookies() { return { get: () => undefined, set: () => {}, delete: () => {} }; }\nexport async function headers() { return new Headers(); }\n",
+        shortCircuit: true,
+      };
+    }
+    return nextLoad(url, context);
   },
 });

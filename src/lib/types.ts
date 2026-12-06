@@ -343,3 +343,157 @@ export interface ProjectConsentRecord {
   withdrawnAt: string;
   updatedAt: string;
 }
+
+/**
+ * [QWEN3] Hệ thống 2 bảng đánh giá tự động sau mỗi tuần khảo sát năng lực:
+ * - Bảng 1 (WeeklyOwnerEvaluationReport): Dành riêng cho Chủ dự án theo giai đoạn & từng đối tượng.
+ * - Bảng 2 (WeeklyTeamEvaluationReport): Tổng quát cho Tập thể (ẩn tuyệt đối dữ liệu cá nhân).
+ */
+export interface WeeklyEvalPhaseSnapshot {
+  projectWeekNumber: number;
+  phaseFocus: string;
+  endGoal: string;
+  phaseUpdatedAt?: string;
+}
+
+export interface WeeklyEvalTimelinePoint {
+  weekKey: string;
+  weekLabel: string;
+  projectWeekNumber: number;
+  participatedCount: number;
+  totalTargetStaff: number;
+  participationRate: number;
+  medianBennerLevel: number | null;
+  avgRadar: CompetencyRadarScores | null;
+  phaseFocusSnippet: string;
+}
+
+export interface WeeklyOwnerStaffProgressItem {
+  staffId: string;
+  staffName: string;
+  isExternal: boolean;
+  primaryPositionName: string;
+  orientationTargets: string[];
+  orientationMode: "explore" | "specialize";
+  cskhFocus: boolean;
+  bhytFocus?: boolean;
+  statusThisWeek: "completed" | "in_progress" | "not_started";
+  answeredCount: number;
+  totalQuestions: number;
+  completedWeeksTotal: number;
+  currentBennerLevel: number | null;
+  prevBennerLevel: number | null;
+  baselineBennerLevel: number | null;
+  deltaFromPrev: number | null;
+  deltaFromBaseline: number | null;
+  radar: CompetencyRadarScores | null;
+  weakDomains: CompetencyDomainCode[];
+  consensusPercent: number | null;
+  needsDirectObservation: boolean;
+  shortRecommendation: string;
+}
+
+export interface WeeklyOwnerPositionGroupSummary {
+  positionName: string;
+  staffCount: number;
+  participatedCount: number;
+  avgBennerLevel: number | null;
+  deltaFromPrev: number | null;
+  strongestDomain: CompetencyDomainCode | null;
+  focusDomain: CompetencyDomainCode | null;
+}
+
+export interface WeeklyReportExpertOpinion {
+  expertId: string;
+  expertName: string;
+  role: string;
+  isCore: boolean;
+  score: 1 | 2 | 3 | 4;
+  verdict: "approved" | "approved_with_notes" | "needs_revision";
+  comment: string;
+  suggestedEdit?: string;
+}
+
+export interface WeeklyReportExpertPanelReview {
+  reviewedAt: string;
+  reviewedAtVn: string;
+  reviewedBy: "ai-local" | "rule-based";
+  cviScore: number;
+  approvedCount: number;
+  totalExperts: number;
+  coreApprovedCount: number;
+  privacyAuditPassed: boolean;
+  overallStatus: "approved" | "approved_with_notes" | "needs_revision";
+  panelSummary: string;
+  opinions: WeeklyReportExpertOpinion[];
+}
+
+export interface WeeklyOwnerEvaluationReport {
+  id: string;
+  weekKey: string;
+  weekLabel: string;
+  generatedAt: string;
+  generatedAtVn: string;
+  generatedBy: "ai-local" | "rule-based";
+  phaseSnapshot: WeeklyEvalPhaseSnapshot;
+  kpiOverview: {
+    totalTargetStaff: number;
+    completedCount: number;
+    inProgressCount: number;
+    notStartedCount: number;
+    participationRate: number;
+    medianBennerLevel: number | null;
+    prevMedianBennerLevel: number | null;
+    baselineMedianBennerLevel: number | null;
+    deltaFromPrev: number | null;
+    deltaFromBaseline: number | null;
+    avgRadar: CompetencyRadarScores | null;
+    needsObservationCount: number;
+  };
+  timelineTrend: WeeklyEvalTimelinePoint[];
+  staffProgress: WeeklyOwnerStaffProgressItem[];
+  positionGroupSummary: WeeklyOwnerPositionGroupSummary[];
+  anonymousFeedbacks: Array<{ text: string; createdAt: string }>;
+  executiveNarrative: string;
+  nextWeekPriorities: string[];
+  expertReview?: WeeklyReportExpertPanelReview;
+}
+
+export interface WeeklyTeamDomainTrendItem {
+  domainCode: CompetencyDomainCode;
+  domainLabel: string;
+  trendStatus: "growing" | "steady" | "focus";
+  trendLabel: string;
+  deltaDirection: "up" | "flat" | "focus";
+  collectiveHighlight: string;
+}
+
+export interface WeeklyTeamEvaluationReport {
+  id: string;
+  weekKey: string;
+  weekLabel: string;
+  generatedAt: string;
+  generatedAtVn: string;
+  generatedBy: "ai-local" | "rule-based";
+  projectWeekNumber: number;
+  participationHeadline: {
+    participationRate: number;
+    participatedCount: number;
+    totalTargetStaff: number;
+    trendText: string;
+  };
+  collectiveStrengths: string[];
+  projectValueHighlights: string[];
+  domainTrendSummary: WeeklyTeamDomainTrendItem[];
+  upcomingSupportFocus: string[];
+  anonymousListeningNote: string;
+  teamNarrative: string;
+  expertReviewBadge?: {
+    approvedCount: number;
+    totalExperts: number;
+    cviScore: number;
+    privacyAuditPassed: boolean;
+    overallStatus: "approved" | "approved_with_notes" | "needs_revision";
+    summaryNote: string;
+  };
+}
