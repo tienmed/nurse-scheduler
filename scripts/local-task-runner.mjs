@@ -1,0 +1,219 @@
+/**
+ * [QWEN3] Bộ điều phối chạy ngầm thống nhất cho các tác vụ tự động local của NurseFlow.
+ * - Dùng 100% đường dẫn động (không hardcode C:\Users\...).
+ * - Tự nạp .env.local và email.env (nếu tồn tại) bằng --env-file-if-exists.
+ * - Ghi log timestamp chuẩn Việt Nam (dd/mm/yyyy, hh:mm:ss - Asia/Ho_Chi_Minh)
+ *   vào %LOCALAPPDATA%\NurseScheduler\logs để tránh xung đột đồng bộ OneDrive.
+ * - Chạy tiến trình con với windowsHide: true để không bao giờ chớp cửa sổ console.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PROJECT_ROOT = path.resolve(__dirname, "..");
+
+const TASKS = {
+  "daily-notify": {
+    title: "Thông báo nghỉ phép buổi sáng (07:30 hằng ngày)",
+    script: "scripts/notify-leaves.mjs",
+    useAlias: false,
+    args: [],
+    extraEnv: {},
+  },
+  "weekly-schedule-email": {
+    title: "Email lịch tuần gợi ý (09:30 Chủ Nhật)",
+    script: "scripts/email-weekly-schedule.mjs",
+    useAlias: true,
+    args: [],
+    extraEnv: {},
+  },
+  "generate-week": {
+    title: "Tự động sinh/chốt lịch tuần mới (18:00 Chủ Nhật)",
+    script: "scripts/auto-generate-week.mjs",
+    useAlias: false,
+    args: [],
+    extraEnv: {},
+  },
+  "daily-leave-email": {
+    title: "Email báo cáo nghỉ phép ngày mai (19:00 CN–T5)",
+    script: "scripts/email-leaves.mjs",
+    useAlias: false,
+    args: [],
+    extraEnv: {},
+  },
+  "monthly-timesheet": {
+    title: "Email bảng chấm công tháng (08:00 ngày 1)",
+    script: "scripts/email-monthly-timesheet.mjs",
+    useAlias: true,
+    args: [],
+    extraEnv: { SMTP_PORT: "465" },
+  },
+  "magazine-broadcast": {
+    title: "Phát hành Tập san Điều dưỡng (11:00 ngày 1 & 15)",
+    script: "scripts/email-magazine-broadcast.mjs",
+    useAlias: true,
+    args: [],
+    extraEnv: {},
+  },
+  "survey-pregenerate": {
+    title: "Sinh sẵn bộ khảo sát năng lực (16:45 Thứ Sáu)",
+    script: "scripts/pregenerate-weekend-surveys.mjs",
+    useAlias: false,
+    args: ["--mode=pregenerate"],
+    extraEnv: {},
+  },
+  "survey-review-email": {
+    title: "Email nhắc duyệt khảo sát (17:00 Thứ Sáu)",
+    script: "scripts/pregenerate-weekend-surveys.mjs",
+    useAlias: false,
+    args: ["--mode=review-email"],
+    extraEnv: {},
+  },
+  "survey-saturday-invite": {
+    title: "Email mời làm khảo sát cuối tuần (07:00 Thứ Bảy)",
+    script: "scripts/email-survey-saturday-invite.mjs",
+    useAlias: false,
+    args: [],
+    extraEnv: {},
+  },
+};
+
+function formatVnTimestamp(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const hour = map.hour === "24" ? "00" : map.hour;
+  return `${map.day}/${map.month}/${map.year}, ${hour}:${map.minute}:${map.second}`;
+}
+
+function getLogDir() {
+  const base = process.env.LOCALAPPDATA || os.tmpdir();
+  const dir = path.join(base, "NurseScheduler", "logs");
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function appendLog(logDir, taskKey, content) {
+  fs.appendFileSync(path.join(logDir, "auto-tasks.log"), content, "utf8");
+  fs.appendFileSync(path.join(logDir, `${taskKey}.log`), content, "utf8");
+}
+
+function runCheck() {
+  const envLocalExists = fs.existsSync(path.join(PROJECT_ROOT, ".env.local"));
+  const emailEnvExists = fs.existsSync(path.join(PROJECT_ROOT, "email.env"));
+  const aliasExists = fs.existsSync(path.join(PROJECT_ROOT, "scripts/register-alias.mjs"));
+  const results = Object.entries(TASKS).map(([key, cfg]) => ({
+    task: key,
+    scriptExists: fs.existsSync(path.join(PROJECT_ROOT, cfg.script)),
+    useAlias: cfg.useAlias,
+    title: cfg.title,
+  }));
+  const allOk = envLocalExists && aliasExists && results.every((r) => r.scriptExists);
+  console.log(
+    JSON.stringify(
+      {
+        ok: allOk,
+        timestampVn: formatVnTimestamp(),
+        nodeVersion: process.version,
+        logDir: getLogDir(),
+        envLocalExists,
+        emailEnvExists,
+        aliasExists,
+        tasks: results,
+      },
+      null,
+      2,
+    ),
+  );
+  process.exit(allOk ? 0 : 1);
+}
+
+function main() {
+  const rawArgs = process.argv.slice(2);
+  if (rawArgs.includes("--check") || rawArgs.includes("--list")) {
+    runCheck();
+    return;
+  }
+
+  const taskKey = rawArgs[0];
+  const passthroughArgs = rawArgs.slice(1);
+  const task = TASKS[taskKey];
+
+  if (!task) {
+    console.error(
+      `[NurseFlow Runner] Không nhận diện được task "${taskKey || ""}". Hợp lệ: ${Object.keys(TASKS).join(", ")}`,
+    );
+    process.exit(2);
+  }
+
+  const logDir = getLogDir();
+  const startAt = Date.now();
+  const startStamp = formatVnTimestamp(new Date(startAt));
+  const scriptPath = path.join(PROJECT_ROOT, task.script);
+
+  if (!fs.existsSync(scriptPath)) {
+    const msg = `[${startStamp}] [ERROR] [${taskKey}] Không tìm thấy tệp kịch bản: ${task.script}\n`;
+    appendLog(logDir, taskKey, msg);
+    console.error(msg.trim());
+    process.exit(1);
+  }
+
+  const nodeArgs = [];
+  if (task.useAlias) {
+    nodeArgs.push("--import", "./scripts/register-alias.mjs");
+  }
+  nodeArgs.push("--env-file-if-exists=.env.local", "--env-file-if-exists=email.env");
+  nodeArgs.push(task.script, ...task.args, ...passthroughArgs);
+
+  const mergedEnv = { ...process.env };
+  for (const [k, v] of Object.entries(task.extraEnv)) {
+    if (!mergedEnv[k]) mergedEnv[k] = v;
+  }
+
+  const result = spawnSync(process.execPath, nodeArgs, {
+    cwd: PROJECT_ROOT,
+    env: mergedEnv,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+
+  const elapsedSec = ((Date.now() - startAt) / 1000).toFixed(2);
+  const endStamp = formatVnTimestamp();
+  const exitCode = typeof result.status === "number" ? result.status : 1;
+
+  const lines = [
+    "================================================================",
+    `[START] ${startStamp} | task=${taskKey} | ${task.title}`,
+    `[CMD]   node ${nodeArgs.join(" ")}`,
+  ];
+  if (result.stdout && result.stdout.trim()) {
+    lines.push("[STDOUT]", result.stdout.trimEnd());
+  }
+  if (result.stderr && result.stderr.trim()) {
+    lines.push("[STDERR]", result.stderr.trimEnd());
+  }
+  if (result.error) {
+    lines.push(`[SPAWN_ERROR] ${result.error.message}`);
+  }
+  lines.push(`[END]   ${endStamp} | exitCode=${exitCode} | duration=${elapsedSec}s`, "");
+
+  appendLog(logDir, taskKey, lines.join("\n"));
+
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  process.exit(exitCode);
+}
+
+main();
