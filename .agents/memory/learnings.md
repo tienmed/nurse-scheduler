@@ -6,6 +6,19 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-13] Kiểm Định `tsc` Từ `$env:TEMP` Khi Thiếu `node_modules`, Khắc Phục `TS2677` Trên `Promise<T | null>` & Theo Dõi Vercel Qua GitHub API
+- **Ngày ghi nhận:** 2026-12-07
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Bản push `9943963` bị fail Vercel build do 2 lỗi TypeScript: `independent-expert-panel.ts` dùng `satisfies Phase1ExpertRunItem<T>` trong `.map(async ...)` làm suy luận `NonNullable<T>` xung đột với type predicate (`TS2677`), và `tests/unit/competency-icn.test.ts` truyền sai tên field `perDomainCounts` (đúng là `countsByDomain` + `focusReason`) cùng thiếu 3 field của `StaffPositionMatrix`.
+  2. Trên máy Windows cách ly `node_modules` khỏi OneDrive, chạy `tsc` trong thư mục dự án bị vướng `node_modules\typescript\bin\tsc` rỗng, `npx.ps1` bị chặn ExecutionPolicy, còn `vercel ls` treo chờ OAuth vì máy chưa đăng nhập Vercel CLI.
+- **Quy tắc bắt buộc:**
+  1. Trước khi `git push`, chạy `tsc --noEmit` sạch qua `npx.cmd` từ `$env:TEMP` trỏ vào `tsconfig.json` dự án để xác nhận `0` lỗi TypeScript nội bộ.
+  2. Luôn khai báo kiểu trả về tường minh `Promise<T | null>` cho callback `async` trước khi lọc bằng type predicate `.filter((x): x is T => x !== null)`.
+  3. Khi máy chưa đăng nhập Vercel CLI, theo dõi trạng thái deploy qua GitHub Status API (`/commits/<sha>/statuses`) và xác minh Production `HTTP 200 OK` bằng Node `fetch`.
+- **Phạm vi áp dụng:** [TypeScript Strict | Vercel CI/CD | Windows OneDrive | Multi-Machine Git]
+
+---
+
 ### [P0-UI-03] Chống Tràn Viền Ngang Mobile Trong CSS Grid/Flex (`min-w-0` + `break-words`) & Lọc URL Trích Dẫn Nội Bộ Giả (`.internal`)
 - **Ngày ghi nhận:** 2026-12-07
 - **Bối cảnh & Nguyên nhân gốc rễ:**
