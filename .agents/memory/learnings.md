@@ -6,6 +6,18 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-UI-03] Chống Tràn Viền Ngang Mobile Trong CSS Grid/Flex (`min-w-0` + `break-words`) & Lọc URL Trích Dẫn Nội Bộ Giả (`.internal`)
+- **Ngày ghi nhận:** 2026-12-07
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Trên màn hình mobile của `ManagerCompetencyDashboard` (`src/components/competency/manager-competency-dashboard.tsx`), khung **So sánh hiệu quả theo vị trí đã khảo sát** dùng `truncate` (`white-space: nowrap`) bên trong CSS Grid (`lg:col-span-2`, `grid sm:grid-cols-2`) nhưng thiếu `min-w-0` ở cả cột grid cha lẫn item con, khiến tên vị trí dài (VD: `Kiểm soát & giám định hồ sơ BHYT ngoại trú (QĐ 130/QĐ-BYT)`) đẩy phình toàn bộ khung vượt ra ngoài viền màn hình.
+  2. Bài khảo sát cuối của Tạp chí Số 1 (`art-survey-01`) gắn link trích dẫn giả `https://nurseflow.internal/survey/issue-01` khiến người dùng bấm **Xem nguồn** bị lỗi không tìm thấy máy chủ.
+- **Quy tắc bắt buộc:**
+  1. **Luôn đặt `min-w-0` trên mọi CSS Grid/Flex item chứa văn bản dài** và ưu tiên `min-w-0 flex-1 break-words leading-snug` thay vì `truncate` cho tên vị trí/nhãn nghiệp vụ dài trên mobile (kèm `shrink-0 tabular-nums` cho cột số điểm bên phải).
+  2. **Tuyệt đối không dùng URL nội bộ/placeholder (`.internal`, `.local`, `localhost`, `example.com`) trong `citations[].url`:** Nguồn khảo sát nội bộ bỏ trống `url` (`Citation.url?: string`); cả Web (`IssueDetailViewer`) và Email (`renderCitationHtml`) bắt buộc lọc qua `isPublicReferenceUrl(c.url)` từ `src/lib/magazine-template.ts` trước khi render thẻ `<a>`.
+- **Phạm vi áp dụng:** [Competency UI | Mobile Responsive | Magazine Citations | Email Template]
+
+---
+
 ### [P0-OPS-12] Dọn `.git/index.lock` Trên OneDrive, Tiền Kiểm `tsc` + Merge Đa Máy & Kiểm Tra HTTP Vercel Bằng Node `fetch`
 - **Ngày ghi nhận:** 2026-12-06
 - **Bối cảnh & Nguyên nhân gốc rễ:**

@@ -220,7 +220,7 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
     expect(privacy.violations).toHaveLength(0);
   });
 
-  it("Tổ thẩm định 6 chuyên gia duyệt đạt chuẩn I-CVI >= 0.83 khi báo cáo sạch và bắt lỗi nếu lộ danh tính", async () => {
+  it("Tổ thẩm định 6 chuyên gia không tự chấm đạt khi skipAI: true (trả pending_independent_review) và vẫn bắt lỗi ẩn danh nếu lộ danh tính", async () => {
     const { ownerReport, teamReport, protectedIdentifiers } = buildWeeklyEvaluationReportsData({
       targetWeekKey: "2026-11-30",
       staff: MOCK_STAFF,
@@ -242,16 +242,19 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
       ownerReport,
       teamReport,
       protectedIdentifiers,
-      { skipAI: true },
+      { skipAI: true, dryRun: true },
     );
 
     expect(reviewOk.totalExperts).toBe(6);
-    expect(reviewOk.coreApprovedCount).toBe(3);
-    expect(reviewOk.cviScore).toBeGreaterThanOrEqual(0.83);
+    expect(reviewOk.reviewedBy).toBe("pending-independent-review");
+    expect(reviewOk.overallStatus).toBe("pending_independent_review");
+    expect(reviewOk.opinions).toEqual([]);
+    expect(reviewOk.approvedCount).toBe(0);
+    expect(reviewOk.coreApprovedCount).toBe(0);
+    expect(reviewOk.cviScore).toBe(0);
     expect(reviewOk.privacyAuditPassed).toBe(true);
-    expect(reviewOk.overallStatus).toBe("approved");
 
-    // Thử nghiệm âm: cố tình chèn tên cá nhân vào Bảng Tập thể -> phải bị Tổ thẩm định chặn ngay
+    // Thử nghiệm âm: cố tình chèn tên cá nhân vào Bảng Tập thể -> vẫn phải phát hiện rò rỉ ẩn danh
     const leakedTeamReport = {
       ...teamReport,
       teamNarrative: "Tuần này Nguyễn Thị Lan Anh làm rất tốt.",
@@ -260,10 +263,11 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
       ownerReport,
       leakedTeamReport,
       protectedIdentifiers,
-      { skipAI: true },
+      { skipAI: true, dryRun: true },
     );
 
     expect(reviewLeaked.privacyAuditPassed).toBe(false);
-    expect(reviewLeaked.overallStatus).toBe("needs_revision");
+    expect(reviewLeaked.overallStatus).toBe("pending_independent_review");
+    expect(reviewLeaked.opinions).toEqual([]);
   });
 });

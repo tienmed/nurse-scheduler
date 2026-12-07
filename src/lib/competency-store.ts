@@ -11,6 +11,8 @@ import type {
   CompetencySummary,
   CompetencySurvey,
   CompetencySurveyStatus,
+  ExpertPanelActivityLogEntry,
+  ExpertPanelStage,
   PositionScope,
   WeeklyOwnerEvaluationReport,
   WeeklyTeamEvaluationReport,
@@ -906,4 +908,122 @@ export async function pruneWebPushSubscriptions(endpoints: string[]): Promise<nu
     await savePushSubscriptionsMarker(next);
   }
   return removed;
+}
+
+/**
+ * [QWEN3] Nhật ký hoạt động Hội đồng 6 Chuyên gia Độc lập Ngoại viện (4 khâu).
+ * Lưu qua marker rows `expert-panel-audit-log-${weekKey}` trên tab `Competency_Summaries`
+ * (giữ nguyên 100% SHEET_HEADERS, giới hạn gọn <= 42.000 ký tự/ô Google Sheets).
+ */
+export const EXPERT_PANEL_AUDIT_LOG_PREFIX = "expert-panel-audit-log-";
+export const EXPERT_PANEL_AUDIT_LOG_STAFF_ID = "__expert_panel_audit_log__";
+const MAX_EXPERT_LOG_ENTRIES_PER_WEEK = 60;
+const MAX_EXPERT_LOG_CELL_CHARS = 42000;
+
+export function isRealCompetencySummaryRow(sm: CompetencySummary): boolean {
+  if (!sm) return false;
+  if (sm.staffId?.startsWith("__")) return false;
+  if (sm.id?.startsWith(EXPERT_PANEL_AUDIT_LOG_PREFIX)) return false;
+  return true;
+}
+
+function compactExpertLogEntry(
+  entry: ExpertPanelActivityLogEntry,
+): ExpertPanelActivityLogEntry {
+  return {
+    ...entry,
+    subjectCode: String(entry.subjectCode || "HS-ANON").slice(0, 60),
+    biasFlags: Array.isArray(entry.biasFlags)
+      ? entry.biasFlags.map((f) => String(f).trim().slice(0, 120)).filter(Boolean).slice(0, 6)
+      : undefined,
+    dissentExcerpt: entry.dissentExcerpt
+      ? String(entry.dissentExcerpt).trim().slice(0, 280)
+      : undefined,
+  };
+}
+
+function parseAuditLogMarker(sm: CompetencySummary): ExpertPanelActivityLogEntry[] {
+  if (
+    sm.staffId !== EXPERT_PANEL_AUDIT_LOG_STAFF_ID &&
+    !sm.id.startsWith(EXPERT_PANEL_AUDIT_LOG_PREFIX)
+  ) {
+    return [];
+  }
+  const parsed = safeJsonParse<unknown>(sm.aiInsightManager, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (item): item is ExpertPanelActivityLogEntry =>
+      Boolean(item) && typeof item === "object" && "stage" in (item as Record<string, unknown>),
+  );
+}
+
+export async function appendExpertPanelActivityLog(
+  entry: ExpertPanelActivityLogEntry,
+): Promise<void> {
+  const weekKey = (entry.weekKey || "").trim() || new Date().toISOString().slice(0, 10);
+  const markerId = `${EXPERT_PANEL_AUDIT_LOG_PREFIX}${weekKey}`;
+  const store = await loadCompetencyStore();
+  const existingRow = store.summaries.find((sm) => sm.id === markerId);
+  const existingEntries = existingRow ? parseAuditLogMarker(existingRow) : [];
+
+  const compacted = compactExpertLogEntry({ ...entry, weekKey });
+  let nextEntries = [
+    ...existingEntries.filter((e) => e.id !== compacted.id),
+    compacted,
+  ];
+
+  // Giới hạn số lượng entry/tuần và độ dài chuỗi JSON dưới 42.000 ký tự
+  if (nextEntries.length > MAX_EXPERT_LOG_ENTRIES_PER_WEEK) {
+    nextEntries = nextEntries.slice(-MAX_EXPERT_LOG_ENTRIES_PER_WEEK);
+  }
+  let serialized = JSON.stringify(nextEntries);
+  while (serialized.length > MAX_EXPERT_LOG_CELL_CHARS && nextEntries.length > 1) {
+    nextEntries = nextEntries.slice(1);
+    serialized = JSON.stringify(nextEntries);
+  }
+
+  const markerSummary: CompetencySummary = {
+    id: markerId,
+    weekKey,
+    staffId: EXPERT_PANEL_AUDIT_LOG_STAFF_ID,
+    radar: { C1: 0, C2: 0, C3: 0, P1: 0, P2: 0, P3: 0 },
+    prevRadar: null,
+    weakDomains: [],
+    aiNarrativeNurse: `expert-panel-audit-log:${nextEntries.length}`,
+    aiInsightManager: serialized,
+    completedAt: compacted.timestamp || new Date().toISOString(),
+  };
+
+  await saveCompetencySummary(markerSummary);
+}
+
+export async function listExpertPanelActivityLogs(options?: {
+  fromWeekKey?: string;
+  toWeekKey?: string;
+  stage?: ExpertPanelStage;
+}): Promise<ExpertPanelActivityLogEntry[]> {
+  const store = await loadCompetencyStore();
+  const fromWk = options?.fromWeekKey?.trim() || "";
+  const toWk = options?.toWeekKey?.trim() || "";
+  const stageFilter = options?.stage;
+
+  const allEntries: ExpertPanelActivityLogEntry[] = [];
+  for (const sm of store.summaries) {
+    if (
+      sm.staffId !== EXPERT_PANEL_AUDIT_LOG_STAFF_ID &&
+      !sm.id.startsWith(EXPERT_PANEL_AUDIT_LOG_PREFIX)
+    ) {
+      continue;
+    }
+    const entries = parseAuditLogMarker(sm);
+    for (const item of entries) {
+      const wk = item.weekKey || sm.weekKey;
+      if (fromWk && wk < fromWk) continue;
+      if (toWk && wk > toWk) continue;
+      if (stageFilter && item.stage !== stageFilter) continue;
+      allEntries.push({ ...item, weekKey: wk });
+    }
+  }
+
+  return allEntries.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
 }

@@ -19,6 +19,7 @@ import {
   Eye,
   BookOpen,
 } from "lucide-react";
+import { isPublicReferenceUrl } from "@/lib/magazine-template";
 import type { MagazineIssue } from "@/lib/magazine-types";
 import { Pill } from "@/components/pill";
 
@@ -399,7 +400,7 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                               {c.docNumberOrDoi && <span> &bull; Số hiệu/DOI: {c.docNumberOrDoi}</span>}
                               {c.issueDate && <span> &bull; Ngày: {c.issueDate}</span>}
                             </div>
-                            {c.url && (
+                            {isPublicReferenceUrl(c.url) && (
                               <a
                                 href={c.url}
                                 target="_blank"

@@ -5,10 +5,15 @@ import {
   AlertTriangle,
   Award,
   CheckCircle2,
+  Clock3,
+  Cpu,
+  EyeOff,
   Loader2,
   Mail,
   RefreshCw,
+  Scale,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -16,7 +21,9 @@ import {
 } from "lucide-react";
 import { COMPETENCY_DOMAIN_CODES, COMPETENCY_DOMAINS } from "@/lib/competency-framework";
 import type {
+  IndependentExpertModel,
   WeeklyOwnerEvaluationReport,
+  WeeklyReportExpertPanelReview,
   WeeklyTeamEvaluationReport,
 } from "@/lib/types";
 import { WeeklyTeamReportView } from "@/components/competency/weekly-team-report-view";
@@ -38,6 +45,90 @@ interface OwnerReportsApiResponse {
   availableWeeks: AvailableWeekMeta[];
   ownerReport: WeeklyOwnerEvaluationReport | null;
   teamReport: WeeklyTeamEvaluationReport | null;
+}
+
+function getExpertOverallStatusMeta(
+  status: WeeklyReportExpertPanelReview["overallStatus"],
+): { label: string; className: string } {
+  switch (status) {
+    case "approved":
+      return {
+        label: "Đạt trọn vẹn",
+        className: "bg-emerald-100 text-emerald-800 border border-emerald-200",
+      };
+    case "approved_with_notes":
+      return {
+        label: "Thông qua có lưu ý",
+        className: "bg-sky-100 text-sky-800 border border-sky-200",
+      };
+    case "approved_with_dissent":
+      return {
+        label: "Thông qua kèm phản biện Red-Team",
+        className: "bg-amber-100 text-amber-900 border border-amber-300",
+      };
+    case "needs_revision":
+      return {
+        label: "Cần rà soát lại",
+        className: "bg-rose-100 text-rose-800 border border-rose-200",
+      };
+    case "pending_independent_review":
+    default:
+      return {
+        label: "Chưa đủ thẩm định độc lập",
+        className: "bg-slate-200 text-slate-800 border border-slate-300",
+      };
+  }
+}
+
+function getReviewedByLabel(
+  reviewedBy: WeeklyReportExpertPanelReview["reviewedBy"],
+): string {
+  switch (reviewedBy) {
+    case "ai-local-multi-model":
+      return "Đa mô hình AI Tầng 1 Local (Qwen3 + Gemma 4 • 0đ)";
+    case "ai-local":
+      return "AI Tầng 1 Local (0đ)";
+    case "pending-independent-review":
+      return "Chờ đủ thẩm định độc lập (Không tự chấm đạt)";
+    case "rule-based":
+    default:
+      return "Kiểm toán chuẩn hóa";
+  }
+}
+
+function formatExpertModelLabel(model?: IndependentExpertModel): string | null {
+  if (model === "qwen3") return "Qwen3";
+  if (model === "gemma4") return "Gemma 4";
+  return null;
+}
+
+function getRedTeamSeverityMeta(severity: "none" | "low" | "medium" | "high"): {
+  label: string;
+  className: string;
+} {
+  switch (severity) {
+    case "high":
+      return {
+        label: "Mức cao",
+        className: "bg-rose-100 text-rose-800 border border-rose-200",
+      };
+    case "medium":
+      return {
+        label: "Mức trung bình",
+        className: "bg-amber-100 text-amber-900 border border-amber-300",
+      };
+    case "low":
+      return {
+        label: "Mức nhẹ",
+        className: "bg-yellow-100 text-yellow-800 border border-yellow-200",
+      };
+    case "none":
+    default:
+      return {
+        label: "Không đáng kể",
+        className: "bg-slate-100 text-slate-700 border border-slate-200",
+      };
+  }
 }
 
 /**
@@ -315,77 +406,325 @@ export function WeeklyOwnerReportView({ initialWeekKey }: { initialWeekKey?: str
       ) : (
         <div className="space-y-5">
           {/* 1. Khối Tổ Thẩm Định 6 Chuyên Gia Độc Lập */}
-          {ownerReport.expertReview && (
-            <div className="glass-card rounded-3xl p-5 border border-teal-200/80 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-600 text-white">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                      Tổ Thẩm Định {ownerReport.expertReview.totalExperts} Chuyên Gia Độc Lập
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Thẩm định lúc {ownerReport.expertReview.reviewedAtVn} • Nguồn:{" "}
-                      {ownerReport.expertReview.reviewedBy === "ai-local" ? "AI Tầng 1 Local (0đ)" : "Kiểm toán chuẩn hóa"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                      ownerReport.expertReview.overallStatus === "approved"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : ownerReport.expertReview.overallStatus === "approved_with_notes"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-rose-100 text-rose-800"
-                    }`}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    I-CVI = {ownerReport.expertReview.cviScore.toFixed(2)} ({ownerReport.expertReview.approvedCount}/
-                    {ownerReport.expertReview.totalExperts} duyệt)
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-semibold text-teal-800">
-                    Ẩn danh Tập thể: {ownerReport.expertReview.privacyAuditPassed ? "Đạt 100%" : "Cần kiểm tra"}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-xs sm:text-sm text-slate-700 bg-teal-50/70 border border-teal-100 rounded-2xl px-4 py-3">
-                {ownerReport.expertReview.panelSummary}
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {ownerReport.expertReview.opinions.map((op) => (
-                  <div
-                    key={op.expertId}
-                    className="rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 space-y-1.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-bold text-slate-900">
-                          {op.expertName}{" "}
-                          {op.isCore && (
-                            <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800">
-                              Lõi
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[11px] text-slate-500">{op.role}</p>
-                      </div>
-                      <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800">
-                        {op.score}/4
-                      </span>
+          {ownerReport.expertReview && (() => {
+            const review = ownerReport.expertReview;
+            const statusMeta = getExpertOverallStatusMeta(review.overallStatus);
+            const hasRedTeamBox =
+              Boolean(review.redTeamAudit) ||
+              Boolean(review.dissentNotes && review.dissentNotes.length > 0);
+            return (
+              <div className="glass-card rounded-3xl p-5 border border-teal-200/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-600 text-white shrink-0">
+                      <ShieldCheck className="h-5 w-5" />
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed">{op.comment}</p>
-                    {op.suggestedEdit && (
-                      <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-2 py-1">
-                        Lưu ý: {op.suggestedEdit}
+                    <div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                        Tổ Thẩm Định {review.totalExperts} Chuyên Gia Độc Lập Ngoại Viện
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Thẩm định lúc <span className="font-mono">{review.reviewedAtVn}</span> • Nguồn:{" "}
+                        {getReviewedByLabel(review.reviewedBy)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${statusMeta.className}`}
+                    >
+                      {review.overallStatus === "pending_independent_review" ? (
+                        <Clock3 className="h-3.5 w-3.5" />
+                      ) : review.overallStatus === "approved_with_dissent" ? (
+                        <ShieldAlert className="h-3.5 w-3.5" />
+                      ) : review.overallStatus === "needs_revision" ? (
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      )}
+                      {statusMeta.label} • I-CVI = {review.cviScore.toFixed(2)} ({review.approvedCount}/
+                      {review.totalExperts})
+                    </span>
+
+                    {review.blindingVerified && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-semibold text-teal-800">
+                        <EyeOff className="h-3.5 w-3.5" />
+                        Blinding Verified
+                      </span>
+                    )}
+
+                    {review.modelsUsed && (review.modelsUsed.qwen3 > 0 || review.modelsUsed.gemma4 > 0) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-mono font-semibold text-indigo-800">
+                        <Cpu className="h-3.5 w-3.5" />
+                        Qwen3: {review.modelsUsed.qwen3} • Gemma 4: {review.modelsUsed.gemma4}
+                      </span>
+                    )}
+
+                    <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-semibold text-teal-800">
+                      Ẩn danh Tập thể: {review.privacyAuditPassed ? "Đạt 100%" : "Cần kiểm tra"}
+                    </span>
+                  </div>
+                </div>
+
+                {review.overallStatus === "pending_independent_review" && (
+                  <div className="rounded-2xl border border-slate-300 bg-slate-100/90 px-4 py-3 text-xs text-slate-700 flex items-start gap-2.5">
+                    <Clock3 className="h-4 w-4 text-slate-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-slate-900">
+                        Chưa đủ thẩm định độc lập — Hệ thống không tự chấm đạt ảo
+                      </p>
+                      <p className="mt-0.5 leading-relaxed">
+                        Phiên thẩm định chưa nhận đủ phản hồi độc lập từ các mô hình AI Tầng 1 Local nội viện. Báo cáo vẫn được lưu để Chủ dự án theo dõi và có thể bấm &ldquo;Tổng hợp &amp; Thẩm định lại&rdquo; khi dịch vụ sẵn sàng.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-xs sm:text-sm text-slate-700 bg-teal-50/70 border border-teal-100 rounded-2xl px-4 py-3">
+                  {review.panelSummary}
+                </p>
+
+                {/* Hồ sơ Phản biện Độc lập (Chuyên gia #6 — Red-Team) */}
+                {hasRedTeamBox && (
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50/60 p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <ShieldAlert className="h-4 w-4 text-amber-700" />
+                        <p className="text-xs sm:text-sm font-bold text-amber-950">
+                          Hồ sơ Phản biện Độc lập (Chuyên gia #6 — Red-Team)
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {review.redTeamAudit && formatExpertModelLabel(review.redTeamAudit.modelUsed) && (
+                          <span className="rounded-full bg-white border border-amber-200 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
+                            {formatExpertModelLabel(review.redTeamAudit.modelUsed)}
+                          </span>
+                        )}
+                        {review.redTeamAudit && (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              getRedTeamSeverityMeta(review.redTeamAudit.severity).className
+                            }`}
+                          >
+                            {getRedTeamSeverityMeta(review.redTeamAudit.severity).label}
+                          </span>
+                        )}
+                        {review.redTeamAudit?.groupthinkDetected && (
+                          <span className="rounded-full bg-rose-100 border border-rose-200 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">
+                            Cảnh báo tư duy nhóm (Groupthink)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {review.redTeamAudit?.biasFlags && review.redTeamAudit.biasFlags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {review.redTeamAudit.biasFlags.map((flag, idx) => (
+                          <span
+                            key={`rt-flag-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-semibold text-amber-950"
+                          >
+                            <AlertTriangle className="h-3 w-3 text-amber-700" />
+                            {flag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {review.redTeamAudit?.dissentSummary && (
+                      <p className="text-xs text-slate-800 leading-relaxed bg-white/85 rounded-xl border border-amber-200/80 px-3 py-2">
+                        {review.redTeamAudit.dissentSummary}
                       </p>
                     )}
+
+                    {review.redTeamAudit?.counterArguments &&
+                      review.redTeamAudit.counterArguments.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-bold text-amber-900">
+                            Luận điểm phản biện độc lập:
+                          </p>
+                          <ul className="list-disc pl-4 space-y-1 text-xs text-slate-800">
+                            {review.redTeamAudit.counterArguments.map((arg, idx) => (
+                              <li key={`rt-arg-${idx}`} className="leading-relaxed">
+                                {arg}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                    {review.dissentNotes && review.dissentNotes.length > 0 && (
+                      <div className="space-y-1 pt-1 border-t border-amber-200/70">
+                        <p className="text-[11px] font-bold text-amber-900">
+                          Ghi chú bất đồng cần lưu ý:
+                        </p>
+                        <ul className="list-disc pl-4 space-y-1 text-xs text-amber-950">
+                          {review.dissentNotes.map((note, idx) => (
+                            <li key={`dissent-note-${idx}`} className="leading-relaxed">
+                              {note}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
-                ))}
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {review.opinions.map((op) => {
+                    const modelLabel = formatExpertModelLabel(op.modelUsed);
+                    const isPhase2 = op.phase === 2;
+                    return (
+                      <div
+                        key={op.expertId}
+                        className={`rounded-2xl border p-3.5 space-y-2 ${
+                          isPhase2
+                            ? "border-amber-300 bg-amber-50/40"
+                            : "border-slate-200/80 bg-white/85"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-slate-900">
+                              {op.expertName}{" "}
+                              {op.isCore && (
+                                <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800">
+                                  Lõi
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-[11px] text-slate-500">{op.role}</p>
+                          </div>
+                          <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800 shrink-0">
+                            {op.score}/4
+                          </span>
+                        </div>
+
+                        {/* Badge Pha 1 / Pha 2 (Red-Team) + Mô hình */}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          {op.phase && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 font-bold ${
+                                isPhase2
+                                  ? "bg-amber-200/90 text-amber-950"
+                                  : "bg-slate-100 text-slate-700"
+                              }`}
+                            >
+                              {isPhase2 ? "Pha 2 • Red-Team" : "Pha 1 • Độc lập"}
+                            </span>
+                          )}
+                          {modelLabel && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 font-mono font-semibold ${
+                                op.modelUsed === "qwen3"
+                                  ? "bg-teal-50 text-teal-800 border border-teal-200"
+                                  : "bg-indigo-50 text-indigo-800 border border-indigo-200"
+                              }`}
+                            >
+                              {modelLabel}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-slate-700 leading-relaxed">{op.comment}</p>
+
+                        {op.observedEvidence && (
+                          <div className="rounded-lg bg-teal-50/70 border border-teal-100 px-2.5 py-1.5 text-[11px] text-teal-900">
+                            <span className="font-bold">Bằng chứng quan sát: </span>
+                            {op.observedEvidence}
+                          </div>
+                        )}
+
+                        {op.identifiedRisk && (
+                          <div className="rounded-lg bg-rose-50/80 border border-rose-100 px-2.5 py-1.5 text-[11px] text-rose-900">
+                            <span className="font-bold">Rủi ro nhận diện: </span>
+                            {op.identifiedRisk}
+                          </div>
+                        )}
+
+                        {op.biasFlags && op.biasFlags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {op.biasFlags.map((bf, bIdx) => (
+                              <span
+                                key={`${op.expertId}-bf-${bIdx}`}
+                                className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900"
+                              >
+                                ⚑ {bf}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {op.suggestedEdit && (
+                          <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1">
+                            Lưu ý: {op.suggestedEdit}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* 1B. Tóm tắt Quản trị Hội đồng Chuyên gia (nếu có trong báo cáo tuần) */}
+          {ownerReport.expertGovernanceSummary && (
+            <div className="glass-card rounded-3xl p-4 sm:p-5 border border-slate-200/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Scale className="h-4 w-4 text-teal-600" />
+                  Tóm tắt Minh chứng Quản trị Hội đồng 6 Chuyên gia (Tuần/Đợt)
+                </h3>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    ownerReport.expertGovernanceSummary.blindingCertified
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-900"
+                  }`}
+                >
+                  <EyeOff className="h-3 w-3" />
+                  Blinding {ownerReport.expertGovernanceSummary.blindingComplianceRate}%
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-center">
+                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5">
+                  <p className="text-[10px] text-slate-500">Tổng phiên</p>
+                  <p className="text-base font-bold font-mono text-slate-900">
+                    {ownerReport.expertGovernanceSummary.totalSessions}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-teal-50/70 border border-teal-100 p-2.5">
+                  <p className="text-[10px] text-teal-700">Phản hồi thực tế</p>
+                  <p className="text-base font-bold font-mono text-teal-700">
+                    {ownerReport.expertGovernanceSummary.actualResponseRate}%
+                  </p>
+                </div>
+                <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5">
+                  <p className="text-[10px] text-indigo-700">Qwen3 / Gemma 4</p>
+                  <p className="text-sm font-bold font-mono text-indigo-800 mt-0.5">
+                    {ownerReport.expertGovernanceSummary.modelDistribution.qwen3Percent}% /{" "}
+                    {ownerReport.expertGovernanceSummary.modelDistribution.gemma4Percent}%
+                  </p>
+                </div>
+                <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-2.5">
+                  <p className="text-[10px] text-rose-700">Loại câu (I-CVI)</p>
+                  <p className="text-base font-bold font-mono text-rose-700">
+                    {ownerReport.expertGovernanceSummary.questionAuditStats.totalRejected}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-amber-50/80 border border-amber-100 p-2.5">
+                  <p className="text-[10px] text-amber-800">Tỷ lệ phản biện</p>
+                  <p className="text-base font-bold font-mono text-amber-700">
+                    {ownerReport.expertGovernanceSummary.consensusVsDissent.dissentRate}%
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-100/80 border border-slate-200 p-2.5">
+                  <p className="text-[10px] text-slate-600">Chờ độc lập</p>
+                  <p className="text-base font-bold font-mono text-slate-800">
+                    {ownerReport.expertGovernanceSummary.pendingIndependentReviewCount}
+                  </p>
+                </div>
               </div>
             </div>
           )}

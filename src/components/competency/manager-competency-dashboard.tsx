@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Building2,
   Calendar,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   History,
   Loader2,
   RefreshCw,
+  Scale,
   Send,
   ShieldCheck,
   Sparkles,
@@ -22,6 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
+import { ExpertGovernanceReportPanel } from "@/components/competency/expert-governance-report-panel";
 import { WeeklyOwnerReportView } from "@/components/competency/weekly-owner-report-view";
 import {
   CAREER_TRACK_CODES,
@@ -148,7 +151,7 @@ export function ManagerCompetencyDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<
-    "individual" | "anonymous_team" | "preview" | "weekly_reports"
+    "individual" | "anonymous_team" | "preview" | "weekly_reports" | "expert_governance"
   >("individual");
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [participationFilter, setParticipationFilter] = useState<
@@ -748,7 +751,7 @@ export function ManagerCompetencyDashboard() {
   return (
     <div className="space-y-4">
       {/* Thanh tổng quan & chuyển chế độ */}
-      <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+      <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-4 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -1183,8 +1186,8 @@ export function ManagerCompetencyDashboard() {
           </div>
         )}
 
-        {/* 4 nút chế độ xem */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {/* 5 nút chế độ xem */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           <button
             type="button"
             onClick={() => setViewMode("individual")}
@@ -1225,7 +1228,7 @@ export function ManagerCompetencyDashboard() {
             }`}
           >
             <ShieldCheck className="h-4 w-4" />
-            Xem trước & Điều chỉnh câu hỏi
+            Xem trước &amp; Điều chỉnh câu hỏi
           </button>
 
           <button
@@ -1239,6 +1242,19 @@ export function ManagerCompetencyDashboard() {
           >
             <TrendingUp className="h-4 w-4" />
             2 Bảng Đánh Giá Tuần
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode("expert_governance")}
+            className={`inline-flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold transition ${
+              viewMode === "expert_governance"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/70"
+            }`}
+          >
+            <Scale className="h-4 w-4" />
+            Hồ sơ Minh chứng Hội đồng
           </button>
         </div>
 
@@ -1695,7 +1711,7 @@ export function ManagerCompetencyDashboard() {
           </div>
 
           {/* Cột Radar 5 vòng Benner & phân tích sâu */}
-          <div className="lg:col-span-2 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <div className="lg:col-span-2 min-w-0 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
             {activeStaff ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -2087,7 +2103,7 @@ export function ManagerCompetencyDashboard() {
                 })()}
 
                 {/* KHUNG THAM VẤN HỘI ĐỒNG CHUYÊN GIA CHO CHỦ DỰ ÁN */}
-                <div className="rounded-2xl bg-indigo-50/50 border border-indigo-100 p-4 space-y-3">
+                <div className="min-w-0 overflow-hidden rounded-2xl bg-indigo-50/50 border border-indigo-100 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-bold text-indigo-950">
@@ -2131,20 +2147,20 @@ export function ManagerCompetencyDashboard() {
                       )}
 
                       {activeStaff.expertConsultation.positionComparisons.length > 0 && (
-                        <div className="rounded-xl bg-white/80 border border-indigo-100 p-2.5 space-y-1">
+                        <div className="min-w-0 rounded-xl bg-white/80 border border-indigo-100 p-2.5 space-y-1.5">
                           <p className="text-[11px] font-bold text-slate-700">
                             So sánh hiệu quả theo vị trí đã khảo sát:
                           </p>
-                          <div className="grid gap-1 sm:grid-cols-2">
+                          <div className="grid min-w-0 gap-1.5 sm:grid-cols-2">
                             {activeStaff.expertConsultation.positionComparisons.map((item, idx) => (
                               <div
                                 key={idx}
-                                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1 text-[11px]"
+                                className="flex min-w-0 items-start justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px]"
                               >
-                                <span className="font-semibold text-slate-800 truncate">
+                                <span className="min-w-0 flex-1 break-words font-semibold leading-snug text-slate-800">
                                   {item.positionName} ({item.sampleCount} câu)
                                 </span>
-                                <span className="font-mono font-bold text-teal-700 shrink-0">
+                                <span className="shrink-0 font-mono font-bold tabular-nums text-teal-700">
                                   {item.avgScore.toFixed(2)}/5
                                 </span>
                               </div>
@@ -2281,6 +2297,18 @@ export function ManagerCompetencyDashboard() {
                     .map((d) => COMPETENCY_DOMAINS[d].shortLabel)
                     .join(", ")}
                 </span>
+                {(() => {
+                  const flaggedCount = activeStaff.currentSurvey.questions.filter(
+                    (item) => Boolean(item.redTeamFlag && item.redTeamFlag.trim()),
+                  ).length;
+                  if (flaggedCount === 0) return null;
+                  return (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-300 px-2.5 py-1 font-bold text-orange-900">
+                      <AlertTriangle className="h-3.5 w-3.5 text-orange-600" />
+                      {flaggedCount} câu có cờ thiên kiến Red-Team (#6)
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
@@ -2289,10 +2317,15 @@ export function ManagerCompetencyDashboard() {
                   const regenKey = `${noteKey}-regenerate_question`;
                   const currentNote = questionNotes[noteKey] ?? "";
                   const isBusy = busyQuestionKey === regenKey;
+                  const hasRedTeamFlag = Boolean(q.redTeamFlag && q.redTeamFlag.trim());
                   return (
                     <div
                       key={q.id}
-                      className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 space-y-2.5"
+                      className={`rounded-2xl border p-4 space-y-2.5 ${
+                        hasRedTeamFlag
+                          ? "border-orange-300 bg-orange-50/40"
+                          : "border-slate-200/80 bg-white/90"
+                      }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -2315,8 +2348,26 @@ export function ManagerCompetencyDashboard() {
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
                             {q.positionName}
                           </span>
+                          {hasRedTeamFlag && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-300 px-2 py-0.5 font-bold text-orange-900">
+                              <AlertTriangle className="h-3 w-3 text-orange-600" />
+                              Cờ Red-Team (#6)
+                            </span>
+                          )}
                         </div>
                       </div>
+
+                      {hasRedTeamFlag && (
+                        <div className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-xs text-orange-950 flex items-start gap-2">
+                          <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
+                          <div>
+                            <span className="font-bold">
+                              Cảnh báo thiên kiến từ Chuyên gia #6 (Red-Team):{" "}
+                            </span>
+                            <span>{q.redTeamFlag}</span>
+                          </div>
+                        </div>
+                      )}
 
                       <p className="text-sm text-slate-800 leading-relaxed">{q.scenario}</p>
                       <p className="text-[11px] text-slate-500">Nguồn: {q.sourceRef}</p>
@@ -2394,6 +2445,11 @@ export function ManagerCompetencyDashboard() {
 
       {/* CHẾ ĐỘ 4: 2 BẢNG ĐÁNH GIÁ TUẦN (CHỦ DỰ ÁN + XEM TRƯỚC TẬP THỂ + TỔ THẨM ĐỊNH 6 CHUYÊN GIA) */}
       {viewMode === "weekly_reports" && <WeeklyOwnerReportView initialWeekKey={activeWeekKey} />}
+
+      {/* CHẾ ĐỘ 5: HỒ SƠ MINH CHỨNG HỘI ĐỒNG 6 CHUYÊN GIA ĐỘC LẬP NGOẠI VIỆN */}
+      {viewMode === "expert_governance" && (
+        <ExpertGovernanceReportPanel initialWeekKey={activeWeekKey} />
+      )}
     </div>
   );
 }

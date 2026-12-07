@@ -15,9 +15,34 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#039;");
 }
 
+export function isPublicReferenceUrl(url?: string): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      !host ||
+      !host.includes(".") ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host.endsWith(".internal") ||
+      host.endsWith(".local") ||
+      host.endsWith(".invalid") ||
+      host === "example.com" ||
+      host.endsWith(".example.com")
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function renderCitationHtml(c: Citation): string {
-  const urlLink = c.url
-    ? `<a href="${escapeHtml(c.url)}" target="_blank" style="color: #0d9488; text-decoration: underline; font-weight: 500;">Xem tài liệu gốc &rarr;</a>`
+  const urlLink = isPublicReferenceUrl(c.url)
+    ? `<a href="${escapeHtml(c.url!)}" target="_blank" style="color: #0d9488; text-decoration: underline; font-weight: 500;">Xem tài liệu gốc &rarr;</a>`
     : "";
 
   return `

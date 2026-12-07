@@ -1,5 +1,19 @@
 # NurseFlow Versioning
 
+## v1.12.4 (2026-12-07)
+### Chuẩn Hóa Hội Đồng 6 Chuyên Gia Độc Lập Ngoại Viện (Zero-Bias Blind Panel), Luồng 2 Pha Red-Team & Hồ Sơ Minh Chứng Nghiệm Thu [QWEN3]
+- **Module Lõi Độc Lập & Blinding (`src/lib/independent-expert-panel.ts`, `src/lib/types.ts`, `src/lib/competency-store.ts`):**
+  - Hợp nhất 1 bộ 6 Chuyên gia Độc lập Ngoại viện xuyên suốt cả 4 khâu: 5 chuyên gia chuyên môn Pha 1 (Thực hành Ngoại trú, Pháp lý Y tế, Đo lường & Khung Benner, QLCL/IPSG, Tâm lý & Giao tiếp Y khoa) + Chuyên gia #6 Phản biện Độc lập (Devil's Advocate / Red-Team) Pha 2.
+  - Cách ly ngữ cảnh (Blinding): ẩn hoàn toàn tên dự án, mục tiêu Chủ dự án (`endGoal`/`phaseFocus`), danh tính nhân sự, cờ nội bộ (`cskhFocus`/`bhytFocus`) và ví dụ neo điểm `[4, 4, 4]`; chỉ truyền bằng chứng thô và `NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET` (khâu duyệt câu hỏi).
+  - Đa dạng hóa 100% AI Tầng 1 Local (`0đ`): luân phiên `qwen3` và `gemma4` kèm nhiệt độ riêng theo vai trò và cấu trúc suy luận `Evidence-First` (Bằng chứng trước → Hạn chế → Điểm sau).
+  - Tự động ghi vết mọi phiên hoạt động của Hội đồng qua marker rows `expert-panel-audit-log-${weekKey}` trên `Competency_Summaries` (giữ nguyên 100% `SHEET_HEADERS`).
+- **Tích Hợp Đồng Bộ 4 Khâu & Cấm Fallback Tự Chấm Đạt (`src/lib/competency-ai.ts`, `src/lib/competency-weekly-report.ts`, `src/app/api/competency/admin/route.ts`):**
+  - Chuyển cả 4 khâu (duyệt câu hỏi, đánh giá cá nhân, tham vấn định hướng, thẩm định báo cáo tuần) sang luồng 2 pha kèm kiểm toán ngược Red-Team.
+  - Xóa hoàn toàn fallback tự chấm `4/4 approved` khi AI bận → chuyển sang trạng thái trung thực `pending_independent_review`; khi Chuyên gia #6 phát hiện thiên kiến sẽ chặn trạng thái "Đạt trọn vẹn" (`approved_with_dissent` / `needs_revision`) và gắn `redTeamFlag` cảnh báo.
+- **API & Giao Diện Báo Cáo Minh Chứng Định Kỳ / Nghiệm Thu (`src/app/api/competency/expert-governance/route.ts`, `src/components/competency/expert-governance-report-panel.tsx`, `weekly-owner-report-view.tsx`, `manager-competency-dashboard.tsx`):**
+  - Bổ sung tab **"Hồ sơ Minh chứng Hội đồng"** trên Dashboard Quản lý và nhúng tóm tắt vào Bảng Chủ dự án, cho phép lọc theo tuần / đợt / toàn kỳ nghiệm thu, xem Chứng nhận Blinding, phân bổ `Qwen3` vs `Gemma 4`, minh chứng sàng lọc thật, Nhật ký Phản biện (Dissent Log) và **In / Xuất Hồ sơ Minh chứng A4** (ẩn tuyệt đối phía Điều dưỡng `/phat-trien`).
+  - Bổ sung 14 unit tests mới tại `tests/unit/independent-expert-panel.test.ts` và cập nhật `tests/competency-weekly-report.test.ts`.
+
 ## v1.12.3 (2026-12-06)
 ### Tách 2 Mảng Định Hướng Độc Lập: Đánh Giá Đa Vị Trí (Tính Thích Ứng) & Chuyên Sâu (Khả Năng Bền Vững Tương Lai) [QWEN3]
 - **Mô-đun Thuần & Kho Lưu Trữ Tương Thích Ngược (`src/lib/competency-orientation.ts`, `src/lib/competency-store.ts`, `src/lib/competency-framework.ts`, `src/lib/types.ts`):**

@@ -17,6 +17,7 @@ import {
   getExpertOrientationConsultations,
   getProjectDirection,
   getWeeklyHotspots,
+  isRealCompetencySummaryRow,
   loadCompetencyStore,
   saveCompetencySurvey,
   saveExpertOrientationConsultation,
@@ -112,7 +113,7 @@ export async function GET(request: Request) {
       }
     }
     for (const sm of store.summaries) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(sm.weekKey)) {
+      if (isRealCompetencySummaryRow(sm) && /^\d{4}-\d{2}-\d{2}$/.test(sm.weekKey)) {
         weekSet.add(sm.weekKey);
       }
     }
@@ -127,7 +128,7 @@ export async function GET(request: Request) {
           if (s.status === "completed") completedIds.add(s.staffId);
         }
         for (const sm of store.summaries) {
-          if (sm.weekKey === wk) completedIds.add(sm.staffId);
+          if (isRealCompetencySummaryRow(sm) && sm.weekKey === wk) completedIds.add(sm.staffId);
         }
         return {
           weekKey: wk,
@@ -532,7 +533,7 @@ export async function POST(request: Request) {
       const ct = crossTrainingTargets[staffId];
 
       const summaries = store.summaries
-        .filter((sm) => sm.staffId === staffId)
+        .filter((sm) => isRealCompetencySummaryRow(sm) && sm.staffId === staffId)
         .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
       const surveys = store.surveys.filter((sv) => sv.staffId === staffId);
       const responses = store.responses.filter((r) => r.staffId === staffId);
@@ -541,6 +542,7 @@ export async function POST(request: Request) {
         staffId,
         staffName,
         primaryPositionName,
+        weekKey: summaries[0]?.weekKey || surveys[0]?.weekKey,
         adaptabilityTargets: ct?.adaptabilityTargets || [],
         sustainabilityTargets: ct?.sustainabilityTargets || [],
         orientationTargets: ct?.targets || [],

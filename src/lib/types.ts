@@ -240,6 +240,7 @@ export interface CompetencyQuestion {
   strategicTopic?: string;
   flagged?: boolean;
   flagReason?: string;
+  redTeamFlag?: string;
 }
 
 export interface PublicCompetencyQuestion {
@@ -405,6 +406,115 @@ export interface WeeklyOwnerPositionGroupSummary {
   focusDomain: CompetencyDomainCode | null;
 }
 
+export type IndependentExpertModel = "qwen3" | "gemma4" | "none";
+
+export type ExpertPanelStage =
+  | "question_audit"
+  | "individual_eval"
+  | "orientation_consult"
+  | "weekly_report_review";
+
+export interface RedTeamAuditResult {
+  expertId: string;
+  expertName: string;
+  modelUsed: IndependentExpertModel;
+  biasFlags: string[];
+  severity: "none" | "low" | "medium" | "high";
+  groupthinkDetected: boolean;
+  dissentSummary: string;
+  counterArguments: string[];
+}
+
+export interface ExpertPanelActivityLogEntry {
+  id: string;
+  weekKey: string;
+  stage: ExpertPanelStage;
+  timestamp: string;
+  timestampVn: string;
+  subjectCode: string;
+  status:
+    | "approved"
+    | "approved_with_notes"
+    | "approved_with_dissent"
+    | "needs_revision"
+    | "pending_independent_review"
+    | "completed";
+  respondedExperts: number;
+  totalExperts: number;
+  phase1Responded: number;
+  phase2Responded: number;
+  modelsUsed: { qwen3: number; gemma4: number };
+  blindingVerified: boolean;
+  cviScore?: number | null;
+  consensusPercent?: number | null;
+  questionsEvaluated?: number;
+  questionsApproved?: number;
+  questionsRejected?: number;
+  questionsRedTeamFlagged?: number;
+  redTeamSeverity?: "none" | "low" | "medium" | "high";
+  groupthinkDetected?: boolean;
+  biasFlags?: string[];
+  dissentExcerpt?: string;
+}
+
+export interface PeriodicExpertGovernanceReport {
+  generatedAt: string;
+  generatedAtVn: string;
+  scope: "week" | "phase" | "all";
+  fromWeekKey: string | null;
+  toWeekKey: string | null;
+  availableWeeks: string[];
+  summary: {
+    totalSessions: number;
+    byStage: Record<ExpertPanelStage, number>;
+    actualResponseRate: number;
+    modelDistribution: {
+      qwen3: number;
+      gemma4: number;
+      qwen3Percent: number;
+      gemma4Percent: number;
+    };
+    questionAuditStats: {
+      totalEvaluated: number;
+      totalApproved: number;
+      totalRejected: number;
+      totalRedTeamFlagged: number;
+      rejectionRate: number;
+    };
+    consensusVsDissent: {
+      cleanConsensusSessions: number;
+      dissentOrFlaggedSessions: number;
+      dissentRate: number;
+      groupthinkDetectedCount: number;
+    };
+    pendingIndependentReviewCount: number;
+    pendingIndependentReviewRate: number;
+    blindingComplianceRate: number;
+    blindingCertified: boolean;
+  };
+  panelRoster: Array<{
+    expertId: string;
+    expertName: string;
+    role: string;
+    isCore: boolean;
+    phase: 1 | 2;
+    preferredModel: "qwen3" | "gemma4";
+    temperature: number;
+  }>;
+  redTeamDissentLog: Array<{
+    id: string;
+    weekKey: string;
+    stage: ExpertPanelStage;
+    timestampVn: string;
+    subjectCode: string;
+    severity: "none" | "low" | "medium" | "high";
+    groupthinkDetected: boolean;
+    biasFlags: string[];
+    dissentExcerpt: string;
+  }>;
+  recentSessions: ExpertPanelActivityLogEntry[];
+}
+
 export interface WeeklyReportExpertOpinion {
   expertId: string;
   expertName: string;
@@ -414,20 +524,38 @@ export interface WeeklyReportExpertOpinion {
   verdict: "approved" | "approved_with_notes" | "needs_revision";
   comment: string;
   suggestedEdit?: string;
+  modelUsed?: IndependentExpertModel;
+  phase?: 1 | 2;
+  observedEvidence?: string;
+  identifiedRisk?: string;
+  biasFlags?: string[];
 }
 
 export interface WeeklyReportExpertPanelReview {
   reviewedAt: string;
   reviewedAtVn: string;
-  reviewedBy: "ai-local" | "rule-based";
+  reviewedBy:
+    | "ai-local"
+    | "ai-local-multi-model"
+    | "pending-independent-review"
+    | "rule-based";
   cviScore: number;
   approvedCount: number;
   totalExperts: number;
   coreApprovedCount: number;
   privacyAuditPassed: boolean;
-  overallStatus: "approved" | "approved_with_notes" | "needs_revision";
+  overallStatus:
+    | "approved"
+    | "approved_with_notes"
+    | "approved_with_dissent"
+    | "needs_revision"
+    | "pending_independent_review";
   panelSummary: string;
   opinions: WeeklyReportExpertOpinion[];
+  blindingVerified?: boolean;
+  modelsUsed?: { qwen3: number; gemma4: number };
+  redTeamAudit?: RedTeamAuditResult;
+  dissentNotes?: string[];
 }
 
 export interface WeeklyOwnerEvaluationReport {
@@ -459,6 +587,7 @@ export interface WeeklyOwnerEvaluationReport {
   executiveNarrative: string;
   nextWeekPriorities: string[];
   expertReview?: WeeklyReportExpertPanelReview;
+  expertGovernanceSummary?: PeriodicExpertGovernanceReport["summary"];
 }
 
 export interface WeeklyTeamDomainTrendItem {
@@ -522,7 +651,12 @@ export interface WeeklyTeamEvaluationReport {
     totalExperts: number;
     cviScore: number;
     privacyAuditPassed: boolean;
-    overallStatus: "approved" | "approved_with_notes" | "needs_revision";
+    overallStatus:
+      | "approved"
+      | "approved_with_notes"
+      | "approved_with_dissent"
+      | "needs_revision"
+      | "pending_independent_review";
     summaryNote: string;
   };
 }

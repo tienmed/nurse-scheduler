@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ISSUE_01_LAUNCH, getAllMagazineIssues, getMagazineIssueById, createEmptyIssueTemplate } from "./magazine-data";
-import { renderMagazineEmailHtml } from "./magazine-template";
+import { renderMagazineEmailHtml, isPublicReferenceUrl } from "./magazine-template";
 
 describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", () => {
   it("Số ra mắt Issue #01 phải có đầy đủ 5 chuyên mục cốt lõi chuẩn y khoa", () => {
@@ -168,5 +168,19 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
 
     const notFound = getMagazineIssueById("issue-non-existent");
     expect(notFound).toBeNull();
+  });
+
+  it("không được chứa URL nội bộ/giả (.internal, localhost, example.com) trong các nguồn trích dẫn", () => {
+    const allCitations = ISSUE_01_LAUNCH.sections.flatMap((s) =>
+      s.articles.flatMap((a) => a.citations)
+    );
+    allCitations.forEach((c) => {
+      if (c.url) {
+        expect(isPublicReferenceUrl(c.url)).toBe(true);
+      }
+    });
+    expect(isPublicReferenceUrl("https://nurseflow.internal/survey/issue-01")).toBe(false);
+    expect(isPublicReferenceUrl("http://localhost:3000/test")).toBe(false);
+    expect(isPublicReferenceUrl("https://moh.gov.vn")).toBe(true);
   });
 });

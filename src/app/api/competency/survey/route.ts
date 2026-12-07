@@ -649,8 +649,14 @@ export async function POST(request: Request) {
       const answersMap = (body?.answers || {}) as Record<string, string>;
       const nowIso = new Date().toISOString();
 
-      // Đảm bảo lưu toàn bộ các câu đã chọn
+      // Đảm bảo lưu toàn bộ các câu đã chọn & thu thập bằng chứng hành vi thô (ẩn bậc Benner) cho Hội đồng 6 Chuyên gia
       const finalResponses: CompetencyResponse[] = [];
+      const rawEvidence: Array<{
+        positionName: string;
+        domain: string;
+        scenario: string;
+        chosenOptionText: string;
+      }> = [];
       for (const q of survey.questions) {
         const optId = answersMap[String(q.index)];
         const existingResp = store.responses.find(
@@ -661,6 +667,13 @@ export async function POST(request: Request) {
 
         const chosenOpt = q.options.find((o) => o.id === chosenId);
         if (!chosenOpt) continue;
+
+        rawEvidence.push({
+          positionName: q.positionName || currentParticipant.profile.primaryPositionName,
+          domain: q.domainCode,
+          scenario: q.scenario,
+          chosenOptionText: chosenOpt.text,
+        });
 
         const encodedSourceRef = encodeStrategicSourceRef(q, chosenOpt);
         const rec: CompetencyResponse = {
@@ -715,6 +728,8 @@ export async function POST(request: Request) {
       const { aiNarrativeNurse, aiInsightManager } =
         await generateLongitudinalNarrativeWithAI({
           staffName: currentParticipant.name,
+          staffId: currentParticipant.id,
+          weekKey: survey.weekKey,
           primaryPositionName: profile.primaryPositionName,
           adjacentPositionNames: profile.adjacentPositionNames,
           currentRadar,
@@ -725,6 +740,8 @@ export async function POST(request: Request) {
           totalQuestions: survey.questions.length,
           coveredDomains: coverage.coveredDomains,
           missingDomains: coverage.missingDomains,
+          rawEvidence,
+          skipAuditLog: isTrialMode,
         });
 
       const isPartial =
