@@ -468,6 +468,18 @@ export interface WeeklyTeamDomainTrendItem {
   trendLabel: string;
   deltaDirection: "up" | "flat" | "focus";
   collectiveHighlight: string;
+  practicalTip?: string;
+}
+
+export interface WeeklyTeamJourneyPoint {
+  weekKey: string;
+  weekLabel: string;
+  projectWeekNumber: number;
+  participationRate: number;
+  participatedCount: number;
+  totalTargetStaff: number;
+  phaseFocusSnippet: string;
+  highlightNote: string;
 }
 
 export interface WeeklyTeamEvaluationReport {
@@ -478,12 +490,27 @@ export interface WeeklyTeamEvaluationReport {
   generatedAtVn: string;
   generatedBy: "ai-local" | "rule-based";
   projectWeekNumber: number;
+  phaseContext?: {
+    phaseFocus: string;
+    endGoal: string;
+  };
   participationHeadline: {
     participationRate: number;
     participatedCount: number;
     totalTargetStaff: number;
     trendText: string;
   };
+  collectiveMetrics?: {
+    completedCount: number;
+    inProgressCount: number;
+    totalAnsweredScenarios: number;
+    coveredDomainsCount: number;
+    totalDomains: number;
+  };
+  teamRadar?: CompetencyRadarScores | null;
+  prevTeamRadar?: CompetencyRadarScores | null;
+  missingDomains?: CompetencyDomainCode[];
+  weeklyJourney?: WeeklyTeamJourneyPoint[];
   collectiveStrengths: string[];
   projectValueHighlights: string[];
   domainTrendSummary: WeeklyTeamDomainTrendItem[];

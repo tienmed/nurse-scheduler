@@ -36,6 +36,7 @@ import type {
   WeeklyAssignment,
   WeeklyTeamDomainTrendItem,
   WeeklyTeamEvaluationReport,
+  WeeklyTeamJourneyPoint,
 } from "@/lib/types";
 
 const AI_LOCAL_ENDPOINTS = {
@@ -662,6 +663,42 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
   }
 
   // Xây dựng Bảng 2 (Tổng quát cho Tập thể — 0% dữ liệu cá nhân!)
+  const domainPracticalTips: Record<
+    CompetencyDomainCode,
+    { growing: string; steady: string; focus: string }
+  > = {
+    C1: {
+      growing: "Tiếp tục duy trì chào hỏi chủ động theo khung AIDET và xác nhận lại thông tin dễ hiểu cho người bệnh trước khi rời phòng.",
+      steady: "Chủ động cập nhật thời gian chờ và hướng dẫn rõ bước tiếp theo khi sảnh đông khách để giảm lo âu cho người bệnh.",
+      focus: "Ưu tiên luyện thêm kỹ năng hạ nhiệt cảm xúc theo khung HEART và giải thích ngắn gọn, dễ hiểu cho người bệnh lớn tuổi hoặc đang vội.",
+    },
+    C2: {
+      growing: "Phát huy tinh thần chủ động báo sớm khi khu vực đông khách để đồng nghiệp cùng cụm hỗ trợ nhịp nhàng.",
+      steady: "Giữ thói quen bàn giao ngắn gọn các ca lưu ý giữa ca sáng và ca chiều để không sót thông tin chăm sóc.",
+      focus: "Tăng cường trao đổi chủ động qua điện thoại nội bộ/tin nhắn giữa các khu vực ở xa nhau để giảm chờ đợi liên khâu.",
+    },
+    C3: {
+      growing: "Duy trì cách báo cáo ngắn gọn theo cấu trúc SBAR giúp bác sĩ và quản lý nắm trọng tâm nhanh khi cần quyết định.",
+      steady: "Chuẩn bị sẵn thông tin chính (tình huống, bối cảnh, đề xuất) trước khi gọi báo cáo cấp trên hoặc bác sĩ trực.",
+      focus: "Thực hành cấu trúc SBAR 4 bước trong các tình huống trục trặc máy móc, lệch chỉ định hoặc sự cố phát sinh đột xuất.",
+    },
+    P1: {
+      growing: "Lan tỏa các mẹo thao tác chuẩn xác và ghi chép kịp thời tại vị trí chính trong buổi sinh hoạt chuyên môn.",
+      steady: "Rà soát đều các bước kiểm tra an toàn trước khi thực hiện công việc chuyên môn đặc thù của từng vị trí.",
+      focus: "Ôn lại các tình huống thực chiến hay gặp tại vị trí chính (quy trình BHYT, hồ sơ, chuẩn kiểm soát nhiễm khuẩn SYT v2.0).",
+    },
+    P2: {
+      growing: "Tiếp tục giữ kết nối mượt mà khi chuyển người bệnh sang khu cận lâm sàng (lấy máu, X-quang, siêu âm) và phòng khám lân cận.",
+      steady: "Nắm rõ đầu mối và quy trình phối hợp của các phòng cùng cụm khu vực để hỗ trợ kịp thời lúc cao điểm.",
+      focus: "Làm quen dần quy trình cơ bản của vị trí lân cận trong cùng cụm để sẵn sàng tăng cường, giảm áp lực khi đồng nghiệp quá tải.",
+    },
+    P3: {
+      growing: "Duy trì tinh thần cảnh giác an toàn người bệnh (IPSG), nhận diện sớm dấu hiệu bất thường và báo cáo sự cố tích cực không đổ lỗi.",
+      steady: "Kiểm tra định kỳ sẵn sàng phương tiện hỗ trợ, phân loại chất thải đúng nguồn và bảo mật thông tin người bệnh.",
+      focus: "Củng cố phản xạ kích hoạt hỗ trợ khẩn cấp, quy chuẩn an toàn người bệnh và cập nhật điểm mới từ Tập san Điều dưỡng.",
+    },
+  };
+
   const domainTrendSummary: WeeklyTeamDomainTrendItem[] = COMPETENCY_DOMAIN_CODES.map((code) => {
     const meta = COMPETENCY_DOMAINS[code];
     const curr = avgRadar?.[code] || 0;
@@ -697,6 +734,41 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       trendLabel,
       deltaDirection,
       collectiveHighlight,
+      practicalTip: domainPracticalTips[code][trendStatus],
+    };
+  });
+
+  const totalAnsweredScenarios = staffProgress.reduce(
+    (sum, item) => sum + Math.max(0, Number(item.answeredCount || 0)),
+    0,
+  );
+  const missingDomains: CompetencyDomainCode[] = avgRadar
+    ? COMPETENCY_DOMAIN_CODES.filter((code) => Number(avgRadar[code] ?? 0) <= 0)
+    : [...COMPETENCY_DOMAIN_CODES];
+  const coveredDomainsCount = COMPETENCY_DOMAIN_CODES.length - missingDomains.length;
+
+  const weeklyJourney: WeeklyTeamJourneyPoint[] = timelineTrend.map((point, idx) => {
+    const prev = idx > 0 ? timelineTrend[idx - 1] : null;
+    let highlightNote =
+      idx === 0
+        ? "Thiết lập mốc nền tảng chung của tập thể trên 6 miền năng lực ngoại trú."
+        : point.participationRate > (prev?.participationRate ?? 0)
+          ? `Tỷ lệ đồng hành tăng +${point.participationRate - (prev?.participationRate ?? 0)}% so với tuần trước.`
+          : point.participationRate >= 70
+            ? "Tập thể duy trì nhịp đồng hành đều đặn và tích cực."
+            : "Tiếp tục ghi nhận góc nhìn thực tế từ đội ngũ để tối ưu hỗ trợ.";
+    if (point.participatedCount === 0) {
+      highlightNote = "Chưa ghi nhận lượt chia sẻ trong tuần này.";
+    }
+    return {
+      weekKey: point.weekKey,
+      weekLabel: point.weekLabel,
+      projectWeekNumber: point.projectWeekNumber,
+      participationRate: point.participationRate,
+      participatedCount: point.participatedCount,
+      totalTargetStaff: point.totalTargetStaff,
+      phaseFocusSnippet: point.phaseFocusSnippet,
+      highlightNote,
     };
   });
 
@@ -790,12 +862,27 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     generatedAtVn: nowVn,
     generatedBy: "rule-based",
     projectWeekNumber,
+    phaseContext: {
+      phaseFocus: input.projectDirection.phaseFocus,
+      endGoal: input.projectDirection.endGoal,
+    },
     participationHeadline: {
       participationRate,
       participatedCount,
       totalTargetStaff,
       trendText: participationTrendText,
     },
+    collectiveMetrics: {
+      completedCount,
+      inProgressCount,
+      totalAnsweredScenarios,
+      coveredDomainsCount,
+      totalDomains: COMPETENCY_DOMAIN_CODES.length,
+    },
+    teamRadar: avgRadar,
+    prevTeamRadar: prevAvgRadar,
+    missingDomains,
+    weeklyJourney,
     collectiveStrengths,
     projectValueHighlights,
     domainTrendSummary,
@@ -812,6 +899,102 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       staffIds: targetMembers.map((m) => m.staffId).filter(Boolean),
       emails: targetMembers.map((m) => m.email).filter((e) => e.includes("@")),
     },
+  };
+}
+
+/**
+ * [QWEN3] Bù các trường tổng hợp ẩn danh (Radar tập thể, KPI kết quả tuần, diễn tiến tuần, mục tiêu giai đoạn)
+ * cho các bản WeeklyTeamEvaluationReport cũ đã lưu trước đó trên Google Sheets.
+ * Tuyệt đối KHÔNG sao chép bất kỳ tên, email, mã nhân sự hay điểm Benner cá nhân nào.
+ */
+export function enrichLegacyTeamReportFromOwner(
+  teamReport: WeeklyTeamEvaluationReport,
+  ownerReport: WeeklyOwnerEvaluationReport | null,
+): WeeklyTeamEvaluationReport {
+  const defaultTips: Record<CompetencyDomainCode, string> = {
+    C1: "Chủ động chào hỏi theo khung AIDET, giải thích rõ quy trình và lắng nghe cảm xúc người bệnh trước – trong khám.",
+    C2: "Trao đổi sớm giữa các khu vực cùng cụm và bàn giao ngắn gọn giữa ca sáng – ca chiều khi có ca cần lưu ý.",
+    C3: "Báo cáo ngắn gọn, rõ trọng tâm theo cấu trúc SBAR khi gặp sự cố kỹ thuật hoặc tình huống cần xin ý kiến bác sĩ/quản lý.",
+    P1: "Rà soát đều các bước chuyên môn cốt lõi tại vị trí chính, chuẩn hồ sơ BHYT và tiêu chí chất lượng SYT TP.HCM v2.0.",
+    P2: "Giữ kết nối mượt mà khi chuyển người bệnh sang khu cận lâm sàng và sẵn sàng hỗ trợ phòng lân cận lúc cao điểm.",
+    P3: "Duy trì 6 mục tiêu an toàn người bệnh (IPSG), kiểm soát nhiễm khuẩn và văn hóa chia sẻ cải tiến không đổ lỗi.",
+  };
+
+  const enrichedDomains = teamReport.domainTrendSummary.map((d) => ({
+    ...d,
+    practicalTip: d.practicalTip || defaultTips[d.domainCode],
+  }));
+
+  if (!ownerReport) {
+    return {
+      ...teamReport,
+      domainTrendSummary: enrichedDomains,
+    };
+  }
+
+  const timeline = ownerReport.timelineTrend || [];
+  const prevPoint = timeline.length >= 2 ? timeline[timeline.length - 2] : null;
+  const resolvedTeamRadar =
+    teamReport.teamRadar !== undefined ? teamReport.teamRadar : (ownerReport.kpiOverview.avgRadar ?? null);
+  const resolvedPrevRadar =
+    teamReport.prevTeamRadar !== undefined ? teamReport.prevTeamRadar : (prevPoint?.avgRadar ?? null);
+  const resolvedMissingDomains: CompetencyDomainCode[] =
+    teamReport.missingDomains ??
+    (resolvedTeamRadar
+      ? COMPETENCY_DOMAIN_CODES.filter((code) => Number(resolvedTeamRadar[code] ?? 0) <= 0)
+      : [...COMPETENCY_DOMAIN_CODES]);
+
+  const totalAnsweredScenarios = (ownerReport.staffProgress || []).reduce(
+    (sum, item) => sum + Math.max(0, Number(item.answeredCount || 0)),
+    0,
+  );
+
+  const resolvedMetrics = teamReport.collectiveMetrics ?? {
+    completedCount: ownerReport.kpiOverview.completedCount,
+    inProgressCount: ownerReport.kpiOverview.inProgressCount,
+    totalAnsweredScenarios,
+    coveredDomainsCount: COMPETENCY_DOMAIN_CODES.length - resolvedMissingDomains.length,
+    totalDomains: COMPETENCY_DOMAIN_CODES.length,
+  };
+
+  const resolvedPhaseContext = teamReport.phaseContext ?? {
+    phaseFocus: ownerReport.phaseSnapshot.phaseFocus,
+    endGoal: ownerReport.phaseSnapshot.endGoal,
+  };
+
+  const resolvedJourney: WeeklyTeamJourneyPoint[] =
+    teamReport.weeklyJourney ??
+    timeline.map((point, idx) => {
+      const prev = idx > 0 ? timeline[idx - 1] : null;
+      const highlightNote =
+        point.participatedCount === 0
+          ? "Chưa ghi nhận lượt chia sẻ trong tuần này."
+          : idx === 0
+            ? "Thiết lập mốc nền tảng chung của tập thể trên 6 miền năng lực ngoại trú."
+            : point.participationRate > (prev?.participationRate ?? 0)
+              ? `Tỷ lệ đồng hành tăng +${point.participationRate - (prev?.participationRate ?? 0)}% so với tuần trước.`
+              : "Tập thể duy trì nhịp đồng hành đều đặn và chia sẻ tình huống thực tế.";
+      return {
+        weekKey: point.weekKey,
+        weekLabel: point.weekLabel,
+        projectWeekNumber: point.projectWeekNumber,
+        participationRate: point.participationRate,
+        participatedCount: point.participatedCount,
+        totalTargetStaff: point.totalTargetStaff,
+        phaseFocusSnippet: point.phaseFocusSnippet,
+        highlightNote,
+      };
+    });
+
+  return {
+    ...teamReport,
+    phaseContext: resolvedPhaseContext,
+    collectiveMetrics: resolvedMetrics,
+    teamRadar: resolvedTeamRadar,
+    prevTeamRadar: resolvedPrevRadar,
+    missingDomains: resolvedMissingDomains,
+    weeklyJourney: resolvedJourney,
+    domainTrendSummary: enrichedDomains,
   };
 }
 

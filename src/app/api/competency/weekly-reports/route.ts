@@ -11,6 +11,7 @@ import {
   listWeeklyTeamReports,
 } from "@/lib/competency-store";
 import {
+  enrichLegacyTeamReportFromOwner,
   generateAndSaveWeeklyEvaluationReports,
   resolveCompletedSurveyWeekKey,
   sendWeeklyEvaluationReportEmail,
@@ -77,7 +78,10 @@ export async function GET(req: NextRequest) {
 
       const selectedWeekKey = requestedWeek || ownerReports[0]?.weekKey || suggestedWeekKey;
       const ownerReport = ownerReports.find((r) => r.weekKey === selectedWeekKey) || null;
-      const teamReport = teamReports.find((r) => r.weekKey === selectedWeekKey) || null;
+      const rawTeamReport = teamReports.find((r) => r.weekKey === selectedWeekKey) || null;
+      const teamReport = rawTeamReport
+        ? enrichLegacyTeamReportFromOwner(rawTeamReport, ownerReport)
+        : null;
 
       return NextResponse.json({
         ok: true,
@@ -110,7 +114,22 @@ export async function GET(req: NextRequest) {
     }));
 
     const selectedWeekKey = requestedWeek || teamReports[0]?.weekKey || suggestedWeekKey;
-    const teamReport = teamReports.find((r) => r.weekKey === selectedWeekKey) || null;
+    const rawTeamReport = teamReports.find((r) => r.weekKey === selectedWeekKey) || null;
+
+    let teamReport = rawTeamReport;
+    if (
+      rawTeamReport &&
+      (rawTeamReport.teamRadar === undefined ||
+        !rawTeamReport.collectiveMetrics ||
+        !rawTeamReport.weeklyJourney ||
+        !rawTeamReport.phaseContext)
+    ) {
+      // Chỉ trích xuất chỉ số tổng hợp ẩn danh ở tầng server (tuyệt đối không trả ownerReport ra ngoài)
+      const matchingOwner = await getWeeklyOwnerReport(selectedWeekKey);
+      teamReport = enrichLegacyTeamReportFromOwner(rawTeamReport, matchingOwner);
+    } else if (rawTeamReport) {
+      teamReport = enrichLegacyTeamReportFromOwner(rawTeamReport, null);
+    }
 
     return NextResponse.json({
       ok: true,

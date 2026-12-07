@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   auditTeamReportPrivacy,
   buildWeeklyEvaluationReportsData,
+  enrichLegacyTeamReportFromOwner,
   resolveCompletedSurveyWeekKey,
   reviewWeeklyReportsWith6ExpertPanel,
 } from "@/lib/competency-weekly-report";
@@ -154,6 +155,16 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
     expect(minh?.needsDirectObservation).toBe(true);
     expect(minh?.consensusPercent).toBe(50);
 
+    // Bảng Tập thể có đầy đủ Radar tập thể, KPI kết quả tuần, mục tiêu giai đoạn, gợi ý thực hành & hành trình tuần
+    expect(teamReport.teamRadar).not.toBeNull();
+    expect(teamReport.teamRadar?.C1).toBeGreaterThan(0);
+    expect(teamReport.prevTeamRadar?.C1).toBe(3);
+    expect(teamReport.collectiveMetrics?.completedCount).toBe(2);
+    expect(teamReport.collectiveMetrics?.coveredDomainsCount).toBe(6);
+    expect(teamReport.phaseContext?.phaseFocus).toContain("CSKH");
+    expect(teamReport.weeklyJourney).toHaveLength(2);
+    expect(teamReport.domainTrendSummary.every((d) => Boolean(d.practicalTip))).toBe(true);
+
     // Bảng Tập thể tuyệt đối không chứa tên, email hay mã định danh nhân sự
     const privacy = auditTeamReportPrivacy(teamReport, protectedIdentifiers);
     expect(privacy.passed).toBe(true);
@@ -161,6 +172,52 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
     expect(JSON.stringify(teamReport)).not.toContain("Lan Anh");
     expect(JSON.stringify(teamReport)).not.toContain("Quốc Minh");
     expect(JSON.stringify(teamReport)).not.toContain("lananh@pnt.edu.vn");
+  });
+
+  it("tự động làm giàu bản WeeklyTeamEvaluationReport cũ từ ownerReport mà không lộ dữ liệu cá nhân", () => {
+    const { ownerReport, teamReport, protectedIdentifiers } = buildWeeklyEvaluationReportsData({
+      targetWeekKey: "2026-11-30",
+      staff: MOCK_STAFF,
+      externalSubscribers: [],
+      positions: MOCK_POSITIONS,
+      weeklySchedule: [],
+      surveys: MOCK_SURVEYS,
+      responses: [],
+      summaries: MOCK_SUMMARIES,
+      projectDirection: {
+        endGoal: "Xây dựng đội ngũ điều dưỡng vững chuyên môn",
+        phaseFocus: "Phát triển CSKH trước và trong khám",
+      },
+      crossTrainingTargets: {},
+      anonymousFeedbacks: [],
+    });
+
+    // Giả lập bản lưu cũ trên Google Sheets chưa có các trường mới
+    const legacyTeamReport = {
+      ...teamReport,
+      teamRadar: undefined,
+      prevTeamRadar: undefined,
+      missingDomains: undefined,
+      collectiveMetrics: undefined,
+      phaseContext: undefined,
+      weeklyJourney: undefined,
+      domainTrendSummary: teamReport.domainTrendSummary.map((d) => ({
+        ...d,
+        practicalTip: undefined,
+      })),
+    };
+
+    const enriched = enrichLegacyTeamReportFromOwner(legacyTeamReport, ownerReport);
+    expect(enriched.teamRadar?.C1).toBeGreaterThan(0);
+    expect(enriched.prevTeamRadar?.C1).toBe(3);
+    expect(enriched.collectiveMetrics?.completedCount).toBe(2);
+    expect(enriched.phaseContext?.endGoal).toContain("vững chuyên môn");
+    expect(enriched.weeklyJourney).toHaveLength(2);
+    expect(enriched.domainTrendSummary.every((d) => Boolean(d.practicalTip))).toBe(true);
+
+    const privacy = auditTeamReportPrivacy(enriched, protectedIdentifiers);
+    expect(privacy.passed).toBe(true);
+    expect(privacy.violations).toHaveLength(0);
   });
 
   it("Tổ thẩm định 6 chuyên gia duyệt đạt chuẩn I-CVI >= 0.83 khi báo cáo sạch và bắt lỗi nếu lộ danh tính", async () => {
