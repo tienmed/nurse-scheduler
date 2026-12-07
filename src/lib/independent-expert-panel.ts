@@ -461,7 +461,7 @@ export async function runTwoPhaseIndependentPanel<T>(params: {
 
   // Pha 1: 5 chuyên gia độc lập chạy song song
   const phase1Calls = await Promise.all(
-    PHASE1_EXPERTS.map(async (expert) => {
+    PHASE1_EXPERTS.map(async (expert): Promise<Phase1ExpertRunItem<T> | null> => {
       const sysPrompt = buildPhase1SystemPrompt(expert);
       const res = await callLocalTier1IndependentModel(
         sysPrompt,
@@ -477,7 +477,7 @@ export async function runTwoPhaseIndependentPanel<T>(params: {
         expert,
         modelUsed: res.modelUsed,
         data: parsed,
-      } satisfies Phase1ExpertRunItem<T>;
+      };
     }),
   );
 

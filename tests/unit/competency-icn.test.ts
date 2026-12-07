@@ -72,7 +72,8 @@ describe("Ngân hàng câu hỏi SJT lồng ghép ICN Policy Brief 2026", () => 
     const plan: AdaptiveSurveyPlan = {
       totalQuestions: 12,
       weakDomains: ["C2", "P1"],
-      perDomainCounts: { C1: 2, C2: 3, C3: 2, P1: 3, P2: 1, P3: 1 },
+      countsByDomain: { C1: 2, C2: 3, C3: 2, P1: 3, P2: 1, P3: 1 },
+      focusReason: "Kiểm thử sinh bộ câu hỏi ICN 2026 không lặp.",
     };
 
     for (const group of ["khnv", "phong_kham", "dieu_duong_tong_quat"] as PositionGroupKey[]) {
@@ -85,8 +86,11 @@ describe("Ngân hàng câu hỏi SJT lồng ghép ICN Policy Brief 2026", () => 
         primaryHours: 240,
         anchorBennerLevel: 3,
         currentBennerLevel: 3,
+        adjacentPositionIds: ["pos-ngoai"],
         adjacentPositionNames: ["Phòng khám Ngoại"],
         supportPositionNames: ["An toàn người bệnh"],
+        accumulatedHours: { [`pos-${group}`]: 240 },
+        totalHours: 240,
         hasMultiPositionShifts: false,
       };
       const questions = buildFallbackQuestions(profile, plan, "2026-W50", []);
