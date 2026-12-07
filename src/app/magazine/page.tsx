@@ -16,7 +16,11 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { Pill } from "@/components/pill";
 import { SurfaceSection } from "@/components/surface-section";
-import { getAllMagazineIssues } from "@/lib/magazine-data";
+import {
+  formatVietnamDateShort,
+  getAllMagazineIssues,
+  getLatestPublishedMagazineIssue,
+} from "@/lib/magazine-data";
 import { getUserContext } from "@/lib/session";
 import { canEdit } from "@/lib/session";
 
@@ -31,11 +35,22 @@ export default async function MagazinePage({ searchParams }: MagazinePageProps) 
   const { message, error } = await searchParams;
   const { authEnabled, user } = await getUserContext({ required: false });
   const editable = user ? canEdit(user.role) : true;
-  const issues = getAllMagazineIssues();
+  const allIssues = getAllMagazineIssues();
+  const visibleIssues = editable
+    ? [...allIssues].sort((a, b) => {
+        if (a.status === "published" && b.status !== "published") return -1;
+        if (a.status !== "published" && b.status === "published") return 1;
+        return a.status === "published"
+          ? b.issueNumber - a.issueNumber
+          : a.issueNumber - b.issueNumber;
+      })
+    : allIssues.filter((i) => i.status === "published");
+  const latestPublished = getLatestPublishedMagazineIssue(allIssues) || visibleIssues[0];
 
-  const totalIssues = issues.length;
-  const publishedIssues = issues.filter((i) => i.status === "published").length;
-  const totalArticles = issues.reduce(
+  const totalIssues = visibleIssues.length;
+  const publishedIssues = visibleIssues.filter((i) => i.status === "published").length;
+  const draftIssues = visibleIssues.filter((i) => i.status === "draft").length;
+  const totalArticles = visibleIssues.reduce(
     (acc, issue) => acc + issue.sections.reduce((sAcc, sec) => sAcc + sec.articles.length, 0),
     0
   );
@@ -69,11 +84,11 @@ export default async function MagazinePage({ searchParams }: MagazinePageProps) 
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
-                href={`/magazine/${issues[0]?.id || "issue-01-2026"}`}
+                href={`/magazine/${latestPublished?.id || "issue-01-2026"}`}
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-bold text-teal-950 shadow-lg shadow-teal-500/25 transition-all hover:bg-teal-400 hover:scale-[1.02]"
               >
                 <Eye className="h-4 w-4" />
-                Xem Số Mới Nhất (Issue #{issues[0]?.issueNumber || 1})
+                Xem Số Mới Nhất (Issue #{latestPublished?.issueNumber || 1})
               </Link>
 
               <Link
@@ -107,7 +122,9 @@ export default async function MagazinePage({ searchParams }: MagazinePageProps) 
               <BookOpen className="h-4 w-4 text-teal-600" />
             </div>
             <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{totalIssues}</div>
-            <div className="text-xs text-teal-600 dark:text-teal-400 mt-1 font-medium">{publishedIssues} số đã phát hành</div>
+            <div className="text-xs text-teal-600 dark:text-teal-400 mt-1 font-medium">
+              {publishedIssues} số đã phát hành{editable && draftIssues > 0 ? ` • ${draftIssues} số dự thảo` : ""}
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
@@ -155,7 +172,7 @@ export default async function MagazinePage({ searchParams }: MagazinePageProps) 
           }
         >
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {issues.map((issue) => {
+            {visibleIssues.map((issue) => {
               const isPublished = issue.status === "published";
               const articleCount = issue.sections.reduce((acc, sec) => acc + sec.articles.length, 0);
 
@@ -176,7 +193,7 @@ export default async function MagazinePage({ searchParams }: MagazinePageProps) 
 
                       <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        {issue.publishDate}
+                        {formatVietnamDateShort(issue.publishDate)}
                       </span>
 
                       <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">

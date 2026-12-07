@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { SHEET_HEADERS, SHEET_NAMES } from "@/lib/constants";
-import { getAllMagazineIssues, saveMagazineIssue } from "@/lib/magazine-data";
+import { getAllMagazineIssues, getNextIssueForBroadcast, saveMagazineIssue } from "@/lib/magazine-data";
 import { renderMagazineEmailHtml } from "@/lib/magazine-template";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -177,7 +177,7 @@ async function main() {
     process.exit(1);
   }
 
-  let targetIssue = issues[0];
+  let targetIssue = getNextIssueForBroadcast(undefined, issues) || issues[0];
   if (issueIdArg) {
     const found = issues.find((i) => i.id === issueIdArg);
     if (!found) {

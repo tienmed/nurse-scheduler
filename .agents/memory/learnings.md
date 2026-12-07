@@ -58,6 +58,19 @@
 
 ---
 
+### [P0-MAGAZINE-02] Lồng Ghép Chuyên Đề ICN 2026 Vào Chuỗi 6 Số Tập San (Số 2–7), Chọn Số Tuần Tự & Đồng Bộ Khảo Sát Năng Lực
+- **Ngày ghi nhận:** 2026-12-06
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Khi biên tập sẵn nhiều số Tập san trạng thái `draft` (Số 2 → Số 7) trong `data/magazine-issues.json`, cơ chế cũ `issues[0]` trong `scripts/email-magazine-broadcast.mjs`, `/api/cron/magazine-broadcast/route.ts` và `getLatestMagazineDigest()` sẽ chọn nhầm số `issueNumber` lớn nhất (Số 7) thay vì số kế tiếp đến hạn (Số 2), đồng thời điều dưỡng thường thấy trước các số `draft` chưa phát hành trên `/magazine`.
+  2. Khi chạy `scripts/email-magazine-broadcast.mjs` qua `node --import ./scripts/register-alias.mjs` trên Node v26, import tương đối không đuôi `./magazine-issues-2026-2027` trong `src/lib/magazine-data.ts` gây lỗi `ERR_MODULE_NOT_FOUND` vì hook alias chỉ tự nối `.ts` cho đường dẫn `@/`.
+- **Quy tắc bắt buộc:**
+  1. Giữ nguyên bản sắc & cấu trúc 5 chuyên mục Tập san Điều dưỡng Ngoại trú (`policy`, `clinical`, `evidence`, `casestudy`, `qa_survey`) và bảo toàn Số 1 (`issue-01-2026`); lồng ghép tự nhiên thông điệp ICN 2026 (3 kỳ CBE + 3 kỳ Preceptor/Mentorship & Chống kiệt sức) qua `src/lib/magazine-issues-2026-2027.ts` (luôn import bằng alias `@/lib/magazine-issues-2026-2027`).
+  2. Mọi luồng phát hành tự động (`email-magazine-broadcast.mjs`, `/api/cron/magazine-broadcast`) bắt buộc dùng `getNextIssueForBroadcast()` để gửi đúng thứ tự tuần tự Số 2 → 3 → ... → 7; trang `/magazine` và `/magazine/[id]` chỉ hiển thị số `draft` cho Quản lý (`editable`), ẩn với điều dưỡng thường.
+  3. Khảo sát năng lực hàng tuần đồng bộ tự động qua `getActiveMagazineIssuesForCompetency()` trong `competency-ai.ts` và 12 tình huống SJT chuẩn 5 bậc Benner tại `src/lib/competency-icn-bank.ts` (tuân thủ ranh giới 11 nhóm vị trí, cân bằng độ dài 5 phương án 18–42 từ).
+- **Phạm vi áp dụng:** [Nursing Magazine | ICN 2026 CBE & Mentorship | Broadcast Scheduling | Competency Survey]
+
+---
+
 ### [P0-OPS-11] Theo Dõi Đủ 4 Trạng Thái Tham Gia Đánh Giá Năng Lực & Kiểm Định Nhanh Node ESM Trên Node v26
 - **Ngày ghi nhận:** 2026-12-06
 - **Bối cảnh & Nguyên nhân gốc rễ:**

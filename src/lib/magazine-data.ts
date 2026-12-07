@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { MagazineIssue, MagazineSection } from "./magazine-types";
+import { PLANNED_ISSUES_02_TO_07 } from "@/lib/magazine-issues-2026-2027";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const ISSUES_FILE = path.join(DATA_DIR, "magazine-issues.json");
@@ -356,28 +357,154 @@ export const ISSUE_01_LAUNCH: MagazineIssue = {
 };
 
 /**
- * Đọc tất cả các số tạp chí từ file JSON lưu trữ, fallback về Số ra mắt
+ * [QWEN3] Lấy ngày hiện tại theo múi giờ Việt Nam (GMT+7) định dạng YYYY-MM-DD
+ */
+export function getVietnamTodayYmd(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = parts.find((p) => p.type === "year")?.value || "2026";
+  const month = parts.find((p) => p.type === "month")?.value || "12";
+  const day = parts.find((p) => p.type === "day")?.value || "01";
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * [QWEN3] Định dạng ngày chuẩn Việt Nam dd/mm/yyyy từ YYYY-MM-DD
+ */
+export function formatVietnamDateShort(ymd: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || "").trim());
+  if (!match) return ymd;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function mergeDefaultPlannedIssues(existing: MagazineIssue[]): {
+  merged: MagazineIssue[];
+  added: boolean;
+} {
+  const byId = new Map<string, MagazineIssue>();
+  for (const item of existing) {
+    if (item && item.id) {
+      byId.set(item.id, item);
+    }
+  }
+  let added = false;
+  if (!byId.has(ISSUE_01_LAUNCH.id)) {
+    byId.set(ISSUE_01_LAUNCH.id, ISSUE_01_LAUNCH);
+    added = true;
+  }
+  for (const planned of PLANNED_ISSUES_02_TO_07) {
+    if (!byId.has(planned.id)) {
+      byId.set(planned.id, planned);
+      added = true;
+    }
+  }
+  const merged = Array.from(byId.values()).sort((a, b) => b.issueNumber - a.issueNumber);
+  return { merged, added };
+}
+
+/**
+ * Đọc tất cả các số tạp chí từ file JSON lưu trữ, tự động bảo toàn Số 1 và nạp sẵn chuỗi Số 2–7 nếu chưa có
  */
 export function getAllMagazineIssues(): MagazineIssue[] {
+  const defaultSeed = [ISSUE_01_LAUNCH, ...PLANNED_ISSUES_02_TO_07].sort(
+    (a, b) => b.issueNumber - a.issueNumber,
+  );
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(ISSUES_FILE)) {
-      // Khởi tạo file dữ liệu với Số ra mắt #01
-      fs.writeFileSync(ISSUES_FILE, JSON.stringify([ISSUE_01_LAUNCH], null, 2), "utf8");
-      return [ISSUE_01_LAUNCH];
+      fs.writeFileSync(ISSUES_FILE, JSON.stringify(defaultSeed, null, 2), "utf8");
+      return defaultSeed;
     }
     const content = fs.readFileSync(ISSUES_FILE, "utf8");
-    const issues = JSON.parse(content) as MagazineIssue[];
-    if (!Array.isArray(issues) || issues.length === 0) {
-      return [ISSUE_01_LAUNCH];
+    const parsed = JSON.parse(content) as MagazineIssue[];
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return defaultSeed;
     }
-    return issues;
+    const { merged, added } = mergeDefaultPlannedIssues(parsed);
+    if (added) {
+      try {
+        fs.writeFileSync(ISSUES_FILE, JSON.stringify(merged, null, 2), "utf8");
+      } catch {
+        // Trên môi trường serverless read-only (Vercel), bỏ qua lỗi ghi file nhưng vẫn trả dữ liệu đã merge
+      }
+    }
+    return merged;
   } catch (error) {
     console.warn("⚠️ [MagazineData] Không thể đọc file magazine-issues.json, sử dụng dữ liệu mặc định:", error);
-    return [ISSUE_01_LAUNCH];
+    return defaultSeed;
   }
+}
+
+/**
+ * [QWEN3] Lấy số tạp chí đã phát hành (published) mới nhất
+ */
+export function getLatestPublishedMagazineIssue(issuesInput?: MagazineIssue[]): MagazineIssue | null {
+  const issues = issuesInput || getAllMagazineIssues();
+  const published = issues
+    .filter((i) => i.status === "published")
+    .sort((a, b) => b.issueNumber - a.issueNumber);
+  return published[0] || null;
+}
+
+/**
+ * [QWEN3] Chọn đúng số tạp chí tiếp theo cho lịch phát hành tự động (ngày 1 & 15):
+ * - Ưu tiên số draft có issueNumber nhỏ nhất đã đến hạn (publishDate <= hôm nay GMT+7).
+ * - Nếu chưa có số nào đến hạn, chọn số draft có issueNumber nhỏ nhất tiếp theo (Số 2 → 3 → ... → 7).
+ * - Fallback về số published mới nhất nếu không còn số draft nào.
+ */
+export function getNextIssueForBroadcast(
+  referenceDateYmd: string = getVietnamTodayYmd(),
+  issuesInput?: MagazineIssue[],
+): MagazineIssue | null {
+  const issues = issuesInput || getAllMagazineIssues();
+  if (issues.length === 0) return null;
+
+  const draftsAsc = issues
+    .filter((i) => i.status === "draft")
+    .sort((a, b) => a.issueNumber - b.issueNumber);
+
+  if (draftsAsc.length > 0) {
+    const dueDraft = draftsAsc.find((i) => i.publishDate <= referenceDateYmd);
+    return dueDraft || draftsAsc[0];
+  }
+
+  return getLatestPublishedMagazineIssue(issues) || issues[0] || null;
+}
+
+/**
+ * [QWEN3] Lấy tối đa 2 số tạp chí làm ngữ cảnh cho Khảo sát Năng lực Hàng tuần:
+ * số đã phát hành mới nhất + số kế tiếp chuẩn bị phát hành (để đồng bộ mạch chuyên đề ICN 2026).
+ */
+export function getActiveMagazineIssuesForCompetency(
+  referenceDateYmd: string = getVietnamTodayYmd(),
+  issuesInput?: MagazineIssue[],
+): MagazineIssue[] {
+  const issues = issuesInput || getAllMagazineIssues();
+  const selected: MagazineIssue[] = [];
+  const seen = new Set<string>();
+
+  const latestPublished = getLatestPublishedMagazineIssue(issues);
+  if (latestPublished) {
+    selected.push(latestPublished);
+    seen.add(latestPublished.id);
+  }
+
+  const nextScheduled = getNextIssueForBroadcast(referenceDateYmd, issues);
+  if (nextScheduled && !seen.has(nextScheduled.id)) {
+    selected.push(nextScheduled);
+    seen.add(nextScheduled.id);
+  }
+
+  if (selected.length === 0 && issues[0]) {
+    selected.push(issues[0]);
+  }
+  return selected;
 }
 
 /**

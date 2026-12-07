@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createCronAuthErrorResponse, verifyCronRequest } from "@/lib/cron-auth";
 import { sendMagazineIssueEmail } from "@/lib/email-service";
 import { readAppDataFromSheets } from "@/lib/google-sheets";
-import { getAllMagazineIssues, getMagazineIssueById, saveMagazineIssue } from "@/lib/magazine-data";
+import { getAllMagazineIssues, getMagazineIssueById, getNextIssueForBroadcast, saveMagazineIssue } from "@/lib/magazine-data";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -32,7 +32,7 @@ async function handleMagazineBroadcastCron(req: NextRequest) {
     const dryRun = queryDryRun === "true" || queryDryRun === "1" || bodyDryRun;
 
     const allIssues = getAllMagazineIssues();
-    const targetIssue = issueId ? getMagazineIssueById(issueId) : allIssues[0] || null;
+    const targetIssue = issueId ? getMagazineIssueById(issueId) : getNextIssueForBroadcast(undefined, allIssues);
 
     if (!targetIssue) {
       return NextResponse.json(

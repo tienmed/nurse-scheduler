@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { ISSUE_01_LAUNCH, getAllMagazineIssues, getMagazineIssueById, createEmptyIssueTemplate } from "./magazine-data";
+import {
+  ISSUE_01_LAUNCH,
+  getAllMagazineIssues,
+  getMagazineIssueById,
+  createEmptyIssueTemplate,
+  getNextIssueForBroadcast,
+  getActiveMagazineIssuesForCompetency,
+  formatVietnamDateShort,
+} from "./magazine-data";
+import { PLANNED_ISSUES_02_TO_07 } from "./magazine-issues-2026-2027";
 import { renderMagazineEmailHtml, isPublicReferenceUrl } from "./magazine-template";
 
 describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", () => {
@@ -182,5 +191,64 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
     expect(isPublicReferenceUrl("https://nurseflow.internal/survey/issue-01")).toBe(false);
     expect(isPublicReferenceUrl("http://localhost:3000/test")).toBe(false);
     expect(isPublicReferenceUrl("https://moh.gov.vn")).toBe(true);
+  });
+
+  it("Chuỗi 6 số tiếp theo (Số 2 → Số 7) phải giữ đủ 5 chuyên mục, có communicationScripts và lồng ghép ICN 2026", () => {
+    expect(PLANNED_ISSUES_02_TO_07).toHaveLength(6);
+    const allIssues = getAllMagazineIssues();
+    expect(allIssues.length).toBeGreaterThanOrEqual(7);
+
+    // Số 1 vẫn được bảo toàn nguyên vẹn
+    const issue1 = allIssues.find((i) => i.id === "issue-01-2026");
+    expect(issue1?.status).toBe("published");
+
+    for (const issue of PLANNED_ISSUES_02_TO_07) {
+      expect(issue.sections).toHaveLength(5);
+      expect(issue.sections.map((s) => s.category)).toEqual([
+        "policy",
+        "clinical",
+        "evidence",
+        "casestudy",
+        "qa_survey",
+      ]);
+
+      const allArticles = issue.sections.flatMap((s) => s.articles);
+      expect(allArticles.length).toBeGreaterThanOrEqual(6);
+
+      // Có ít nhất 2 bài có communicationScripts (Mục 4 & Mục 5)
+      const withScripts = allArticles.filter((a) => (a.communicationScripts?.length || 0) > 0);
+      expect(withScripts.length).toBeGreaterThanOrEqual(2);
+
+      // Có trích dẫn ICN 2026 trong Mục 3 EBN
+      const ebnCitations = issue.sections[2].articles.flatMap((a) => a.citations);
+      expect(ebnCitations.some((c) => c.docNumberOrDoi.includes("ICN Policy Brief"))).toBe(true);
+
+      // Render email HTML sạch sẽ không lỗi
+      const html = renderMagazineEmailHtml(issue, {
+        appBaseUrl: "https://nurseflow.vn",
+        preview: true,
+      });
+      expect(html).toContain("<!DOCTYPE html>");
+      expect(html).toContain("MẪU CÂU &amp; KỊCH BẢN ỨNG XỬ GỢI Ý");
+    }
+  });
+
+  it("getNextIssueForBroadcast phải chọn tuần tự đúng Số 2 → Số 3 → ... → Số 7, không nhảy cóc", () => {
+    const simulated = [ISSUE_01_LAUNCH, ...PLANNED_ISSUES_02_TO_07].map((i) => ({ ...i }));
+
+    // Ngày 15/12/2026: Số 2 đến hạn -> phải chọn Số 2
+    const next1 = getNextIssueForBroadcast("2026-12-15", simulated);
+    expect(next1?.issueNumber).toBe(2);
+
+    // Sau khi Số 2 đã published, ngày 01/01/2027 phải chọn Số 3
+    const after2 = simulated.map((i) => (i.issueNumber === 2 ? { ...i, status: "published" as const } : i));
+    const next2 = getNextIssueForBroadcast("2027-01-01", after2);
+    expect(next2?.issueNumber).toBe(3);
+
+    // Ngữ cảnh cho khảo sát năng lực gồm Số đang lưu hành + Số kế tiếp
+    const activeForSurvey = getActiveMagazineIssuesForCompetency("2026-12-10", simulated);
+    expect(activeForSurvey.map((i) => i.issueNumber)).toEqual([1, 2]);
+
+    expect(formatVietnamDateShort("2026-12-15")).toBe("15/12/2026");
   });
 });

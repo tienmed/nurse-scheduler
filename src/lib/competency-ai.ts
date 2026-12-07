@@ -44,7 +44,7 @@ import {
   buildFallbackStrategicQuestion,
   normalizeScenarioFingerprint,
 } from "@/lib/competency-fallback-bank";
-import { getAllMagazineIssues } from "@/lib/magazine-data";
+import { getActiveMagazineIssuesForCompetency } from "@/lib/magazine-data";
 import { computeOrientationQuestionBudgets } from "@/lib/competency-orientation";
 
 /**
@@ -119,21 +119,26 @@ async function callLocalTier1AI(
 
 function getLatestMagazineDigest(): string {
   try {
-    const issues = getAllMagazineIssues();
-    const latest = issues[0];
-    if (!latest) return "Thông tư 32/2023/TT-BYT, Thông tư 51/2017/TT-BYT, Quyết định 130/QĐ-BYT.";
+    const activeIssues = getActiveMagazineIssuesForCompetency();
+    if (activeIssues.length === 0) {
+      return "Thông tư 32/2023/TT-BYT, Thông tư 51/2017/TT-BYT, Quyết định 130/QĐ-BYT, ICN Policy Briefs 2026 (CBE & Faculty/Preceptor Mentorship).";
+    }
 
-    const lines: string[] = [`Tập san số ${latest.issueNumber}: ${latest.title}`];
-    for (const sec of latest.sections.slice(0, 5)) {
-      for (const art of sec.articles.slice(0, 2)) {
-        const cite = art.citations?.[0]?.docNumberOrDoi || art.badge || "Tập san NurseFlow";
-        const takeaway = art.keyTakeaways?.[0] || art.summary;
-        lines.push(`- [${cite}] ${art.title}: ${takeaway}`);
+    const lines: string[] = [];
+    for (const issue of activeIssues) {
+      const statusLabel = issue.status === "published" ? "Đang lưu hành" : "Kỳ sắp phát hành";
+      lines.push(`Tập san số ${issue.issueNumber} (${statusLabel}): ${issue.title} — ${issue.theme}`);
+      for (const sec of issue.sections.slice(0, 5)) {
+        for (const art of sec.articles.slice(0, 1)) {
+          const cite = art.citations?.[0]?.docNumberOrDoi || art.badge || "Tập san NurseFlow";
+          const takeaway = art.keyTakeaways?.[0] || art.summary;
+          lines.push(`- [${cite}] ${art.title}: ${takeaway}`);
+        }
       }
     }
     return lines.join("\n");
   } catch {
-    return "Thông tư 32/2023/TT-BYT, Thông tư 51/2017/TT-BYT, Quyết định 130/QĐ-BYT.";
+    return "Thông tư 32/2023/TT-BYT, Thông tư 51/2017/TT-BYT, Quyết định 130/QĐ-BYT, ICN Policy Briefs 2026 (CBE & Faculty/Preceptor Mentorship).";
   }
 }
 
@@ -877,7 +882,7 @@ export async function generatePersonalizedSurveyQuestions(
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
-- Tri thức Tập san Điều dưỡng chính thống cần lồng ghép:
+- Tri thức Tập san Điều dưỡng chính thống cần lồng ghép (bắt buộc lồng ghép tự nhiên 1–2 tình huống đời thực bám sát chủ đề Tập san đang lưu hành / kỳ sắp phát hành như CBE, đánh giá định hình, kèm cặp Preceptor/Mentorship, phòng ngừa kiệt sức & công cụ số hỗ trợ — đúng ranh giới vị trí, giữ nguyên tổng số câu):
 ${magazineDigest}
 
 Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu trúc:
@@ -903,7 +908,7 @@ Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDom
   );
   const fullUserPromptBatch2 = `${userPrompt}
 - 4 miền năng lực bổ trợ cần phủ đều tuần này: ${remainingDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(", ")}
-- Tri thức Tập san Điều dưỡng chính thống cần lồng ghép:
+- Tri thức Tập san Điều dưỡng chính thống cần lồng ghép (bắt buộc lồng ghép tự nhiên 1–2 tình huống đời thực bám sát chủ đề Tập san đang lưu hành / kỳ sắp phát hành như CBE, đánh giá định hình, kèm cặp Preceptor/Mentorship, phòng ngừa kiệt sức & công cụ số hỗ trợ — đúng ranh giới vị trí, giữ nguyên tổng số câu):
 ${magazineDigest}
 
 Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền trong [${remainingDomains.join(", ")}] 2 câu, phân tầng độ khó sát năng lực hiện tại), cấu trúc:

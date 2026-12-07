@@ -20,7 +20,7 @@ import {
 } from "@/lib/competency-framework";
 
 import { EXPANDED_POSITION_TEMPLATES } from "@/lib/competency-banks";
-import { computeOrientationQuestionBudgets } from "@/lib/competency-orientation";
+import { ICN_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-icn-bank";
 
 export interface FallbackScenarioTemplate {
   key: string;
@@ -2413,7 +2413,11 @@ export function buildFallbackQuestions(
     P3: [],
   };
 
-  const combinedTemplates = [...COMPETENCY_FALLBACK_TEMPLATES, ...EXPANDED_POSITION_TEMPLATES];
+  const combinedTemplates = [
+    ...COMPETENCY_FALLBACK_TEMPLATES,
+    ...EXPANDED_POSITION_TEMPLATES,
+    ...ICN_2026_COMPETENCY_TEMPLATES,
+  ];
 
   for (const tpl of combinedTemplates) {
     if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) {
@@ -2433,13 +2437,11 @@ export function buildFallbackQuestions(
     return true;
   });
 
-  // Kho câu hỏi cho 2 mảng định hướng độc lập:
-  // 1. Đánh giá đa vị trí (Tính thích ứng — xoay xở/kiêm nhiệm/phối hợp linh hoạt)
-  // 2. Chuyên sâu (Khả năng bền vững tương lai — chiều sâu chuyên môn, chịu tải dài hạn, kể cả vị trí chính hiện tại)
-  const legacyOrientationTargets =
+  // Kho câu hỏi tăng dần cho nhiều vị trí mục tiêu phát triển / đào tạo chéo (explore hoặc specialize)
+  const orientationTargets =
     profile.orientationTargets && profile.orientationTargets.length > 0
-      ? profile.orientationTargets
-      : profile.crossTrainingTargetGroup
+      ? profile.orientationTargets.filter((t) => t.group !== profile.primaryGroup)
+      : profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
         ? [
             {
               positionId: profile.crossTrainingTargetPositionId || "",
@@ -2449,20 +2451,9 @@ export function buildFallbackQuestions(
             },
           ]
         : [];
-  const hasExplicitTwoTracks =
-    Array.isArray(profile.adaptabilityTargets) || Array.isArray(profile.sustainabilityTargets);
-  const adaptabilityTargets = hasExplicitTwoTracks
-    ? profile.adaptabilityTargets || []
-    : profile.orientationMode === "specialize"
-      ? []
-      : legacyOrientationTargets.filter((t) => t.group !== profile.primaryGroup);
-  const sustainabilityTargets = hasExplicitTwoTracks
-    ? profile.sustainabilityTargets || []
-    : profile.orientationMode === "specialize"
-      ? legacyOrientationTargets
-      : [];
+  const orientationMode = profile.orientationMode || (orientationTargets.length > 1 ? "explore" : "specialize");
 
-  const adaptabilityPools = adaptabilityTargets.map((target) => {
+  const crossPoolsByTarget = orientationTargets.map((target) => {
     const targetTier = bennerToTargetTier(target.bennerLevel ?? 1.5);
     const pool = combinedTemplates
       .filter((tpl) => {
@@ -2474,9 +2465,6 @@ export function buildFallbackQuestions(
         const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
         const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
         if (aSeen !== bSeen) return aSeen - bSeen;
-        const aAdaptDomain = a.domainCode === "C2" || a.domainCode === "P3" ? 0 : 1;
-        const bAdaptDomain = b.domainCode === "C2" || b.domainCode === "P3" ? 0 : 1;
-        if (aAdaptDomain !== bAdaptDomain) return aAdaptDomain - bAdaptDomain;
         const aDist = Math.abs(inferTemplateTier(a) - targetTier);
         const bDist = Math.abs(inferTemplateTier(b) - targetTier);
         return aDist - bDist;
@@ -2484,37 +2472,14 @@ export function buildFallbackQuestions(
     return { target, pool };
   });
 
-  const sustainabilityPools = sustainabilityTargets.map((target) => {
-    // Đánh giá độ bền vững tương lai: ưu tiên tầng chuyên sâu (tier 3-4) và các miền chuyên môn/cải tiến/phát triển nghề nghiệp (P1, P2, C3)
-    const sustTargetTier = Math.max(3, bennerToTargetTier(target.bennerLevel ?? profile.currentBennerLevel ?? 3));
-    const pool = combinedTemplates
-      .filter((tpl) => {
-        if (!tpl.onlyGroups?.includes(target.group)) return false;
-        if (tpl.excludeGroups?.includes(target.group)) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
-        const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
-        if (aSeen !== bSeen) return aSeen - bSeen;
-        const aSustDomain = a.domainCode === "P2" || a.domainCode === "C3" || a.domainCode === "P1" ? 0 : 1;
-        const bSustDomain = b.domainCode === "P2" || b.domainCode === "C3" || b.domainCode === "P1" ? 0 : 1;
-        if (aSustDomain !== bSustDomain) return aSustDomain - bSustDomain;
-        const aDist = Math.abs(inferTemplateTier(a) - sustTargetTier);
-        const bDist = Math.abs(inferTemplateTier(b) - sustTargetTier);
-        return aDist - bDist;
-      });
-    return { target, pool };
-  });
-
-  const { maxAdaptability, maxSustainability } = computeOrientationQuestionBudgets(
-    adaptabilityPools.length,
-    sustainabilityPools.length,
-  );
-  let adaptInjectedCount = 0;
-  let adaptRoundRobin = 0;
-  let sustInjectedCount = 0;
-  let sustRoundRobin = 0;
+  let crossInjectedCount = 0;
+  let crossTargetRoundRobin = 0;
+  const maxCrossInject =
+    crossPoolsByTarget.length === 0
+      ? 0
+      : orientationMode === "explore"
+        ? Math.min(6, Math.max(4, crossPoolsByTarget.length * 2))
+        : 4;
 
   // Kho câu hỏi CSKH trước & trong khám khi nhân sự được bật cờ cskhFocus
   const cskhPool = profile.cskhFocus
@@ -2601,72 +2566,21 @@ export function buildFallbackQuestions(
         }
       }
 
-      // Lồng ghép cân đối 2 mảng độc lập: Chuyên sâu (Khả năng bền vững tương lai) & Đánh giá đa vị trí (Tính thích ứng)
-      let activeTrackKind: "adaptability" | "sustainability" | null = null;
-      if (!tpl && i === needed - 1) {
-        const canSust = sustInjectedCount < maxSustainability && sustainabilityPools.length > 0;
-        const canAdapt = adaptInjectedCount < maxAdaptability && adaptabilityPools.length > 0;
-        const preferSustFirst =
-          canSust &&
-          (!canAdapt ||
-            sustInjectedCount < adaptInjectedCount ||
-            domainCode === "P2" ||
-            domainCode === "C3" ||
-            domainCode === "P1");
-
-        const tryPickFrom = (
-          pools: typeof adaptabilityPools,
-          kind: "adaptability" | "sustainability",
-        ): {
-          tpl: FallbackScenarioTemplate;
-          target: { positionId: string; positionName: string; group: PositionGroupKey };
-          kind: "adaptability" | "sustainability";
-        } | null => {
-          const rrStart = kind === "adaptability" ? adaptRoundRobin : sustRoundRobin;
-          for (let attempt = 0; attempt < pools.length; attempt++) {
-            const idx = (rrStart + attempt) % pools.length;
-            const entry = pools[idx];
-            const match = entry.pool.find(
-              (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
-            );
-            if (match) {
-              if (kind === "adaptability") {
-                adaptInjectedCount++;
-                adaptRoundRobin = (idx + 1) % pools.length;
-              } else {
-                sustInjectedCount++;
-                sustRoundRobin = (idx + 1) % pools.length;
-              }
-              return { tpl: match, target: entry.target, kind };
-            }
+      // Lồng ghép câu hỏi tăng dần từ kho các vị trí mục tiêu định hướng (xoay vòng đều ở chế độ explore)
+      if (!tpl && crossInjectedCount < maxCrossInject && i === needed - 1 && crossPoolsByTarget.length > 0) {
+        for (let attempt = 0; attempt < crossPoolsByTarget.length; attempt++) {
+          const idx = (crossTargetRoundRobin + attempt) % crossPoolsByTarget.length;
+          const entry = crossPoolsByTarget[idx];
+          const crossMatch = entry.pool.find(
+            (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
+          );
+          if (crossMatch) {
+            tpl = crossMatch;
+            activeCrossTarget = entry.target;
+            crossInjectedCount++;
+            crossTargetRoundRobin = (idx + 1) % crossPoolsByTarget.length;
+            break;
           }
-          return null;
-        };
-
-        let picked: {
-          tpl: FallbackScenarioTemplate;
-          target: { positionId: string; positionName: string; group: PositionGroupKey };
-          kind: "adaptability" | "sustainability";
-        } | null = null;
-
-        if (preferSustFirst) {
-          picked = tryPickFrom(sustainabilityPools, "sustainability");
-          if (!picked && canAdapt) {
-            picked = tryPickFrom(adaptabilityPools, "adaptability");
-          }
-        } else if (canAdapt) {
-          picked = tryPickFrom(adaptabilityPools, "adaptability");
-          if (!picked && canSust) {
-            picked = tryPickFrom(sustainabilityPools, "sustainability");
-          }
-        } else if (canSust) {
-          picked = tryPickFrom(sustainabilityPools, "sustainability");
-        }
-
-        if (picked) {
-          tpl = picked.tpl;
-          activeCrossTarget = picked.target;
-          activeTrackKind = picked.kind;
         }
       }
 
@@ -2706,9 +2620,7 @@ export function buildFallbackQuestions(
         "Đo sinh hiệu";
 
       const scope: PositionScope = activeCrossTarget
-        ? activeTrackKind === "sustainability" && activeCrossTarget.group === profile.primaryGroup
-          ? "primary"
-          : "adjacent"
+        ? "adjacent"
         : isExtraVariant
           ? domainCode === "P1"
             ? "primary"

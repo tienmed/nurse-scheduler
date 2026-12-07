@@ -26,7 +26,7 @@ export default async function MagazineIssueDetailPage({
 
   const issue = getMagazineIssueById(id);
 
-  if (!issue) {
+  if (!issue || (!editable && issue.status !== "published")) {
     notFound();
   }
 
