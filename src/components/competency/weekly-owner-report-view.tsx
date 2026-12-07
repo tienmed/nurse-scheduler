@@ -44,11 +44,11 @@ interface OwnerReportsApiResponse {
  * [QWEN3] Bảng 1 — Đánh giá Tuần cho Chủ Dự án (Theo giai đoạn, thời gian & từng đối tượng)
  * Tích hợp khối Tổ thẩm định 6 chuyên gia độc lập + Xem trước & Gửi Email tay cho cả 2 bảng.
  */
-export function WeeklyOwnerReportView() {
+export function WeeklyOwnerReportView({ initialWeekKey }: { initialWeekKey?: string } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [suggestedWeekKey, setSuggestedWeekKey] = useState("");
-  const [selectedWeekKey, setSelectedWeekKey] = useState("");
+  const [selectedWeekKey, setSelectedWeekKey] = useState(initialWeekKey || "");
   const [availableWeeks, setAvailableWeeks] = useState<AvailableWeekMeta[]>([]);
   const [ownerReport, setOwnerReport] = useState<WeeklyOwnerEvaluationReport | null>(null);
   const [teamReport, setTeamReport] = useState<WeeklyTeamEvaluationReport | null>(null);
@@ -87,8 +87,8 @@ export function WeeklyOwnerReportView() {
   }, []);
 
   useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    void loadReports(initialWeekKey || undefined);
+  }, [loadReports, initialWeekKey]);
 
   async function handleGenerate(weekKey?: string) {
     const targetWeek = weekKey || selectedWeekKey || suggestedWeekKey;

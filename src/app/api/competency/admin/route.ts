@@ -54,13 +54,24 @@ async function checkManagerAccess() {
   return { allowed, user };
 }
 
+function formatAdminWeekRangeLabel(weekKey: string): string {
+  const parts = weekKey.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return weekKey;
+  const start = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  const end = new Date(start.getTime() + 6 * 24 * 60 * 60 * 1000);
+  const fmt = (d: Date) =>
+    `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  return `${fmt(start)} – ${fmt(end)}`;
+}
+
 /**
  * [QWEN3] GET /api/competency/admin
  * Dữ liệu Dashboard Quản lý:
  * - Bản đồ từng điều dưỡng (kèm cặp 1-1) + Tổng hợp toàn đội ngũ (chế độ ẩn tên họp giao ban)
  * - Danh sách bộ câu hỏi tối Thứ 6 / sáng Thứ 7 để xem trước & gắn cờ sửa
+ * - Hỗ trợ tham số `?weekKey=YYYY-MM-DD` để xem lại toàn bộ dữ liệu các tuần cũ
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { allowed } = await checkManagerAccess();
     if (!allowed) {
@@ -68,6 +79,13 @@ export async function GET() {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
+    const reqUrl = new URL(request.url);
+    const requestedWeekKey = (reqUrl.searchParams.get("weekKey") || "").trim();
+    const activeWeekKey = /^\d{4}-\d{2}-\d{2}$/.test(requestedWeekKey)
+      ? requestedWeekKey
+      : windowStatus.weekKey;
+    const isHistoricalWeek = activeWeekKey !== windowStatus.weekKey;
+
     const [
       appData,
       store,
@@ -79,12 +97,46 @@ export async function GET() {
     ] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencyStore(),
-      getWeeklyHotspots(windowStatus.weekKey),
+      getWeeklyHotspots(activeWeekKey),
       getCrossTrainingTargets(),
-      getAnonymousFeedbacks(windowStatus.weekKey),
+      getAnonymousFeedbacks(activeWeekKey),
       getProjectDirection(),
       getExpertOrientationConsultations(),
     ]);
+
+    // Xây dựng danh sách tất cả các tuần đã có dữ liệu khảo sát/kết quả + tuần hiện tại
+    const weekSet = new Set<string>([windowStatus.weekKey, activeWeekKey]);
+    for (const s of store.surveys) {
+      if (s.id.startsWith("cs-") && /^\d{4}-\d{2}-\d{2}$/.test(s.weekKey)) {
+        weekSet.add(s.weekKey);
+      }
+    }
+    for (const sm of store.summaries) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(sm.weekKey)) {
+        weekSet.add(sm.weekKey);
+      }
+    }
+    const availableWeeks = Array.from(weekSet)
+      .sort((a, b) => b.localeCompare(a))
+      .map((wk) => {
+        const weekSurveys = store.surveys.filter(
+          (s) => s.id.startsWith("cs-") && s.weekKey === wk,
+        );
+        const completedIds = new Set<string>();
+        for (const s of weekSurveys) {
+          if (s.status === "completed") completedIds.add(s.staffId);
+        }
+        for (const sm of store.summaries) {
+          if (sm.weekKey === wk) completedIds.add(sm.staffId);
+        }
+        return {
+          weekKey: wk,
+          label: formatAdminWeekRangeLabel(wk),
+          surveyCount: weekSurveys.length,
+          completedCount: completedIds.size,
+          isCurrent: wk === windowStatus.weekKey,
+        };
+      });
 
     const nursingStaff = appData.staff.filter(isAssignableNursingStaff);
     const externalCompetencyMembers = (appData.externalSubscribers || []).filter(
@@ -104,14 +156,15 @@ export async function GET() {
         .filter((sm) => sm.staffId === member.id)
         .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
       const latest = summaries[0] || null;
+      const selectedWeekSummary = summaries.find((sm) => sm.weekKey === activeWeekKey) || null;
       const currentSurvey = store.surveys.find(
-        (s) => s.staffId === member.id && s.weekKey === windowStatus.weekKey,
+        (s) => s.staffId === member.id && s.weekKey === activeWeekKey,
       );
       const ct = crossTrainingTargets[member.id];
       const staffResponses = store.responses.filter((r) => r.staffId === member.id);
       const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
       const participation = computeStaffParticipation({
-        weekKey: windowStatus.weekKey,
+        weekKey: activeWeekKey,
         currentSurvey,
         staffSummaries: summaries,
         staffResponses,
@@ -119,8 +172,11 @@ export async function GET() {
       const currentWeekResponses = currentSurvey
         ? staffResponses.filter((r) => r.surveyId === currentSurvey.id)
         : [];
+      const primarySummaryForView = isHistoricalWeek
+        ? selectedWeekSummary
+        : selectedWeekSummary || latest;
       const fallbackDraftSummary =
-        !latest && currentWeekResponses.length > 0 && currentSurvey
+        !primarySummaryForView && currentWeekResponses.length > 0 && currentSurvey
           ? (() => {
               const cov = computeRadarCoverageFromResponses(currentWeekResponses, null);
               const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
@@ -152,7 +208,7 @@ export async function GET() {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         participation,
-        latestSummary: latest || fallbackDraftSummary,
+        latestSummary: primarySummaryForView || fallbackDraftSummary,
         strategicProfile,
         isExternal: false,
         externalUnit: "",
@@ -185,13 +241,14 @@ export async function GET() {
         .filter((sm) => sm.staffId === ext.id)
         .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
       const latest = summaries[0] || null;
+      const selectedWeekSummary = summaries.find((sm) => sm.weekKey === activeWeekKey) || null;
       const currentSurvey = store.surveys.find(
-        (s) => s.staffId === ext.id && s.weekKey === windowStatus.weekKey,
+        (s) => s.staffId === ext.id && s.weekKey === activeWeekKey,
       );
       const staffResponses = store.responses.filter((r) => r.staffId === ext.id);
       const strategicProfile = aggregateStaffStrategicProfile(staffResponses);
       const participation = computeStaffParticipation({
-        weekKey: windowStatus.weekKey,
+        weekKey: activeWeekKey,
         currentSurvey,
         staffSummaries: summaries,
         staffResponses,
@@ -199,8 +256,11 @@ export async function GET() {
       const currentWeekResponses = currentSurvey
         ? staffResponses.filter((r) => r.surveyId === currentSurvey.id)
         : [];
+      const primarySummaryForView = isHistoricalWeek
+        ? selectedWeekSummary
+        : selectedWeekSummary || latest;
       const fallbackDraftSummary =
-        !latest && currentWeekResponses.length > 0 && currentSurvey
+        !primarySummaryForView && currentWeekResponses.length > 0 && currentSurvey
           ? (() => {
               const cov = computeRadarCoverageFromResponses(currentWeekResponses, null);
               const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
@@ -232,7 +292,7 @@ export async function GET() {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         participation,
-        latestSummary: latest || fallbackDraftSummary,
+        latestSummary: primarySummaryForView || fallbackDraftSummary,
         strategicProfile,
         isExternal: true,
         externalUnit: ext.unit || "Ngoài PK",
@@ -262,8 +322,12 @@ export async function GET() {
     const staffReports = [...internalReports, ...externalReports];
 
     // Tính trung bình Radar toàn đội ngũ nội bộ phòng khám (chỉ tính các bản đã hoàn tất chính thức)
-    const completedReports = internalReports.filter(
-      (r) => r.completedWeeksCount > 0 && r.latestSummary,
+    const completedReports = internalReports.filter((r) =>
+      isHistoricalWeek
+        ? r.participation.status === "completed" &&
+          r.latestSummary &&
+          !r.latestSummary.id.startsWith("draft-")
+        : r.completedWeeksCount > 0 && r.latestSummary,
     );
     const teamRadar: CompetencyRadarScores = {
       C1: 0,
@@ -314,16 +378,23 @@ export async function GET() {
 
     const strategicOverview = aggregateTeamStrategicOverview(
       staffReports.map((r) => r.strategicProfile),
-      windowStatus.weekKey,
+      activeWeekKey,
     );
     const participationSummary = summarizeTeamParticipation(
-      windowStatus.weekKey,
+      activeWeekKey,
       staffReports.map((r) => r.participation),
     );
 
     return NextResponse.json({
       ok: true,
-      windowStatus,
+      selectedWeekKey: activeWeekKey,
+      currentWeekKey: windowStatus.weekKey,
+      isHistoricalWeek,
+      availableWeeks,
+      windowStatus: {
+        ...windowStatus,
+        weekKey: activeWeekKey,
+      },
       weeklyHotspots,
       projectDirection,
       positions: appData.positions.map((p) => ({ id: p.id, name: p.name })),

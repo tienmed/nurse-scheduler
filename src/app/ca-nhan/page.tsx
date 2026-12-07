@@ -170,7 +170,7 @@ export default async function PersonalMobileHubPage({ searchParams }: PageProps)
                 }`}
               >
                 {windowStatus.isOpen
-                  ? "Không tính điểm đúng/sai • Mở đến 23:59 Chủ nhật"
+                  ? `Không tính điểm đúng/sai • ${windowStatus.windowLabel}`
                   : windowStatus.nextOpenLabel}
               </p>
             </div>

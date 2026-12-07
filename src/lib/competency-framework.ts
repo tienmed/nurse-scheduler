@@ -791,16 +791,75 @@ export function getVietnamDateParts(now: Date = new Date()) {
 }
 
 /**
- * Cổng khảo sát cuối tuần mở chính xác từ 07:00 Thứ 7 đến 23:59 Chủ nhật (giờ Việt Nam).
+ * [QWEN3] Gia hạn mở lại cổng khảo sát đột xuất theo yêu cầu Chủ dự án.
+ * Khi ngày hiện tại (giờ VN) nằm trong khoảng [weekKey, untilDateIso] (tính đến hết 23:59),
+ * cổng mở lại đúng `weekKey` của đợt đó và tự động đóng từ 00:00 ngày hôm sau.
+ * Hỗ trợ cấu hình nhanh qua env: `COMPETENCY_SURVEY_EXTEND_WEEK_KEY` & `COMPETENCY_SURVEY_EXTEND_UNTIL` (yyyy-MM-dd).
+ */
+const DEFAULT_SURVEY_WINDOW_EXTENSION: {
+  weekKey: string;
+  untilDateIso: string;
+  windowLabel: string;
+} | null = {
+  weekKey: "2026-11-30",
+  untilDateIso: "2026-12-07",
+  windowLabel: "Gia hạn đợt 1 đến 23:59 ngày 07/12/2026 (giờ VN)",
+};
+
+function formatIsoDateVn(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-");
+  if (!y || !m || !d) return isoDate;
+  return `${d}/${m}/${y}`;
+}
+
+function resolveSurveyWindowExtension(): {
+  weekKey: string;
+  untilDateIso: string;
+  windowLabel: string;
+} | null {
+  const envWeekKey = (process.env.COMPETENCY_SURVEY_EXTEND_WEEK_KEY || "").trim();
+  const envUntil = (process.env.COMPETENCY_SURVEY_EXTEND_UNTIL || "").trim();
+  const isoPattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (isoPattern.test(envWeekKey) && isoPattern.test(envUntil)) {
+    return {
+      weekKey: envWeekKey,
+      untilDateIso: envUntil,
+      windowLabel: `Gia hạn đến 23:59 ngày ${formatIsoDateVn(envUntil)} (giờ VN)`,
+    };
+  }
+  return DEFAULT_SURVEY_WINDOW_EXTENSION;
+}
+
+/**
+ * Cổng khảo sát cuối tuần mở chính xác từ 07:00 Thứ 7 đến 23:59 Chủ nhật (giờ Việt Nam),
+ * kèm hỗ trợ gia hạn mở lại cổng đột xuất theo cấu hình Chủ dự án.
  */
 export function isWeekendSurveyWindowOpen(now: Date = new Date()): WeekendWindowStatus {
   const vn = getVietnamDateParts(now);
   const isSaturdayOpen = vn.dayOfWeek === 6 && vn.hour >= 7;
   const isSundayOpen = vn.dayOfWeek === 0;
-  const isOpen = isSaturdayOpen || isSundayOpen;
+  const isWeekendOpen = isSaturdayOpen || isSundayOpen;
+
+  if (!isWeekendOpen) {
+    const extension = resolveSurveyWindowExtension();
+    if (
+      extension &&
+      vn.vnDateIso >= extension.weekKey &&
+      vn.vnDateIso <= extension.untilDateIso
+    ) {
+      return {
+        isOpen: true,
+        weekKey: extension.weekKey,
+        windowLabel: extension.windowLabel,
+        nextOpenLabel: extension.windowLabel,
+        vnDateIso: vn.vnDateIso,
+        vnTimeLabel: vn.vnTimeLabel,
+      };
+    }
+  }
 
   return {
-    isOpen,
+    isOpen: isWeekendOpen,
     weekKey: vn.weekKey,
     windowLabel: "07:00 Thứ 7 – 23:59 Chủ nhật (giờ VN)",
     nextOpenLabel:

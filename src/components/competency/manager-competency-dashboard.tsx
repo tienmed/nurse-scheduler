@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import {
   Building2,
+  Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   CircleDashed,
   Clock3,
   Compass,
   Eye,
   EyeOff,
+  History,
   Loader2,
   RefreshCw,
   Send,
@@ -91,7 +95,19 @@ interface StaffReport {
   } | null;
 }
 
+interface AdminWeekOption {
+  weekKey: string;
+  label: string;
+  surveyCount: number;
+  completedCount: number;
+  isCurrent: boolean;
+}
+
 interface AdminApiPayload {
+  selectedWeekKey?: string;
+  currentWeekKey?: string;
+  isHistoricalWeek?: boolean;
+  availableWeeks?: AdminWeekOption[];
   windowStatus: {
     isOpen: boolean;
     weekKey: string;
@@ -127,6 +143,8 @@ interface AdminApiPayload {
 export function ManagerCompetencyDashboard() {
   const [data, setData] = useState<AdminApiPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [switchingWeek, setSwitchingWeek] = useState(false);
+  const [selectedWeekKey, setSelectedWeekKey] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<
@@ -231,16 +249,28 @@ export function ManagerCompetencyDashboard() {
     }
   }
 
-  async function loadAdminData() {
+  async function loadAdminData(targetWeekKey?: string) {
+    const isInitialLoad = !data;
+    const requestedWeek = targetWeekKey !== undefined ? targetWeekKey : selectedWeekKey;
     try {
-      setLoading(true);
+      if (isInitialLoad) {
+        setLoading(true);
+      } else {
+        setSwitchingWeek(true);
+      }
       setError(null);
-      const res = await fetch("/api/competency/admin", { cache: "no-store" });
+      const url = requestedWeek
+        ? `/api/competency/admin?weekKey=${encodeURIComponent(requestedWeek)}`
+        : "/api/competency/admin";
+      const res = await fetch(url, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Không thể tải dữ liệu quản lý.");
       }
       setData(json);
+      if (json.selectedWeekKey) {
+        setSelectedWeekKey(json.selectedWeekKey);
+      }
       setHotspots(Array.isArray(json.weeklyHotspots) ? json.weeklyHotspots : []);
       if (json.projectDirection) {
         setProjectEndGoal(json.projectDirection.endGoal || "");
@@ -253,7 +283,15 @@ export function ManagerCompetencyDashboard() {
       setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra.");
     } finally {
       setLoading(false);
+      setSwitchingWeek(false);
     }
+  }
+
+  function handleSelectWeek(weekKey: string) {
+    if (!weekKey || weekKey === selectedWeekKey) return;
+    setSelectedWeekKey(weekKey);
+    setExpandedParticipationGroup(null);
+    void loadAdminData(weekKey);
   }
 
   useEffect(() => {
@@ -597,7 +635,7 @@ export function ManagerCompetencyDashboard() {
         <p className="text-sm font-medium text-rose-600">{error || "Không có dữ liệu."}</p>
         <button
           type="button"
-          onClick={loadAdminData}
+          onClick={() => void loadAdminData()}
           className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white"
         >
           Thử lại
@@ -689,21 +727,104 @@ export function ManagerCompetencyDashboard() {
     setViewMode("individual");
   }
 
+  const availableWeeks = data.availableWeeks || [
+    {
+      weekKey: windowStatus.weekKey,
+      label: windowStatus.weekKey,
+      surveyCount: teamOverview.pregeneratedCount,
+      completedCount: participationSummary.completedCount,
+      isCurrent: true,
+    },
+  ];
+  const activeWeekKey = data.selectedWeekKey || windowStatus.weekKey;
+  const currentWeekKey = data.currentWeekKey || windowStatus.weekKey;
+  const isHistoricalWeek = Boolean(data.isHistoricalWeek);
+  const currentWeekIdx = availableWeeks.findIndex((w) => w.weekKey === activeWeekKey);
+  const olderWeek = currentWeekIdx >= 0 ? availableWeeks[currentWeekIdx + 1] || null : null;
+  const newerWeek = currentWeekIdx > 0 ? availableWeeks[currentWeekIdx - 1] || null : null;
+  const activeWeekMeta =
+    availableWeeks.find((w) => w.weekKey === activeWeekKey) || availableWeeks[0];
+
   return (
     <div className="space-y-4">
       {/* Thanh tổng quan & chuyển chế độ */}
       <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Quản trị Phát triển Đội ngũ Điều dưỡng
-            </h2>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                Quản trị Phát triển Đội ngũ Điều dưỡng
+              </h2>
+              {isHistoricalWeek && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                  <History className="h-3 w-3" />
+                  Đang xem tuần cũ
+                </span>
+              )}
+            </div>
+
+            {/* Bộ chọn tuần lịch sử */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!olderWeek || switchingWeek}
+                onClick={() => olderWeek && handleSelectWeek(olderWeek.weekKey)}
+                title={olderWeek ? `Xem tuần trước (${olderWeek.label})` : "Không có tuần cũ hơn"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-300 disabled:opacity-40 transition"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <div className="relative inline-flex items-center">
+                <Calendar className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-teal-600" />
+                <select
+                  aria-label="Chọn tuần khảo sát để xem"
+                  value={activeWeekKey}
+                  disabled={switchingWeek}
+                  onChange={(e) => handleSelectWeek(e.target.value)}
+                  className="h-8 rounded-xl border border-teal-200 bg-white pl-8 pr-7 text-xs font-semibold text-slate-800 shadow-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60"
+                >
+                  {availableWeeks.map((w) => (
+                    <option key={w.weekKey} value={w.weekKey}>
+                      Tuần {w.label}
+                      {w.isCurrent ? " (Hiện tại)" : " (Tuần cũ)"} • {w.completedCount} hoàn tất
+                      {w.surveyCount > 0 ? `/${w.surveyCount} đề` : ""}
+                    </option>
+                  ))}
+                </select>
+                {switchingWeek && (
+                  <Loader2 className="ml-1.5 h-3.5 w-3.5 animate-spin text-teal-600" />
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={!newerWeek || switchingWeek}
+                onClick={() => newerWeek && handleSelectWeek(newerWeek.weekKey)}
+                title={newerWeek ? `Xem tuần sau (${newerWeek.label})` : "Đang ở tuần mới nhất"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-300 disabled:opacity-40 transition"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+
+              {isHistoricalWeek && (
+                <button
+                  type="button"
+                  disabled={switchingWeek}
+                  onClick={() => handleSelectWeek(currentWeekKey)}
+                  className="inline-flex h-8 items-center gap-1 rounded-xl bg-teal-50 border border-teal-200 px-2.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-100 transition"
+                >
+                  Về tuần hiện tại
+                </button>
+              )}
+            </div>
+
             <p className="text-xs text-slate-500">
-              Tuần {windowStatus.weekKey} • Đã chuẩn bị sẵn{" "}
+              Tuần {activeWeekMeta?.label || windowStatus.weekKey} ({windowStatus.weekKey}) • Đã chuẩn bị sẵn{" "}
               <strong>
                 {teamOverview.pregeneratedCount}/{participationSummary.totalEligible}
               </strong>{" "}
-              bộ câu hỏi • Tuần này:{" "}
+              bộ câu hỏi • {isHistoricalWeek ? "Kết quả tuần này:" : "Tuần này:"}{" "}
               <strong className="text-emerald-700">{participationSummary.completedCount} hoàn tất</strong>
               {", "}
               <strong className="text-amber-700">{participationSummary.inProgressCount} đang làm dở</strong>
@@ -717,7 +838,12 @@ export function ManagerCompetencyDashboard() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={pregenerating || Boolean(regeneratingStaffId)}
+              disabled={isHistoricalWeek || pregenerating || Boolean(regeneratingStaffId)}
+              title={
+                isHistoricalWeek
+                  ? "Chuyển về tuần hiện tại để sinh bộ câu hỏi"
+                  : "Sinh sẵn bộ câu hỏi cho các điều dưỡng chưa có đề tuần này"
+              }
               onClick={() => handlePregenerateAll(false)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
             >
@@ -731,7 +857,14 @@ export function ManagerCompetencyDashboard() {
 
             <button
               type="button"
-              disabled={pregenerating || Boolean(regeneratingStaffId) || staffReports.length === 0}
+              disabled={
+                isHistoricalWeek || pregenerating || Boolean(regeneratingStaffId) || staffReports.length === 0
+              }
+              title={
+                isHistoricalWeek
+                  ? "Không ghi đè bộ câu hỏi của tuần cũ đã lưu trữ"
+                  : "Sinh lại và ghi đè bộ câu hỏi tuần hiện tại"
+              }
               onClick={handleForceRegenerateAll}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
             >
@@ -747,7 +880,14 @@ export function ManagerCompetencyDashboard() {
 
             <button
               type="button"
-              disabled={sendingInviteEmails || pregenerating || Boolean(regeneratingStaffId)}
+              disabled={
+                isHistoricalWeek || sendingInviteEmails || pregenerating || Boolean(regeneratingStaffId)
+              }
+              title={
+                isHistoricalWeek
+                  ? "Chuyển về tuần hiện tại để gửi email mời khảo sát"
+                  : "Gửi email mời khảo sát cuối tuần tới 3 nhóm điều dưỡng"
+              }
               onClick={handleSendWeekendInviteEmails}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
@@ -760,6 +900,23 @@ export function ManagerCompetencyDashboard() {
             </button>
           </div>
         </div>
+
+        {isHistoricalWeek && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950">
+            <span className="inline-flex items-center gap-1.5">
+              <History className="h-4 w-4 shrink-0 text-amber-700" />
+              Đang xem lại dữ liệu lưu trữ của{" "}
+              <strong>Tuần {activeWeekMeta?.label || activeWeekKey}</strong>. Các thao tác sinh lại đề và gửi email tuần mới được khóa tạm thời để bảo vệ dữ liệu lịch sử.
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectWeek(currentWeekKey)}
+              className="shrink-0 rounded-lg bg-amber-200/80 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-300/80 transition"
+            >
+              Quay về tuần hiện tại
+            </button>
+          </div>
+        )}
 
         {/* Theo dõi tiến độ tham gia đánh giá năng lực tuần hiện tại */}
         <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 sm:p-4 space-y-3">
@@ -2236,7 +2393,7 @@ export function ManagerCompetencyDashboard() {
       )}
 
       {/* CHẾ ĐỘ 4: 2 BẢNG ĐÁNH GIÁ TUẦN (CHỦ DỰ ÁN + XEM TRƯỚC TẬP THỂ + TỔ THẨM ĐỊNH 6 CHUYÊN GIA) */}
-      {viewMode === "weekly_reports" && <WeeklyOwnerReportView />}
+      {viewMode === "weekly_reports" && <WeeklyOwnerReportView initialWeekKey={activeWeekKey} />}
     </div>
   );
 }
