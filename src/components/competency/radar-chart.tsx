@@ -68,11 +68,13 @@ export function CompetencyRadarChart({
   size = 310,
   className = "",
 }: CompetencyRadarChartProps) {
-  const padding = 58;
-  const viewSize = size + padding * 2;
-  const cx = viewSize / 2;
-  const cy = viewSize / 2;
-  const maxRadius = size * 0.44;
+  const padX = 118;
+  const padY = 56;
+  const viewWidth = size + padX * 2;
+  const viewHeight = size + padY * 2;
+  const cx = viewWidth / 2;
+  const cy = viewHeight / 2;
+  const maxRadius = size * 0.42;
   const weakSet = new Set(weakDomains);
   const missingSet = new Set(missingDomains);
 
@@ -82,8 +84,8 @@ export function CompetencyRadarChart({
   return (
     <div className={`flex flex-col items-center ${className}`}>
       <svg
-        viewBox={`0 0 ${viewSize} ${viewSize}`}
-        className="w-full max-w-[360px] h-auto select-none"
+        viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+        className="w-full max-w-[460px] h-auto select-none"
         role="img"
         aria-label="Biểu đồ radar 6 miền năng lực điều dưỡng"
       >
@@ -185,7 +187,7 @@ export function CompetencyRadarChart({
 
         {/* Nhãn 6 trục */}
         {AXES.map((axis, idx) => {
-          const labelPos = polarToCartesian(cx, cy, maxRadius + 28, idx, AXES.length);
+          const labelPos = polarToCartesian(cx, cy, maxRadius + 24, idx, AXES.length);
           const isWeak = mode === "manager" && weakSet.has(axis.code);
           const isMissing = missingSet.has(axis.code);
           const val = Number(current[axis.code] ?? 0);
