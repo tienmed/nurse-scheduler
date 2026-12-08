@@ -1,0 +1,74 @@
+{
+  "verified_at_vn": "08/12/2026, 23:01:47",
+  "query": "",
+  "style": "apa7",
+  "summary": {
+    "total": 3,
+    "verified": 3,
+    "excluded": 0
+  },
+  "verified": [
+    {
+      "source_type": "official_report",
+      "title": "Thông tư số 46/2026/TT-BYT ngày 15/11/2026 của Bộ Y tế quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2026,
+      "venue": "Cổng Thông tin điện tử Chính phủ",
+      "url": "https://chinhphu.vn/?pageid=27160&docid=220297",
+      "claim": "Văn bản pháp quy quy định tiêu chuẩn chất lượng cơ bản đối với phòng khám và cơ sở khám bệnh, chữa bệnh không phải là bệnh viện, hiệu lực từ 01/01/2027.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at chinhphu.vn (sim=0.909).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://chinhphu.vn/?pageid=27160&docid=220297",
+        "page_title": "Thông tư số 46/2026/TT-BYT của Bộ Y tế: Quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+        "title_similarity": 0.909
+      },
+      "formatted_citation": "Bộ Y tế (2026). *Thông tư số 46/2026/TT-BYT ngày 15/11/2026 của Bộ Y tế quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện*. https://chinhphu.vn/?pageid=27160&docid=220297"
+    },
+    {
+      "source_type": "official_report",
+      "title": "Thông tư số 46/2026/TT-BYT (Bản PDF ký số chính thức) quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2026,
+      "venue": "Cổng Thông tin điện tử Chính phủ (Văn bản quy phạm pháp luật)",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/46-byt.signed.pdf",
+      "claim": "Toàn văn ký số và Phụ lục 4 nhóm tiêu chuẩn chất lượng cơ bản (Cơ sở vật chất, Nhân sự, Thiết bị y tế, Chuyên môn) của Thông tư 46/2026/TT-BYT.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 official PDF confirmed at datafiles.chinhphu.vn.",
+      "verification_evidence": {
+        "registry": "http_live_pdf",
+        "http_status": 200,
+        "final_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/46-byt.signed.pdf"
+      },
+      "formatted_citation": "Bộ Y tế (2026). *Thông tư số 46/2026/TT-BYT (Bản PDF ký số chính thức) quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện*. https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/46-byt.signed.pdf"
+    },
+    {
+      "source_type": "official_report",
+      "title": "Bộ Y tế ban hành tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh không phải bệnh viện",
+      "authors": [
+        "Cục Quản lý Khám, chữa bệnh - Bộ Y tế"
+      ],
+      "year": 2026,
+      "venue": "Cục Quản lý Khám, chữa bệnh (kcb.vn)",
+      "url": "https://kcb.vn/tin-tuc/bo-y-te-ban-hanh-tieu-chuan-chat-luong-co-ban-doi-voi-co-so-kham-benh-chua-benh-khong-phai-benh-vien.html",
+      "claim": "Thông cáo chính thức từ Cục Quản lý Khám, chữa bệnh về Thông tư 46/2026/TT-BYT và 4 nhóm tiêu chuẩn chất lượng cơ bản.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at kcb.vn (sim=1.0).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://kcb.vn/tin-tuc/bo-y-te-ban-hanh-tieu-chuan-chat-luong-co-ban-doi-voi-co-so-kham-benh-chua-benh-khong-phai-benh-vien.html",
+        "page_title": "Bộ Y tế ban hành tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh không phải bệnh ...",
+        "title_similarity": 1.0
+      },
+      "formatted_citation": "Cục Quản lý Khám, C. B. B. Y. T. (2026). *Bộ Y tế ban hành tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh không phải bệnh viện*. https://kcb.vn/tin-tuc/bo-y-te-ban-hanh-tieu-chuan-chat-luong-co-ban-doi-voi-co-so-kham-benh-chua-benh-khong-phai-benh-vien.html"
+    }
+  ],
+  "excluded": []
+}

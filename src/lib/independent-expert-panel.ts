@@ -63,7 +63,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     preferredModel: "gemma4",
     temperature: 0.15,
     focus:
-      "Tuân thủ pháp lý y tế Việt Nam (SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
+      "Tuân thủ pháp lý y tế Việt Nam (TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
     personaDirective:
       "Bạn là Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề độc lập ngoại viện. Bạn soi chiếu khắt khe mọi tình huống, hành vi và khuyến nghị theo văn bản quy phạm pháp luật y tế hiện hành, thẳng thắn chỉ ra mọi điểm vượt thẩm quyền hoặc sai căn cứ pháp lý.",
   },
@@ -89,7 +89,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     preferredModel: "gemma4",
     temperature: 0.25,
     focus:
-      "6 mục tiêu An toàn người bệnh quốc tế (IPSG/JCI), kiểm soát nhiễm khuẩn, xử trí phơi nhiễm, quản lý sự cố tự nguyện không đổ lỗi và nhận diện rủi ro tiềm ẩn sớm.",
+      "Tiêu chuẩn chất lượng cơ bản phòng khám (TT 46/2026/TT-BYT — 4 nhóm/25 tiêu chuẩn), 6 mục tiêu An toàn người bệnh quốc tế (IPSG/JCI), kiểm soát nhiễm khuẩn, xử trí phơi nhiễm, quản lý sự cố tự nguyện không đổ lỗi và nhận diện rủi ro tiềm ẩn sớm.",
     personaDirective:
       "Bạn là Kiểm định viên Quản lý Chất lượng & An toàn Người bệnh (IPSG/JCI) độc lập ngoại viện. Bạn ưu tiên phát hiện lỗ hổng an toàn người bệnh, lỗi kiểm soát nhiễm khuẩn và nguy cơ hình thành văn hóa đổ lỗi.",
   },

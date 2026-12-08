@@ -25,7 +25,7 @@
             "subtitle": "4 nguyên tắc vàng tránh lộ lọt thông tin và sai sót chữ ký điện tử",
             "authorOrCurator": "Phòng Kế hoạch Nghiệp vụ & Tổ Công nghệ Thông tin",
             "badge": "An toàn thông tin y tế",
-            "summary": "Khi phòng khám đẩy mạnh hồ sơ điện tử, chữ ký số và công cụ hỗ trợ thông minh, mỗi tài khoản HIS cá nhân gắn liền với trách nhiệm pháp lý của chính người hành nghề. Bảo mật tài khoản và dữ liệu người bệnh là tiêu chuẩn bắt buộc.",
+            "summary": "Khi phòng khám đẩy mạnh hồ sơ điện tử, chữ ký số và công cụ hỗ trợ thông minh, mỗi tài khoản HIS cá nhân gắn liền với trách nhiệm pháp lý của chính người hành nghề. Lập/quản lý đầy đủ hồ sơ bệnh án và bảo mật thông tin người bệnh là tiêu chuẩn bắt buộc tại Nhóm IV Thông tư 46/2026/TT-BYT.",
             "content": [
               "4 nguyên tắc điều dưỡng ngoại trú cần duy trì hằng ngày: (1) Không dùng chung tài khoản đăng nhập HIS hay ký điện tử thay đồng nghiệp; (2) Khóa màn hình máy tính khi rời khỏi bàn làm việc; (3) Không chụp ảnh màn hình hồ sơ bệnh án có tên/SĐT/CCCD người bệnh gửi lên các nhóm mạng xã hội không bảo mật; (4) Không nhập thông tin định danh người bệnh vào các công cụ AI công cộng bên ngoài."
             ],
@@ -47,6 +47,13 @@
                 "docNumberOrDoi": "Nghị định 13/2023/NĐ-CP",
                 "issueDate": "17/04/2023",
                 "url": "https://vanban.chinhphu.vn"
+              },
+              {
+                "title": "Thông tư số 46/2026/TT-BYT (Mục IV Phụ lục: Quản lý hồ sơ bệnh án & bảo đảm quyền bảo mật thông tin người bệnh)",
+                "source": "Bộ Y tế (Cổng TTĐT Chính phủ)",
+                "docNumberOrDoi": "Số 46/2026/TT-BYT",
+                "issueDate": "15/11/2026",
+                "url": "https://chinhphu.vn/?pageid=27160&docid=220297"
               }
             ]
           }
@@ -265,7 +272,7 @@
             "subtitle": "Tích lũy đủ 120 giờ tín chỉ trong 5 năm theo Thông tư 32/2023/TT-BYT",
             "authorOrCurator": "Phòng Kế hoạch Nghiệp vụ & Tổ Đào tạo",
             "badge": "Quy định Bộ Y tế",
-            "summary": "Theo Luật Khám bệnh, chữa bệnh 2023 và Thông tư 32/2023/TT-BYT, người hành nghề điều dưỡng cần hoàn thành tối thiểu 120 giờ tín chỉ cập nhật kiến thức y khoa liên tục trong chu kỳ 5 năm để gia hạn Giấy phép hành nghề.",
+            "summary": "Theo Luật Khám bệnh, chữa bệnh 2023, Thông tư 32/2023/TT-BYT và Nhóm II (Tiêu chuẩn nhân sự) của Thông tư 46/2026/TT-BYT, người hành nghề điều dưỡng bắt buộc hoàn thành tối thiểu 120 giờ tín chỉ cập nhật kiến thức y khoa liên tục (CME) trong chu kỳ 5 năm để duy trì Giấy phép hành nghề và đáp ứng tiêu chuẩn chất lượng cơ bản phòng khám.",
             "content": [
               "Cập nhật kiến thức liên tục không chỉ thông qua các khóa học tập trung mà còn có thể tích lũy linh hoạt qua sinh hoạt khoa học, hội thảo chuyên đề, đào tạo ngắn hạn được cấp mã và hoạt động nghiên cứu/biên soạn tài liệu chuyên môn.",
               "Phòng KHNV khuyến nghị mỗi điều dưỡng chủ động theo dõi số giờ tín chỉ đã tích lũy hằng năm (mục tiêu trung bình 24 giờ/năm) và lưu trữ bản sao chứng nhận đầy đủ để không bị dồn áp lực vào năm cuối chu kỳ gia hạn."
@@ -281,6 +288,13 @@
                 "docNumberOrDoi": "Số 32/2023/TT-BYT",
                 "issueDate": "31/12/2023",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Thông tư số 46/2026/TT-BYT (Mục II Phụ lục: Tiêu chuẩn nhân sự & cập nhật kiến thức y khoa liên tục CME)",
+                "source": "Bộ Y tế (Cổng TTĐT Chính phủ)",
+                "docNumberOrDoi": "Số 46/2026/TT-BYT",
+                "issueDate": "15/11/2026",
+                "url": "https://chinhphu.vn/?pageid=27160&docid=220297"
               }
             ]
           }
@@ -502,7 +516,7 @@
             "badge": "An toàn nhân viên y tế",
             "summary": "An toàn người bệnh bắt đầu từ an toàn và sức khỏe tinh thần của nhân viên y tế. Thiết lập ranh giới ứng xử văn minh, cơ chế hỗ trợ kịp thời khi gặp tình huống căng thẳng và tôn trọng giữa các đồng nghiệp là nền tảng giữ chân nhân sự bền vững.",
             "content": [
-              "Thông tư 07/2014/TT-BYT không chỉ quy định ứng xử với người bệnh mà còn đề cao sự tôn trọng, đoàn kết, hỗ trợ lẫn nhau giữa các đồng nghiệp trong cơ sở y tế.",
+              "Thông tư 07/2014/TT-BYT không chỉ quy định ứng xử với người bệnh mà còn đề cao sự tôn trọng, đoàn kết, hỗ trợ lẫn nhau giữa các đồng nghiệp trong cơ sở y tế. Song song đó, Thông tư 46/2026/TT-BYT (Nhóm I & Nhóm IV) nhấn mạnh bố trí khu đón tiếp, sơ đồ chỉ dẫn minh bạch, quy trình khám khoa học và bảo đảm quyền được giải thích rõ ràng của người bệnh — nền tảng giảm căng thẳng ngay từ gốc.",
               "Khi gặp tình huống người bệnh/người nhà quá khích có nguy cơ mất an toàn, điều dưỡng tuyệt đối không đôi co một mình: cần giữ khoảng cách an toàn, ra tín hiệu hỗ trợ đồng nghiệp/bảo vệ và mời Tổ trưởng/Phòng KHNV cùng giải quyết theo quy trình."
             ],
             "keyTakeaways": [
@@ -516,6 +530,13 @@
                 "docNumberOrDoi": "Số 07/2014/TT-BYT",
                 "issueDate": "25/02/2014",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Thông tư số 46/2026/TT-BYT (Mục I & Mục IV Phụ lục: Khu đón tiếp, quy trình KCB khoa học & quyền người bệnh)",
+                "source": "Bộ Y tế (Cổng TTĐT Chính phủ)",
+                "docNumberOrDoi": "Số 46/2026/TT-BYT",
+                "issueDate": "15/11/2026",
+                "url": "https://chinhphu.vn/?pageid=27160&docid=220297"
               }
             ]
           }
@@ -732,7 +753,7 @@
             "subtitle": "Bảo vệ an toàn cho chính điều dưỡng tại buồng thủ thuật, RHM và lấy mẫu ngoại trú",
             "authorOrCurator": "Khoa Kiểm soát Nhiễm khuẩn & Phòng KHNV",
             "badge": "Quy định Bộ Y tế",
-            "summary": "Tuân thủ mã hóa màu sắc thùng rác ngay tại điểm phát sinh (TT 20/2021/TT-BYT) và quy trình xử trí 5 bước khi bị kim đâm/dịch tiết bắn vào niêm mạc (TT 16/2018/TT-BYT) là hàng rào bảo vệ thiết yếu cho mọi điều dưỡng.",
+            "summary": "Tuân thủ mã hóa màu sắc thùng rác ngay tại điểm phát sinh (TT 20/2021/TT-BYT) và quy trình xử trí 5 bước khi bị kim đâm/dịch tiết bắn vào niêm mạc (TT 16/2018/TT-BYT) là hàng rào bảo vệ thiết yếu cho mọi điều dưỡng, đồng thời đáp ứng trực tiếp Nhóm I (Vệ sinh môi trường & chất thải y tế) và Nhóm IV (KSNK & phòng ngừa tai biến) trong Thông tư 46/2026/TT-BYT.",
             "content": [
               "Theo Thông tư 20/2021/TT-BYT: Túi/thùng màu vàng chứa chất thải lây nhiễm; hộp kháng thủng màu vàng chứa vật sắc nhọn (không đổ đầy quá 3/4 hộp, tuyệt đối không đóng lại nắp kim bằng hai tay); túi màu xanh chứa chất thải thông thường; túi màu trắng chứa chất thải tái chế.",
               "Khi không may xảy ra phơi nhiễm vật sắc nhọn hoặc dịch sinh học: (1) Xối rửa ngay dưới vòi nước sạch với xà phòng tối thiểu 5 phút (không nặn bóp mạnh vết thương); (2) Sát khuẩn nhẹ; (3) Ghi nhận thông tin người bệnh nguồn; (4) Báo ngay Điều dưỡng trưởng/Phòng KHNV lập biên bản trong vòng 2 giờ; (5) Đánh giá và dự phòng sau phơi nhiễm (PEP) đúng cửa sổ vàng."
@@ -755,6 +776,13 @@
                 "docNumberOrDoi": "Số 20/2021/TT-BYT",
                 "issueDate": "26/11/2021",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Thông tư số 46/2026/TT-BYT (Mục I & Mục IV Phụ lục: Vệ sinh môi trường, chất thải y tế & KSNK)",
+                "source": "Bộ Y tế (Cổng TTĐT Chính phủ)",
+                "docNumberOrDoi": "Số 46/2026/TT-BYT",
+                "issueDate": "15/11/2026",
+                "url": "https://chinhphu.vn/?pageid=27160&docid=220297"
               }
             ]
           }
@@ -953,11 +981,11 @@
     "issueNumber": 3,
     "volume": 2,
     "cycle": "Kỳ 1 - Tháng 01/2027 (Phát hành 2 tuần/lần)",
-    "title": "An Toàn Thuốc Ngoại Trú, Đánh Giá Định Hình & Mô Phỏng Lâm Sàng",
-    "theme": "23 Tiêu chí Chất lượng SYT TP.HCM v2.0, Kỹ thuật Teach-Back dùng thuốc & Đánh giá định hình (CBE — Phần 2)",
+    "title": "Thông Tư 46/2026/TT-BYT Chất Lượng Phòng Khám, An Toàn Thuốc & Đánh Giá Định Hình",
+    "theme": "Áp dụng Thông tư 46/2026/TT-BYT (hiệu lực 01/01/2027) song hành 23 Tiêu chí SYT TP.HCM v2.0, Kỹ thuật Teach-Back dùng thuốc & Đánh giá định hình (CBE — Phần 2)",
     "publishDate": "2027-01-01",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
-    "summary": "Số đầu năm 2027 cập nhật trọng tâm 23 Tiêu chí chất lượng phòng khám đa khoa của SYT TP.HCM (v2.0); hướng dẫn tư vấn dùng thuốc ngoại trú theo kỹ thuật Teach-Back; tiếp nối chuyên đề ICN (11/2026) về Đánh giá định hình (Formative Assessment) & mô phỏng lâm sàng; kèm tình huống thực chiến tại Phòng Siêu âm và văn hóa phản hồi xây dựng không đổ lỗi.",
+    "summary": "Số đầu năm 2027 ra mắt đúng ngày Thông tư 46/2026/TT-BYT chính thức có hiệu lực (01/01/2027), hệ thống hóa trọn vẹn 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám song hành 23 Tiêu chí SYT TP.HCM v2.0; hướng dẫn tư vấn dùng thuốc ngoại trú bằng Teach-Back; tiếp nối chuyên đề ICN (11/2026) về Đánh giá định hình & mô phỏng lâm sàng.",
     "status": "draft",
     "sections": [
       {
@@ -965,25 +993,43 @@
         "category": "policy",
         "order": 1,
         "title": "1. Tiêu điểm Chính sách & Pháp lý Y tế",
-        "subtitle": "Tiêu chí chất lượng Sở Y tế TP.HCM v2.0 & Tuân thủ quy chuẩn thiết bị y tế",
+        "subtitle": "Thông tư 46/2026/TT-BYT (hiệu lực 01/01/2027) song hành Tiêu chí chất lượng SYT TP.HCM v2.0",
         "iconName": "ShieldAlert",
         "articles": [
           {
             "id": "art-policy-03-1",
-            "title": "23 Tiêu Chí Chất Lượng Phòng Khám Đa Khoa SYT TP.HCM v2.0: Điều Dưỡng Cần Nhớ Gì?",
-            "subtitle": "Từ kiểm định thiết bị, công khai giá đến quản lý hồ sơ hành nghề theo NĐ 96/2023/NĐ-CP",
+            "title": "Thông Tư 46/2026/TT-BYT Có Hiệu Lực Từ 01/01/2027: 4 Nhóm Tiêu Chuẩn Chất Lượng Cơ Bản Phòng Khám",
+            "subtitle": "25 tiêu chuẩn bắt buộc đánh giá 'Có/Không' song hành Bộ 23 tiêu chí SYT TP.HCM v2.0 — Điều dưỡng cần làm gì mỗi ca?",
             "authorOrCurator": "Tổ Quản lý Chất lượng & Phòng KHNV",
-            "badge": "Tiêu chí SYT v2.0",
-            "summary": "Bộ 23 tiêu chí chất lượng phòng khám đa khoa Phiên bản 2.0 (CV 3120/SYT-NVY) đánh giá toàn diện 297 tiểu mục về an toàn người bệnh, quy trình chuyên môn, kiểm soát nhiễm khuẩn và trải nghiệm khách hàng. Điều dưỡng giữ vai trò trực tiếp ở hơn 60% các tiểu mục thực hành hằng ngày.",
+            "badge": "Hiệu lực 01/01/2027",
+            "summary": "Từ ngày 01/01/2027, Thông tư 46/2026/TT-BYT (ban hành ngày 15/11/2026) chính thức thiết lập hành lang pháp lý quốc gia về tiêu chuẩn chất lượng cơ bản đối với mọi phòng khám và cơ sở khám bệnh, chữa bệnh không phải bệnh viện. Để đạt chuẩn, cơ sở phải đáp ứng đầy đủ các tiêu chuẩn áp dụng (mức 'Có') trên cả 4 trụ cột: Cơ sở vật chất, Nhân sự, Thiết bị y tế và Chuyên môn.",
             "content": [
-              "Những nhóm tiêu chí điều dưỡng tác động trực tiếp mỗi ngày gồm: kiểm tra tem hiệu chuẩn/kiểm định thiết bị đo sinh hiệu, máy ECG, máy siêu âm trước ca làm việc (theo NĐ 96/2023/NĐ-CP); niêm yết công khai bảng giá và quy trình khám; kiểm soát hộp chống sốc phản vệ đủ cơ số và còn hạn sử dụng.",
-              "Thay vì chỉ tổng rà soát khi sắp có đoàn kiểm tra, việc duy trì bảng kiểm nhanh đầu ca giúp chất lượng trở thành thói quen tự nhiên và giảm áp lực cho cả tập thể."
+              "Bốn nhóm tiêu chuẩn cơ bản theo Phụ lục Thông tư 46/2026/TT-BYT (25 tiêu chuẩn) gắn chặt với thực hành điều dưỡng hằng ngày: (I) Cơ sở vật chất (9 tiêu chuẩn): địa điểm đúng GPHĐ, khu đón tiếp bài bản, biển hiệu đầy đủ thông tin, sơ đồ/biển chỉ dẫn rõ ràng, vệ sinh môi trường & quản lý chất thải y tế, an toàn bức xạ (giấy phép, chứng chỉ, liều kế cá nhân); (II) Nhân sự (3 tiêu chuẩn): đủ chức danh đúng phạm vi hành nghề, người chịu trách nhiệm CMKT đủ điều kiện, cập nhật kiến thức y khoa liên tục (CME).",
+              "(III) Thiết bị y tế (3 tiêu chuẩn): đủ thiết bị kèm hồ sơ quản lý theo danh mục kỹ thuật, thực hiện nghiêm quy trình vận hành/bảo dưỡng/bảo trì, đảm bảo tem kiểm định và hiệu chuẩn còn hiệu lực (theo NĐ 96/2023/NĐ-CP); (IV) Chuyên môn (10 tiêu chuẩn): quy trình khám chữa bệnh khoa học, tuân thủ phác đồ kỹ thuật, kê đơn và sử dụng thuốc an toàn, lập/cập nhật hồ sơ bệnh án đầy đủ, KSNK & phòng ngừa tai biến, ứng phó cấp cứu tại chỗ/sự cố y khoa, hội chẩn/chuyển tuyến, báo cáo y tế và bảo đảm quyền cùng bảo mật thông tin người bệnh.",
+              "Khi vận hành song hành Thông tư 46/2026/TT-BYT với Bộ 23 tiêu chí chất lượng phòng khám đa khoa SYT TP.HCM v2.0 (CV 3120/SYT-NVY), việc duy trì bảng kiểm nhanh 2 phút đầu ca (tem hiệu chuẩn máy đo HA/ECG/siêu âm, cơ số hộp chống sốc, nhãn thùng rác và bảng chỉ dẫn khu chờ) giúp chất lượng trở thành thói quen tự nhiên thay vì áp lực kiểm tra."
             ],
             "keyTakeaways": [
-              "Đầu mỗi ca trực: kiểm tra nhanh hạn dùng hộp chống sốc, tem hiệu chuẩn máy đo HA/ECG và nhật ký vệ sinh bề mặt.",
-              "Khi phát hiện thiết bị có dấu hiệu sai số hoặc sắp hết hạn kiểm định, báo ngay Phòng KHNV/Kỹ thuật để xử lý kịp thời."
+              "Thông tư 46/2026/TT-BYT đánh giá theo chuẩn 'Có/Không' bắt buộc đạt toàn bộ tiêu chuẩn áp dụng — chỉ một khâu lỏng lẻo (như thiết bị hết hạn kiểm định) có thể ảnh hưởng kết quả chung.",
+              "Đầu mỗi ca trực: kiểm tra nhanh hạn dùng hộp chống sốc, tem hiệu chuẩn thiết bị đo lường, nhật ký vệ sinh bề mặt và biển chỉ dẫn khu vực phụ trách.",
+              "Khi phát hiện thiết bị có dấu hiệu sai số, sắp hết hạn kiểm định hoặc bảng chỉ dẫn/hồ sơ thiếu chuẩn, báo ngay Phòng KHNV/Kỹ thuật để xử lý chủ động."
             ],
             "citations": [
+              {
+                "title": "Thông tư số 46/2026/TT-BYT quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+                "source": "Bộ Y tế (Cổng TTĐT Chính phủ)",
+                "docNumberOrDoi": "Số 46/2026/TT-BYT",
+                "issueDate": "15/11/2026",
+                "url": "https://chinhphu.vn/?pageid=27160&docid=220297",
+                "summaryNote": "Toàn văn và thông tin hiệu lực từ 01/01/2027 (bản PDF ký số: datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/46-byt.signed.pdf)."
+              },
+              {
+                "title": "Bộ Y tế ban hành tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh không phải bệnh viện",
+                "source": "Cục Quản lý Khám, chữa bệnh - Bộ Y tế",
+                "docNumberOrDoi": "Tin chuyên môn KCB — TT 46/2026/TT-BYT",
+                "issueDate": "11/2026",
+                "url": "https://kcb.vn/tin-tuc/bo-y-te-ban-hanh-tieu-chuan-chat-luong-co-ban-doi-voi-co-so-kham-benh-chua-benh-khong-phai-benh-vien.html",
+                "summaryNote": "Tổng quan 4 nhóm tiêu chuẩn chất lượng cơ bản (Cơ sở vật chất, Nhân sự, Thiết bị y tế, Chuyên môn)."
+              },
               {
                 "title": "Công văn 3120/SYT-NVY ban hành Bộ tiêu chí đánh giá chất lượng phòng khám đa khoa Phiên bản 2.0",
                 "source": "Sở Y tế TP.HCM",
@@ -1227,12 +1273,13 @@
             "summary": "Thông tư 25/2026/TT-BYT thay thế quy định cũ về danh mục và quy trình khám sức khỏe định kỳ; song song đó, việc chuẩn hóa quy trình rà soát thông tin trước khi lập Giấy chứng nhận nghỉ việc hưởng BHXH theo Thông tư 18/2022/TT-BYT giúp giảm thiểu tối đa lỗi phải nhập và in lại.",
             "content": [
               "Trong hoạt động khám sức khỏe định kỳ cho cơ quan, doanh nghiệp, việc cập nhật đúng biểu mẫu, danh mục khám và phân loại sức khỏe theo Thông tư 25/2026/TT-BYT là yêu cầu bắt buộc nhằm bảo đảm tính pháp lý cho hồ sơ người lao động và uy tín phòng khám.",
-              "Đối với Giấy chứng nhận nghỉ việc hưởng BHXH (TT 18/2022/TT-BYT), các sai sót thường gặp nhất gồm: lệch mã số BHXH/CCCD, sai tên đơn vị công tác, ghi số ngày nghỉ vượt thẩm quyền hoặc không khớp chẩn đoán trên HIS. Rà soát hai bước ngay tại quầy tiếp nhận và buồng khám giúp hạn chế tối đa tình trạng người bệnh phải quay lại chỉnh sửa."
+              "Đối với Giấy chứng nhận nghỉ việc hưởng BHXH (TT 18/2022/TT-BYT), các sai sót thường gặp nhất gồm: lệch mã số BHXH/CCCD, sai tên đơn vị công tác, ghi số ngày nghỉ vượt thẩm quyền hoặc không khớp chẩn đoán trên HIS. Rà soát hai bước ngay tại quầy tiếp nhận và buồng khám giúp hạn chế tối đa tình trạng người bệnh phải quay lại chỉnh sửa.",
+              "Điểm tin chuẩn bị cho 01/01/2027: Bộ Y tế đã ban hành Thông tư 46/2026/TT-BYT (ngày 15/11/2026) quy định Tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh không phải bệnh viện (gồm 4 nhóm: Cơ sở vật chất, Nhân sự, Thiết bị y tế và Chuyên môn). Các bộ phận cần chủ động rà soát biển chỉ dẫn khu đón tiếp, hạn kiểm định thiết bị và hồ sơ CME ngay từ tháng 12/2026 — Tập san Số 3 (01/01/2027) sẽ phân tích chi tiết trọn bộ 25 tiêu chuẩn."
             ],
             "keyTakeaways": [
               "Cập nhật biểu mẫu và danh mục KSK định kỳ theo Thông tư 25/2026/TT-BYT (không áp dụng biểu mẫu cũ đã hết hiệu lực).",
               "Đối chiếu kỹ họ tên, ngày sinh, mã BHXH/CCCD và tên đơn vị công tác trước khi trình ký Giấy nghỉ hưởng BHXH.",
-              "Khi phát hiện sai sót dữ liệu, phối hợp ngay Phòng KHNV xử lý theo quy trình hủy/cấp lại chuẩn, không tự ý tẩy xóa."
+              "Chủ động rà soát sớm biển chỉ dẫn, tem kiểm định thiết bị và hồ sơ CME để sẵn sàng áp dụng Thông tư 46/2026/TT-BYT từ 01/01/2027."
             ],
             "citations": [
               {
@@ -1242,6 +1289,14 @@
                 "issueDate": "2026",
                 "url": "https://moh.gov.vn",
                 "summaryNote": "Quy định mới áp dụng cho công tác tổ chức và kết luận KSK định kỳ."
+              },
+              {
+                "title": "Thông tư số 46/2026/TT-BYT quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+                "source": "Bộ Y tế (Cổng TTĐT Chính phủ)",
+                "docNumberOrDoi": "Số 46/2026/TT-BYT",
+                "issueDate": "15/11/2026",
+                "url": "https://chinhphu.vn/?pageid=27160&docid=220297",
+                "summaryNote": "Hiệu lực từ 01/01/2027; quy định 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám."
               },
               {
                 "title": "Thông tư số 18/2022/TT-BYT sửa đổi, bổ sung một số điều của Thông tư 56/2017/TT-BYT về hồ sơ hưởng BHXH",

@@ -21,6 +21,7 @@ import {
 
 import { EXPANDED_POSITION_TEMPLATES } from "@/lib/competency-banks";
 import { ICN_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-icn-bank";
+import { TT46_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-tt46-bank";
 
 export interface FallbackScenarioTemplate {
   key: string;
@@ -2417,6 +2418,7 @@ export function buildFallbackQuestions(
     ...COMPETENCY_FALLBACK_TEMPLATES,
     ...EXPANDED_POSITION_TEMPLATES,
     ...ICN_2026_COMPETENCY_TEMPLATES,
+    ...TT46_2026_COMPETENCY_TEMPLATES,
   ];
 
   for (const tpl of combinedTemplates) {

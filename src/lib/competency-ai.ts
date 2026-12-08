@@ -786,7 +786,7 @@ export async function generatePersonalizedSurveyQuestions(
     "(5) Ghi chép thời gian thực kỹ thuật điều dưỡng áp dụng cho Đo sinh hiệu, Đo ECG, hoặc thủ thuật điều dưỡng (tiêm thuốc, thay băng). " +
     "(6) Mọi chuyên khoa lâm sàng phải gọi là 'Phòng khám ...' (VD: 'Phòng khám Dị ứng - Miễn dịch'), KHÔNG gọi 'khu vực Dị ứng - Miễn dịch'. " +
     "(7) Khám sức khỏe định kỳ áp dụng mới theo Thông tư 25/2026/TT-BYT (KHÔNG trích dẫn TT 32 cho quy trình/danh mục KSK định kỳ). " +
-    "(8) Lồng ghép tự nhiên các tiêu chí chất lượng phòng khám đa khoa của Sở Y tế TP.HCM (Phiên bản 2.0 — 23 tiêu chí theo CV 3120/SYT-NVY) và Bộ Y tế (NĐ 96/2023/NĐ-CP kiểm định thiết bị & GPHN, TT 16/2018/TT-BYT KSNK/vô khuẩn/xử trí phơi nhiễm, TT 20/2021/TT-BYT phân loại chất thải y tế tại nguồn, công khai giá/quy trình).";
+    "(8) Lồng ghép tự nhiên các tiêu chí chất lượng phòng khám đa khoa của Bộ Y tế (Thông tư 46/2026/TT-BYT hiệu lực 01/01/2027 — 25 tiêu chuẩn cơ bản gồm Cơ sở vật chất/An toàn bức xạ/Chất thải, Nhân sự/CME, Thiết bị y tế/Kiểm định-hiệu chuẩn, Chuyên môn/Hồ sơ/An toàn thuốc/Sự cố/Quyền người bệnh), Sở Y tế TP.HCM (Phiên bản 2.0 — 23 tiêu chí theo CV 3120/SYT-NVY) và các văn bản liên quan (NĐ 96/2023/NĐ-CP kiểm định thiết bị & GPHN, TT 16/2018/TT-BYT KSNK/vô khuẩn/xử trí phơi nhiễm, TT 20/2021/TT-BYT phân loại chất thải y tế tại nguồn, công khai giá/quy trình).";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat";
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
@@ -892,7 +892,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
   "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (TT 46/2026/TT-BYT, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },
@@ -918,7 +918,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (TT 46/2026/TT-BYT, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },

@@ -223,6 +223,13 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
       const ebnCitations = issue.sections[2].articles.flatMap((a) => a.citations);
       expect(ebnCitations.some((c) => c.docNumberOrDoi.includes("ICN Policy Brief"))).toBe(true);
 
+      // Có trích dẫn Thông tư 46/2026/TT-BYT đã kiểm chứng trong Mục 1 Chính sách
+      const policyCitations = issue.sections[0].articles.flatMap((a) => a.citations);
+      expect(policyCitations.some((c) => c.docNumberOrDoi.includes("46/2026/TT-BYT"))).toBe(true);
+      expect(
+        policyCitations.some((c) => c.url === "https://chinhphu.vn/?pageid=27160&docid=220297"),
+      ).toBe(true);
+
       // Render email HTML sạch sẽ không lỗi
       const html = renderMagazineEmailHtml(issue, {
         appBaseUrl: "https://nurseflow.vn",
@@ -231,6 +238,11 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
       expect(html).toContain("<!DOCTYPE html>");
       expect(html).toContain("MẪU CÂU &amp; KỊCH BẢN ỨNG XỬ GỢI Ý");
     }
+
+    // Số 3 (01/01/2027) lấy Thông tư 46/2026/TT-BYT làm tiêu điểm chính
+    const issue3 = PLANNED_ISSUES_02_TO_07.find((i) => i.issueNumber === 3);
+    expect(issue3?.title).toContain("46/2026/TT-BYT");
+    expect(issue3?.sections[0].articles[0].title).toContain("46/2026/TT-BYT");
   });
 
   it("getNextIssueForBroadcast phải chọn tuần tự đúng Số 2 → Số 3 → ... → Số 7, không nhảy cóc", () => {
