@@ -1,0 +1,240 @@
+/**
+ * [QWEN3] Từ điển chuẩn các từ viết tắt / thuật ngữ nước ngoài dùng trên
+ * Khảo sát Năng lực (/phat-trien) và Tập san Điều dưỡng (Web & Email).
+ *
+ * Quy tắc: .agents/rules/ui_acronym_tooltip_rule.md
+ */
+
+export interface AcronymEntry {
+  term: string;
+  fullEn: string;
+  meaningVi: string;
+}
+
+export const FOREIGN_ACRONYM_GLOSSARY: AcronymEntry[] = [
+  // Chú ý: đặt các cụm dài hơn trước cụm ngắn hơn (VD: I-CVI trước CVI, Teach-Back trước các từ ngắn)
+  {
+    term: "TeamSTEPPS",
+    fullEn: "Team Strategies and Tools to Enhance Performance and Patient Safety",
+    meaningVi: "Bộ chiến lược và công cụ làm việc nhóm y khoa nâng cao hiệu quả phối hợp và an toàn người bệnh",
+  },
+  {
+    term: "Teach-Back",
+    fullEn: "Teach-Back Method",
+    meaningVi: "Kỹ thuật kiểm tra mức độ hiểu bằng cách mời người bệnh nhắc lại hướng dẫn chăm sóc bằng lời của mình",
+  },
+  {
+    term: "Mentorship",
+    fullEn: "Clinical Mentorship",
+    meaningVi: "Kèm cặp và dẫn dắt nghề nghiệp có cấu trúc giữa điều dưỡng giàu kinh nghiệm với điều dưỡng mới",
+  },
+  {
+    term: "Preceptor",
+    fullEn: "Clinical Preceptor",
+    meaningVi: "Điều dưỡng hướng dẫn thực hành lâm sàng trực tiếp tại phòng khám cho đồng nghiệp mới",
+  },
+  {
+    term: "Triage",
+    fullEn: "Clinical Triage",
+    meaningVi: "Phân loại mức độ ưu tiên người bệnh theo tình trạng lâm sàng để xử trí kịp thời",
+  },
+  {
+    term: "I-CVI",
+    fullEn: "Item-level Content Validity Index",
+    meaningVi: "Chỉ số giá trị nội dung theo từng câu hỏi (thước đo mức độ đồng thuận của hội đồng chuyên gia)",
+  },
+  {
+    term: "AIDET",
+    fullEn: "Acknowledge – Introduce – Duration – Explanation – Thank you",
+    meaningVi: "Mô hình 5 bước giao tiếp y khoa: Chào hỏi – Giới thiệu – Thông báo thời gian – Giải thích – Cảm ơn",
+  },
+  {
+    term: "HEART",
+    fullEn: "Hear – Empathize – Apologize – Resolve – Thank",
+    meaningVi: "Mô hình 5 bước xử lý bức xúc người bệnh: Lắng nghe – Đồng cảm – Xin lỗi – Giải quyết – Cảm ơn",
+  },
+  {
+    term: "SBAR",
+    fullEn: "Situation – Background – Assessment – Recommendation",
+    meaningVi: "Khung bàn giao thông tin y khoa chuẩn: Tình huống – Bối cảnh – Đánh giá – Đề xuất",
+  },
+  {
+    term: "IPSG",
+    fullEn: "International Patient Safety Goals",
+    meaningVi: "6 Mục tiêu An toàn Người bệnh Quốc tế (nhận diện đúng người bệnh, giao tiếp hiệu quả, an toàn thuốc...)",
+  },
+  {
+    term: "PDCA",
+    fullEn: "Plan – Do – Check – Act",
+    meaningVi: "Chu trình cải tiến chất lượng liên tục: Lập kế hoạch – Thực hiện – Kiểm tra – Điều chỉnh",
+  },
+  {
+    term: "HIS",
+    fullEn: "Hospital Information System",
+    meaningVi: "Hệ thống phần mềm quản lý thông tin bệnh viện / phòng khám",
+  },
+  {
+    term: "EMR",
+    fullEn: "Electronic Medical Record",
+    meaningVi: "Hồ sơ bệnh án điện tử lưu trữ thông tin khám chữa bệnh trên hệ thống số",
+  },
+  {
+    term: "ECG",
+    fullEn: "Electrocardiogram",
+    meaningVi: "Điện tâm đồ (kỹ thuật ghi lại hoạt động điện học của tim)",
+  },
+  {
+    term: "CME",
+    fullEn: "Continuing Medical Education",
+    meaningVi: "Đào tạo / cập nhật kiến thức y khoa liên tục để duy trì giấy phép hành nghề",
+  },
+  {
+    term: "CBE",
+    fullEn: "Competency-Based Education",
+    meaningVi: "Đào tạo dựa trên năng lực — chú trọng khả năng làm chủ thực hành thay vì chỉ học thuộc lý thuyết",
+  },
+  {
+    term: "SJT",
+    fullEn: "Situational Judgment Test",
+    meaningVi: "Phương pháp đánh giá năng lực qua tình huống thực tế nghề nghiệp (không phải thi học thuộc)",
+  },
+  {
+    term: "EBN",
+    fullEn: "Evidence-Based Nursing",
+    meaningVi: "Thực hành điều dưỡng dựa trên bằng chứng khoa học cập nhật kết hợp kinh nghiệm lâm sàng",
+  },
+  {
+    term: "ICN",
+    fullEn: "International Council of Nurses",
+    meaningVi: "Hội đồng Điều dưỡng Quốc tế — tổ chức đại diện toàn cầu của ngành điều dưỡng",
+  },
+  {
+    term: "WHO",
+    fullEn: "World Health Organization",
+    meaningVi: "Tổ chức Y tế Thế giới",
+  },
+  {
+    term: "NLN",
+    fullEn: "National League for Nursing",
+    meaningVi: "Liên đoàn Điều dưỡng Quốc gia Hoa Kỳ (đơn vị ban hành chuẩn năng lực người hướng dẫn điều dưỡng)",
+  },
+  {
+    term: "JCI",
+    fullEn: "Joint Commission International",
+    meaningVi: "Tổ chức thẩm định chất lượng và an toàn người bệnh y tế chuẩn quốc tế",
+  },
+  {
+    term: "MCQ",
+    fullEn: "Multiple-Choice Question",
+    meaningVi: "Câu hỏi trắc nghiệm nhiều lựa chọn",
+  },
+  {
+    term: "SOP",
+    fullEn: "Standard Operating Procedure",
+    meaningVi: "Quy trình thao tác chuẩn tại cơ sở y tế",
+  },
+  {
+    term: "PWA",
+    fullEn: "Progressive Web App",
+    meaningVi: "Ứng dụng web có thể cài trực tiếp lên màn hình điện thoại và nhận thông báo nhắc việc",
+  },
+  {
+    term: "DOI",
+    fullEn: "Digital Object Identifier",
+    meaningVi: "Mã định danh số duy nhất dùng để tra cứu bài báo hoặc tài liệu khoa học quốc tế chính thống",
+  },
+  {
+    term: "5S",
+    fullEn: "Sort – Set in order – Shine – Standardize – Sustain",
+    meaningVi: "Phương pháp quản lý không gian làm việc gọn gàng, sạch đẹp: Sàng lọc – Sắp xếp – Sạch sẽ – Săn sóc – Sẵn sàng",
+  },
+  {
+    term: "AI",
+    fullEn: "Artificial Intelligence",
+    meaningVi: "Trí tuệ nhân tạo hỗ trợ gợi ý, tổng hợp thông tin (không thay thế quyết định chuyên môn của nhân viên y tế)",
+  },
+];
+
+const GLOSSARY_MAP = new Map<string, AcronymEntry>(
+  FOREIGN_ACRONYM_GLOSSARY.map((entry) => [entry.term, entry]),
+);
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Sắp xếp theo độ dài giảm dần để luôn khớp cụm dài trước
+const SORTED_TERMS = [...FOREIGN_ACRONYM_GLOSSARY]
+  .map((e) => e.term)
+  .sort((a, b) => b.length - a.length);
+
+// Ranh giới Unicode chuẩn (không khớp khi nằm giữa một từ khác)
+const ACRONYM_REGEX = new RegExp(
+  `(?<![\\p{L}\\p{N}_-])(${SORTED_TERMS.map(escapeRegex).join("|")})(?![\\p{L}\\p{N}_-])`,
+  "gu",
+);
+
+export type AcronymToken =
+  | { type: "text"; value: string }
+  | { type: "acronym"; value: string; entry: AcronymEntry };
+
+/**
+ * Tách chuỗi văn bản thành các phần text thường và từ viết tắt nước ngoài có giải thích.
+ */
+export function tokenizeTextWithAcronyms(text: string): AcronymToken[] {
+  if (!text) return [];
+  const tokens: AcronymToken[] = [];
+  let lastIndex = 0;
+  ACRONYM_REGEX.lastIndex = 0;
+
+  let match: RegExpExecArray | null;
+  while ((match = ACRONYM_REGEX.exec(text)) !== null) {
+    const start = match.index;
+    const matchedTerm = match[1];
+    const entry = GLOSSARY_MAP.get(matchedTerm);
+    if (!entry) continue;
+
+    if (start > lastIndex) {
+      tokens.push({ type: "text", value: text.slice(lastIndex, start) });
+    }
+    tokens.push({ type: "acronym", value: matchedTerm, entry });
+    lastIndex = start + matchedTerm.length;
+  }
+
+  if (lastIndex < text.length) {
+    tokens.push({ type: "text", value: text.slice(lastIndex) });
+  }
+  return tokens;
+}
+
+function escapeAttr(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Bọc các từ viết tắt nước ngoài trong chuỗi đã escapeHtml bằng thẻ <abbr title="...">
+ * dùng cho Email HTML Tập san Điều dưỡng (an toàn với HTML entities như &amp; / &quot;).
+ */
+export function annotateAcronymsHtml(escapedHtml: string): string {
+  if (!escapedHtml) return "";
+  // Tách các HTML entity (&...;) để không bao giờ match bên trong entity
+  return escapedHtml
+    .split(/(&[a-zA-Z0-9#]+;)/g)
+    .map((part) => {
+      if (!part || (part.startsWith("&") && part.endsWith(";"))) {
+        return part;
+      }
+      ACRONYM_REGEX.lastIndex = 0;
+      return part.replace(ACRONYM_REGEX, (fullMatch) => {
+        const entry = GLOSSARY_MAP.get(fullMatch);
+        if (!entry) return fullMatch;
+        const tooltip = escapeAttr(`${entry.fullEn} — ${entry.meaningVi}`);
+        return `<abbr title="${tooltip}" style="text-decoration: underline dotted #0d9488; text-underline-offset: 2px; cursor: help;">${fullMatch}</abbr>`;
+      });
+    })
+    .join("");
+}

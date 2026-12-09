@@ -5,6 +5,7 @@ import type {
   CommunicationScript,
   MagazineSection,
 } from "./magazine-types";
+import { annotateAcronymsHtml } from "./acronym-glossary";
 
 function escapeHtml(str: string): string {
   return (str || "")
@@ -136,22 +137,22 @@ function renderCommunicationScriptsHtml(scripts?: CommunicationScript[]): string
       (item) => `
       <div style="background-color: #ffffff; border: 1px solid #bae6fd; border-left: 3px solid #0284c7; border-radius: 6px; padding: 12px 14px; margin-top: 10px;">
         <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
-          🎯 Tình huống: ${escapeHtml(item.situation)}
+          🎯 Tình huống: ${annotateAcronymsHtml(escapeHtml(item.situation))}
         </div>
         ${
           item.avoidPhrase
             ? `<div style="background-color: #fff1f2; border: 1px solid #fecdd3; border-radius: 5px; padding: 7px 10px; margin-bottom: 8px; font-size: 12.5px; color: #9f1239; line-height: 1.5;">
-                <strong>❌ Nên tránh:</strong> &ldquo;${escapeHtml(item.avoidPhrase)}&rdquo;
+                <strong>❌ Nên tránh:</strong> &ldquo;${annotateAcronymsHtml(escapeHtml(item.avoidPhrase))}&rdquo;
               </div>`
             : ""
         }
         <div style="background-color: #f0fdfa; border: 1px solid #99f6e4; border-radius: 5px; padding: 8px 10px; font-size: 13px; color: #134e4a; line-height: 1.55;">
-          <strong>✅ Mẫu câu / Cách xử lý gợi ý:</strong> &ldquo;${escapeHtml(item.suggestedScript)}&rdquo;
+          <strong>✅ Mẫu câu / Cách xử lý gợi ý:</strong> &ldquo;${annotateAcronymsHtml(escapeHtml(item.suggestedScript))}&rdquo;
         </div>
         ${
           item.note
             ? `<div style="margin-top: 6px; font-size: 12px; color: #475569; font-style: italic; line-height: 1.45;">
-                💡 Lưu ý thực hành: ${escapeHtml(item.note)}
+                💡 Lưu ý thực hành: ${annotateAcronymsHtml(escapeHtml(item.note))}
               </div>`
             : ""
         }
@@ -188,7 +189,7 @@ function renderArticleHtml(
   const paragraphsHtml = art.content
     .map(
       (p) =>
-        `<p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #334155;">${escapeHtml(p)}</p>`
+        `<p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #334155;">${annotateAcronymsHtml(escapeHtml(p))}</p>`
     )
     .join("");
 
@@ -205,7 +206,7 @@ function renderArticleHtml(
           ${art.keyTakeaways
             .map(
               (item) =>
-                `<li style="margin-bottom: 6px;"><strong>${escapeHtml(item)}</strong></li>`
+                `<li style="margin-bottom: 6px;"><strong>${annotateAcronymsHtml(escapeHtml(item))}</strong></li>`
             )
             .join("")}
         </ul>
@@ -236,7 +237,7 @@ function renderArticleHtml(
       ${art.subtitle ? `<div style="font-size: 13px; color: #64748b; margin-bottom: 12px; font-style: italic;">${escapeHtml(art.subtitle)}</div>` : ""}
       
       <div style="background-color: #f8fafc; border-left: 3px solid #64748b; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; color: #475569; line-height: 1.5;">
-        <strong>Tóm tắt:</strong> ${escapeHtml(art.summary)}
+        <strong>Tóm tắt:</strong> ${annotateAcronymsHtml(escapeHtml(art.summary))}
       </div>
 
       <div style="margin-top: 10px;">

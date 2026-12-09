@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
 import { MobilePushReminderCard } from "@/components/competency/mobile-push-reminder-card";
+import { AcronymText } from "@/components/ui/acronym-text";
 import type {
   CompetencyDomainCode,
   CompetencyRadarScores,
@@ -370,14 +371,16 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
         <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="space-y-2">
             <p className="text-[15px] sm:text-base leading-relaxed text-slate-800 font-medium">
-              {q.scenario}
+              <AcronymText text={q.scenario} />
             </p>
-            <p className="text-sm font-semibold text-teal-800">{q.prompt}</p>
+            <p className="text-sm font-semibold text-teal-800">
+              <AcronymText text={q.prompt} />
+            </p>
             <div className="rounded-xl border border-teal-100 bg-teal-50/70 px-3 py-2 text-xs text-teal-900 flex items-start gap-2">
               <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" />
               <span>
                 <strong className="font-semibold">Căn cứ chuyên môn của tình huống:</strong>{" "}
-                {q.sourceRef}
+                <AcronymText text={q.sourceRef} />
               </span>
             </div>
           </div>
@@ -398,7 +401,9 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="break-words">{opt.text}</span>
+                    <span className="break-words">
+                      <AcronymText text={opt.text} inverted={chosen} />
+                    </span>
                     {chosen && (
                       <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold text-white">
                         Đã chọn

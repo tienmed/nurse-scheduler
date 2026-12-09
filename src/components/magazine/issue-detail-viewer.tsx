@@ -22,6 +22,7 @@ import {
 import { isPublicReferenceUrl } from "@/lib/magazine-template";
 import type { MagazineIssue } from "@/lib/magazine-types";
 import { Pill } from "@/components/pill";
+import { AcronymText } from "@/components/ui/acronym-text";
 
 interface IssueDetailViewerProps {
   issue: MagazineIssue;
@@ -307,9 +308,11 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-teal-500" />
-                    {section.title}
+                    <AcronymText text={section.title} />
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    <AcronymText text={section.subtitle} />
+                  </p>
                 </div>
                 <span className="text-xs font-mono font-medium text-slate-400">
                   {section.articles.length} bài viết
@@ -324,7 +327,7 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                        {article.title}
+                        <AcronymText text={article.title} />
                       </h4>
                       {article.badge && (
                         <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400 bg-teal-100 dark:bg-teal-950 px-2 py-0.5 rounded">
@@ -334,7 +337,7 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                     </div>
 
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {article.summary}
+                      <AcronymText text={article.summary} />
                     </p>
 
                     {/* Communication Scripts / Soft Skills */}
@@ -349,19 +352,19 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                             className="bg-white dark:bg-slate-900 border-l-2 border-sky-500 p-2.5 rounded space-y-1.5"
                           >
                             <div className="font-semibold text-slate-900 dark:text-white">
-                              🎯 Tình huống: {script.situation}
+                              🎯 Tình huống: <AcronymText text={script.situation} />
                             </div>
                             {script.avoidPhrase && (
                               <div className="bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 px-2 py-1 rounded">
-                                <span className="font-semibold">❌ Nên tránh:</span> &ldquo;{script.avoidPhrase}&rdquo;
+                                <span className="font-semibold">❌ Nên tránh:</span> &ldquo;<AcronymText text={script.avoidPhrase} />&rdquo;
                               </div>
                             )}
                             <div className="bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 px-2 py-1.5 rounded">
-                              <span className="font-semibold">✅ Mẫu câu gợi ý:</span> &ldquo;{script.suggestedScript}&rdquo;
+                              <span className="font-semibold">✅ Mẫu câu gợi ý:</span> &ldquo;<AcronymText text={script.suggestedScript} />&rdquo;
                             </div>
                             {script.note && (
                               <div className="text-[11px] italic text-slate-500 dark:text-slate-400">
-                                💡 Lưu ý thực hành: {script.note}
+                                💡 Lưu ý thực hành: <AcronymText text={script.note} />
                               </div>
                             )}
                           </div>
@@ -377,7 +380,9 @@ export function IssueDetailViewer({ issue, rawHtml, canEdit }: IssueDetailViewer
                         </div>
                         <ul className="list-disc pl-4 space-y-0.5 text-emerald-900 dark:text-emerald-200">
                           {article.keyTakeaways.map((item, idx) => (
-                            <li key={idx}>{item}</li>
+                            <li key={idx}>
+                              <AcronymText text={item} />
+                            </li>
                           ))}
                         </ul>
                       </div>
