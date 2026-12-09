@@ -340,6 +340,16 @@ export async function submitLeavePortalAction(formData: FormData) {
         isUrgent: false,
       }));
 
+      const approvedSubstitutionPlan = generateLeaveSubstitutionPlan({
+        slots: approvedItems,
+        targetStaff,
+        staff: data.staff,
+        positions: data.positions,
+        weeklySchedule: data.weeklySchedule,
+        templateSchedule: data.templateSchedule,
+        leaveRequests: data.leaveRequests,
+      });
+
       autoApproveEmailResult = await sendLeaveApprovedNotificationEmail({
         staff: targetStaff,
         leaveItems: approvedItems,
@@ -347,7 +357,7 @@ export async function submitLeavePortalAction(formData: FormData) {
         upcoming7DaysLeaves,
         skipBcc: false, // [QWEN3] Thông báo đã duyệt kèm cho tienmed bên cạnh DD Nghĩa đã nhận!
         isAutoApproved: true,
-        substitutionPlan,
+        substitutionPlan: approvedSubstitutionPlan,
       });
     }
 

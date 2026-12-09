@@ -106,24 +106,87 @@ describe("[QWEN3] Intra-Week Leave Substitution Plan (substitution-logic.ts)", (
   ];
 
   describe("1. Kiểm tra nhận diện ngày trong tuần (isIntraWeekDate)", () => {
-    it("Nhận diện đúng ngày Thứ 2 và Thứ 3 là trong tuần hiện tại", () => {
+    it("Nhận diện đúng các ngày Thứ 2 đến Thứ 6 trong tuần hiện tại", () => {
       expect(isIntraWeekDate(monDate, refDate)).toBe(true);
       expect(isIntraWeekDate(tueDate, refDate)).toBe(true);
+      expect(isIntraWeekDate("2026-11-18", refDate)).toBe(true); // Thứ 4
+      expect(isIntraWeekDate("2026-11-19", refDate)).toBe(true); // Thứ 5
+      expect(isIntraWeekDate("2026-11-20", refDate)).toBe(true); // Thứ 6
     });
 
-    it("Nhận diện ngày tuần sau không thuộc tuần hiện tại", () => {
+    it("Loại trừ Thứ 7 và Chủ Nhật dù nằm trong tuần hiện tại (chỉ gợi ý T2–T6)", () => {
+      expect(isIntraWeekDate("2026-11-21", refDate)).toBe(false); // Thứ 7
+      expect(isIntraWeekDate("2026-11-22", refDate)).toBe(false); // Chủ Nhật
+    });
+
+    it("Nhận diện ngày tuần sau và tuần trước không thuộc tuần hiện tại", () => {
       expect(isIntraWeekDate(nextMonDate, refDate)).toBe(false);
+      expect(isIntraWeekDate("2026-11-13", refDate)).toBe(false); // Thứ 6 tuần trước
+    });
+
+    it("Hoạt động chính xác theo múi giờ Việt Nam (UTC+7) tại ranh giới 00:30 Thứ Hai trên server UTC", () => {
+      // 2026-12-13T17:30:00Z = 00:30 Thứ Hai 14/12/2026 (giờ Việt Nam)
+      const vnMonEarly = new Date("2026-12-13T17:30:00Z");
+      expect(isIntraWeekDate("2026-12-14", vnMonEarly)).toBe(true); // T2 tuần mới ở VN
+      expect(isIntraWeekDate("2026-12-18", vnMonEarly)).toBe(true); // T6 tuần mới ở VN
+      expect(isIntraWeekDate("2026-12-19", vnMonEarly)).toBe(false); // T7 không gợi ý
+      expect(isIntraWeekDate("2026-12-11", vnMonEarly)).toBe(false); // T6 tuần trước
     });
   });
 
   describe("2. Kế hoạch thay thế cho ca nghỉ phép đột xuất (generateLeaveSubstitutionPlan)", () => {
-    it("Không kích hoạt kế hoạch thay thế khi ca nghỉ rơi vào tuần sau và chưa có lịch tuần", () => {
+    it("Không kích hoạt kế hoạch thay thế khi ca nghỉ rơi vào tuần sau (dù chưa có hay đã có lịch tuần)", () => {
+      // Kịch bản thực tế 09/12/2026 (Thứ 4): đăng ký nghỉ 14/12/2026 (Thứ 2 tuần sau) dù weeklySchedule đã có lịch tuần sau
+      const decWedRef = new Date("2026-12-09T06:51:35Z"); // 13:51 VN, Thứ 4 09/12/2026
+      const nextWeekSchedule: WeeklyAssignment[] = [
+        {
+          id: "w-next-mon",
+          weekStart: "2026-12-14",
+          date: "2026-12-14",
+          shift: "morning",
+          positionId: "pos-sieuam",
+          staffId: "st-thao",
+          source: "manual",
+          status: "published",
+        },
+      ];
+
       const plan = generateLeaveSubstitutionPlan({
-        slots: [{ date: nextMonDate, shift: "morning" }],
+        slots: [{ date: "2026-12-14", shift: "morning" }],
         targetStaff: mockStaff[0],
         staff: mockStaff,
         positions: mockPositions,
-        weeklySchedule: [],
+        weeklySchedule: nextWeekSchedule,
+        templateSchedule: [],
+        leaveRequests: [],
+        referenceDate: decWedRef,
+      });
+
+      expect(plan.hasIntraWeekSlots).toBe(false);
+      expect(plan.items.length).toBe(0);
+      expect(renderSubstitutionPlanHtml(plan, "https://nurseflow.example")).toBe("");
+    });
+
+    it("Không kích hoạt kế hoạch thay thế khi ca nghỉ rơi vào Thứ 7 của tuần hiện tại", () => {
+      const satSchedule: WeeklyAssignment[] = [
+        {
+          id: "w-sat",
+          weekStart: "2026-11-16",
+          date: "2026-11-21",
+          shift: "morning",
+          positionId: "pos-sieuam",
+          staffId: "st-thao",
+          source: "manual",
+          status: "published",
+        },
+      ];
+
+      const plan = generateLeaveSubstitutionPlan({
+        slots: [{ date: "2026-11-21", shift: "morning" }],
+        targetStaff: mockStaff[0],
+        staff: mockStaff,
+        positions: mockPositions,
+        weeklySchedule: satSchedule,
         templateSchedule: [],
         leaveRequests: [],
         referenceDate: refDate,

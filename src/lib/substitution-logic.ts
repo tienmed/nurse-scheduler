@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
-import { getWeekStart } from "./date";
+import { getVietnamDateParts } from "./date";
 import { suggestStaffForSlot } from "./schedule";
 import { SHIFT_LABELS } from "./constants";
 import type {
@@ -102,13 +102,56 @@ export function verifySubstituteConfirmToken(token: string): SubstituteConfirmPa
 }
 
 /**
- * Kiểm tra xem ngày có thuộc tuần hiện tại (hoặc tuần tham chiếu) hay không.
- * Tuần làm việc từ Thứ 2 đến Thứ 7.
+ * [QWEN3] Lấy ngày Thứ Hai đầu tuần hiện tại (yyyy-MM-dd) theo múi giờ Việt Nam (Asia/Ho_Chi_Minh).
+ * Độc lập hoàn toàn với múi giờ hệ điều hành server (UTC trên Vercel/GitHub Actions).
+ */
+export function getVietnamCurrentWeekStart(referenceDate: Date = new Date()): string {
+  const vn = getVietnamDateParts(referenceDate);
+  const baseUtc = new Date(Date.UTC(vn.year, vn.month - 1, vn.day, 12, 0, 0));
+  const diffToMonday = vn.weekday === 0 ? -6 : -(vn.weekday - 1);
+  baseUtc.setUTCDate(baseUtc.getUTCDate() + diffToMonday);
+
+  const y = baseUtc.getUTCFullYear();
+  const m = String(baseUtc.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(baseUtc.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * [QWEN3] Kiểm tra xem ngày nghỉ có thuộc tuần hiện tại (từ Thứ Hai đến Thứ Sáu) theo giờ Việt Nam hay không.
+ * - Chỉ trả về true khi ngày nghỉ nằm trong đúng tuần hiện tại (so với referenceDate tại Asia/Ho_Chi_Minh)
+ *   VÀ rơi vào Thứ Hai (1) đến Thứ Sáu (5).
+ * - Không kích hoạt cho tuần sau, tuần trước, Thứ Bảy (6) hoặc Chủ Nhật (0).
  */
 export function isIntraWeekDate(dateStr: string, referenceDate: Date = new Date()): boolean {
   try {
-    const slotWeekStart = getWeekStart(parseISO(dateStr));
-    const refWeekStart = getWeekStart(referenceDate);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+    if (!match) return false;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const slotUtc = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+
+    // Xác nhận ngày lịch hợp lệ (chống overflow kiểu 2026-02-31)
+    if (
+      slotUtc.getUTCFullYear() !== year ||
+      slotUtc.getUTCMonth() !== month - 1 ||
+      slotUtc.getUTCDate() !== day
+    ) {
+      return false;
+    }
+
+    const slotWeekday = slotUtc.getUTCDay(); // 0 = CN, 1 = T2, ..., 5 = T6, 6 = T7
+    if (slotWeekday < 1 || slotWeekday > 5) {
+      return false;
+    }
+
+    const slotMondayUtc = new Date(slotUtc.getTime());
+    slotMondayUtc.setUTCDate(slotMondayUtc.getUTCDate() - (slotWeekday - 1));
+    const slotWeekStart = `${slotMondayUtc.getUTCFullYear()}-${String(slotMondayUtc.getUTCMonth() + 1).padStart(2, "0")}-${String(slotMondayUtc.getUTCDate()).padStart(2, "0")}`;
+
+    const refWeekStart = getVietnamCurrentWeekStart(referenceDate);
     return slotWeekStart === refWeekStart;
   } catch {
     return false;
@@ -116,7 +159,8 @@ export function isIntraWeekDate(dateStr: string, referenceDate: Date = new Date(
 }
 
 /**
- * Tạo kế hoạch gợi ý nhân sự thay thế cho các vị trí bị khuyết do nghỉ phép trong tuần.
+ * Tạo kế hoạch gợi ý nhân sự thay thế cho các vị trí bị khuyết do nghỉ phép đột xuất trong tuần hiện tại (T2–T6).
+ * - Chỉ áp dụng cho các ca nghỉ rơi vào tuần hiện tại từ Thứ Hai đến Thứ Sáu (không gợi ý cho tuần sau dù đã có lịch tuần)
  * - Tự động đối chiếu với weekly_schedule (lịch tuần đã chốt/dự thảo) hoặc template_schedule (lịch nền)
  * - Tận dụng suggestStaffForSlot để xếp hạng ứng viên theo chuyên môn, thứ tự ưu tiên phòng và tính sẵn sàng
  */
@@ -141,18 +185,15 @@ export function generateLeaveSubstitutionPlan(params: {
     referenceDate = new Date(),
   } = params;
 
-  const currentWeekStart = getWeekStart(referenceDate);
+  const currentWeekStart = getVietnamCurrentWeekStart(referenceDate);
   const posMap = new Map(positions.map((p) => [p.id, p]));
 
   const items: VacatedPositionItem[] = [];
   let hasIntraWeekSlots = false;
 
   for (const slot of slots) {
-    // Kiểm tra xem slot có rơi vào tuần hiện tại hoặc tuần đã có lịch phân công
-    const isCurrentWeek = isIntraWeekDate(slot.date, referenceDate);
-    const hasWeeklyScheduleForDate = weeklySchedule.some((a) => a.date === slot.date);
-
-    if (!isCurrentWeek && !hasWeeklyScheduleForDate) {
+    // [QWEN3] Chỉ gợi ý thay thế khi ngày nghỉ nằm trong tuần hiện tại (từ Thứ Hai đến Thứ Sáu)
+    if (!isIntraWeekDate(slot.date, referenceDate)) {
       continue;
     }
 
