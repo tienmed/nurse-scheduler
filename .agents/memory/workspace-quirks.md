@@ -32,3 +32,5 @@
   - Lệnh `npm run setup:sheet` (`scripts/setup-google-sheet.mjs`) chỉ dùng khi thiết lập sheet mới hoàn toàn. Cẩn trọng khi chạy trên sheet đang có dữ liệu thật.
 - **Cập nhật đồ thị tri thức:**
   - Dự án tích hợp `graphify` để quản lý kiến trúc. Sau khi chỉnh sửa mã nguồn, chạy `graphify update .` để đồng bộ lại đồ thị.
+- **Tối ưu tốc độ kiểm thử Vitest trên Windows/OneDrive (`/speed`):**
+  - Khi chạy Vitest v5 trên Windows/OneDrive, mặc định worker thread có thể gặp `TypeError: Cannot read properties of undefined (reading 'config')`; luôn dùng `npx.cmd vitest run --pool=forks <files>` để chạy sạch và hoàn tất trong ~2 giây (0 retry).

@@ -243,6 +243,19 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
     const issue3 = PLANNED_ISSUES_02_TO_07.find((i) => i.issueNumber === 3);
     expect(issue3?.title).toContain("46/2026/TT-BYT");
     expect(issue3?.sections[0].articles[0].title).toContain("46/2026/TT-BYT");
+
+    // Số 2, Số 5, Số 7 tích hợp Kế hoạch 2009/KH-BYT (28/10/2026) đã kiểm chứng
+    const kh2009Url =
+      "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam";
+    for (const num of [2, 5, 7]) {
+      const targetIssue = PLANNED_ISSUES_02_TO_07.find((i) => i.issueNumber === num);
+      const allCitations = targetIssue?.sections.flatMap((s) => s.articles.flatMap((a) => a.citations)) ?? [];
+      expect(allCitations.some((c) => c.docNumberOrDoi.includes("2009/KH-BYT") && c.url === kh2009Url)).toBe(true);
+    }
+    const issue5 = PLANNED_ISSUES_02_TO_07.find((i) => i.issueNumber === 5);
+    expect(issue5?.sections[0].articles[0].subtitle).toContain("2009/KH-BYT");
+    const issue5PolicyCitations = issue5?.sections[0].articles[0].citations ?? [];
+    expect(issue5PolicyCitations.some((c) => c.docNumberOrDoi.includes("1189/QĐ-TTg"))).toBe(true);
   });
 
   it("getNextIssueForBroadcast phải chọn tuần tự đúng Số 2 → Số 3 → ... → Số 7, không nhảy cóc", () => {

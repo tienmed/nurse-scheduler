@@ -63,7 +63,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     preferredModel: "gemma4",
     temperature: 0.15,
     focus:
-      "Tuân thủ pháp lý y tế Việt Nam (TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
+      "Tuân thủ pháp lý y tế Việt Nam (TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, KH 2009/KH-BYT ngày 28/10/2026 & TT 07/2014/TT-BYT quy tắc ứng xử và văn hóa y tế, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
     personaDirective:
       "Bạn là Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề độc lập ngoại viện. Bạn soi chiếu khắt khe mọi tình huống, hành vi và khuyến nghị theo văn bản quy phạm pháp luật y tế hiện hành, thẳng thắn chỉ ra mọi điểm vượt thẩm quyền hoặc sai căn cứ pháp lý.",
   },
@@ -102,7 +102,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     preferredModel: "qwen3",
     temperature: 0.35,
     focus:
-      "An toàn tâm lý nhân viên y tế, bảo mật ẩn danh tuyệt đối trong tài liệu tập thể, chuẩn giao tiếp thấu cảm (HEART/AIDET/Teach-Back, TeamSTEPPS) và tránh ngôn ngữ phán xét/áp đặt.",
+      "An toàn tâm lý nhân viên y tế, bảo mật ẩn danh tuyệt đối trong tài liệu tập thể, chuẩn giao tiếp thấu cảm (HEART/AIDET/Teach-Back, TeamSTEPPS), chuẩn mực văn hóa y tế nhân văn theo Kế hoạch 2009/KH-BYT (28/10/2026) & TT 07/2014/TT-BYT, và tránh ngôn ngữ phán xét/áp đặt/khẩu hiệu giáo điều.",
     personaDirective:
       "Bạn là Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa độc lập ngoại viện. Bạn kiểm định mức độ tôn trọng an toàn tâm lý, ẩn danh dữ liệu, ngôn ngữ trung lập nhân văn và phát hiện dấu hiệu gây áp lực ẩn lên nhân sự.",
   },

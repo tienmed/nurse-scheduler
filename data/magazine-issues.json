@@ -175,7 +175,8 @@
             "badge": "Kỹ năng mềm / Giao tiếp",
             "summary": "Khách hàng dễ thông cảm với sự cố kỹ thuật nếu được thông báo sớm, lịch sự và thấy nhân viên vẫn đang chủ động chăm sóc họ thay vì ngồi im nhìn màn hình.",
             "content": [
-              "Chủ động đứng lên hoặc hướng ánh mắt ra khu vực chờ thông báo ngắn gọn, mời khách uống nước và ưu tiên kiểm tra sinh hiệu/nhu cầu khẩn cho người cao tuổi trong lúc kỹ thuật khắc phục."
+              "Chủ động đứng lên hoặc hướng ánh mắt ra khu vực chờ thông báo ngắn gọn, mời khách uống nước và ưu tiên kiểm tra sinh hiệu/nhu cầu khẩn cho người cao tuổi trong lúc kỹ thuật khắc phục.",
+              "Theo tinh thần Kế hoạch số 2009/KH-BYT ngày 28/10/2026 của Bộ Y tế, chuyển đổi số y tế chỉ thực sự trọn vẹn khi đi đôi với văn hóa ứng xử minh bạch, tận tụy và chủ động giảm phiền hà cho người bệnh trong mọi tình huống kỹ thuật phát sinh."
             ],
             "communicationScripts": [
               {
@@ -196,6 +197,13 @@
                 "docNumberOrDoi": "Số 07/2014/TT-BYT",
                 "issueDate": "25/02/2014",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Kế hoạch số 2009/KH-BYT triển khai đồng bộ hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam trong ngành Y tế (Gắn văn hóa phục vụ với chuyển đổi số y tế)",
+                "source": "Bộ Y tế (Trung tâm Truyền thông - GDSK Trung ương)",
+                "docNumberOrDoi": "Số 2009/KH-BYT",
+                "issueDate": "28/10/2026",
+                "url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam"
               }
             ]
           }
@@ -511,16 +519,18 @@
           {
             "id": "art-policy-05-1",
             "title": "Xây Dựng Môi Trường Làm Việc An Toàn & Văn Minh Cho Nhân Viên Y Tế Ngoại Trú",
-            "subtitle": "Từ Thông tư 07/2014/TT-BYT đến cơ chế hỗ trợ tâm lý và phòng chống bạo hành y tế",
+            "subtitle": "Từ Thông tư 07/2014/TT-BYT & Kế hoạch 2009/KH-BYT (28/10/2026) đến văn hóa tôn trọng và phòng chống bạo hành y tế",
             "authorOrCurator": "Ban Điều hành & Phòng Kế hoạch Nghiệp vụ",
             "badge": "An toàn nhân viên y tế",
-            "summary": "An toàn người bệnh bắt đầu từ an toàn và sức khỏe tinh thần của nhân viên y tế. Thiết lập ranh giới ứng xử văn minh, cơ chế hỗ trợ kịp thời khi gặp tình huống căng thẳng và tôn trọng giữa các đồng nghiệp là nền tảng giữ chân nhân sự bền vững.",
+            "summary": "An toàn người bệnh bắt đầu từ an toàn và sức khỏe tinh thần của nhân viên y tế. Thiết lập ranh giới ứng xử văn minh, cụ thể hóa Kế hoạch 2009/KH-BYT (triển khai Quyết định 1189/QĐ-TTg) và cơ chế tôn trọng – hỗ trợ giữa các đồng nghiệp là nền tảng giữ chân nhân sự bền vững.",
             "content": [
-              "Thông tư 07/2014/TT-BYT không chỉ quy định ứng xử với người bệnh mà còn đề cao sự tôn trọng, đoàn kết, hỗ trợ lẫn nhau giữa các đồng nghiệp trong cơ sở y tế. Song song đó, Thông tư 46/2026/TT-BYT (Nhóm I & Nhóm IV) nhấn mạnh bố trí khu đón tiếp, sơ đồ chỉ dẫn minh bạch, quy trình khám khoa học và bảo đảm quyền được giải thích rõ ràng của người bệnh — nền tảng giảm căng thẳng ngay từ gốc.",
+              "Thông tư 07/2014/TT-BYT không chỉ quy định ứng xử với người bệnh mà còn đề cao sự tôn trọng, đoàn kết, hỗ trợ lẫn nhau giữa các đồng nghiệp trong cơ sở y tế. Tiếp nối tinh thần đó, Kế hoạch số 2009/KH-BYT ngày 28/10/2026 của Bộ Y tế (triển khai Quyết định 1189/QĐ-TTg ngày 02/7/2026) đặt trọng tâm xây dựng môi trường y tế văn minh, lành mạnh, an toàn, nhân văn và cụ thể hóa chuẩn mực ứng xử nghề nghiệp cho từng lĩnh vực khám chữa bệnh, BHYT trong lộ trình 2026–2030.",
+              "Song song đó, Thông tư 46/2026/TT-BYT (Nhóm I & Nhóm IV) nhấn mạnh bố trí khu đón tiếp, sơ đồ chỉ dẫn minh bạch, quy trình khám khoa học và bảo đảm quyền được giải thích rõ ràng của người bệnh — nền tảng giảm căng thẳng ngay từ gốc.",
               "Khi gặp tình huống người bệnh/người nhà quá khích có nguy cơ mất an toàn, điều dưỡng tuyệt đối không đôi co một mình: cần giữ khoảng cách an toàn, ra tín hiệu hỗ trợ đồng nghiệp/bảo vệ và mời Tổ trưởng/Phòng KHNV cùng giải quyết theo quy trình."
             ],
             "keyTakeaways": [
               "An toàn của điều dưỡng luôn được đặt song hành với an toàn của người bệnh.",
+              "Thực hành môi trường y tế văn minh theo Kế hoạch 2009/KH-BYT: không đổ lỗi công khai trước mặt người bệnh, chủ động hỗ trợ đồng nghiệp giờ cao điểm.",
               "Chủ động kích hoạt hỗ trợ đồng nghiệp/quản lý ngay khi nhận thấy tình huống giao tiếp có dấu hiệu leo thang căng thẳng."
             ],
             "citations": [
@@ -530,6 +540,20 @@
                 "docNumberOrDoi": "Số 07/2014/TT-BYT",
                 "issueDate": "25/02/2014",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Kế hoạch số 2009/KH-BYT triển khai đồng bộ hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam trong ngành Y tế",
+                "source": "Bộ Y tế (Trung tâm Truyền thông - GDSK Trung ương)",
+                "docNumberOrDoi": "Số 2009/KH-BYT",
+                "issueDate": "28/10/2026",
+                "url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam"
+              },
+              {
+                "title": "Quyết định số 1189/QĐ-TTg ban hành Kế hoạch triển khai đồng bộ hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam",
+                "source": "Thủ tướng Chính phủ (Báo Điện tử Chính phủ)",
+                "docNumberOrDoi": "Số 1189/QĐ-TTg",
+                "issueDate": "02/07/2026",
+                "url": "https://baochinhphu.vn/dua-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam-tham-sau-vao-doi-song-xa-hoi-102260707113057619.htm"
               },
               {
                 "title": "Thông tư số 46/2026/TT-BYT (Mục I & Mục IV Phụ lục: Khu đón tiếp, quy trình KCB khoa học & quyền người bệnh)",
@@ -1435,7 +1459,7 @@
             "summary": "Người bệnh ngoại trú thường lo âu nhất khi không biết mình phải chờ bao lâu hoặc vì sao phải làm thêm thủ tục đối chiếu BHYT/KSK. Áp dụng 5 bước AIDET giúp giải tỏa căng thẳng chỉ trong 30 giây.",
             "content": [
               "Mô hình AIDET (Acknowledge – Chào hỏi, Introduce – Giới thiệu, Duration – Thông báo thời gian, Explanation – Giải thích rõ ràng, Thank you – Cảm ơn) là chuẩn vàng trong giao tiếp y khoa giúp người bệnh cảm nhận sự tôn trọng và chủ động.",
-              "Thay vì trả lời ngắn gọn mang tính hành chính, việc nêu rõ lý do quy trình vì quyền lợi và an toàn của chính người bệnh sẽ giảm rõ rệt các phản ánh không đáng có."
+              "Thay vì trả lời ngắn gọn mang tính hành chính, việc nêu rõ lý do quy trình vì quyền lợi và an toàn của chính người bệnh sẽ giảm rõ rệt các phản ánh không đáng có — đồng thời cụ thể hóa tinh thần Kế hoạch số 2009/KH-BYT (ban hành 28/10/2026) về xây dựng văn hóa phục vụ nhân văn và giảm phiền hà trong thủ tục khám chữa bệnh, BHYT."
             ],
             "communicationScripts": [
               {
@@ -1456,6 +1480,13 @@
                 "docNumberOrDoi": "Số 07/2014/TT-BYT",
                 "issueDate": "25/02/2014",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Kế hoạch số 2009/KH-BYT triển khai đồng bộ hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam trong ngành Y tế",
+                "source": "Bộ Y tế (Trung tâm Truyền thông - GDSK Trung ương)",
+                "docNumberOrDoi": "Số 2009/KH-BYT",
+                "issueDate": "28/10/2026",
+                "url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam"
               }
             ]
           }

@@ -1,0 +1,53 @@
+{
+  "verified_at_vn": "09/12/2026, 21:30:00",
+  "query": "Kế hoạch số 2009/KH-BYT ngày 28/10/2026 của Bộ Y tế & Quyết định số 1189/QĐ-TTg ngày 02/7/2026 của Thủ tướng Chính phủ",
+  "style": "apa7",
+  "summary": {
+    "total": 2,
+    "verified": 2,
+    "excluded": 0
+  },
+  "verified": [
+    {
+      "source_type": "official_report",
+      "title": "Kế hoạch số 2009/KH-BYT ngày 28/10/2026 của Bộ Y tế triển khai thực hiện Quyết định số 1189/QĐ-TTg ngày 02/7/2026 của Thủ tướng Chính phủ về triển khai đồng bộ hệ giá trị quốc gia, hệ giá trị văn hóa, hệ giá trị gia đình, chuẩn mực con người Việt Nam trong ngành Y tế",
+      "authors": [
+        "Bộ Y tế (Trung tâm Truyền thông - Giáo dục sức khỏe Trung ương)"
+      ],
+      "year": 2026,
+      "venue": "Trung tâm Truyền thông - Giáo dục sức khỏe Trung ương (t5g.org.vn)",
+      "url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam",
+      "claim": "Kế hoạch số 2009/KH-BYT ngày 28/10/2026 cụ thể hóa hệ giá trị văn hóa, gia đình và chuẩn mực con người Việt Nam thành quy tắc ứng xử, y đức, môi trường y tế văn minh và gắn kết văn hóa phục vụ với chuyển đổi số y tế (lộ trình 2026–2030 và 2031–2035).",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at t5g.org.vn.",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam",
+        "page_title": "Bộ Y tế ban hành kế hoạch triển khai đồng bộ các hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam"
+      },
+      "formatted_citation": "Bộ Y tế (2026). *Kế hoạch số 2009/KH-BYT ngày 28/10/2026 triển khai thực hiện Quyết định số 1189/QĐ-TTg ngày 02/7/2026 về triển khai đồng bộ hệ giá trị quốc gia, hệ giá trị văn hóa, hệ giá trị gia đình, chuẩn mực con người Việt Nam trong ngành Y tế*. Trung tâm Truyền thông - Giáo dục sức khỏe Trung ương. https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam"
+    },
+    {
+      "source_type": "official_report",
+      "title": "Quyết định số 1189/QĐ-TTg ngày 02/7/2026 của Thủ tướng Chính phủ ban hành Kế hoạch triển khai đồng bộ hệ giá trị quốc gia, hệ giá trị văn hóa, hệ giá trị gia đình và chuẩn mực con người Việt Nam",
+      "authors": [
+        "Thủ tướng Chính phủ (Báo Điện tử Chính phủ)"
+      ],
+      "year": 2026,
+      "venue": "Báo Điện tử Chính phủ (baochinhphu.vn)",
+      "url": "https://baochinhphu.vn/dua-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam-tham-sau-vao-doi-song-xa-hoi-102260707113057619.htm",
+      "claim": "Quyết định số 1189/QĐ-TTg xác định 4 trụ cột giá trị (quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam), lấy con người làm trung tâm và gắn với chuyển đổi số, đổi mới sáng tạo.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at baochinhphu.vn.",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://baochinhphu.vn/dua-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam-tham-sau-vao-doi-song-xa-hoi-102260707113057619.htm",
+        "page_title": "Đưa các hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam thấm sâu vào đời sống xã hội"
+      },
+      "formatted_citation": "Thủ tướng Chính phủ (2026). *Quyết định số 1189/QĐ-TTg ngày 02/7/2026 ban hành Kế hoạch triển khai đồng bộ hệ giá trị quốc gia, hệ giá trị văn hóa, hệ giá trị gia đình và chuẩn mực con người Việt Nam*. Báo Điện tử Chính phủ. https://baochinhphu.vn/dua-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam-tham-sau-vao-doi-song-xa-hoi-102260707113057619.htm"
+    }
+  ],
+  "excluded": []
+}
