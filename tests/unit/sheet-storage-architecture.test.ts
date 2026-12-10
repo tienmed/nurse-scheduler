@@ -131,14 +131,18 @@ describe("SheetDocumentStore & CompetencySnapshot — 1 batchGet & đóng kín M
     const auditEntry: ExpertPanelActivityLogEntry = {
       id: "log-1",
       timestamp: "2026-12-07T10:00:00.000Z",
+      timestampVn: "07/12/2026, 17:00:00",
       weekKey: "2026-12-07",
-      stage: "survey_audit",
+      stage: "question_audit",
       subjectCode: "HS-01",
       status: "approved",
+      respondedExperts: 6,
+      totalExperts: 6,
+      phase1Responded: 6,
+      phase2Responded: 6,
+      modelsUsed: { qwen3: 3, gemma4: 3 },
+      blindingVerified: true,
       cviScore: 0.92,
-      coreExpertsPassed: true,
-      expertCount: 6,
-      modelsUsed: ["qwen4-35b-a3b"],
     };
 
     const vtytRoom: VtytRoomMonthlyReport = {
