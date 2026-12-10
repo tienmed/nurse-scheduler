@@ -55,11 +55,7 @@ import { computeOrientationQuestionBudgets } from "@/lib/competency-orientation"
  * - Khi AI nội viện gián đoạn: tự động fallback sang bộ mẫu chuẩn hóa y khoa.
  */
 
-const AI_ENDPOINTS = {
-  qwen3: process.env.QWEN3_API_URL || "https://pnt.badt.vn/qwen3",
-  qwen25: process.env.QWEN25_API_URL || "https://pnt.badt.vn/qwen25",
-  gemma4: process.env.GEMMA4_API_URL || "https://pnt.badt.vn/gemma4",
-};
+import { callLocalTier1Gateway } from "@/lib/local-tier1-ai-gateway";
 
 async function callLocalTier1AI(
   systemPrompt: string,
@@ -67,54 +63,17 @@ async function callLocalTier1AI(
   model: "qwen3" | "qwen25" | "gemma4" = "qwen3",
   timeoutMs = 25000,
 ): Promise<string | null> {
-  const token = process.env.AI_API_TOKEN || "";
-  if (!token) return null;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const res = await fetch(AI_ENDPOINTS[model], {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 4096,
-        temperature: 0.6,
-        thinking_mode: model === "qwen3",
-      }),
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      if (model === "qwen3") {
-        return callLocalTier1AI(systemPrompt, userPrompt, "qwen25", 18000);
-      }
-      return null;
-    }
-
-    const data = await res.json();
-    const content =
-      data.response ||
-      data.output ||
-      data.text ||
-      data.choices?.[0]?.message?.content ||
-      null;
-    return typeof content === "string" && content.trim().length > 0 ? content : null;
-  } catch {
-    if (model === "qwen3") {
-      return callLocalTier1AI(systemPrompt, userPrompt, "qwen25", 15000);
-    }
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const result = await callLocalTier1Gateway({
+    systemPrompt,
+    userPrompt,
+    preferredModel: model,
+    fallbackModels: model !== "qwen25" ? ["qwen25"] : [],
+    temperature: 0.6,
+    maxTokens: 4096,
+    timeoutMs,
+    fallbackTimeoutMs: 18000,
+  });
+  return result?.text ?? null;
 }
 
 function getLatestMagazineDigest(): string {
@@ -143,15 +102,7 @@ function getLatestMagazineDigest(): string {
 }
 
 function extractJsonArray(raw: string): unknown[] | null {
-  const start = raw.indexOf("[");
-  const end = raw.lastIndexOf("]");
-  if (start === -1 || end === -1 || end <= start) return null;
-  try {
-    const parsed = JSON.parse(raw.slice(start, end + 1));
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  return extractJsonArraySafe(raw);
 }
 
 interface RawAIQuestion {

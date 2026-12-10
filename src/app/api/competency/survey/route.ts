@@ -24,9 +24,12 @@ import {
   saveCompetencySurvey,
 } from "@/lib/competency-store";
 import {
+  applyOrientationToStaffProfile,
+  assembleWeeklySurveyForParticipant,
+} from "@/lib/competency-survey-assembler";
+import {
   buildPersonalReportInsights,
   generateLongitudinalNarrativeWithAI,
-  generatePersonalizedSurveyQuestions,
   type PersonalReportSummary,
 } from "@/lib/competency-ai";
 import type {
@@ -136,41 +139,14 @@ export async function GET(request: Request) {
 
     const profile = currentParticipant.profile;
     if (!currentParticipant.isExternal) {
-      const ct = crossTrainingTargets[currentParticipant.id];
-      profile.bhytFocus = ct ? ct.bhytFocus : true;
-      if (ct) {
-        const mapTargets = (items: Array<{ positionId: string; positionName: string }> | undefined) =>
-          (items || [])
-            .map((t) => {
-              const targetPos = appData.positions.find((p) => p.id === t.positionId);
-              if (!targetPos) return null;
-              const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
-              return {
-                positionId: targetPos.id,
-                positionName: targetPos.name,
-                group: classifyPositionGroup(targetPos),
-                bennerLevel:
-                  targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
-              };
-            })
-            .filter((x): x is NonNullable<typeof x> => Boolean(x));
-
-        profile.crossTrainingTargetPositionId = ct.positionId;
-        profile.crossTrainingTargetPositionName = ct.positionName;
-        profile.orientationMode = ct.mode;
-        profile.cskhFocus = ct.cskhFocus;
-        profile.adaptabilityTargets = mapTargets(ct.adaptabilityTargets);
-        profile.sustainabilityTargets = mapTargets(ct.sustainabilityTargets);
-        profile.orientationTargets = mapTargets(ct.targets);
-        const firstTarget =
-          profile.adaptabilityTargets[0] ||
-          profile.sustainabilityTargets[0] ||
-          profile.orientationTargets[0];
-        if (firstTarget) {
-          profile.crossTrainingTargetGroup = firstTarget.group;
-          profile.crossTrainingBennerLevel = firstTarget.bennerLevel;
-        }
-      }
+      applyOrientationToStaffProfile(
+        profile,
+        crossTrainingTargets[currentParticipant.id],
+        appData.positions,
+      );
+    } else {
+      // RHM dùng chung hệ thống BHYT/BHXH nên bật mặc định; Tổng quát ngoài PK không hỏi BHYT nội bộ
+      profile.bhytFocus = profile.primaryGroup !== "dieu_duong_tong_quat";
     }
 
     const historySummaries = store.summaries
@@ -181,32 +157,22 @@ export async function GET(request: Request) {
       (s) => s.staffId === currentParticipant.id && s.weekKey === windowStatus.weekKey,
     );
 
-    // Nếu cổng đang mở (T7-CN) mà chưa kịp pre-generate tối T6, sinh ngay tự động (có fallback < 1s)
+    // Nếu cổng đang mở (T7-CN) mà chưa kịp pre-generate tối T6, sinh ngay tự động qua cùng pipeline chuẩn
     if (!survey && windowStatus.isOpen) {
-      const plan = computeAdaptivePlan(historySummaries, 24);
-      const { questions, generatedBy } = await generatePersonalizedSurveyQuestions(
-        profile,
-        plan,
-        windowStatus.weekKey,
-        currentParticipant.isExternal ? [] : weeklyHotspots,
-      );
-      const nowIso = new Date().toISOString();
-      survey = {
-        id: `cs-${windowStatus.weekKey}-${currentParticipant.id}`,
+      survey = await assembleWeeklySurveyForParticipant({
+        participant: {
+          id: currentParticipant.id,
+          name: currentParticipant.name,
+          email: currentParticipant.email || "",
+          profile,
+          isExternal: currentParticipant.isExternal,
+        },
         weekKey: windowStatus.weekKey,
-        staffId: currentParticipant.id,
-        staffName: currentParticipant.name,
-        primaryPositionId: profile.primaryPositionId,
-        primaryPositionName: profile.primaryPositionName,
-        adjacentPositionIds: profile.adjacentPositionIds,
-        accumulatedHours: profile.accumulatedHours,
-        focusDomains: plan.weakDomains,
-        questions,
-        status: "ready",
-        generatedBy,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      };
+        allSurveys: store.surveys,
+        allSummaries: store.summaries,
+        weeklyHotspots,
+        projectDirection,
+      });
       await saveCompetencySurvey(survey);
     }
 

@@ -4,6 +4,13 @@ import { format, parseISO } from "date-fns";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAppData, invalidateAppDataCache, upsertManyLeaveRequests, calculateYearlyApprovedLeaveStats, writeAppDataKeysToSheets } from "@/lib/repository";
+import { isManagerUserPure } from "@/lib/actor-resolver";
+import {
+  planLeaveApprovalTransition,
+  planLeaveRejectionTransition,
+  planPendingLeaveCancellation,
+  validateLeaveSubmissionSlots,
+} from "@/lib/leave-lifecycle";
 import { getUserContext, isExternalOnlyEmail } from "@/lib/session";
 import {
   sendLeaveApprovalRequestEmail,
@@ -109,47 +116,13 @@ export async function submitLeavePortalAction(formData: FormData) {
       throw new Error("Dữ liệu ca nghỉ không đúng định dạng.");
     }
 
-    if (!Array.isArray(slots) || slots.length === 0) {
-      throw new Error("Danh sách ca nghỉ trống. Vui lòng chọn ít nhất một ngày.");
-    }
-
-    if (slots.length > 30) {
-      throw new Error("Mỗi phiếu chỉ được đăng ký tối đa 30 ca nghỉ.");
-    }
-
-    // [QWEN3] Phân quyền loại nghỉ:
-    // - Nhân sự thuộc diện Đi học hoặc Quản trị viên được phép đăng ký loại "dihoc" (miễn hoàn toàn quota).
-    // - Điều dưỡng được đăng ký "phep", "om" (không ràng buộc quota, bắt buộc chờ Quản lý duyệt), hoặc "dihoc" (nếu thuộc diện đi học).
-    // - Loại "khac" (Việc riêng / Khác) đã bị loại bỏ hoàn toàn.
-    for (const slot of slots) {
-      if (!isEditorOrAdmin) {
-        if (slot.reason === "dihoc" && !isTargetStaffStudy) {
-          throw new Error("Chỉ nhân sự thuộc diện Đi học hoặc Quản trị viên mới được đăng ký loại Đi học.");
-        }
-        if (slot.reason !== "phep" && slot.reason !== "om" && slot.reason !== "dihoc") {
-          throw new Error("Điều dưỡng chỉ được đăng ký loại Nghỉ phép, Nghỉ ốm hoặc Đi học (nếu thuộc diện đi học).");
-        }
-      }
-      if (slot.reason === "khac") {
-        throw new Error("Lý do 'Việc riêng / Khác' không còn được áp dụng. Vui lòng chọn 'Nghỉ phép'.");
-      }
-    }
-
-    // [QWEN3] Kiểm tra tính hợp lệ ngày nghỉ (không áp dụng Thứ 7 / Chủ nhật)
-    for (const slot of slots) {
-      if (!slot.date || !slot.shift) {
-        throw new Error("Thiếu thông tin ngày hoặc ca làm việc.");
-      }
-
-      const slotDate = parseISO(slot.date);
-      const dayOfWeek = slotDate.getDay();
-      if (dayOfWeek === 0 || dayOfWeek === 6) {
-        const formattedDate = format(slotDate, "dd/MM/yyyy");
-        const dayName = dayOfWeek === 6 ? "Thứ 7" : "Chủ nhật";
-        throw new Error(
-          `Ngày ${formattedDate} (${dayName}) không áp dụng nghỉ phép. Nghỉ phép chỉ áp dụng từ Thứ 2 đến Thứ 6.`
-        );
-      }
+    const validation = validateLeaveSubmissionSlots({
+      slots,
+      isEditorOrAdmin,
+      isTargetStaffStudy,
+    });
+    if (!validation.ok) {
+      throw new Error(validation.error || "Dữ liệu đăng ký nghỉ phép không hợp lệ.");
     }
 
     // [QWEN3] Đánh giá định mức và tự động duyệt từng ca dựa trên module chuẩn evaluateSlotQuota
@@ -432,21 +405,8 @@ export async function approveLeaveFromWebAction(params: {
   approveToken?: string;
 }): Promise<{ success: boolean; message: string }> {
   try {
-    const { user } = await getUserContext({ required: false });
-    const userEmail = (user?.email || "").trim().toLowerCase();
-    const privilegedEmails = [
-      "tienmed@gmail.com",
-      "nghiadn.pk@pnt.edu.vn",
-      "bstien@pnt.edu.vn",
-      "admin@nurseflow.local",
-    ];
-
-    const isManager =
-      user?.role === "admin" ||
-      user?.role === "coordinator" ||
-      privilegedEmails.includes(userEmail);
-
-    if (!isManager) {
+    const { authEnabled, user } = await getUserContext({ required: false });
+    if (!isManagerUserPure(authEnabled, user)) {
       return { success: false, message: "Bạn không có quyền quản lý để phê duyệt đơn nghỉ phép." };
     }
 
@@ -456,33 +416,23 @@ export async function approveLeaveFromWebAction(params: {
     }
 
     const data = await getAppData();
-    const matchingLeaves = data.leaveRequests.filter((l) => {
-      if (approveToken && l.approveToken === approveToken) return true;
-      if (leaveId && l.id === leaveId) return true;
-      return false;
+    const plan = planLeaveApprovalTransition({
+      leaveRequests: data.leaveRequests,
+      leaveId,
+      approveToken,
     });
-
-    if (matchingLeaves.length === 0) {
+    if (plan.status === "not_found") {
       return { success: false, message: "Đơn nghỉ phép không tồn tại hoặc đã bị xóa." };
     }
 
-    const staffId = matchingLeaves[0].staffId;
-    const staff = data.staff.find((s) => s.id === staffId);
-    const staffName = staff?.name || staffId;
-
-    // Lọc các ca đang ở trạng thái pending
-    const pendingSlots = matchingLeaves.filter((l) => l.status === "pending");
-    if (pendingSlots.length === 0) {
+    const staff = data.staff.find((s) => s.id === plan.targetStaffId);
+    const staffName = staff?.name || plan.targetStaffId;
+    if (plan.status === "already_processed") {
       return { success: true, message: `Đơn của ${staffName} đã được duyệt từ trước đó.` };
     }
 
-    const matchingIds = new Set(matchingLeaves.map((l) => l.id));
-    data.leaveRequests = data.leaveRequests.map((l) => {
-      if (matchingIds.has(l.id)) {
-        return { ...l, status: "approved" };
-      }
-      return l;
-    });
+    const pendingSlots = plan.pendingSlots;
+    data.leaveRequests = plan.nextLeaveRequests;
 
     await writeAppDataKeysToSheets(data, ["leaveRequests"]);
     invalidateAppDataCache();
@@ -543,21 +493,8 @@ export async function rejectLeaveFromWebAction(params: {
   reason?: string;
 }): Promise<{ success: boolean; message: string }> {
   try {
-    const { user } = await getUserContext({ required: false });
-    const userEmail = (user?.email || "").trim().toLowerCase();
-    const privilegedEmails = [
-      "tienmed@gmail.com",
-      "nghiadn.pk@pnt.edu.vn",
-      "bstien@pnt.edu.vn",
-      "admin@nurseflow.local",
-    ];
-
-    const isManager =
-      user?.role === "admin" ||
-      user?.role === "coordinator" ||
-      privilegedEmails.includes(userEmail);
-
-    if (!isManager) {
+    const { authEnabled, user } = await getUserContext({ required: false });
+    if (!isManagerUserPure(authEnabled, user)) {
       return { success: false, message: "Bạn không có quyền quản lý để từ chối đơn nghỉ phép." };
     }
 
@@ -567,27 +504,18 @@ export async function rejectLeaveFromWebAction(params: {
     }
 
     const data = await getAppData();
-    const matchingLeaves = data.leaveRequests.filter((l) => {
-      if (approveToken && l.approveToken === approveToken) return true;
-      if (leaveId && l.id === leaveId) return true;
-      return false;
+    const plan = planLeaveRejectionTransition({
+      leaveRequests: data.leaveRequests,
+      leaveId,
+      approveToken,
     });
-
-    if (matchingLeaves.length === 0) {
+    if (plan.status === "not_found") {
       return { success: false, message: "Đơn nghỉ phép không tồn tại hoặc đã bị xóa." };
     }
 
-    const staffId = matchingLeaves[0].staffId;
-    const staff = data.staff.find((s) => s.id === staffId);
-    const staffName = staff?.name || staffId;
-
-    const matchingIds = new Set(matchingLeaves.map((l) => l.id));
-    data.leaveRequests = data.leaveRequests.map((l) => {
-      if (matchingIds.has(l.id)) {
-        return { ...l, status: "rejected" };
-      }
-      return l;
-    });
+    const staff = data.staff.find((s) => s.id === plan.targetStaffId);
+    const staffName = staff?.name || plan.targetStaffId;
+    data.leaveRequests = plan.nextLeaveRequests;
 
     await writeAppDataKeysToSheets(data, ["leaveRequests"]);
     invalidateAppDataCache();
@@ -598,7 +526,7 @@ export async function rejectLeaveFromWebAction(params: {
 
     return {
       success: true,
-      message: `Đã từ chối ${matchingLeaves.length} ca nghỉ của Điều dưỡng ${staffName}.`,
+      message: `Đã từ chối ${plan.rejectedCount} ca nghỉ của Điều dưỡng ${staffName}.`,
     };
   } catch (error: any) {
     console.error("🚨 [rejectLeaveFromWebAction] Lỗi:", error);
@@ -622,19 +550,12 @@ export async function cancelPendingLeaveAction(params: {
   reason?: string;
 }): Promise<{ success: boolean; message: string }> {
   try {
-    const { user } = await getUserContext({ required: false });
+    const { authEnabled, user } = await getUserContext({ required: false });
     if (!user) {
       return { success: false, message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
     }
 
     const userEmail = (user.email || "").trim().toLowerCase();
-    const privilegedEmails = [
-      "tienmed@gmail.com",
-      "nghiadn.pk@pnt.edu.vn",
-      "bstien@pnt.edu.vn",
-      "admin@nurseflow.local",
-    ];
-
     const leaveId = params.leaveId?.trim() || undefined;
     const approveToken = params.approveToken?.trim() || undefined;
     const cancelReason = params.reason?.trim() || "";
@@ -649,55 +570,30 @@ export async function cancelPendingLeaveAction(params: {
     );
 
     const isManager =
-      user.role === "admin" ||
-      user.role === "coordinator" ||
-      ownStaff?.role === "admin" ||
-      ownStaff?.role === "coordinator" ||
+      isManagerUserPure(authEnabled, user, { staffMember: ownStaff }) ||
       ownStaff?.code === "BS" ||
-      ownStaff?.code === "ADMIN" ||
-      privilegedEmails.includes(userEmail);
+      ownStaff?.code === "ADMIN";
 
-    // Nếu truyền approveToken (không kèm riêng lẻ), gom cả đợt; nếu chỉ truyền leaveId, xử lý đúng 1 ca
-    const matchingLeaves = data.leaveRequests.filter((l) => {
-      if (approveToken && l.approveToken === approveToken) return true;
-      if (!approveToken && leaveId && l.id === leaveId) return true;
-      if (approveToken && !l.approveToken && leaveId && l.id === leaveId) return true;
-      return false;
+    const plan = planPendingLeaveCancellation({
+      leaveRequests: data.leaveRequests,
+      leaveId,
+      approveToken,
+      actorStaffId: ownStaff?.id,
+      isManager,
     });
-
-    if (matchingLeaves.length === 0) {
-      return { success: false, message: "Phiếu nghỉ phép không tồn tại hoặc đã bị xóa." };
-    }
-
-    // Chỉ cho phép hủy các ca đang thực sự ở trạng thái Chờ duyệt (không thuộc quá khứ đã mặc nhiên tính duyệt)
-    const pendingLeaves = matchingLeaves.filter(
-      (l) => l.status === "pending" && !isEffectiveApprovedLeave(l),
-    );
-
-    if (pendingLeaves.length === 0) {
-      return {
-        success: false,
-        message: "Chỉ có thể hủy các phiếu đăng ký nghỉ phép đang ở trạng thái Chờ duyệt.",
+    if (!plan.ok) {
+      return { success: false, error: plan.error, message: plan.error } as {
+        success: boolean;
+        message: string;
       };
     }
 
-    // Phân quyền: Cá nhân chỉ được hủy phiếu của chính mình
-    if (!isManager) {
-      const isOwner = Boolean(ownStaff) && pendingLeaves.every((l) => l.staffId === ownStaff!.id);
-      if (!isOwner) {
-        return {
-          success: false,
-          message: "Bạn chỉ có quyền hủy phiếu nghỉ phép đang chờ duyệt của chính mình.",
-        };
-      }
-    }
-
-    const targetStaffId = pendingLeaves[0].staffId;
+    const targetStaffId = plan.targetStaffId;
+    const pendingLeaves = plan.pendingLeaves;
     const targetStaff = data.staff.find((s) => s.id === targetStaffId);
     const staffName = targetStaff?.name || targetStaffId;
 
-    const pendingIds = new Set(pendingLeaves.map((l) => l.id));
-    data.leaveRequests = data.leaveRequests.filter((l) => !pendingIds.has(l.id));
+    data.leaveRequests = plan.nextLeaveRequests;
 
     await writeAppDataKeysToSheets(data, ["leaveRequests"]);
     invalidateAppDataCache();

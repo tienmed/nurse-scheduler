@@ -144,14 +144,6 @@ export const EVIDENCE_FIRST_SYSTEM_RULES = `QUY TẮC THẨM ĐỊNH ĐỘC LẬ
 2. Evidence-First (Bằng chứng trước -> Rủi ro/Hạn chế -> Nhận định/Điểm sau): Luôn trích dẫn ngắn bằng chứng quan sát trực tiếp từ dữ liệu thô trước khi kết luận; nếu dữ liệu mỏng hoặc thiếu, phải nêu rõ giới hạn cỡ mẫu.
 3. Không suy diễn, không khen xã giao: Chấm điểm nghiêm khắc, trung thực theo thang đo; tuyệt đối không tự làm tròn lên để tạo đồng thuận đẹp.`;
 
-const LOCAL_MODEL_ENDPOINTS: Record<"qwen3" | "gemma4", string> = {
-  qwen3:
-    process.env.QWEN3_API_URL ||
-    process.env.QWEN_API_URL ||
-    "https://pnt.badt.vn/qwen3",
-  gemma4: process.env.GEMMA4_API_URL || "https://pnt.badt.vn/gemma4",
-};
-
 /**
  * Định dạng ngày giờ Việt Nam chuẩn dd/mm/yyyy, hh:mm:ss (24h, GMT+7, Asia/Ho_Chi_Minh).
  */
@@ -171,44 +163,18 @@ export function formatVnDateTime(date: Date = new Date()): string {
   return `${map.day}/${map.month}/${map.year}, ${hour}:${map.minute}:${map.second}`;
 }
 
-export function stripThinkTags(raw: string): string {
-  return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-}
+import {
+  callLocalTier1Gateway,
+  extractJsonArraySafe,
+  extractJsonObjectSafe,
+  stripThinkTags,
+} from "@/lib/local-tier1-ai-gateway";
 
-export function extractJsonObjectSafe(raw: string | null): Record<string, unknown> | null {
-  if (!raw) return null;
-  const cleaned = stripThinkTags(raw);
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    const parsed = JSON.parse(cleaned.slice(start, end + 1));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function extractJsonArraySafe(raw: string | null): unknown[] | null {
-  if (!raw) return null;
-  const cleaned = stripThinkTags(raw);
-  const start = cleaned.indexOf("[");
-  const end = cleaned.lastIndexOf("]");
-  if (start < 0 || end <= start) return null;
-  try {
-    const parsed = JSON.parse(cleaned.slice(start, end + 1));
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
+export { extractJsonArraySafe, extractJsonObjectSafe, stripThinkTags };
 
 /**
  * [QWEN3] Gọi AI Tầng 1 Local đa mô hình (qwen3 / gemma4, 0đ, tuyệt đối không gọi Cloud API).
- * Nếu model ưu tiên lỗi hoặc timeout, tự động dự phòng sang model Local còn lại nhưng
- * LUÔN trả về chính xác `modelUsed` thực tế để phục vụ kiểm toán minh bạch.
+ * Ủy quyền hoàn toàn qua LocalTier1AiGateway để thống nhất timeout, fallback, dọn <think> và telemetry.
  */
 export async function callLocalTier1IndependentModel(
   systemPrompt: string,
@@ -217,59 +183,18 @@ export async function callLocalTier1IndependentModel(
   temperature: number,
   timeoutMs = 16000,
 ): Promise<{ text: string; modelUsed: "qwen3" | "gemma4" } | null> {
-  const token = process.env.AI_API_TOKEN || "";
-  if (!token) return null;
-
-  const tryOne = async (
-    model: "qwen3" | "gemma4",
-    ms: number,
-  ): Promise<{ text: string; modelUsed: "qwen3" | "gemma4" } | null> => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
-    try {
-      const res = await fetch(LOCAL_MODEL_ENDPOINTS[model], {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          max_tokens: 2048,
-          temperature,
-          thinking_mode: model === "qwen3",
-        }),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) return null;
-      const data = await res.json();
-      const rawContent =
-        data.response ||
-        data.output ||
-        data.text ||
-        data.choices?.[0]?.message?.content ||
-        null;
-      if (typeof rawContent !== "string") return null;
-      const cleaned = stripThinkTags(rawContent);
-      if (!cleaned) return null;
-      return { text: cleaned, modelUsed: model };
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
-  const primary = await tryOne(preferredModel, timeoutMs);
-  if (primary) return primary;
-
   const fallbackModel: "qwen3" | "gemma4" =
     preferredModel === "qwen3" ? "gemma4" : "qwen3";
-  return tryOne(fallbackModel, Math.min(timeoutMs, 14000));
+  return callLocalTier1Gateway({
+    systemPrompt,
+    userPrompt,
+    preferredModel,
+    fallbackModels: [fallbackModel],
+    temperature,
+    maxTokens: 2048,
+    timeoutMs,
+    fallbackTimeoutMs: Math.min(timeoutMs, 14000),
+  });
 }
 
 /**

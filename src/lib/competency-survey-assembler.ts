@@ -1,0 +1,257 @@
+/**
+ * [QWEN3] WeeklySurveyAssembler — Deep module hợp nhất pipeline dựng hồ sơ điều dưỡng,
+ * gắn cấu hình định hướng (adaptability/sustainability/BHYT/CSKH) và sinh bộ câu hỏi tuần.
+ *
+ * Bảo đảm 100% đồng nhất hành vi giữa luồng pregenerate (Thứ 6) và luồng on-demand (T7-CN),
+ * triệt tiêu hoàn toàn sự trôi lệch (drift) từng xảy ra ở survey/route.ts.
+ */
+
+import { generatePersonalizedSurveyQuestions } from "@/lib/competency-ai";
+import {
+  classifyPositionGroup,
+  computeAdaptivePlan,
+  computeCurrentBennerLevel,
+  resolveExternalNurseProfile,
+  resolveStaffPositionMatrix,
+  type AdaptiveSurveyPlan,
+} from "@/lib/competency-framework";
+
+export type StaffCompetencyProfile = ReturnType<typeof resolveStaffPositionMatrix>;
+import {
+  getStaffPreviousScenarios,
+  type ProjectOwnerDirection,
+  type StaffOrientationConfig,
+} from "@/lib/competency-store";
+import { isAssignableNursingStaff } from "@/lib/schedule";
+import type {
+  AppData,
+  CompetencyQuestion,
+  CompetencySummary,
+  CompetencySurvey,
+  ExternalSubscriber,
+  Position,
+  StaffMember,
+} from "@/lib/types";
+
+export interface AssembledParticipant {
+  id: string;
+  name: string;
+  email: string;
+  profile: StaffCompetencyProfile;
+  isExternal: boolean;
+}
+
+export type WeeklySurveyQuestionGenerator = (
+  profile: StaffCompetencyProfile,
+  plan: AdaptiveSurveyPlan,
+  weekKey: string,
+  hotspots: string[],
+  options: {
+    previousScenarios: string[];
+    projectDirection: ProjectOwnerDirection;
+  },
+) => Promise<{ questions: CompetencyQuestion[]; generatedBy: string }>;
+
+function mapOrientationTargetItems(
+  items: Array<{ positionId: string; positionName: string }> | undefined,
+  positions: readonly Position[],
+  accumulatedHours: Record<string, number>,
+) {
+  return (items || [])
+    .map((t) => {
+      const targetPos = positions.find((p) => p.id === t.positionId);
+      if (!targetPos) return null;
+      const targetHours = accumulatedHours[targetPos.id] ?? 0;
+      return {
+        positionId: targetPos.id,
+        positionName: targetPos.name,
+        group: classifyPositionGroup(targetPos),
+        bennerLevel:
+          targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+}
+
+/**
+ * Gắn cấu hình định hướng (2 trục đa vị trí / chuyên sâu + CSKH + BHYT) vào hồ sơ điều dưỡng nội bộ.
+ */
+export function applyOrientationToStaffProfile(
+  profile: StaffCompetencyProfile,
+  orientation: StaffOrientationConfig | undefined,
+  positions: readonly Position[],
+): StaffCompetencyProfile {
+  // Mặc định bật mảng BHYT cho toàn bộ điều dưỡng nội bộ trừ khi Chủ dự án chủ động tắt
+  profile.bhytFocus = orientation ? orientation.bhytFocus : true;
+
+  if (!orientation) return profile;
+
+  profile.crossTrainingTargetPositionId = orientation.positionId;
+  profile.crossTrainingTargetPositionName = orientation.positionName;
+  profile.orientationMode = orientation.mode;
+  profile.cskhFocus = orientation.cskhFocus;
+  profile.adaptabilityTargets = mapOrientationTargetItems(
+    orientation.adaptabilityTargets,
+    positions,
+    profile.accumulatedHours,
+  );
+  profile.sustainabilityTargets = mapOrientationTargetItems(
+    orientation.sustainabilityTargets,
+    positions,
+    profile.accumulatedHours,
+  );
+  profile.orientationTargets = mapOrientationTargetItems(
+    orientation.targets,
+    positions,
+    profile.accumulatedHours,
+  );
+
+  const firstTarget =
+    profile.adaptabilityTargets[0] ||
+    profile.sustainabilityTargets[0] ||
+    profile.orientationTargets[0];
+  if (firstTarget) {
+    profile.crossTrainingTargetGroup = firstTarget.group;
+    profile.crossTrainingBennerLevel = firstTarget.bennerLevel;
+  }
+
+  return profile;
+}
+
+/**
+ * Dựng hồ sơ chuẩn cho điều dưỡng nội bộ (đã áp định hướng & BHYT).
+ */
+export function buildInternalParticipant(
+  member: StaffMember,
+  appData: Pick<AppData, "positions" | "weeklySchedule">,
+  crossTrainingTargets: Record<string, StaffOrientationConfig>,
+): AssembledParticipant {
+  const profile = resolveStaffPositionMatrix(
+    member,
+    appData.positions,
+    appData.weeklySchedule,
+  );
+  applyOrientationToStaffProfile(profile, crossTrainingTargets[member.id], appData.positions);
+  return {
+    id: member.id,
+    name: member.name,
+    email: member.email?.trim().toLowerCase() || "",
+    profile,
+    isExternal: false,
+  };
+}
+
+/**
+ * Dựng hồ sơ chuẩn cho điều dưỡng ngoài PK / RHM.
+ * RHM dùng chung hệ thống BHYT/BHXH nên bật bhytFocus; Tổng quát ngoài PK không hỏi BHYT nội bộ.
+ */
+export function buildExternalParticipant(ext: ExternalSubscriber): AssembledParticipant {
+  const profile = resolveExternalNurseProfile(ext);
+  profile.bhytFocus = profile.primaryGroup !== "dieu_duong_tong_quat";
+  return {
+    id: ext.id,
+    name: ext.name,
+    email: ext.email.trim().toLowerCase(),
+    profile,
+    isExternal: true,
+  };
+}
+
+/**
+ * Liệt kê toàn bộ danh sách điều dưỡng đủ điều kiện sinh bộ câu hỏi tuần (Nội bộ + RHM/Ngoài PK).
+ */
+export function listWeeklySurveyParticipants(
+  appData: Pick<AppData, "staff" | "positions" | "weeklySchedule" | "externalSubscribers">,
+  crossTrainingTargets: Record<string, StaffOrientationConfig>,
+): AssembledParticipant[] {
+  const internalTargets = appData.staff
+    .filter(isAssignableNursingStaff)
+    .map((member) => buildInternalParticipant(member, appData, crossTrainingTargets));
+
+  const externalTargets = (appData.externalSubscribers || [])
+    .filter(
+      (ext) =>
+        ext.active !== false &&
+        Array.isArray(ext.channels) &&
+        ext.channels.map((c) => c.toLowerCase()).includes("competency"),
+    )
+    .map((ext) => buildExternalParticipant(ext));
+
+  return [...internalTargets, ...externalTargets];
+}
+
+export interface AssembleWeeklySurveyInput {
+  participant: AssembledParticipant;
+  weekKey: string;
+  existingSurvey?: CompetencySurvey | null;
+  allSurveys: CompetencySurvey[];
+  allSummaries: CompetencySummary[];
+  weeklyHotspots: string[];
+  projectDirection: ProjectOwnerDirection;
+  questionCount?: number;
+  nowIso?: string;
+  /** Seam inject để kiểm thử in-process không cần gọi AI thật. */
+  generator?: WeeklySurveyQuestionGenerator;
+}
+
+/**
+ * Lắp ghép hoàn chỉnh 1 bộ khảo sát tuần (tính bậc Benner hiện tại, chống lặp xuyên tuần,
+ * nạp định hướng Chủ dự án và gọi generator đồng nhất cho cả pregenerate lẫn on-demand).
+ */
+export async function assembleWeeklySurveyForParticipant(
+  input: AssembleWeeklySurveyInput,
+): Promise<CompetencySurvey> {
+  const {
+    participant,
+    weekKey,
+    existingSurvey,
+    allSurveys,
+    allSummaries,
+    weeklyHotspots,
+    projectDirection,
+  } = input;
+
+  const historySummaries = allSummaries.filter((sm) => sm.staffId === participant.id);
+  const profile = participant.profile;
+  profile.currentBennerLevel = computeCurrentBennerLevel(
+    historySummaries,
+    profile.anchorBennerLevel,
+  );
+
+  const previousScenarios = getStaffPreviousScenarios(
+    allSurveys,
+    participant.id,
+    weekKey,
+  );
+  const plan = computeAdaptivePlan(historySummaries, input.questionCount ?? 24);
+  const generator = input.generator ?? generatePersonalizedSurveyQuestions;
+
+  const { questions, generatedBy } = await generator(
+    profile,
+    plan,
+    weekKey,
+    participant.isExternal ? [] : weeklyHotspots,
+    {
+      previousScenarios,
+      projectDirection,
+    },
+  );
+
+  const nowIso = input.nowIso || new Date().toISOString();
+  return {
+    id: existingSurvey?.id || `cs-${weekKey}-${participant.id}`,
+    weekKey,
+    staffId: participant.id,
+    staffName: participant.name,
+    primaryPositionId: profile.primaryPositionId,
+    primaryPositionName: profile.primaryPositionName,
+    adjacentPositionIds: profile.adjacentPositionIds,
+    accumulatedHours: profile.accumulatedHours,
+    focusDomains: plan.weakDomains,
+    questions,
+    status: "ready",
+    generatedBy,
+    createdAt: existingSurvey?.createdAt || nowIso,
+    updatedAt: nowIso,
+  };
+}

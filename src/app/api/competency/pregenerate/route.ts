@@ -1,22 +1,15 @@
 import { NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
 import { checkCompetencyManagerAccess } from "@/lib/session";
-import { isAssignableNursingStaff } from "@/lib/schedule";
+import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import {
-  classifyPositionGroup,
-  computeAdaptivePlan,
-  computeCurrentBennerLevel,
-  isWeekendSurveyWindowOpen,
-  resolveExternalNurseProfile,
-  resolveStaffPositionMatrix,
-} from "@/lib/competency-framework";
-import {
-  getStaffPreviousScenarios,
   loadCompetencySnapshot,
   saveCompetencySurvey,
 } from "@/lib/competency-store";
-import { generatePersonalizedSurveyQuestions } from "@/lib/competency-ai";
-import type { CompetencySurvey } from "@/lib/types";
+import {
+  assembleWeeklySurveyForParticipant,
+  listWeeklySurveyParticipants,
+} from "@/lib/competency-survey-assembler";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -72,74 +65,7 @@ export async function POST(request: Request) {
     const crossTrainingTargets = snapshot.crossTrainingTargets;
     const projectDirection = snapshot.projectDirection;
 
-    const internalTargets = appData.staff
-      .filter(isAssignableNursingStaff)
-      .map((member) => {
-        const profile = resolveStaffPositionMatrix(
-          member,
-          appData.positions,
-          appData.weeklySchedule,
-        );
-        const ct = crossTrainingTargets[member.id];
-        // Mặc định bật mảng BHYT cho toàn bộ điều dưỡng nội bộ trừ khi Chủ dự án chủ động tắt
-        profile.bhytFocus = ct ? ct.bhytFocus : true;
-        if (ct) {
-          const mapTargetItems = (items?: Array<{ positionId: string; positionName: string }>) =>
-            (items || [])
-              .map((t) => {
-                const targetPos = appData.positions.find((p) => p.id === t.positionId);
-                if (!targetPos) return null;
-                const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
-                return {
-                  positionId: targetPos.id,
-                  positionName: targetPos.name,
-                  group: classifyPositionGroup(targetPos),
-                  bennerLevel:
-                    targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
-                };
-              })
-              .filter((x): x is NonNullable<typeof x> => Boolean(x));
-
-          profile.crossTrainingTargetPositionId = ct.positionId;
-          profile.crossTrainingTargetPositionName = ct.positionName;
-          profile.orientationMode = ct.mode;
-          profile.cskhFocus = ct.cskhFocus;
-          profile.adaptabilityTargets = mapTargetItems(ct.adaptabilityTargets);
-          profile.sustainabilityTargets = mapTargetItems(ct.sustainabilityTargets);
-          profile.orientationTargets = mapTargetItems(ct.targets);
-
-          const firstTarget =
-            profile.adaptabilityTargets[0] ||
-            profile.sustainabilityTargets[0] ||
-            profile.orientationTargets[0];
-          if (firstTarget) {
-            profile.crossTrainingTargetGroup = firstTarget.group;
-            profile.crossTrainingBennerLevel = firstTarget.bennerLevel;
-          }
-        }
-        return { id: member.id, name: member.name, profile, isExternal: false };
-      });
-
-    const externalTargets = (appData.externalSubscribers || [])
-      .filter(
-        (ext) =>
-          ext.active !== false &&
-          Array.isArray(ext.channels) &&
-          ext.channels.map((c) => c.toLowerCase()).includes("competency"),
-      )
-      .map((ext) => {
-        const profile = resolveExternalNurseProfile(ext);
-        // RHM dùng chung hệ thống BHYT/BHXH nên bật mặc định; Tổng quát ngoài PK không hỏi BHYT nội bộ
-        profile.bhytFocus = profile.primaryGroup !== "dieu_duong_tong_quat";
-        return {
-          id: ext.id,
-          name: ext.name,
-          profile,
-          isExternal: true,
-        };
-      });
-
-    let targetParticipants = [...internalTargets, ...externalTargets];
+    let targetParticipants = listWeeklySurveyParticipants(appData, crossTrainingTargets);
     if (targetStaffId) {
       targetParticipants = targetParticipants.filter((p) => p.id === targetStaffId);
     }
@@ -165,53 +91,22 @@ export async function POST(request: Request) {
         continue;
       }
 
-      const historySummaries = store.summaries.filter((sm) => sm.staffId === participant.id);
-      const profile = participant.profile;
-      profile.currentBennerLevel = computeCurrentBennerLevel(
-        historySummaries,
-        profile.anchorBennerLevel,
-      );
-      const previousScenarios = getStaffPreviousScenarios(
-        store.surveys,
-        participant.id,
+      const survey = await assembleWeeklySurveyForParticipant({
+        participant,
         weekKey,
-      );
-      const plan = computeAdaptivePlan(historySummaries, 24);
-      const { questions, generatedBy } = await generatePersonalizedSurveyQuestions(
-        profile,
-        plan,
-        weekKey,
-        participant.isExternal ? [] : weeklyHotspots,
-        {
-          previousScenarios,
-          projectDirection,
-        },
-      );
-
-      const nowIso = new Date().toISOString();
-      const survey: CompetencySurvey = {
-        id: existing?.id || `cs-${weekKey}-${participant.id}`,
-        weekKey,
-        staffId: participant.id,
-        staffName: participant.name,
-        primaryPositionId: profile.primaryPositionId,
-        primaryPositionName: profile.primaryPositionName,
-        adjacentPositionIds: profile.adjacentPositionIds,
-        accumulatedHours: profile.accumulatedHours,
-        focusDomains: plan.weakDomains,
-        questions,
-        status: "ready",
-        generatedBy,
-        createdAt: existing?.createdAt || nowIso,
-        updatedAt: nowIso,
-      };
+        existingSurvey: existing,
+        allSurveys: store.surveys,
+        allSummaries: store.summaries,
+        weeklyHotspots,
+        projectDirection,
+      });
 
       await saveCompetencySurvey(survey);
       results.push({
         staffId: participant.id,
         staffName: participant.name,
         status: "created",
-        generatedBy,
+        generatedBy: survey.generatedBy,
       });
     }
 

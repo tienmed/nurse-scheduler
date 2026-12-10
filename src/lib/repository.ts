@@ -144,53 +144,12 @@ async function persistData(data: AppData, keys: (keyof AppData)[]) {
   return currentWrite;
 }
 
+import { computeEffectiveApprovedLeaves } from "@/lib/leave-lifecycle";
+
 export { writeAppDataKeysToSheets, invalidateAppDataCache };
 
 export function getEffectiveLeaveRequests(data: AppData): LeaveRecord[] {
-  const approvedLeaves = data.leaveRequests.filter(
-    (l) => l.status === "approved" || !l.status
-  );
-
-  if (data.leaveCancellations.length === 0) {
-    return approvedLeaves;
-  }
-
-  const fullDayCancelSet = new Set(
-    data.leaveCancellations
-      .filter((c) => c.shift === "full-day")
-      .map((c) => `${c.staffId}-${c.date}`),
-  );
-  const shiftCancelSet = new Set(
-    data.leaveCancellations.map((c) => `${c.staffId}-${c.date}-${c.shift}`),
-  );
-
-  const effective: LeaveRecord[] = [];
-  approvedLeaves.forEach((leave) => {
-    const dayKey = `${leave.staffId}-${leave.date}`;
-    if (fullDayCancelSet.has(dayKey)) return;
-
-    if (leave.shift === "full-day") {
-      const cancelMorning = shiftCancelSet.has(`${dayKey}-morning`);
-      const cancelAfternoon = shiftCancelSet.has(`${dayKey}-afternoon`);
-
-      if (cancelMorning && cancelAfternoon) return;
-      if (cancelMorning) {
-        effective.push({ ...leave, shift: "afternoon" });
-        return;
-      }
-      if (cancelAfternoon) {
-        effective.push({ ...leave, shift: "morning" });
-        return;
-      }
-      effective.push(leave);
-      return;
-    }
-
-    if (shiftCancelSet.has(`${dayKey}-${leave.shift}`)) return;
-    effective.push(leave);
-  });
-
-  return effective;
+  return computeEffectiveApprovedLeaves(data.leaveRequests, data.leaveCancellations);
 }
 
 function sortByName<T extends { name: string }>(items: T[]) {
