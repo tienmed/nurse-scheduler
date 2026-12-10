@@ -12,12 +12,10 @@ import {
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
-  getAnonymousFeedbacks,
   getCrossTrainingTargets,
-  getExpertOrientationConsultations,
   getProjectDirection,
-  getWeeklyHotspots,
   isRealCompetencySummaryRow,
+  loadCompetencySnapshot,
   loadCompetencyStore,
   saveCompetencySurvey,
   saveExpertOrientationConsultation,
@@ -87,23 +85,16 @@ export async function GET(request: Request) {
       : windowStatus.weekKey;
     const isHistoricalWeek = activeWeekKey !== windowStatus.weekKey;
 
-    const [
-      appData,
-      store,
-      weeklyHotspots,
-      crossTrainingTargets,
-      anonymousFeedbacks,
-      projectDirection,
-      expertConsultations,
-    ] = await Promise.all([
+    const [appData, snapshot] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
-      loadCompetencyStore(),
-      getWeeklyHotspots(activeWeekKey),
-      getCrossTrainingTargets(),
-      getAnonymousFeedbacks(activeWeekKey),
-      getProjectDirection(),
-      getExpertOrientationConsultations(),
+      loadCompetencySnapshot(),
     ]);
+    const store = snapshot;
+    const weeklyHotspots = snapshot.getWeeklyHotspots(activeWeekKey);
+    const crossTrainingTargets = snapshot.crossTrainingTargets;
+    const anonymousFeedbacks = snapshot.getAnonymousFeedbacks(activeWeekKey);
+    const projectDirection = snapshot.projectDirection;
+    const expertConsultations = snapshot.expertConsultations;
 
     // Xây dựng danh sách tất cả các tuần đã có dữ liệu khảo sát/kết quả + tuần hiện tại
     const weekSet = new Set<string>([windowStatus.weekKey, activeWeekKey]);

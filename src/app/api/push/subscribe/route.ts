@@ -5,7 +5,7 @@ import {
   listWebPushSubscriptions,
   removeWebPushSubscription,
   upsertWebPushSubscription,
-} from "@/lib/competency-store";
+} from "@/lib/push-subscription-store";
 import { getVapidPublicKey, isWebPushConfigured } from "@/lib/push-service";
 import { getAppData } from "@/lib/repository";
 import { getUserContext } from "@/lib/session";

@@ -1,9 +1,6 @@
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
-import {
-  listWebPushSubscriptions,
-  loadCompetencyStore,
-  pruneWebPushSubscriptions,
-} from "@/lib/competency-store";
+import { loadCompetencySnapshot } from "@/lib/competency-store";
+import { pruneWebPushSubscriptions } from "@/lib/push-subscription-store";
 import {
   createCompetencyAccessToken,
   type SurveyConsentGroup,
@@ -114,12 +111,13 @@ export async function runSundaySurveyPushReminders(options?: {
   const windowInfo = isWeekendSurveyWindowOpen();
   const weekKey = options?.weekKey?.trim() || windowInfo.weekKey;
 
-  const [appData, store, consents, subscriptions] = await Promise.all([
+  const [appData, snapshot, consents] = await Promise.all([
     getAppData({ ignoreHorizon: true }),
-    loadCompetencyStore(),
+    loadCompetencySnapshot(),
     listProjectConsents().catch(() => []),
-    listWebPushSubscriptions(),
   ]);
+  const store = snapshot;
+  const subscriptions = snapshot.webPushSubscriptions;
 
   const consentStatusByEmail = new Map<string, SurveyConsentGroup>();
   for (const item of consents) {

@@ -11,11 +11,8 @@ import {
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
-  getCrossTrainingTargets,
-  getProjectDirection,
   getStaffPreviousScenarios,
-  getWeeklyHotspots,
-  loadCompetencyStore,
+  loadCompetencySnapshot,
   saveCompetencySurvey,
 } from "@/lib/competency-store";
 import { generatePersonalizedSurveyQuestions } from "@/lib/competency-ai";
@@ -79,13 +76,14 @@ export async function POST(request: Request) {
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = typeof body.weekKey === "string" && body.weekKey ? body.weekKey : windowInfo.weekKey;
 
-    const [appData, store, weeklyHotspots, crossTrainingTargets, projectDirection] = await Promise.all([
+    const [appData, snapshot] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
-      loadCompetencyStore(),
-      getWeeklyHotspots(weekKey),
-      getCrossTrainingTargets(),
-      getProjectDirection(),
+      loadCompetencySnapshot(),
     ]);
+    const store = snapshot;
+    const weeklyHotspots = snapshot.getWeeklyHotspots(weekKey);
+    const crossTrainingTargets = snapshot.crossTrainingTargets;
+    const projectDirection = snapshot.projectDirection;
 
     const internalTargets = appData.staff
       .filter(isAssignableNursingStaff)

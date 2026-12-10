@@ -4,7 +4,7 @@ import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import {
   listWebPushSubscriptions,
   pruneWebPushSubscriptions,
-} from "@/lib/competency-store";
+} from "@/lib/push-subscription-store";
 import {
   isWebPushConfigured,
   sendWebPushToSubscription,

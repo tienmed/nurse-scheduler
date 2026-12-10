@@ -17,9 +17,7 @@ import {
 } from "@/lib/competency-framework";
 import {
   addAnonymousFeedback,
-  getCrossTrainingTargets,
-  getProjectDirection,
-  getWeeklyHotspots,
+  loadCompetencySnapshot,
   loadCompetencyStore,
   saveCompetencyResponse,
   saveCompetencySummary,
@@ -116,13 +114,14 @@ export async function GET(request: Request) {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
-    const [appData, store, weeklyHotspots, crossTrainingTargets, projectDirection] = await Promise.all([
+    const [appData, snapshot] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
-      loadCompetencyStore(),
-      getWeeklyHotspots(windowStatus.weekKey),
-      getCrossTrainingTargets(),
-      getProjectDirection(),
+      loadCompetencySnapshot(),
     ]);
+    const store = snapshot;
+    const weeklyHotspots = snapshot.getWeeklyHotspots(windowStatus.weekKey);
+    const crossTrainingTargets = snapshot.crossTrainingTargets;
+    const projectDirection = snapshot.projectDirection;
 
     const currentParticipant = resolveCurrentParticipant(
       appData,

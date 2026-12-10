@@ -1,12 +1,17 @@
 /**
- * [QWEN3] Kho lưu trữ dữ liệu theo dõi VTYT theo tháng & từng phòng chuyên khoa.
- * Lưu dưới dạng marker rows (`staffId = "__vtyt_monthly__"`, `id = "vtyt-room-${monthKey}-${roomCode}"`)
- * trên tab `competency_surveys` — GIỮ NGUYÊN 100% SHEET_HEADERS, mỗi phòng 1 dòng (< 10KB/ô),
- * hoàn toàn không xung đột với dữ liệu khảo sát năng lực (`staffId.startsWith("__")` tự động bị bỏ qua).
+ * [QWEN3] VtytStore — Kho lưu trữ dữ liệu theo dõi VTYT theo tháng & từng phòng chuyên khoa.
+ *
+ * Dùng trực tiếp seam của SheetDocumentStore (không còn import competency-store.ts,
+ * không còn ép kiểu sang CompetencyQuestion[]).
+ * Bảo toàn 100% format vật lý trên Google Sheets (`staffId = "__vtyt_monthly__"`,
+ * `id = "vtyt-room-${monthKey}-${roomCode}"`, giữ nguyên SHEET_HEADERS).
  */
 
-import { loadCompetencyStore, saveCompetencySurvey } from "@/lib/competency-store";
-import type { CompetencyQuestion, CompetencySurvey } from "@/lib/types";
+import {
+  getDefaultSheetDocumentStore,
+  type SheetDocumentStore,
+} from "@/lib/sheet-document-store";
+import type { CompetencySurvey } from "@/lib/types";
 import {
   VTYT_ROOM_ASSIGNMENTS,
   buildEmptyRoomReport,
@@ -20,16 +25,17 @@ export function buildVtytRoomMarkerId(monthKey: string, roomCode: string): strin
   return `${VTYT_ROOM_MARKER_PREFIX}${monthKey}-${roomCode}`;
 }
 
-function parseRoomReportFromSurvey(survey: CompetencySurvey): VtytRoomMonthlyReport | null {
+function parseRoomReportFromSurvey(
+  survey: CompetencySurvey,
+  docStore: SheetDocumentStore,
+): VtytRoomMonthlyReport | null {
   if (
     survey.staffId !== VTYT_MONTHLY_STAFF_ID &&
     !survey.id.startsWith(VTYT_ROOM_MARKER_PREFIX)
   ) {
     return null;
   }
-  const raw = survey.questions as unknown;
-  if (!Array.isArray(raw) || raw.length === 0) return null;
-  const payload = raw[0] as Partial<VtytRoomMonthlyReport> | null;
+  const payload = docStore.readSurveyMarkerPayload<Partial<VtytRoomMonthlyReport>>(survey);
   if (!payload || typeof payload.roomCode !== "string" || typeof payload.monthKey !== "string") {
     return null;
   }
@@ -57,19 +63,22 @@ function parseRoomReportFromSurvey(survey: CompetencySurvey): VtytRoomMonthlyRep
   };
 }
 
-export async function loadVtytMonthlyStore(monthKey: string): Promise<{
+export async function loadVtytMonthlyStore(
+  monthKey: string,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<{
   availableMonths: string[];
   reportsByRoomCode: Map<string, VtytRoomMonthlyReport>;
   latestSyncedAtVn: string;
 }> {
-  const store = await loadCompetencyStore();
+  const raw = await docStore.loadRawTables();
   const monthsSet = new Set<string>();
   const reportsByRoomCode = new Map<string, VtytRoomMonthlyReport>();
   let latestSyncedAtIso = "";
   let latestSyncedAtVn = "";
 
-  for (const survey of store.surveys) {
-    const parsed = parseRoomReportFromSurvey(survey);
+  for (const survey of raw.surveys) {
+    const parsed = parseRoomReportFromSurvey(survey, docStore);
     if (!parsed) continue;
     monthsSet.add(parsed.monthKey);
     if (parsed.monthKey === monthKey) {
@@ -93,29 +102,25 @@ export async function loadVtytMonthlyStore(monthKey: string): Promise<{
 export async function saveVtytMonthlyRooms(
   monthKey: string,
   rooms: VtytRoomMonthlyReport[],
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
 ): Promise<{ savedCount: number }> {
   const nowIso = new Date().toISOString();
   let savedCount = 0;
 
   for (const room of rooms) {
     const markerId = buildVtytRoomMarkerId(monthKey, room.roomCode);
-    const marker: CompetencySurvey = {
+    await docStore.saveSurveyMarkerDocument({
       id: markerId,
       weekKey: monthKey,
       staffId: VTYT_MONTHLY_STAFF_ID,
       staffName: `VTYT ${room.roomName} (${room.staffShortName})`,
       primaryPositionId: room.roomCode,
       primaryPositionName: room.roomName,
-      adjacentPositionIds: [],
-      accumulatedHours: {},
-      focusDomains: [],
-      questions: [room] as unknown as CompetencyQuestion[],
-      status: "ready",
       generatedBy: "vtyt-his-sync",
+      payload: room,
       createdAt: room.syncedAtIso || nowIso,
       updatedAt: nowIso,
-    };
-    await saveCompetencySurvey(marker);
+    });
     savedCount += 1;
   }
 
