@@ -8,6 +8,7 @@ interface MobileBottomNavProps {
   surveyOpen?: boolean;
   surveyCompleted?: boolean;
   externalOnly?: boolean;
+  showVtyt?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -51,6 +52,7 @@ export function MobileBottomNav({
   surveyOpen = false,
   surveyCompleted = false,
   externalOnly = false,
+  showVtyt = true,
 }: MobileBottomNavProps) {
   const pathname = usePathname() || "";
 
@@ -59,14 +61,22 @@ export function MobileBottomNav({
     return null;
   }
 
+  const visibleItems = showVtyt
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => item.href !== "/vtyt");
+
   return (
     <nav
       aria-label="Điều hướng ứng dụng cá nhân điều dưỡng"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-teal-100/90 bg-white/92 backdrop-blur-md shadow-[0_-6px_24px_rgba(15,23,42,0.06)] md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
-        {NAV_ITEMS.map((item) => {
+      <div
+        className={`mx-auto grid max-w-lg px-1 py-1.5 ${
+          visibleItems.length === 5 ? "grid-cols-5" : "grid-cols-4"
+        }`}
+      >
+        {visibleItems.map((item) => {
           const Icon = item.icon;
           const active = item.match(pathname);
           const showPulse =

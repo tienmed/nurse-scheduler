@@ -8,14 +8,16 @@ import {
 } from "@/lib/vtyt-assignments";
 
 describe("vtyt-assignments (Phương án 2 – 23 phòng / 14 điều dưỡng)", () => {
-  it("phủ kín đúng 23 phòng và 14 điều dưỡng lâm sàng, không ai vượt quá 2 phòng", () => {
+  it("phủ kín đúng 23 phòng và 14 điều dưỡng lâm sàng (12 điều dưỡng / 15 phòng có VTYT theo dõi)", () => {
     expect(VTYT_ROOM_ASSIGNMENTS).toHaveLength(23);
-    const managers = getDistinctVtytManagers();
-    expect(managers).toHaveLength(14);
-    for (const m of managers) {
+    const allManagers = getDistinctVtytManagers({ onlyWithVtyt: false });
+    expect(allManagers).toHaveLength(14);
+    for (const m of allManagers) {
       expect(m.roomNames.length).toBeGreaterThanOrEqual(1);
       expect(m.roomNames.length).toBeLessThanOrEqual(2);
     }
+    const vtytManagers = getDistinctVtytManagers({ onlyWithVtyt: true });
+    expect(vtytManagers).toHaveLength(12);
   });
 
   it("gắn đúng các điều chỉnh Phương án 2 (Phúc Anh, Thịnh, Lyna, Liên, Nhiên)", () => {

@@ -77,6 +77,8 @@ export interface VtytRoomAssignment {
   hisKhoDuocIds: number[];
   /** Phòng đang tạm ngưng hoạt động (VD: Nội soi) */
   suspended?: boolean;
+  /** Đơn vị không có tủ trực / không phát sinh VTYT cần theo dõi trên HIS */
+  noVtyt?: boolean;
   note?: string;
 }
 
@@ -89,6 +91,7 @@ export interface VtytRoomMonthlyReport {
   staffFullName: string;
   staffEmail: string;
   suspended?: boolean;
+  noVtyt?: boolean;
   note?: string;
   syncedAtIso: string;
   syncedAtVn: string;
@@ -126,6 +129,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "anhtransc@gmail.com",
     hisPhongBanIds: [],
     hisKhoDuocIds: [],
+    noVtyt: true,
     note: "01 đầu mối chính (đã tách Lyna)",
   },
   {
@@ -137,6 +141,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "tpn040994@gmail.com",
     hisPhongBanIds: [],
     hisKhoDuocIds: [],
+    noVtyt: true,
     note: "Đổi tên chuẩn từ Hướng dẫn",
   },
   {
@@ -181,6 +186,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "thuytt@pnt.edu.vn",
     hisPhongBanIds: [793],
     hisKhoDuocIds: [],
+    noVtyt: true,
   },
   {
     roomCode: "co-xuong-khop",
@@ -222,6 +228,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "salyluu0102@gmail.com",
     hisPhongBanIds: [11],
     hisKhoDuocIds: [397],
+    noVtyt: true,
   },
   {
     roomCode: "san",
@@ -263,6 +270,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "diepngoc1649@gmail.com",
     hisPhongBanIds: [19, 20],
     hisKhoDuocIds: [403, 404],
+    noVtyt: true,
   },
   {
     roomCode: "mat",
@@ -284,6 +292,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "kimchuyen190888@gmail.com",
     hisPhongBanIds: [806],
     hisKhoDuocIds: [],
+    noVtyt: true,
   },
   {
     roomCode: "da-lieu",
@@ -305,6 +314,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "doanthimynhien95@gmail.com",
     hisPhongBanIds: [],
     hisKhoDuocIds: [],
+    noVtyt: true,
     note: "Đi cùng Da liễu do Nhiên phụ trách",
   },
   {
@@ -347,6 +357,7 @@ export const VTYT_ROOM_ASSIGNMENTS: VtytRoomAssignment[] = [
     staffEmail: "kimhoa2509@gmail.com",
     hisPhongBanIds: [796],
     hisKhoDuocIds: [],
+    noVtyt: true,
   },
   {
     roomCode: "sieu-am",
@@ -373,13 +384,23 @@ export function getRoomsForStaff(
   });
 }
 
-export function getDistinctVtytManagers(): Array<{
+export function getTrackedVtytRoomsForStaff(
+  staffId?: string | null,
+  staffEmail?: string | null,
+): VtytRoomAssignment[] {
+  return getRoomsForStaff(staffId, staffEmail).filter((r) => !r.noVtyt);
+}
+
+export function getDistinctVtytManagers(options?: {
+  onlyWithVtyt?: boolean;
+}): Array<{
   staffId: string;
   staffShortName: string;
   staffFullName: string;
   staffEmail: string;
   roomNames: string[];
 }> {
+  const onlyWithVtyt = options?.onlyWithVtyt ?? true;
   const map = new Map<
     string,
     {
@@ -391,6 +412,7 @@ export function getDistinctVtytManagers(): Array<{
     }
   >();
   for (const r of VTYT_ROOM_ASSIGNMENTS) {
+    if (onlyWithVtyt && r.noVtyt) continue;
     const existing = map.get(r.staffId);
     if (existing) {
       existing.roomNames.push(r.roomName);
@@ -518,6 +540,7 @@ export function buildEmptyRoomReport(
     staffFullName: assignment.staffFullName,
     staffEmail: assignment.staffEmail,
     suspended: assignment.suspended,
+    noVtyt: assignment.noVtyt,
     note: assignment.note,
     syncedAtIso,
     syncedAtVn,

@@ -135,6 +135,11 @@ export function mergeAssignedRoomsWithSyncedData(
   const normEmail = (filter?.staffEmail || "").trim().toLowerCase();
 
   const targetAssignments = VTYT_ROOM_ASSIGNMENTS.filter((a) => {
+    if (a.noVtyt) {
+      // Chỉ hiện nếu thực tế đã phát sinh dữ liệu HIS mới
+      const syncedCheck = reportsByRoomCode.get(a.roomCode);
+      if (!syncedCheck || syncedCheck.summary.totalItems === 0) return false;
+    }
     if (!normId && !normEmail) return true;
     if (normId && a.staffId.toLowerCase() === normId) return true;
     if (normEmail && a.staffEmail.toLowerCase() === normEmail) return true;
@@ -155,6 +160,7 @@ export function mergeAssignedRoomsWithSyncedData(
       staffFullName: assignment.staffFullName,
       staffEmail: assignment.staffEmail,
       suspended: assignment.suspended,
+      noVtyt: assignment.noVtyt,
       note: assignment.note || synced.note,
     };
   });

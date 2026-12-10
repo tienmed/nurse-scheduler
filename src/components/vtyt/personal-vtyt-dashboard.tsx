@@ -217,7 +217,9 @@ export function PersonalVtytDashboard({
                   }}
                   className="bg-transparent focus:outline-none cursor-pointer max-w-[190px]"
                 >
-                  <option value="all">Tất cả (14 ĐD • 23 phòng)</option>
+                  <option value="all">
+                    Tất cả ({data.managers.length} ĐD • {data.rooms.length} phòng có VTYT)
+                  </option>
                   {data.managers.map((m) => (
                     <option key={m.staffId} value={m.staffId}>
                       {m.staffShortName} ({m.roomNames.join(", ")})
