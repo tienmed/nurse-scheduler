@@ -1,18 +1,29 @@
 # NurseFlow Versioning
 
-## v1.12.4 (2026-12-07)
-### Chuẩn Hóa Hội Đồng 6 Chuyên Gia Độc Lập Ngoại Viện (Zero-Bias Blind Panel), Luồng 2 Pha Red-Team & Hồ Sơ Minh Chứng Nghiệm Thu [QWEN3]
-- **Module Lõi Độc Lập & Blinding (`src/lib/independent-expert-panel.ts`, `src/lib/types.ts`, `src/lib/competency-store.ts`):**
-  - Hợp nhất 1 bộ 6 Chuyên gia Độc lập Ngoại viện xuyên suốt cả 4 khâu: 5 chuyên gia chuyên môn Pha 1 (Thực hành Ngoại trú, Pháp lý Y tế, Đo lường & Khung Benner, QLCL/IPSG, Tâm lý & Giao tiếp Y khoa) + Chuyên gia #6 Phản biện Độc lập (Devil's Advocate / Red-Team) Pha 2.
-  - Cách ly ngữ cảnh (Blinding): ẩn hoàn toàn tên dự án, mục tiêu Chủ dự án (`endGoal`/`phaseFocus`), danh tính nhân sự, cờ nội bộ (`cskhFocus`/`bhytFocus`) và ví dụ neo điểm `[4, 4, 4]`; chỉ truyền bằng chứng thô và `NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET` (khâu duyệt câu hỏi).
-  - Đa dạng hóa 100% AI Tầng 1 Local (`0đ`): luân phiên `qwen3` và `gemma4` kèm nhiệt độ riêng theo vai trò và cấu trúc suy luận `Evidence-First` (Bằng chứng trước → Hạn chế → Điểm sau).
-  - Tự động ghi vết mọi phiên hoạt động của Hội đồng qua marker rows `expert-panel-audit-log-${weekKey}` trên `Competency_Summaries` (giữ nguyên 100% `SHEET_HEADERS`).
-- **Tích Hợp Đồng Bộ 4 Khâu & Cấm Fallback Tự Chấm Đạt (`src/lib/competency-ai.ts`, `src/lib/competency-weekly-report.ts`, `src/app/api/competency/admin/route.ts`):**
-  - Chuyển cả 4 khâu (duyệt câu hỏi, đánh giá cá nhân, tham vấn định hướng, thẩm định báo cáo tuần) sang luồng 2 pha kèm kiểm toán ngược Red-Team.
-  - Xóa hoàn toàn fallback tự chấm `4/4 approved` khi AI bận → chuyển sang trạng thái trung thực `pending_independent_review`; khi Chuyên gia #6 phát hiện thiên kiến sẽ chặn trạng thái "Đạt trọn vẹn" (`approved_with_dissent` / `needs_revision`) và gắn `redTeamFlag` cảnh báo.
-- **API & Giao Diện Báo Cáo Minh Chứng Định Kỳ / Nghiệm Thu (`src/app/api/competency/expert-governance/route.ts`, `src/components/competency/expert-governance-report-panel.tsx`, `weekly-owner-report-view.tsx`, `manager-competency-dashboard.tsx`):**
-  - Bổ sung tab **"Hồ sơ Minh chứng Hội đồng"** trên Dashboard Quản lý và nhúng tóm tắt vào Bảng Chủ dự án, cho phép lọc theo tuần / đợt / toàn kỳ nghiệm thu, xem Chứng nhận Blinding, phân bổ `Qwen3` vs `Gemma 4`, minh chứng sàng lọc thật, Nhật ký Phản biện (Dissent Log) và **In / Xuất Hồ sơ Minh chứng A4** (ẩn tuyệt đối phía Điều dưỡng `/phat-trien`).
-  - Bổ sung 14 unit tests mới tại `tests/unit/independent-expert-panel.test.ts` và cập nhật `tests/competency-weekly-report.test.ts`.
+## v1.12.5 (2026-12-10)
+### Theo Dõi VTYT Tiêu Hao Cá Nhân Theo Phòng Chuyên Khoa (Phương Án 2) Đồng Bộ Tự Động Từ HIS [QWEN3]
+- **Phân Công Chuẩn 23 Phòng ↔ 14 Điều Dưỡng & Logic Cảnh Báo Sớm (`src/lib/vtyt-assignments.ts`, `src/lib/vtyt-store.ts`):**
+  - Chuẩn hóa bảng phân công Phương án 2 (bản hiệu chỉnh: Phúc Anh phụ trách chính Tiếp nhận; Thịnh phụ trách Đo sinh hiệu & Nội soi tạm ngưng; Lyna phụ trách Nội Thần kinh giảm tải cho Liên; Nhiên phụ trách Da liễu & Chăm sóc da), ánh xạ 1-1 với `TM_PHONGBAN` và `TM_KHODUOC` (Tủ trực) trên HIS `PKPNT_HIS_PRO`.
+  - Lưu snapshot theo từng phòng/tháng dưới dạng marker row (`vtyt-room-${monthKey}-${roomCode}`, `staffId = "__vtyt_monthly__"`) trên tab `competency_surveys`, giữ nguyên 100% `SHEET_HEADERS` và không lưu họ tên bệnh nhân (chỉ lưu Mã Y tế `MAYTE` để bảo mật PII).
+  - Tích hợp 3 lớp **Cảnh báo sớm**: quá hạn dùng (`expired`), cận hạn dùng `<= 60` ngày (`near_expiry` từ `TT_DUOC_CHUNGTU_SOLONHAP.HANDUNG`) và sắp hết hàng (`low_stock`: tồn còn `<= 25%` đầu kỳ hoặc đủ dùng `< 5` ngày làm việc).
+- **Cầu Nối Đồng Bộ HIS Chỉ Đọc & Lịch Chạy Ngầm (`scripts/sync-vtyt-from-his.mjs`, `scripts/local-task-runner.mjs`, `scripts/install-all-local-tasks.ps1`):**
+  - Truy vấn 100% chỉ đọc (`SELECT`) vào `PKPNT_HIS_PRO` (`TT_DUOC_TONKHO`, `TT_DUOC_CHUNGTU_SOLONHAP`, `TT_DUOC_CHUNGTU`/`CHITIET`, `TT_PHAUTHUAT_VTYT`), tính cân đối Tồn đầu kỳ, Nhập bù trong tháng, Đã nhập trong tháng và Tồn còn lại.
+  - Bổ sung 2 tác vụ chạy ngầm chuẩn `[P0-NO-CONSOLE-FLASH]` (`NurseFlow_VTYT_HIS_Sync_1130` & `NurseFlow_VTYT_HIS_Sync_1630` — T2–T6).
+- **API & Giao Diện Di Động App Cá Nhân (`src/app/api/vtyt/{monthly,sync}/route.ts`, `src/app/vtyt/page.tsx`, `src/components/vtyt/personal-vtyt-dashboard.tsx`, `src/app/ca-nhan/page.tsx`, `src/components/mobile-portal/mobile-bottom-nav.tsx`):**
+  - Gắn lối tắt **VTYT phòng tôi** ngay trên `/ca-nhan` và thanh điều hướng đáy `MobileBottomNav`.
+  - Hiển thị thống kê theo tháng (`mm/yyyy`) từng loại VTYT (Tồn đầu kỳ, Đã nhập tháng, Tồn còn lại, Cảnh báo sớm); ấn vào từng mặt hàng để mở chi tiết **Ngày nhập (`dd/mm/yyyy`) | Mã Y tế | Số lượng** cùng thông tin **Số lô & Hạn dùng (FIFO)**; Quản trị/KHNV được lọc xem toàn bộ 14 điều dưỡng / 23 phòng.
+
+## v1.12.4 (2026-12-08)
+### Tách Biệt Tuyệt Đối Thành Quả Tập Thể Nội Bộ & Tập Thể Ngoài Phòng Khám, Sửa Lỗi Lệch ID `ext:` & `timelineTrend` [QWEN3]
+- **Sửa Lỗi Lệch Số Liệu & Tách 2 Cụm Độc Lập (`src/lib/types.ts`, `src/lib/competency-store.ts`, `src/lib/competency-weekly-report.ts`):**
+  - Sửa lỗi gắn thừa tiền tố `ext:` cho thành viên ngoài phòng khám (dùng đúng `staffId` gốc `ext-...`, đồng bộ 100% với `competency-participation.ts` và tương thích ngược `crossTrainingTargets`).
+  - Chuẩn hóa `timelineTrend` lọc đúng theo tập nhân sự mục tiêu (loại trừ `role=admin` và marker hệ thống `__...__`), chấm dứt lệch số giữa KPI tổng quan và bảng diễn tiến tuần.
+  - Bổ sung marker row `weekly-eval-team-external-${weekKey}` (`__eval_team_external__`) trên tab `competency_surveys` (giữ nguyên `SHEET_HEADERS`) và tách biệt hoàn toàn `teamReport` (chỉ tính Tập thể Nội bộ) với `teamExternalReport` (chỉ tính Tập thể Ngoài PK); nâng cấp `auditTeamReportPrivacy` kiểm tra thêm rò rỉ chéo nhóm.
+- **Cách Ly Tuyệt Đối Ở Tầng API & Giao Diện (`src/app/api/competency/weekly-reports/route.ts`, `weekly-team-report-view.tsx`, `weekly-owner-report-view.tsx`, `scripts/run-survey-weekly-eval.mjs`):**
+  - `GET /api/competency/weekly-reports?scope=team` tự nhận diện nhóm người gọi ở tầng server (từ token `?t=...`, OTP cookie hoặc phiên Google): ĐD nội bộ chỉ nhận bản Tập thể Nội bộ và hoàn toàn không biết nhóm ngoài đang đồng chạy dự án; thành viên ngoài PK chỉ nhận bản Tập thể Ngoài PK.
+  - Dashboard Quản lý bổ sung `cohortBreakdown` (tách nhanh Nội bộ / Ngoài PK), bộ lọc theo cụm, 2 tab xem trước độc lập (`Bảng 2A: Tập thể Nội bộ` | `Bảng 2B: Tập thể Ngoài PK`) và 3 nút gửi email thủ công tách riêng danh sách người nhận (`owner`, `team_internal`, `team_external`).
+- **Kiểm Thử & Cập Nhật Tuần 49 (`tests/competency-weekly-report.test.ts`):**
+  - Bổ sung unit test xác minh khớp ID `ext-...`, loại `admin` khỏi `timelineTrend` và chặn rò rỉ chéo nhóm; tổng hợp lại Tuần 49 (`2026-11-30`) trực tiếp lên Google Sheets (`Chủ dự án: 10+1/24 — 46%`, `Tập thể Nội bộ: 9+1/17 — 59%`, `Tập thể Ngoài PK: 1+0/7 — 14%`).
 
 ## v1.12.3 (2026-12-06)
 ### Tách 2 Mảng Định Hướng Độc Lập: Đánh Giá Đa Vị Trí (Tính Thích Ứng) & Chuyên Sâu (Khả Năng Bền Vững Tương Lai) [QWEN3]

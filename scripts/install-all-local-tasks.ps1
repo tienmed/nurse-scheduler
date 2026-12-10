@@ -19,10 +19,19 @@ if (-not (Test-Path $envLocalPath)) {
 }
 
 # Pin .env.local va thu muc scripts tren OneDrive de tranh loi Cloud-Only 0x8007016A
+$ownerConfigPath = Join-Path $scriptDir "cron-host-owner.json"
+$ownerPayload = [ordered]@{
+  ownerHostname = $env:COMPUTERNAME
+  updatedAt     = (Get-Date).ToString("dd/MM/yyyy, HH:mm:ss")
+  note          = "Toan bo 11 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
+} | ConvertTo-Json -Depth 2
+Set-Content -Path $ownerConfigPath -Value $ownerPayload -Encoding UTF8
+
 try {
   & attrib -U +P "$envLocalPath" | Out-Null
   & attrib -U +P "$vbsPath" | Out-Null
   & attrib -U +P (Join-Path $scriptDir "local-task-runner.mjs") | Out-Null
+  & attrib -U +P "$ownerConfigPath" | Out-Null
 } catch {
   Write-Warning "Khong the cap nhat thuoc tinh pin OneDrive (bo qua neu khong dung Files On-Demand): $_"
 }
@@ -94,7 +103,9 @@ $definitions = @(
   @{ Name = "NurseFlow_Survey_Review_Email_Fri1700"; Key = "survey-review-email";    Type = "Weekly";  Time = "17:00:00"; Days = @("Friday");                                      Day = 0;  Desc = "NurseFlow: Gui email nhac duyet khao sat (17:00 Thu Sau)" },
   @{ Name = "NurseFlow_Survey_Saturday_Invite_0700"; Key = "survey-saturday-invite"; Type = "Weekly";  Time = "07:00:00"; Days = @("Saturday");                                    Day = 0;  Desc = "NurseFlow: Gui email moi lam khao sat cuoi tuan (07:00 Thu Bay)" },
   @{ Name = "NurseFlow_Survey_Sunday_Reminder_2000"; Key = "survey-sunday-push";     Type = "Weekly";  Time = "20:00:00"; Days = @("Sunday");                                      Day = 0;  Desc = "NurseFlow: PWA Web Push nhac khao sat chua hoan thanh (20:00 Chu Nhat, khong gui email)" },
-  @{ Name = "NurseFlow_Survey_Weekly_Eval_Mon1130";  Key = "survey-weekly-eval";     Type = "Weekly";  Time = "11:30:00"; Days = @("Monday");                                      Day = 0;  Desc = "NurseFlow: Tong hop & tham dinh 6 chuyen gia 2 bang danh gia tuan (11:30 Thu Hai)" }
+  @{ Name = "NurseFlow_Survey_Weekly_Eval_Mon1130";  Key = "survey-weekly-eval";     Type = "Weekly";  Time = "11:30:00"; Days = @("Monday");                                      Day = 0;  Desc = "NurseFlow: Tong hop & tham dinh 6 chuyen gia 2 bang danh gia tuan (11:30 Thu Hai)" },
+  @{ Name = "NurseFlow_VTYT_HIS_Sync_1130";          Key = "vtyt-his-sync";          Type = "Weekly";  Time = "11:30:00"; Days = @("Monday","Tuesday","Wednesday","Thursday","Friday"); Day = 0; Desc = "NurseFlow: Dong bo VTYT tieu hao & ton tu truc tu HIS (11:30 T2-T6)" },
+  @{ Name = "NurseFlow_VTYT_HIS_Sync_1630";          Key = "vtyt-his-sync";          Type = "Weekly";  Time = "16:30:00"; Days = @("Monday","Tuesday","Wednesday","Thursday","Friday"); Day = 0; Desc = "NurseFlow: Dong bo VTYT tieu hao & ton tu truc tu HIS (16:30 T2-T6)" }
 )
 
 foreach ($d in $definitions) {

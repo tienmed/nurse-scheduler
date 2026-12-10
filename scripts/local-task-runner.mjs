@@ -94,6 +94,13 @@ const TASKS = {
     args: [],
     extraEnv: {},
   },
+  "vtyt-his-sync": {
+    title: "Đồng bộ VTYT tiêu hao & tồn tủ trực từ HIS PKPNT_HIS_PRO (11:30 & 16:30 T2–T6)",
+    script: "scripts/sync-vtyt-from-his.mjs",
+    useAlias: false,
+    args: [],
+    extraEnv: {},
+  },
 };
 
 function formatVnTimestamp(date = new Date()) {
@@ -176,6 +183,47 @@ function main() {
   const startAt = Date.now();
   const startStamp = formatVnTimestamp(new Date(startAt));
   const scriptPath = path.join(PROJECT_ROOT, task.script);
+
+  // [QWEN3] Bao ve 1 may chu lich duy nhat (tranh chay trung tren cac may khac dong bo OneDrive)
+  const ownerConfigPath = path.join(__dirname, "cron-host-owner.json");
+  if (!passthroughArgs.includes("--force-host") && fs.existsSync(ownerConfigPath)) {
+    try {
+      const ownerCfg = JSON.parse(fs.readFileSync(ownerConfigPath, "utf8"));
+      const ownerHost = String(ownerCfg?.ownerHostname || "").trim();
+      const currentHost = os.hostname().trim();
+      if (ownerHost && currentHost.toUpperCase() !== ownerHost.toUpperCase()) {
+        const cleanupCmd = [
+          "Get-ScheduledTask -ErrorAction SilentlyContinue |",
+          "Where-Object { $_.TaskName -match '^(Nusres_|NurseFlow_)' } |",
+          "ForEach-Object { Unregister-ScheduledTask -TaskName $_.TaskName -Confirm:$false -ErrorAction SilentlyContinue; $_.TaskName }",
+        ].join(" ");
+        const cleanup = spawnSync(
+          "powershell.exe",
+          ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", cleanupCmd],
+          { encoding: "utf8", windowsHide: true },
+        );
+        const removed = (cleanup.stdout || "")
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const skipLines = [
+          "================================================================",
+          `[SKIP_WRONG_HOST] ${startStamp} | task=${taskKey} | currentHost=${currentHost} | ownerHost=${ownerHost}`,
+          `[AUTO_CLEANUP] Da go ${removed.length} task trung tren may ${currentHost}: ${removed.join(", ") || "(khong co)"}`,
+          "",
+        ].join("\n");
+        appendLog(logDir, taskKey, skipLines);
+        console.log(skipLines.trim());
+        process.exit(0);
+      }
+    } catch (err) {
+      appendLog(
+        logDir,
+        taskKey,
+        `[${startStamp}] [WARN] Khong doc duoc cron-host-owner.json: ${err?.message || err}\n`,
+      );
+    }
+  }
 
   if (!fs.existsSync(scriptPath)) {
     const msg = `[${startStamp}] [ERROR] [${taskKey}] Không tìm thấy tệp kịch bản: ${task.script}\n`;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, ClipboardCheck, Compass } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardCheck, Compass, Package } from "lucide-react";
 
 interface MobileBottomNavProps {
   surveyOpen?: boolean;
@@ -16,6 +16,12 @@ const NAV_ITEMS = [
     label: "Tuần này",
     icon: CalendarDays,
     match: (p: string) => p.startsWith("/ca-nhan"),
+  },
+  {
+    href: "/vtyt",
+    label: "VTYT",
+    icon: Package,
+    match: (p: string) => p.startsWith("/vtyt"),
   },
   {
     href: "/dang-ky-phep",
@@ -59,7 +65,7 @@ export function MobileBottomNav({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-teal-100/90 bg-white/92 backdrop-blur-md shadow-[0_-6px_24px_rgba(15,23,42,0.06)] md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div className="mx-auto grid max-w-lg grid-cols-4 px-1.5 py-1.5">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = item.match(pathname);

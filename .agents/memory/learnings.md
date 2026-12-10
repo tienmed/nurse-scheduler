@@ -6,55 +6,53 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
-### [P0-OPS-13] Kiểm Định `tsc` Từ `$env:TEMP` Khi Thiếu `node_modules`, Khắc Phục `TS2677` Trên `Promise<T | null>` & Theo Dõi Vercel Qua GitHub API
-- **Ngày ghi nhận:** 2026-12-07
+### [P0-OPS-15] Đồng Bộ VTYT Tiêu Hao & Tồn Kho Tủ Trực Từ HIS (`PKPNT_HIS_PRO`) Vào App Cá Nhân (`/vtyt`)
+- **Ngày ghi nhận:** 2026-12-10
 - **Bối cảnh & Nguyên nhân gốc rễ:**
-  1. Bản push `9943963` bị fail Vercel build do 2 lỗi TypeScript: `independent-expert-panel.ts` dùng `satisfies Phase1ExpertRunItem<T>` trong `.map(async ...)` làm suy luận `NonNullable<T>` xung đột với type predicate (`TS2677`), và `tests/unit/competency-icn.test.ts` truyền sai tên field `perDomainCounts` (đúng là `countsByDomain` + `focusReason`) cùng thiếu 3 field của `StaffPositionMatrix`.
-  2. Trên máy Windows cách ly `node_modules` khỏi OneDrive, chạy `tsc` trong thư mục dự án bị vướng `node_modules\typescript\bin\tsc` rỗng, `npx.ps1` bị chặn ExecutionPolicy, còn `vercel ls` treo chờ OAuth vì máy chưa đăng nhập Vercel CLI.
+  1. CSDL HIS `PKPNT_HIS_PRO` nằm trong mạng LAN nội bộ (`172.16.254.253`) nên Vercel Cloud không thể truy vấn trực tiếp; trên HIS đã tách sẵn **Tủ trực theo từng phòng** (`TM_KHODUOC`), tồn kho theo lô (`TT_DUOC_TONKHO`), hạn dùng (`TT_DUOC_CHUNGTU_SOLONHAP.HANDUNG`), chứng từ nhập/xuất tủ trực (`TT_DUOC_CHUNGTU`/`CHITIET`) và tiêu hao gắn Mã Y tế (`TT_PHAUTHUAT_VTYT`).
+  2. Nếu gom tất cả 23 phòng vào 1 ô Google Sheets duy nhất sẽ dễ vượt trần 50,000 ký tự/ô; nếu lưu họ tên bệnh nhân lên cloud sẽ vi phạm bảo mật PII.
 - **Quy tắc bắt buộc:**
-  1. Trước khi `git push`, chạy `tsc --noEmit` sạch qua `npx.cmd` từ `$env:TEMP` trỏ vào `tsconfig.json` dự án để xác nhận `0` lỗi TypeScript nội bộ.
-  2. Luôn khai báo kiểu trả về tường minh `Promise<T | null>` cho callback `async` trước khi lọc bằng type predicate `.filter((x): x is T => x !== null)`.
-  3. Khi máy chưa đăng nhập Vercel CLI, theo dõi trạng thái deploy qua GitHub Status API (`/commits/<sha>/statuses`) và xác minh Production `HTTP 200 OK` bằng Node `fetch`.
-- **Phạm vi áp dụng:** [TypeScript Strict | Vercel CI/CD | Windows OneDrive | Multi-Machine Git]
+  1. **Lưu tách mỗi phòng 1 marker row** (`id = "vtyt-room-${monthKey}-${roomCode}"`, `staffId = "__vtyt_monthly__"`) trên tab `competency_surveys` — giữ nguyên 100% `SHEET_HEADERS`, mỗi ô < 10KB và tự động bị bỏ qua bởi mọi luồng khảo sát năng lực (`!staffId.startsWith("__")`).
+  2. **100% chỉ đọc HIS & bảo mật PII:** `scripts/sync-vtyt-from-his.mjs` chỉ chạy `SELECT` qua Windows Task Scheduler cục bộ (`NurseFlow_VTYT_HIS_Sync_1130` & `NurseFlow_VTYT_HIS_Sync_1630`, `wscript.exe` không chớp cửa sổ), đọc biến `HIS_SQL_*` từ `.env.local` (gitignored), tuyệt đối không lưu họ tên bệnh nhân (chỉ lưu **Mã Y tế `MAYTE`**).
+  3. **Công thức tồn đầu kỳ & cảnh báo sớm chuẩn:** `Tồn đầu kỳ = Tồn hiện tại + Tổng xuất từ đầu tháng − Tổng nhập từ đầu tháng`; cảnh báo sớm gồm 3 lớp: quá hạn (`daysLeft <= 0`), cận hạn (`1..60` ngày) và sắp hết (`tồn còn <= 25%` hoặc đủ dùng `< 5` ngày làm việc).
+- **Phạm vi áp dụng:** [VTYT Tracking | HIS SQL Read-Only | Personal Portal `/vtyt` | Windows Task Scheduler]
 
 ---
 
-### [P0-UI-03] Chống Tràn Viền Ngang Mobile Trong CSS Grid/Flex (`min-w-0` + `break-words`) & Lọc URL Trích Dẫn Nội Bộ Giả (`.internal`)
-- **Ngày ghi nhận:** 2026-12-07
+### [P0-OPS-14] Gợi Ý Thay Thế Phép Đột Xuất (`[ĐIỀU PHỐI PHÉP ĐỘT XUẤT]`) Chỉ Áp Dụng Tuần Hiện Tại (T2–T6 Giờ VN)
+- **Ngày ghi nhận:** 2026-12-09
 - **Bối cảnh & Nguyên nhân gốc rễ:**
-  1. Trên màn hình mobile của `ManagerCompetencyDashboard` (`src/components/competency/manager-competency-dashboard.tsx`), khung **So sánh hiệu quả theo vị trí đã khảo sát** dùng `truncate` (`white-space: nowrap`) bên trong CSS Grid (`lg:col-span-2`, `grid sm:grid-cols-2`) nhưng thiếu `min-w-0` ở cả cột grid cha lẫn item con, khiến tên vị trí dài (VD: `Kiểm soát & giám định hồ sơ BHYT ngoại trú (QĐ 130/QĐ-BYT)`) đẩy phình toàn bộ khung vượt ra ngoài viền màn hình.
-  2. Bài khảo sát cuối của Tạp chí Số 1 (`art-survey-01`) gắn link trích dẫn giả `https://nurseflow.internal/survey/issue-01` khiến người dùng bấm **Xem nguồn** bị lỗi không tìm thấy máy chủ.
+  1. `generateLeaveSubstitutionPlan` trong `src/lib/substitution-logic.ts` có điều kiện `if (!isCurrentWeek && !hasWeeklyScheduleForDate) continue`, nên khi `weekly_schedule` đã có sẵn dòng cho tuần sau (như `position-khnv` hoặc lịch dự thảo), đơn nghỉ tuần sau vẫn kích hoạt email `[ĐIỀU PHỐI PHÉP ĐỘT XUẤT] Gợi ý thay thế ca nghỉ`.
+  2. `isIntraWeekDate` trước đây dùng `getWeekStart(referenceDate)` phụ thuộc múi giờ server (UTC trên Vercel) và cho qua cả Thứ 7/Chủ Nhật.
 - **Quy tắc bắt buộc:**
-  1. **Luôn đặt `min-w-0` trên mọi CSS Grid/Flex item chứa văn bản dài** và ưu tiên `min-w-0 flex-1 break-words leading-snug` thay vì `truncate` cho tên vị trí/nhãn nghiệp vụ dài trên mobile (kèm `shrink-0 tabular-nums` cho cột số điểm bên phải).
-  2. **Tuyệt đối không dùng URL nội bộ/placeholder (`.internal`, `.local`, `localhost`, `example.com`) trong `citations[].url`:** Nguồn khảo sát nội bộ bỏ trống `url` (`Citation.url?: string`); cả Web (`IssueDetailViewer`) và Email (`renderCitationHtml`) bắt buộc lọc qua `isPublicReferenceUrl(c.url)` từ `src/lib/magazine-template.ts` trước khi render thẻ `<a>`.
-- **Phạm vi áp dụng:** [Competency UI | Mobile Responsive | Magazine Citations | Email Template]
+  1. Chỉ sinh kế hoạch gợi ý thay thế khi `isIntraWeekDate(slot.date, referenceDate)` trả `true`: cùng tuần hiện tại theo múi giờ Việt Nam (`getVietnamCurrentWeekStart`, `Asia/Ho_Chi_Minh`) **VÀ** rơi vào **Thứ Hai đến Thứ Sáu (`1 <= weekday <= 5`)**; tuyệt đối không dùng `hasWeeklyScheduleForDate` để nới sang tuần sau.
+  2. Trong đơn hỗn hợp (vừa có ca tự động duyệt vừa có ca chờ duyệt) tại `src/app/dang-ky-phep/actions.ts`, tính riêng `approvedSubstitutionPlan` theo `approvedItems` cho email tự động duyệt.
+- **Phạm vi áp dụng:** [Leave Substitution | Emergency Leave Email | Vietnam Timezone]
 
 ---
 
-### [P0-OPS-12] Dọn `.git/index.lock` Trên OneDrive, Tiền Kiểm `tsc` + Merge Đa Máy & Kiểm Tra HTTP Vercel Bằng Node `fetch`
-- **Ngày ghi nhận:** 2026-12-06
+### [P0-OPS-13] Chuẩn Nạp Lịch Tuần Từ Ảnh An Toàn: Bảo Toàn `KHNV` & Thứ 7, Đúng Enum `manual`/`published` & Không `values.clear` Toàn Bảng
+- **Ngày ghi nhận:** 2026-12-08
 - **Bối cảnh & Nguyên nhân gốc rễ:**
-  1. Tệp `.git/index.lock` 0-byte mồ côi mang thuộc tính OneDrive (`Pinned | ReparsePoint`) có thể kháng lệnh PowerShell `Remove-Item -Force`.
-  2. Khi làm việc luân phiên đa máy trên OneDrive (`Thinkpad X280` / `BSTIEN-LAPTOP`), nhánh `origin/main` dễ phân kỳ với `HEAD` local, đồng thời các chỉnh sửa type mới (như `WeeklyAssignment`, `bhytFocus`, `prefersOvertime`, `CompetencyQuestion.id`) có thể làm fail Vercel build nếu không chạy `tsc --noEmit` trước khi push.
-  3. Trên Windows, `curl.exe` (`exit 60` Schannel) và PowerShell `Invoke-WebRequest` dễ báo lỗi chứng chỉ/redirect 308 khi kiểm tra URL Production Vercel.
+  1. Các kịch bản nạp lịch cũ (`import-schedule-week.mjs`, `import-schedule-week-2026-11-30.mjs`) xóa mọi dòng cùng `weekStart` (làm mất 30 dòng `position-khnv` và lịch Thứ 7 vốn không nằm trên ảnh lịch lâm sàng), ghi sai enum (`manual_import`/`approved` thay vì `manual`/`published`), và gọi `values.clear("weekly_schedule!A:Z")` toàn bảng trước `values.update`.
 - **Quy tắc bắt buộc:**
-  1. Nếu gặp `.git/index.lock` mà `Get-Process git` trống và `Remove-Item -Force` không xóa được, dùng `cmd /c del /f /a ".git\index.lock"` để dọn sạch trước khi chạy lại `git add`/`git commit`.
-  2. Trước khi `git push origin main`, luôn chạy `npx tsc --noEmit` + `npm run build`, sau đó `git fetch origin` và hợp nhất sạch với `origin/main` (ưu tiên giữ bản đầy đủ mới nhất của `scripts/` và `.agents/memory/learnings.md`).
-  3. Sau khi `npx vercel inspect <url>` báo `● Ready`, xác minh mã phản hồi Production bằng `node -e "fetch('<prod-url>').then(r=>console.log('HTTP', r.status, r.statusText))"`.
-- **Phạm vi áp dụng:** [Git Multi-Machine | OneDrive Lock | Vercel CI/CD Verification]
+  1. Khi nạp đè lịch tuần từ ảnh (`scripts/import-schedule-week-*.mjs`), chỉ thay thế dòng thuộc phạm vi `weekStart === targetWeek && date ∈ [T2..T6] && IMPORTED_POSITIONS.has(positionId)` để giữ nguyên vẹn `position-khnv` và Thứ 7.
+  2. Luôn ghi `source = "manual"`, `status = "published"`; cập nhật trực tiếp từ `A1` bằng 1 lệnh `values.update` duy nhất (chỉ `values.clear` phần đuôi thừa nếu số dòng mới ít hơn cũ); kiểm chứng độc lập ngay sau khi ghi (`KHNV_KEPT`, `CONFLICTS_WITH_LEAVE === 0`, số ca theo từng ngày/ca).
+- **Phạm vi áp dụng:** [Weekly Schedule Import | Google Sheets Data Safety | KHNV Preservation]
 
 ---
 
-### [P0-OPS-12] Tách 2 Mảng Định Hướng Độc Lập (Đánh Giá Đa Vị Trí — Tính Thích Ứng & Chuyên Sâu — Khả Năng Bền Vững) & Narrowing Closure TypeScript
-- **Ngày ghi nhận:** 2026-12-06
+### [P0-OPS-12] Tách Biệt Tuyệt Đối Thành Quả Tập Thể Nội Bộ & Ngoài PK, Sửa Tiền Tố `ext:` & Chỉ Dùng `rclone` Trên Máy Local
+- **Ngày ghi nhận:** 2026-12-08
 - **Bối cảnh & Nguyên nhân gốc rễ:**
-  1. Thiết kế cũ gộp `explore` ("Đánh giá đa vị trí") và `specialize` ("Chuyên sâu") thành 2 chế độ loại trừ nhau trên cùng 1 mảng `targets[]` và lọc bỏ `primaryGroup` trong `competency-fallback-bank.ts`, không đáp ứng nghiệp vụ thực tế coi đây là **2 mảng độc lập** (Đánh giá đa vị trí = tính thích ứng; Chuyên sâu = khả năng bền vững lâu dài kể cả ở vị trí chính hiện tại).
-  2. Gán biến ngoài (`tpl`, `activeCrossTarget`) bên trong hàm lồng closure khiến TypeScript control-flow narrowing suy luận sai kiểu `never`/`undefined`; đồng thời nhánh sinh khảo sát on-demand trong `src/app/api/competency/survey/route.ts` cần luôn đồng bộ ánh xạ cấu hình định hướng giống `pregenerate/route.ts` và lược bỏ thông tin định hướng nội bộ khỏi payload trả về trình duyệt Điều dưỡng.
+  1. Trong `src/lib/competency-weekly-report.ts`, nhóm ngoài phòng khám bị nối thừa tiền tố `ext:` (`ext:ext-...`) không khớp với `staffId` gốc (`ext-...`) trên Google Sheets, khiến toàn bộ thành viên ngoài PK bị xếp `not_started` (lệch `9+1` thay vì `10+1`); đồng thời `timelineTrend` không lọc theo `targetMembers` nên đếm nhầm cả `role=admin`.
+  2. Nghiệp vụ yêu cầu cách ly hoàn toàn giữa **Tập thể Nội bộ** và **Tập thể Ngoài PK** để điều dưỡng nội bộ chỉ thấy số liệu/nhận định nội bộ và hoàn toàn không biết nhóm ngoài đang đồng chạy dự án.
+  3. Trên máy local `Thinkpad X280`, người dùng **loại bỏ hoàn toàn ứng dụng OneDrive (`OneDrive.exe`)** và chỉ sử dụng **`rclone`** (`onedrive:`) duy nhất để đồng bộ.
 - **Quy tắc bắt buộc:**
-  1. Giữ logic thuần chuẩn hóa/cân đối ngân sách câu hỏi trong `src/lib/competency-orientation.ts` (`normalizeOrientationEntry`, `buildOrientationConfigFromInput`, `computeOrientationQuestionBudgets`), bảo đảm tương thích ngược dữ liệu `crosstrain-targets` cũ và không đổi `SHEET_HEADERS`.
-  2. Trong hàm chọn câu hỏi (`competency-fallback-bank.ts`), luôn trả về object kết quả từ helper thay vì mutate biến ngoài closure để tránh lỗi TypeScript narrowing trên Vercel build.
-  3. Ẩn hoàn toàn nhãn 2 mảng định hướng ở cả giao diện (`mobile-survey-runner.tsx`) lẫn JSON payload (`survey/route.ts` → `personalFocus`) gửi xuống Điều dưỡng.
-- **Phạm vi áp dụng:** [Competency Orientation | AI Tier 1 Local | Fallback Bank | TypeScript Strict | Privacy]
+  1. Luôn dùng đúng `ext.id` gốc (`ext-...`) cho nhóm ngoài PK trong mọi báo cáo; lọc `timelineTrend` theo đúng tập `targetMemberIds` (loại `admin` và marker `__...__`).
+  2. Lưu tách 3 marker row (`__eval_owner__`, `__eval_team__`, `__eval_team_external__`, không đổi `SHEET_HEADERS`); API `scope=team` tự xác định cohort của người gọi ở server và tuyệt đối không trả thông tin chéo nhóm; email thủ công tách riêng `team_internal` và `team_external`.
+  3. Không nhắc hay đề xuất mở ứng dụng `OneDrive.exe` trên máy local này — mọi thao tác đồng bộ tệp giữa local và đám mây chỉ dùng `rclone` (`onedrive:Projects/NurseScheduler/...`).
+- **Phạm vi áp dụng:** [Competency Weekly Reports | Cohort Privacy Isolation | rclone Sync]
 
 ---
 
@@ -333,11 +331,11 @@
 - **Ngày ghi nhận:** 2026-11-10
 - **Bối cảnh & Nghiệp vụ:** Điều phối các vị trí then chốt (Tiếp nhận, Hồ sơ thời vụ, Hành chính KHNV).
 - **Quy tắc bắt buộc:**
-  1. **Tiếp nhận (Sảnh):** *(Đã cập nhật thay thế bởi `[P0-RULES-03]` từ 12/2026: ĐD Thủy rút khỏi nhóm xoay Tiếp nhận; luôn có Lyna hoặc Phúc Anh và đúng 2 người/ca khi chuyên khoa thiếu.)*
+  1. **Tiếp nhận (Sảnh):**
      - **Vị trí Tiếp nhận đúng 2 nhân sự/ca** (không bố trí dư 3 người).
      - Hiện thời **xoay đều giữa 3 điều dưỡng: Lyna (DD21), Phúc Anh (DD20), Thủy (DD11)** để đảm bảo công bằng và sẵn sàng thay thế khi 1 người vắng.
      - Khi có ≥ 2 người trong nhóm xoay nghỉ cùng ca mới bổ sung người khác và phát cảnh báo.
-  2. **Làm hồ sơ thời vụ (Nhập liệu KSK):** *(Đã cập nhật thay thế bởi `[P0-RULES-03]` từ 12/2026: ĐD Thịnh dừng hoàn toàn vị trí nhập liệu/hỗ trợ hồ sơ KSK.)*
+  2. **Làm hồ sơ thời vụ (Nhập liệu KSK):**
      - **Thịnh (Nguyễn Phú Thịnh - DD10)** chỉ làm công việc hồ sơ theo thời vụ; các tuần tiếp theo vẫn tiếp tục duy trì làm hồ sơ (không điều chuyển sang phòng khám lâm sàng).
   3. **Hành chính KHNV:**
      - **Tú Trang (Đặng Lê Tú Trang - DD01)** CHỈ làm những công việc hành chính tại phòng KHNV (không điều động sang làm hồ sơ KSK hay tiếp nhận).
@@ -460,15 +458,13 @@
      - Khi có đơn nghỉ phép trong tuần (dù tự động duyệt hay quản lý duyệt qua email), hệ thống tự động xác định các vị trí bị khuyết và gán ứng viên thay thế tối ưu nhất (#1, ưu tiên người rảnh ca).
      - Email gửi ĐD Nghĩa hiển thị rõ từng vị trí cùng Người thay thế được chỉ định và nút 1-Click: `⚡ ĐỒNG Ý CÁC VỊ TRÍ THAY THẾ & BÁO NHÂN SỰ` trỏ tới `/api/schedule/substitute-confirm?token=...`.
      - Nhấp link sẽ tự động cập nhật `weeklySchedule` trên Google Sheets (gán nhân sự mới kèm note "Thay thế ĐD [Tên]"), đồng thời gửi email thông báo riêng tới từng nhân sự nhận thêm ca kèm link xem toàn bộ lịch vị trí cá nhân (`/dang-ky-phep?tab=my-schedule`).
-  2. **Cơ cấu điều phối nhân sự & tập huấn chuyên môn (Cập nhật 06/12/2026):**
-     - **ĐD Thịnh (Nguyễn Phú Thịnh - DD10):** Dừng hoàn toàn vị trí nhập liệu / Hỗ trợ hồ sơ KSK; không xếp KSK đè lên các ca lâm sàng (Cấp cứu, Đo sinh hiệu, Nội 2, Nội TK).
-     - **Nhóm Tiếp nhận (Sảnh):**
-       - **Luôn có ít nhất ĐD Lyna (DD21) hoặc ĐD Phúc Anh (DD20)** trong mọi ca để đảm bảo vận hành ổn định.
-       - **Khi nhân sự phòng khám chuyên khoa thiếu** (có người nghỉ ốm/nghỉ phép), Tiếp nhận **chỉ bố trí đúng 2 người/ca** (không giữ dư 3 người/ca).
-       - Khi kèm **ĐD Ngọc Hạnh (DD02)** tập huấn Tiếp nhận trong ngày thiếu người, ưu tiên ghép **1 người cứng (Lyna hoặc Phúc Anh) + Hạnh** (đủ 2 người), giải phóng nhân sự cứng còn lại hỗ trợ lâm sàng/Siêu âm/Đo sinh hiệu.
-     - **ĐD Thủy (Đỗ Thị Thu Thủy - DD11):** Rút khỏi nhóm xoay Tiếp nhận; chuyên trách khu vực Tầng trệt cánh trái (tránh kéo lên Lầu 2 trực Mắt khi Chuyền có thể đảm nhận).
-     - **ĐD Lyna (Nguyễn Lyna - DD21):** Nòng cốt nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
+  2. **Cơ cấu điều phối nhân sự & tập huấn chuyên môn:**
+     - **ĐD Hạnh (Ngọc Hạnh - DD02):** Bắt đầu tập huấn tại khâu Tiếp nhận sảnh.
+     - **ĐD Thịnh (Nguyễn Phú Thịnh - DD10):** Dừng làm hồ sơ KSK; rút tên khỏi vị trí Nhập liệu KSK; tạm thời không phân công vị trí cố định trên lịch nền.
+     - **ĐD Thủy (Đỗ Thị Thu Thủy - DD11):** Rút khỏi nhóm xoay Tiếp nhận; chuyển sang hoạt động chuyên trách tại toàn bộ khu vực Tầng trệt bên Trái (tùy tình hình mở phòng khám lâm sàng).
+     - **ĐD Lyna (Nguyễn Lyna - DD21):** Tiếp tục ở nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
      - **ĐD Bích Thảo (Trần Bích Thảo - DD09):** Thường trực phòng Siêu âm (P1.6), đồng thời tập huấn thêm tại Đo sinh hiệu.
+     - **Nhóm Tiếp nhận mới:** Xoay chính giữa Lyna (DD21) và Phúc Anh (DD20), bắt đầu kèm ĐD Ngọc Hạnh (DD02) tập huấn.
 - **Phạm vi áp dụng:** [Schedule Rules | Room Assignment | Substitution Logic | Email Notification]
 
 ---

@@ -5,8 +5,10 @@ import {
   ClipboardCheck,
   Compass,
   HeartPulse,
+  Package,
   Sparkles,
 } from "lucide-react";
+import { getRoomsForStaff } from "@/lib/vtyt-assignments";
 import { signIn } from "@/auth";
 import { getAppData } from "@/lib/repository";
 import { getUserContext, redirectIfExternalOnly } from "@/lib/session";
@@ -92,6 +94,10 @@ export default async function PersonalMobileHubPage({ searchParams }: PageProps)
         .slice(0, 4)
     : [];
 
+  const assignedVtytRooms = currentStaff
+    ? getRoomsForStaff(currentStaff.id, currentStaff.email)
+    : [];
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50/70 via-slate-50 to-white pb-24 md:pb-12">
       <header className="sticky top-0 z-30 border-b border-teal-100/80 bg-white/85 backdrop-blur-md">
@@ -113,6 +119,12 @@ export default async function PersonalMobileHubPage({ searchParams }: PageProps)
           </div>
 
           <div className="hidden md:flex items-center gap-2">
+            <Link
+              href="/vtyt"
+              className="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100/70"
+            >
+              VTYT tiêu hao
+            </Link>
             <Link
               href="/dang-ky-phep"
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -182,8 +194,22 @@ export default async function PersonalMobileHubPage({ searchParams }: PageProps)
           </div>
         </Link>
 
-        {/* 3 lối tắt nhanh trên Mobile */}
-        <div className="grid grid-cols-3 gap-2.5">
+        {/* 4 lối tắt nhanh trên Mobile */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <Link
+            href="/vtyt"
+            className="glass-card rounded-2xl p-3.5 text-center border-teal-200/80 hover:border-teal-400 transition"
+          >
+            <Package className="mx-auto h-5 w-5 text-teal-600" />
+            <p className="mt-1.5 text-xs font-bold text-slate-800">
+              VTYT phòng tôi
+            </p>
+            {assignedVtytRooms.length > 0 && (
+              <p className="mt-0.5 text-[10px] text-teal-700 truncate">
+                {assignedVtytRooms.map((r) => r.roomName).join(", ")}
+              </p>
+            )}
+          </Link>
           <Link
             href="/dang-ky-phep?tab=register"
             className="glass-card rounded-2xl p-3.5 text-center hover:border-teal-300 transition"
