@@ -48,7 +48,7 @@ describe("Từ điển Tooltip từ viết tắt nước ngoài (Khảo sát Nă
   it("renderMagazineEmailHtml chèn <abbr title=...> giải thích từ viết tắt nước ngoài trong Tập san", () => {
     const issue2 = PLANNED_ISSUES_02_TO_07.find((i) => i.issueNumber === 2)!;
     const html = renderMagazineEmailHtml(issue2, {
-      baseUrl: "https://nurse-scheduler-flax.vercel.app",
+      appBaseUrl: "https://nurse-scheduler-flax.vercel.app",
     });
     expect(html).toContain("<abbr title=");
     expect(html).toContain("Acknowledge");
