@@ -17,6 +17,7 @@ import { PositionMatrix } from "@/components/position-matrix";
 import { SubmitButton } from "@/components/submit-button";
 import { SurfaceSection } from "@/components/surface-section";
 import { TemplateAssignmentForm } from "@/components/template-assignment-form";
+import { VnDatePicker } from "@/components/ui/vn-date-picker";
 import { DEFAULT_SCHEDULE_RULES, SHIFT_LABELS, WEEKDAY_LABELS } from "@/lib/constants";
 import { getNextWeekStart } from "@/lib/date";
 import { getAppData } from "@/lib/repository";
@@ -382,16 +383,17 @@ export default async function TemplatePage({ searchParams }: TemplatePageProps) 
               <form action={saveHolidayAction} className="mt-4 grid gap-4 border-t border-slate-200 pt-5">
                 <input type="hidden" name="returnTo" value={`/template?day=${selectedDay}&shift=${selectedShift}`} />
                 <div className="grid grid-cols-2 gap-4">
-                  <label className="space-y-2 text-sm text-slate-700">
-                    <span className="font-medium">Ngày</span>
-                    <input
-                      type="date"
+                  <div className="space-y-2 text-sm text-slate-700">
+                    <span className="font-medium block">Ngày (dd/mm/yyyy)</span>
+                    <VnDatePicker
                       name="date"
+                      accent="teal"
+                      ariaLabel="Ngày nghỉ lễ (dd/mm/yyyy)"
                       className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-teal-500"
                       required
                       disabled={!editable}
                     />
-                  </label>
+                  </div>
                   <label className="space-y-2 text-sm text-slate-700">
                     <span className="font-medium">Tên ngày lễ</span>
                     <input

@@ -20,6 +20,7 @@ import type {
   Citation,
   CommunicationScript,
 } from "@/lib/magazine-types";
+import { VnDatePicker } from "@/components/ui/vn-date-picker";
 
 interface IssueEditorProps {
   initialIssue: MagazineIssue;
@@ -341,13 +342,14 @@ export function IssueEditor({ initialIssue }: IssueEditorProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-              Ngày xuất bản dự kiến:
-            </label>
-            <input
-              type="date"
+            <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              Ngày xuất bản dự kiến (dd/mm/yyyy):
+            </span>
+            <VnDatePicker
               value={issue.publishDate}
-              onChange={(e) => handleBasicChange("publishDate", e.target.value)}
+              onChange={(iso) => handleBasicChange("publishDate", iso)}
+              accent="teal"
+              ariaLabel="Ngày xuất bản dự kiến (dd/mm/yyyy)"
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500"
             />
           </div>

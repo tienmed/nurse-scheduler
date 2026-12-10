@@ -9,6 +9,7 @@ import type { LeaveReason, LeaveRecord, LeaveShift, StaffMember } from "@/lib/ty
 import { submitLeavePortalAction } from "@/app/dang-ky-phep/actions";
 import { ADVANCE_LEAVE_LOCK_DAYS, evaluateSlotQuota } from "@/lib/leave-logic";
 import { isStudyStaff as checkIsStudyStaff } from "@/lib/study-staff";
+import { VnDatePicker } from "@/components/ui/vn-date-picker";
 
 interface SlotItem {
   id: string;
@@ -486,30 +487,26 @@ export function FlexibleLeaveForm({
               Chọn nhanh khoảng ngày liên tục (Loại bỏ Thứ 7, CN)
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="space-y-1 text-xs text-slate-700">
+              <div className="space-y-1 text-xs text-slate-700">
                 <span className="font-semibold block">Từ ngày (dd/mm/yyyy)</span>
-                <input
-                  type="date"
+                <VnDatePicker
                   value={rangeFromDate}
-                  onChange={(e) => setRangeFromDate(e.target.value)}
+                  onChange={setRangeFromDate}
+                  accent="indigo"
+                  ariaLabel="Từ ngày (dd/mm/yyyy)"
                   className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 font-medium"
                 />
-                <span className="block text-[11px] font-semibold text-indigo-700">
-                  {rangeFromDate ? format(parseISO(rangeFromDate), "dd/MM/yyyy") : "Chưa chọn ngày"}
-                </span>
-              </label>
-              <label className="space-y-1 text-xs text-slate-700">
+              </div>
+              <div className="space-y-1 text-xs text-slate-700">
                 <span className="font-semibold block">Đến ngày (dd/mm/yyyy)</span>
-                <input
-                  type="date"
+                <VnDatePicker
                   value={rangeToDate}
-                  onChange={(e) => setRangeToDate(e.target.value)}
+                  onChange={setRangeToDate}
+                  accent="indigo"
+                  ariaLabel="Đến ngày (dd/mm/yyyy)"
                   className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 font-medium"
                 />
-                <span className="block text-[11px] font-semibold text-indigo-700">
-                  {rangeToDate ? format(parseISO(rangeToDate), "dd/MM/yyyy") : "Chưa chọn ngày"}
-                </span>
-              </label>
+              </div>
               <label className="space-y-1 text-xs text-slate-700">
                 <span className="font-semibold block">Áp dụng ca</span>
                 <select
@@ -603,18 +600,16 @@ export function FlexibleLeaveForm({
                   <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                     {/* Ngày */}
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-600 block">
+                      <span className="text-[11px] font-semibold text-slate-600 block">
                         Ngày nghỉ (dd/mm/yyyy)
-                      </label>
-                      <input
-                        type="date"
+                      </span>
+                      <VnDatePicker
                         value={slot.date}
-                        onChange={(e) => handleUpdateSlot(slot.id, "date", e.target.value)}
+                        onChange={(iso) => handleUpdateSlot(slot.id, "date", iso)}
+                        accent="teal"
+                        ariaLabel="Ngày nghỉ (dd/mm/yyyy)"
                         className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500 font-medium"
                       />
-                      <span className="block text-[11px] font-semibold text-teal-700">
-                        {slot.date ? format(parseISO(slot.date), "dd/MM/yyyy") : "Chưa chọn ngày"}
-                      </span>
                     </div>
 
                     {/* Buổi */}
