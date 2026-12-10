@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { format, parseISO, isBefore, eachDayOfInterval } from "date-fns";
 import { vi } from "date-fns/locale";
 import { Calendar, Plus, Trash2, AlertTriangle, CheckCircle2, Clock, Send, Sparkles, UserCog, ExternalLink, FileText, Lock } from "lucide-react";
@@ -79,6 +79,7 @@ export function FlexibleLeaveForm({
     : yearlyStats;
 
   const [mode, setMode] = useState<"individual" | "range">("individual");
+  const slotSeqRef = useRef(1);
   const [slots, setSlots] = useState<SlotItem[]>([
     {
       id: "slot-initial-1",
@@ -236,9 +237,10 @@ export function FlexibleLeaveForm({
     if (remaining.length > 0) {
       setSlots(remaining);
     } else {
+      slotSeqRef.current += 1;
       setSlots([
         {
-          id: `slot-${Date.now()}`,
+          id: `slot-reset-${slotSeqRef.current}`,
           date: "",
           shift: "full-day",
           reason: effectiveIsStudyStaff ? "dihoc" : "phep",
