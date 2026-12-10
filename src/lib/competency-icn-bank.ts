@@ -139,7 +139,7 @@ export const ICN_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     excludeGroups: ["dieu_duong_tong_quat"],
     targetTier: 2,
     scenario:
-      "Sau nhiều ngày liên tiếp lượng khách tăng cao và phải kiêm nhiệm hỗ trợ, không khí trao đổi giữa vài đồng nghiệp quanh {position} trở nên căng thẳng, xuất hiện lời nói cộc lốc khiến một đồng nghiệp trẻ có dấu hiệu mệt mỏi, thu mình.",
+      "Sau nhiều ngày liên tiếp lượng khách tăng cao và phải kiêm nhiệm hỗ trợ, không khí trao đổi giữa vài đồng nghiệp tại bộ phận {position} trở nên căng thẳng, xuất hiện lời nói cộc lốc khiến một đồng nghiệp trẻ có dấu hiệu mệt mỏi, thu mình.",
     prompt: "Bạn sẽ ứng xử thế nào để giảm căng thẳng và giữ gìn môi trường làm việc tôn trọng?",
     sourceRef: "ICN Policy Brief (07/2026) — Burnout Prevention & Combating Workplace Incivility (Tower et al., 2024)",
     levels: {

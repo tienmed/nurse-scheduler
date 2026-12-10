@@ -2441,20 +2441,29 @@ export function buildFallbackQuestions(
     return true;
   });
 
-  // Kho câu hỏi tăng dần cho nhiều vị trí mục tiêu phát triển / đào tạo chéo (explore hoặc specialize)
+  // Kho câu hỏi tăng dần cho nhiều vị trí mục tiêu phát triển / đào tạo chéo (2 mảng độc lập adaptability + sustainability hoặc legacy)
+  const dualTrackTargets = [
+    ...(profile.adaptabilityTargets || []),
+    ...(profile.sustainabilityTargets || []),
+  ];
+  const dedupedDualTargets = Array.from(
+    new Map(dualTrackTargets.map((t) => [t.positionId || `${t.group}:${t.positionName}`, t])).values(),
+  );
   const orientationTargets =
-    profile.orientationTargets && profile.orientationTargets.length > 0
-      ? profile.orientationTargets.filter((t) => t.group !== profile.primaryGroup)
-      : profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
-        ? [
-            {
-              positionId: profile.crossTrainingTargetPositionId || "",
-              positionName: profile.crossTrainingTargetPositionName || "",
-              group: profile.crossTrainingTargetGroup,
-              bennerLevel: profile.crossTrainingBennerLevel ?? 1.5,
-            },
-          ]
-        : [];
+    dedupedDualTargets.length > 0
+      ? dedupedDualTargets
+      : profile.orientationTargets && profile.orientationTargets.length > 0
+        ? profile.orientationTargets.filter((t) => t.group !== profile.primaryGroup)
+        : profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
+          ? [
+              {
+                positionId: profile.crossTrainingTargetPositionId || "",
+                positionName: profile.crossTrainingTargetPositionName || "",
+                group: profile.crossTrainingTargetGroup,
+                bennerLevel: profile.crossTrainingBennerLevel ?? 1.5,
+              },
+            ]
+          : [];
   const orientationMode = profile.orientationMode || (orientationTargets.length > 1 ? "explore" : "specialize");
 
   const crossPoolsByTarget = orientationTargets.map((target) => {
