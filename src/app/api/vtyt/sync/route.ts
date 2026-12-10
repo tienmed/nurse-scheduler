@@ -20,6 +20,7 @@ const detailSchema = z.object({
   mayte: z.string(),
   qty: z.number(),
   source: z.enum(["phauthuat", "tutruc"]),
+  enteredBy: z.string().optional(),
   serviceName: z.string().optional(),
 });
 

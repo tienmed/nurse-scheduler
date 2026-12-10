@@ -280,10 +280,12 @@ function computeMonthReports(monthKey, now) {
       ISNULL(d.MADUOCBV, ISNULL(d.MADUOC, CAST(ctct.DUOC_ID AS VARCHAR(20)))) AS MADUOC,
       COALESCE(d.TENDUOCDAYDU, d.TENHANG, N'VTYT #' + CAST(ctct.DUOC_ID AS NVARCHAR(20))) AS TENDUOC,
       ISNULL(d.DONVITINH, N'') AS DONVITINH,
+      ISNULL(nv.TENNHANVIEN, N'Không rõ') AS NGUOI_NHAP,
       CAST(COALESCE(ctct.SOLUONGTHUCTE, ctct.SOLUONGYEUCAU, 0) AS FLOAT) AS SOLUONG
     FROM TT_DUOC_CHUNGTU ct
     JOIN TT_DUOC_CHUNGTU_CHITIET ctct ON ct.CHUNGTU_ID = ctct.CHUNGTU_ID
     JOIN TM_DUOC d ON ctct.DUOC_ID = d.DUOC_ID
+    LEFT JOIN TM_NHANVIEN nv ON ct.NGUOITAO_ID = nv.NHANVIEN_ID
     WHERE ct.NGAYCHUNGTU >= '${startIso}'
       AND (ct.KHOXUAT_ID IN (${khoIn}) OR ct.KHONHAP_ID IN (${khoIn}))
       AND COALESCE(ctct.SOLUONGTHUCTE, ctct.SOLUONGYEUCAU, 0) > 0
@@ -302,10 +304,12 @@ function computeMonthReports(monthKey, now) {
       ISNULL(d.DONVITINH, N'') AS DONVITINH,
       CONVERT(VARCHAR(10), COALESCE(v.NGAYSUDUNG, v.NGAYTAO), 23) AS NGAY_ISO,
       ISNULL(bn.MAYTE, N'Không rõ') AS MAYTE,
+      ISNULL(nv.TENNHANVIEN, N'Không rõ') AS NGUOI_NHAP,
       ISNULL(v.TENDICHVU, ISNULL(dv.TENDICHVU, N'')) AS TENDICHVU,
       CAST(v.SOLUONG AS FLOAT) AS SOLUONG
     FROM TT_PHAUTHUAT_VTYT v
     JOIN TM_DUOC d ON v.DUOC_ID = d.DUOC_ID
+    LEFT JOIN TM_NHANVIEN nv ON v.NGUOITAO_ID = nv.NHANVIEN_ID
     LEFT JOIN TT_PHAUTHUAT_YEUCAU pty ON v.PHAUTHUAT_ID = pty.PHAUTHUAT_ID
     LEFT JOIN TT_DVYEUCAU yc ON pty.DVYEUCAU_ID = yc.DVYEUCAU_ID
     LEFT JOIN TM_DICHVU dv ON yc.DICHVU_ID = dv.DICHVU_ID
@@ -390,6 +394,7 @@ function computeMonthReports(monthKey, now) {
             mayte: "Xuất tủ trực",
             qty,
             source: "tutruc",
+            enteredBy: m.NGUOI_NHAP ? String(m.NGUOI_NHAP).trim() : "Không rõ",
           });
         }
       }
@@ -410,6 +415,7 @@ function computeMonthReports(monthKey, now) {
         mayte: String(p.MAYTE || "Không rõ"),
         qty,
         source: "phauthuat",
+        enteredBy: p.NGUOI_NHAP ? String(p.NGUOI_NHAP).trim() : "Không rõ",
         serviceName: p.TENDICHVU ? String(p.TENDICHVU) : undefined,
       });
     }

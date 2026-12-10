@@ -125,8 +125,10 @@ export function PersonalVtytDashboard({
         if (kw) {
           const hitName = item.name.toLowerCase().includes(kw);
           const hitCode = item.code.toLowerCase().includes(kw);
-          const hitMayte = item.details.some((d) =>
-            d.mayte.toLowerCase().includes(kw),
+          const hitMayte = item.details.some(
+            (d) =>
+              d.mayte.toLowerCase().includes(kw) ||
+              (d.enteredBy || "").toLowerCase().includes(kw),
           );
           if (!hitName && !hitCode && !hitMayte) return false;
         }
@@ -388,7 +390,7 @@ export function PersonalVtytDashboard({
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Tìm tên VTYT hoặc Mã Y tế..."
+              placeholder="Tìm VTYT, Mã Y tế, người nhập..."
               className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-400 focus:outline-none"
             />
           </div>
@@ -639,6 +641,7 @@ function VtytItemAccordionRow({
                     <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                       <th className="px-3 py-2">Ngày nhập</th>
                       <th className="px-3 py-2">Mã Y tế</th>
+                      <th className="px-3 py-2">Người nhập</th>
                       <th className="px-3 py-2 text-right">Số lượng</th>
                     </tr>
                   </thead>
@@ -656,10 +659,13 @@ function VtytItemAccordionRow({
                             {d.mayte}
                           </span>
                           {d.serviceName && (
-                            <span className="block text-[10px] text-slate-500 truncate max-w-[200px]">
+                            <span className="block text-[10px] text-slate-500 truncate max-w-[180px]">
                               {d.serviceName}
                             </span>
                           )}
+                        </td>
+                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">
+                          {d.enteredBy || "Không rõ"}
                         </td>
                         <td className="px-3 py-2 text-right font-mono font-bold text-teal-700 whitespace-nowrap">
                           {formatQty(d.qty)}{" "}

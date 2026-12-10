@@ -24,6 +24,8 @@ export interface VtytUsageDetail {
   qty: number;
   /** Nguồn dữ liệu: thủ thuật gắn BN hay xuất tủ trực */
   source: "phauthuat" | "tutruc";
+  /** Họ tên người nhập liệu trên HIS (TM_NHANVIEN.TENNHANVIEN) */
+  enteredBy?: string;
   /** Tên dịch vụ kỹ thuật (nếu có) */
   serviceName?: string;
 }
