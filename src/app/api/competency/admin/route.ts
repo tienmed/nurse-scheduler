@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppData, upsertExternalSubscriber } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
   aggregateStaffStrategicProfile,
@@ -35,23 +35,7 @@ import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
-async function checkManagerAccess() {
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (!authEnabled) return { allowed: true, user };
-  if (!user) return { allowed: false, user: null };
-  const allowed =
-    user.role === "admin" ||
-    user.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has(user.email.toLowerCase());
-  return { allowed, user };
-}
+const checkManagerAccess = checkCompetencyManagerAccess;
 
 function formatAdminWeekRangeLabel(weekKey: string): string {
   const parts = weekKey.split("-").map(Number);

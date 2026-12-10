@@ -11,7 +11,12 @@ Tài liệu này định nghĩa các khái niệm cốt lõi và tên gọi chu�
 - **`VtytStore`**: Domain store quản lý báo cáo vật tư y tế tiêu hao và tồn tủ trực hàng tháng theo 23 phòng chuyên khoa; gọi qua **seam** của `SheetDocumentStore` và không phụ thuộc chéo vào `competency-store`.
 - **`PushSubscriptionStore`**: Domain store quản lý danh sách đăng ký PWA Web Push trên thiết bị di động cá nhân; gọi qua **seam** của `SheetDocumentStore` và tách biệt khỏi miền Khảo sát Năng lực.
 
-## 2. Miền Nghiệp vụ Phòng khám Ngoại trú (Domain Concepts)
+## 2. Nhận diện Actor & Phân quyền Đa kênh (Identity & Access)
+
+- **`ActorResolver`**: Deep module thuần in-process (`src/lib/actor-resolver.ts`) giải quyết trọn gói danh tính người dùng từ 3 kênh xác thực theo thứ tự ưu tiên (`?t=` HMAC token → OTP cookie → Google OAuth session / demo local), đối chiếu nhân sự nội bộ vs ngoài PK và tính tập quyền (`isManager`, `isProjectOwner`, `canViewAllVtyt`, `isExternalOnly`). Tách biệt hoàn toàn khỏi `cookies()`/`auth()` của Next.js để test toàn bộ ma trận quyền in-process.
+- **`ResolvedActor`**: Kết quả chuẩn hóa trả về từ `ActorResolver`, bao gồm nguồn xác thực (`source`), `staffId`, `staffName`, `email`, `cohort` (`internal` | `external`), hồ sơ nhân sự gắn kèm và đối tượng `capabilities`.
+
+## 3. Miền Nghiệp vụ Phòng khám Ngoại trú (Domain Concepts)
 
 - **Điều dưỡng Nội bộ (`internal`)**: Nhân sự điều dưỡng thuộc biên chế phân phòng trực tự động của phòng khám trong tab `staff`.
 - **Điều dưỡng RHM (`RHM`)**: Điều dưỡng Phòng khám Răng Hàm Mặt lưu trong `externalSubscribers`, làm chuyên môn RHM và dùng chung hệ thống vận hành (HIS, BHYT/BHXH, KSNK, SYT v2.0).

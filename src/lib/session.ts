@@ -1,9 +1,36 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import {
+  canAccessPushSubscription,
+  getCompetencyManagerEmails,
+  getProjectOwnerEmails,
+  isManagerUserPure,
+  isProjectOwnerEmailPure,
+  resolveActorFromCredentials,
+  type ActorCapabilities,
+  type ResolvedActor,
+} from "@/lib/actor-resolver";
 import { isAuthConfigured } from "@/lib/env";
 import { getAppData } from "@/lib/repository";
-import { isExternalOnlyParticipant } from "@/lib/competency-otp";
-import type { Role, SessionUser } from "@/lib/types";
+import {
+  isExternalOnlyParticipant,
+  readCompetencySessionFromCookies,
+} from "@/lib/competency-otp";
+import {
+  verifyCompetencyAccessToken,
+  type CompetencyAccessTokenPayload,
+} from "@/lib/competency-token";
+import type { AppData, Role, SessionUser } from "@/lib/types";
+
+type OtpSessionValue = Awaited<ReturnType<typeof readCompetencySessionFromCookies>>;
+
+export {
+  canAccessPushSubscription,
+  getCompetencyManagerEmails,
+  getProjectOwnerEmails,
+  type ActorCapabilities,
+  type ResolvedActor,
+};
 
 interface RequiredUserContext {
   authEnabled: boolean;
@@ -110,30 +137,14 @@ export async function redirectIfExternalOnly(email: string | null | undefined): 
  * [QWEN3] Danh sách email Chủ trì dự án được phép truy cập module Lộ trình kín (/lo-trinh-kin).
  * Tuyệt đối tách biệt khỏi danh sách admin/coordinator chung (chặn cả nghiadn.pk@pnt.edu.vn và mọi ĐD khác).
  */
-const DEFAULT_PROJECT_OWNER_EMAILS = [
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-];
-
-export function getProjectOwnerEmails(): string[] {
-  const raw = process.env.PROJECT_OWNER_EMAILS || "";
-  const fromEnv = raw
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
-  return fromEnv.length > 0 ? fromEnv : DEFAULT_PROJECT_OWNER_EMAILS;
-}
-
 export function isProjectOwnerEmail(
   email: string | null | undefined,
   options?: { allowDemoLocal?: boolean },
 ): boolean {
-  const normalized = (email ?? "").trim().toLowerCase();
-  if (!normalized) return false;
-  if (options?.allowDemoLocal && normalized === "admin@nurseflow.local" && !isAuthConfigured()) {
-    return true;
-  }
-  return getProjectOwnerEmails().includes(normalized);
+  return isProjectOwnerEmailPure(email, {
+    authEnabled: isAuthConfigured(),
+    allowDemoLocal: options?.allowDemoLocal,
+  });
 }
 
 export async function getProjectOwnerContext(): Promise<
@@ -146,4 +157,76 @@ export async function getProjectOwnerContext(): Promise<
   }
   const allowed = isProjectOwnerEmail(ctx.user.email, { allowDemoLocal: !ctx.authEnabled });
   return allowed ? { allowed: true, user: ctx.user } : { allowed: false, user: ctx.user };
+}
+
+/**
+ * [QWEN3] Thin Next.js adapter kiểm tra quyền Quản lý/Điều phối Khảo sát Năng lực
+ * (dùng chung 1 nguồn COMPETENCY_MANAGER_EMAILS duy nhất).
+ */
+export async function checkCompetencyManagerAccess(): Promise<{
+  allowed: boolean;
+  user: SessionUser | null;
+}> {
+  const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+  const allowed = isManagerUserPure(authEnabled, user);
+  return { allowed, user };
+}
+
+/**
+ * [QWEN3] Thin Next.js adapter giải quyết Actor thống nhất từ ?t= HMAC token, OTP cookie, hoặc OAuth session.
+ */
+export async function resolveRequestActor(options?: {
+  request?: Request;
+  token?: string | null;
+  appData?: AppData;
+}): Promise<{
+  actor: ResolvedActor | null;
+  authEnabled: boolean;
+  oauthUser: SessionUser | null;
+  otpSession: OtpSessionValue;
+  tokenPayload: CompetencyAccessTokenPayload | null;
+  appData: AppData | null;
+}> {
+  const tokenRaw =
+    options?.token !== undefined
+      ? options.token
+      : options?.request
+        ? new URL(options.request.url).searchParams.get("t")
+        : null;
+  const tokenPayload = verifyCompetencyAccessToken(tokenRaw);
+  const otpSession = await readCompetencySessionFromCookies();
+  const { authEnabled, user: oauthUser } = await getUserContext({
+    required: false,
+    allowExternalOnly: true,
+  });
+
+  if (authEnabled && !oauthUser && !tokenPayload && !otpSession) {
+    return {
+      actor: null,
+      authEnabled,
+      oauthUser,
+      otpSession,
+      tokenPayload,
+      appData: options?.appData ?? null,
+    };
+  }
+
+  const appData = options?.appData ?? (await getAppData({ ignoreHorizon: true }));
+  const actor = resolveActorFromCredentials({
+    authEnabled,
+    oauthUser,
+    otpSession,
+    tokenPayload,
+    staff: appData.staff,
+    externalSubscribers: appData.externalSubscribers || [],
+  });
+
+  return {
+    actor,
+    authEnabled,
+    oauthUser,
+    otpSession,
+    tokenPayload,
+    appData,
+  };
 }

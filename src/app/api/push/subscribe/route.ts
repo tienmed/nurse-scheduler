@@ -1,87 +1,17 @@
 import { NextResponse } from "next/server";
-import { verifyCompetencyAccessToken } from "@/lib/competency-token";
-import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import {
   listWebPushSubscriptions,
   removeWebPushSubscription,
   upsertWebPushSubscription,
 } from "@/lib/push-subscription-store";
 import { getVapidPublicKey, isWebPushConfigured } from "@/lib/push-service";
-import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { resolveRequestActor } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-async function resolvePushActor(request: Request): Promise<{
-  staffId: string;
-  staffName: string;
-  email: string;
-} | null> {
-  const reqUrl = new URL(request.url);
-  const tokenPayload = verifyCompetencyAccessToken(reqUrl.searchParams.get("t"));
-  const otpSession = await readCompetencySessionFromCookies();
-  const { authEnabled, user } = await getUserContext({ required: false });
-
-  if (authEnabled && !user && !tokenPayload && !otpSession) {
-    return null;
-  }
-
-  const email = (tokenPayload?.email || otpSession?.email || user?.email || "").trim().toLowerCase();
-  const appData = await getAppData({ ignoreHorizon: true });
-
-  if (tokenPayload?.staffId) {
-    const matchedStaff = appData.staff.find((s) => s.id === tokenPayload.staffId);
-    if (matchedStaff) {
-      return {
-        staffId: matchedStaff.id,
-        staffName: matchedStaff.name,
-        email: matchedStaff.email?.trim().toLowerCase() || email,
-      };
-    }
-    const matchedExt = (appData.externalSubscribers || []).find(
-      (e) => e.id === tokenPayload.staffId,
-    );
-    if (matchedExt) {
-      return {
-        staffId: matchedExt.id,
-        staffName: matchedExt.name,
-        email: matchedExt.email.trim().toLowerCase(),
-      };
-    }
-  }
-
-  if (email) {
-    const matchedStaff = appData.staff.find(
-      (s) => s.email?.trim().toLowerCase() === email,
-    );
-    if (matchedStaff) {
-      return {
-        staffId: matchedStaff.id,
-        staffName: matchedStaff.name,
-        email: matchedStaff.email?.trim().toLowerCase() || email,
-      };
-    }
-    const matchedExt = (appData.externalSubscribers || []).find(
-      (e) => e.email.trim().toLowerCase() === email,
-    );
-    if (matchedExt) {
-      return {
-        staffId: matchedExt.id,
-        staffName: matchedExt.name,
-        email: matchedExt.email.trim().toLowerCase(),
-      };
-    }
-  }
-
-  if (user) {
-    return {
-      staffId: user.email?.toLowerCase() || "current-user",
-      staffName: user.name || user.email || "Người dùng NurseFlow",
-      email: user.email?.toLowerCase() || "",
-    };
-  }
-
-  return null;
+async function resolvePushActor(request: Request) {
+  const { actor } = await resolveRequestActor({ request });
+  return actor;
 }
 
 export async function GET(request: Request) {

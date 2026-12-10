@@ -1,28 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { listExpertPanelActivityLogs } from "@/lib/competency-store";
 import { buildPeriodicExpertGovernanceReport } from "@/lib/independent-expert-panel";
 import type { ExpertPanelStage } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
-async function checkManagerAccess() {
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (!authEnabled) return { allowed: true, user };
-  if (!user) return { allowed: false, user: null };
-  const allowed =
-    user.role === "admin" ||
-    user.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has(user.email.toLowerCase());
-  return { allowed, user };
-}
+const checkManagerAccess = checkCompetencyManagerAccess;
 
 const VALID_STAGES = new Set<ExpertPanelStage>([
   "question_audit",

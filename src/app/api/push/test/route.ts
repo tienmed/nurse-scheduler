@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { verifyCompetencyAccessToken } from "@/lib/competency-token";
-import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import {
   listWebPushSubscriptions,
   pruneWebPushSubscriptions,
@@ -9,7 +7,7 @@ import {
   isWebPushConfigured,
   sendWebPushToSubscription,
 } from "@/lib/push-service";
-import { getUserContext } from "@/lib/session";
+import { canAccessPushSubscription, resolveRequestActor } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +15,9 @@ export async function POST(request: Request) {
   try {
     const reqUrl = new URL(request.url);
     const tokenRaw = reqUrl.searchParams.get("t");
-    const tokenPayload = verifyCompetencyAccessToken(tokenRaw);
-    const otpSession = await readCompetencySessionFromCookies();
-    const { authEnabled, user } = await getUserContext({ required: false });
+    const { actor } = await resolveRequestActor({ request, token: tokenRaw });
 
-    if (authEnabled && !user && !tokenPayload && !otpSession) {
+    if (!actor) {
       return NextResponse.json(
         { ok: false, error: "Chưa xác thực người dùng." },
         { status: 401 },
@@ -53,6 +49,16 @@ export async function POST(request: Request) {
           error: "Thiết bị chưa được đăng ký nhận thông báo. Hãy bấm Bật thông báo trước.",
         },
         { status: 404 },
+      );
+    }
+
+    if (!canAccessPushSubscription(actor, targetSub)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Không có quyền gửi thử thông báo tới thiết bị của tài khoản khác.",
+        },
+        { status: 403 },
       );
     }
 

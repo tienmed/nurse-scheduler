@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { resolveRequestActor } from "@/lib/session";
 import {
   formatMonthKeyVn,
   getCurrentVnMonthKey,
@@ -19,11 +18,6 @@ export const dynamic = "force-dynamic";
  * (Quản trị/Điều phối được xem toàn bộ 14 điều dưỡng & 23 phòng).
  */
 export async function GET(req: NextRequest) {
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (authEnabled && !user) {
-    return NextResponse.json({ ok: false, error: "Chưa đăng nhập" }, { status: 401 });
-  }
-
   try {
     const monthParam = req.nextUrl.searchParams.get("month")?.trim() || "";
     const monthKey = /^\d{4}-\d{2}$/.test(monthParam)
@@ -31,21 +25,17 @@ export async function GET(req: NextRequest) {
       : getCurrentVnMonthKey();
     const requestedStaffId = req.nextUrl.searchParams.get("staffId")?.trim() || "";
 
-    const [appData, vtytStore] = await Promise.all([
-      getAppData({ ignoreHorizon: true }),
+    const [{ actor }, vtytStore] = await Promise.all([
+      resolveRequestActor({ request: req }),
       loadVtytMonthlyStore(monthKey),
     ]);
 
-    const userEmail = (user?.email || "").toLowerCase();
-    const currentStaff = appData.staff.find(
-      (s) => s.email?.toLowerCase() === userEmail,
-    );
-    const canViewAll =
-      !authEnabled ||
-      user?.role === "admin" ||
-      user?.role === "coordinator" ||
-      currentStaff?.role === "admin" ||
-      currentStaff?.role === "coordinator";
+    if (!actor || actor.capabilities.isExternalOnly) {
+      return NextResponse.json({ ok: false, error: "Chưa đăng nhập" }, { status: 401 });
+    }
+
+    const currentStaff = actor.staffMember;
+    const canViewAll = actor.capabilities.canViewAllVtyt;
 
     let filter: { staffId?: string; staffEmail?: string } | undefined;
     if (canViewAll) {
@@ -56,8 +46,8 @@ export async function GET(req: NextRequest) {
       }
     } else {
       filter = {
-        staffId: currentStaff?.id,
-        staffEmail: userEmail,
+        staffId: actor.staffMember?.id,
+        staffEmail: actor.email,
       };
     }
 

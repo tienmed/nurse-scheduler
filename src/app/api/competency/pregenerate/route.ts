@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import {
   classifyPositionGroup,
@@ -21,13 +21,6 @@ import type { CompetencySurvey } from "@/lib/types";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
 async function isAuthorizedRequest(request: Request): Promise<boolean> {
   const cronSecret = (
     process.env.CRON_SECRET ||
@@ -45,14 +38,8 @@ async function isAuthorizedRequest(request: Request): Promise<boolean> {
     return true;
   }
 
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (!authEnabled) return true;
-  if (!user) return false;
-  return (
-    user.role === "admin" ||
-    user.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has(user.email.toLowerCase())
-  );
+  const { allowed } = await checkCompetencyManagerAccess();
+  return allowed;
 }
 
 /**

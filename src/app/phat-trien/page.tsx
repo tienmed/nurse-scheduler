@@ -1,13 +1,7 @@
 import Link from "next/link";
 import { Compass, HeartHandshake, HeartPulse, ShieldCheck } from "lucide-react";
 import { signIn } from "@/auth";
-import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
-import { verifyCompetencyAccessToken } from "@/lib/competency-token";
-import {
-  isExternalOnlyParticipant,
-  readCompetencySessionFromCookies,
-} from "@/lib/competency-otp";
+import { resolveRequestActor } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import {
   CompetencyOtpLogoutButton,
@@ -20,13 +14,6 @@ import { MobileBottomNav } from "@/components/mobile-portal/mobile-bottom-nav";
 
 export const dynamic = "force-dynamic";
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
 interface PageProps {
   searchParams: Promise<{ view?: string; tab?: string; t?: string }>;
 }
@@ -38,12 +25,10 @@ interface PageProps {
  */
 export default async function CompetencyDevelopmentPage({ searchParams }: PageProps) {
   const { view, tab, t } = await searchParams;
-  const tokenPayload = verifyCompetencyAccessToken(t);
-  const otpSession = await readCompetencySessionFromCookies();
-  const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+  const { actor, oauthUser: user, otpSession, tokenPayload } = await resolveRequestActor({ token: t });
   const windowStatus = isWeekendSurveyWindowOpen();
 
-  if (authEnabled && !user && !tokenPayload && !otpSession) {
+  if (!actor) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-teal-50/70 via-slate-50 to-white flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-7 shadow-xl border border-slate-200/80 text-center space-y-5">
@@ -89,18 +74,8 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
     );
   }
 
-  const activeEmail = (tokenPayload?.email || otpSession?.email || user?.email || "").toLowerCase();
-  const appData = await getAppData({ ignoreHorizon: true });
-  const isExternalOnly =
-    Boolean(otpSession?.isExternal) ||
-    isExternalOnlyParticipant(appData, activeEmail);
-
-  const isManager =
-    !isExternalOnly &&
-    (!authEnabled ||
-      user?.role === "admin" ||
-      user?.role === "coordinator" ||
-      PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase()));
+  const isExternalOnly = actor.capabilities.isExternalOnly;
+  const isManager = actor.capabilities.isManager;
 
   const activeView =
     view === "quan-ly" && isManager
