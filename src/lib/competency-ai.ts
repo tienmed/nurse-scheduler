@@ -566,8 +566,8 @@ export async function evaluateQuestionsWith6ExpertCvi(
 Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
 Nếu câu có dấu hiệu cueing/thiên kiến/lệch độ dài, ghi ngắn cảnh báo vào "redTeamFlag" (để "" nếu không có).
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng <=35 từ","score":1|2|3|4,"redTeamFlag":""}. Không viết thêm lời dẫn.`
-        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP 1 CÂU HỎI SJT NGOẠI TRÚ:
-Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi theo đúng chuyên môn độc lập của bạn (1=Loại ngay, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).
+        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT NGOẠI TRÚ:
+Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (mức độ sát thực tế lâm sàng, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu sai thực tế/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro <=35 từ","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
       const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
@@ -1263,11 +1263,19 @@ export async function auditAndReplenishExistingSurvey(
   remainingUnauditedCount: number;
 }> {
   const alreadyPassed = existingQuestions.filter((q) => q.cviAudit?.passed === true);
-  const needsAuditAll = existingQuestions.filter((q) => q.cviAudit?.passed !== true);
-  const batchLimit =
-    typeof options?.maxQuestionsPerCall === "number" && options.maxQuestionsPerCall > 0
-      ? Math.floor(options.maxQuestionsPerCall)
-      : needsAuditAll.length;
+  const alreadyFailed = existingQuestions.filter((q) => q.cviAudit?.status === "failed");
+  const isIncremental =
+    typeof options?.maxQuestionsPerCall === "number" && options.maxQuestionsPerCall > 0;
+  // Ở chế độ chấm nối tiếp theo chặng: chỉ chấm các câu chưa có điểm hoặc pending_review (tránh chấm lại câu đã failed)
+  // Ở chế độ chấm trọn bộ: chấm lại tất cả câu chưa passed
+  const needsAuditAll = isIncremental
+    ? existingQuestions.filter(
+        (q) => !q.cviAudit || q.cviAudit.status === "pending_review",
+      )
+    : existingQuestions.filter((q) => q.cviAudit?.passed !== true);
+  const batchLimit = isIncremental
+    ? Math.floor(options!.maxQuestionsPerCall!)
+    : needsAuditAll.length;
   const needsAudit = needsAuditAll.slice(0, batchLimit);
   const remainingUnaudited = needsAuditAll.slice(batchLimit);
 
@@ -1290,7 +1298,10 @@ export async function auditAndReplenishExistingSurvey(
     ...alreadyPassed,
     ...newlyAudited.filter((q) => q.cviAudit?.passed === true),
   ];
-  const combinedFailed = newlyAudited.filter((q) => q.cviAudit?.passed !== true);
+  const combinedFailed = [
+    ...(isIncremental ? alreadyFailed : []),
+    ...newlyAudited.filter((q) => q.cviAudit?.passed !== true),
+  ];
 
   const targetTotal = Math.max(existingQuestions.length, plan.totalQuestions);
 
