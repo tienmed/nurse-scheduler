@@ -555,111 +555,121 @@ export async function evaluateQuestionsWith6ExpertCvi(
       allBlindingClean = false;
     }
 
-    // Chạy song song toàn bộ 6/6 chuyên gia độc lập trong lô hiện tại
-    const expertCalls = await Promise.all(
-      INDEPENDENT_6_EXPERT_PANEL.map(
-        async (expert): Promise<SingleExpertBatchScore | null> => {
-          const isRedTeam = expert.expertId === "independent_red_team";
-          const formatInstruction = isRedTeam
-            ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (SJT NGOẠI TRÚ):
+    // Chạy 6/6 chuyên gia theo 2 đợt (3 chuyên gia/đợt) khi chạy thực tế để tránh dồn 6 request lớn lên 1 GPU cùng lúc;
+    // khi chạy test fake transport thì chạy song song cả 6 như cũ.
+    const runOneExpert = async (
+      expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number],
+    ): Promise<SingleExpertBatchScore | null> => {
+      const isRedTeam = expert.expertId === "independent_red_team";
+      const formatInstruction = isRedTeam
+        ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (SJT NGOẠI TRÚ):
 Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
 Nếu câu có dấu hiệu cueing/thiên kiến/lệch độ dài, ghi ngắn cảnh báo vào "redTeamFlag" (để "" nếu không có).
 Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần tử: [{"index":0,"evidence":"<=15 từ","score":1|2|3|4,"redTeamFlag":""}]. Không viết lời dẫn.`
-            : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CÂU HỎI SJT NGOẠI TRÚ:
+        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CÂU HỎI SJT NGOẠI TRÚ:
 Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi theo đúng chuyên môn độc lập của bạn (1=Loại ngay, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).
 Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần tử: [{"index":0,"evidence":"<=15 từ","score":1|2|3|4}]. Không viết lời dẫn.`;
 
-          const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
-          const res = await callLocalTier1IndependentModel(
-            sysPrompt,
-            sharedAuditUser,
-            expert.preferredModel,
-            expert.temperature,
-            18000,
-            options?.transport,
-          );
-          if (!res) return null;
+      const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
+      const res = await callLocalTier1IndependentModel(
+        sysPrompt,
+        sharedAuditUser,
+        expert.preferredModel,
+        expert.temperature,
+        24000,
+        options?.transport,
+      );
+      if (!res) return null;
 
-          let arr = extractJsonArraySafe(res.text);
-          if (!Array.isArray(arr)) {
-            const obj = extractJsonObjectSafe(res.text);
-            if (obj) {
-              const candidateArr =
-                (Array.isArray(obj.items) && obj.items) ||
-                (Array.isArray(obj.results) && obj.results) ||
-                (Array.isArray(obj.scores) && obj.scores) ||
-                (Array.isArray(obj.questions) && obj.questions) ||
-                null;
-              if (candidateArr) arr = candidateArr;
-            }
+      let arr = extractJsonArraySafe(res.text);
+      if (!Array.isArray(arr)) {
+        const obj = extractJsonObjectSafe(res.text);
+        if (obj) {
+          const candidateArr =
+            (Array.isArray(obj.items) && obj.items) ||
+            (Array.isArray(obj.results) && obj.results) ||
+            (Array.isArray(obj.scores) && obj.scores) ||
+            (Array.isArray(obj.questions) && obj.questions) ||
+            null;
+          if (candidateArr) arr = candidateArr;
+        }
+      }
+      if (!Array.isArray(arr) || arr.length === 0) return null;
+
+      // Map linh hoạt theo trường index (hoặc thứ tự mảng) để tránh loại oan cả chuyên gia
+      const byIdx = new Map<number, unknown>();
+      arr.forEach((item, pos) => {
+        if (
+          typeof item === "object" &&
+          item !== null &&
+          "index" in item &&
+          Number.isInteger(Number((item as { index: unknown }).index))
+        ) {
+          const idx = Number((item as { index: unknown }).index);
+          if (idx >= 0 && idx < chunk.length && !byIdx.has(idx)) {
+            byIdx.set(idx, item);
+            return;
           }
-          if (!Array.isArray(arr) || arr.length === 0) return null;
+        }
+        if (pos < chunk.length && !byIdx.has(pos)) {
+          byIdx.set(pos, item);
+        }
+      });
 
-          // Map linh hoạt theo trường index (hoặc thứ tự mảng) để tránh loại oan cả chuyên gia
-          const byIdx = new Map<number, unknown>();
-          arr.forEach((item, pos) => {
-            if (
-              typeof item === "object" &&
-              item !== null &&
-              "index" in item &&
-              Number.isInteger(Number((item as { index: unknown }).index))
-            ) {
-              const idx = Number((item as { index: unknown }).index);
-              if (idx >= 0 && idx < chunk.length && !byIdx.has(idx)) {
-                byIdx.set(idx, item);
-                return;
-              }
-            }
-            if (pos < chunk.length && !byIdx.has(pos)) {
-              byIdx.set(pos, item);
-            }
-          });
+      if (byIdx.size < chunk.length) return null;
 
-          if (byIdx.size < chunk.length) return null;
+      const scores: Array<1 | 2 | 3 | 4> = [];
+      const notes: string[] = [];
+      const redTeamFlags: string[] = [];
 
-          const scores: Array<1 | 2 | 3 | 4> = [];
-          const notes: string[] = [];
-          const redTeamFlags: string[] = [];
+      for (let qi = 0; qi < chunk.length; qi++) {
+        const v = byIdx.get(qi);
+        const rawScore =
+          typeof v === "number"
+            ? v
+            : typeof v === "object" && v !== null && "score" in v
+              ? Number((v as { score: unknown }).score)
+              : Number(v);
+        const rounded = Math.round(rawScore);
+        if (!Number.isFinite(rounded) || rounded < 1 || rounded > 4) {
+          return null;
+        }
+        scores.push(rounded as 1 | 2 | 3 | 4);
+        notes.push(
+          typeof v === "object" && v !== null && "evidence" in v
+            ? String((v as { evidence?: unknown }).evidence || "")
+                .trim()
+                .slice(0, 160)
+            : "",
+        );
+        redTeamFlags.push(
+          isRedTeam && typeof v === "object" && v !== null && "redTeamFlag" in v
+            ? String((v as { redTeamFlag?: unknown }).redTeamFlag || "")
+                .trim()
+                .slice(0, 220)
+            : "",
+        );
+      }
 
-          for (let qi = 0; qi < chunk.length; qi++) {
-            const v = byIdx.get(qi);
-            const rawScore =
-              typeof v === "number"
-                ? v
-                : typeof v === "object" && v !== null && "score" in v
-                  ? Number((v as { score: unknown }).score)
-                  : Number(v);
-            const rounded = Math.round(rawScore);
-            if (!Number.isFinite(rounded) || rounded < 1 || rounded > 4) {
-              return null;
-            }
-            scores.push(rounded as 1 | 2 | 3 | 4);
-            notes.push(
-              typeof v === "object" && v !== null && "evidence" in v
-                ? String((v as { evidence?: unknown }).evidence || "")
-                    .trim()
-                    .slice(0, 160)
-                : "",
-            );
-            redTeamFlags.push(
-              isRedTeam && typeof v === "object" && v !== null && "redTeamFlag" in v
-                ? String((v as { redTeamFlag?: unknown }).redTeamFlag || "")
-                    .trim()
-                    .slice(0, 220)
-                : "",
-            );
-          }
+      return {
+        expert,
+        modelUsed: res.modelUsed,
+        scores,
+        notes,
+        redTeamFlags,
+      };
+    };
 
-          return {
-            expert,
-            modelUsed: res.modelUsed,
-            scores,
-            notes,
-            redTeamFlags,
-          };
-        },
-      ),
-    );
+    let expertCalls: Array<SingleExpertBatchScore | null>;
+    if (options?.transport?.kind === "fake") {
+      expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpert));
+    } else {
+      const wave1 = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel === "qwen3");
+      const wave2 = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel !== "qwen3");
+      const res1 = await Promise.all(wave1.map(runOneExpert));
+      const res2 = await Promise.all(wave2.map(runOneExpert));
+      expertCalls = [...res1, ...res2];
+    }
 
     const validExperts = expertCalls.filter(
       (x): x is SingleExpertBatchScore => x !== null,
