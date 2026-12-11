@@ -2583,6 +2583,11 @@ export function ManagerCompetencyDashboard() {
                               Vay mượn: {cvi.borrowedFromPositionName}
                             </span>
                           )}
+                          {cvi && (cvi.rewriteCount ?? 0) > 0 && (
+                            <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 font-semibold text-amber-900">
+                              Tự viết lại {cvi.rewriteCount} lần (giữ tình huống)
+                            </span>
+                          )}
                           {q.questionKind === "career_orientation" && (
                             <span className="rounded-full bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-800">
                               Định hướng nghề nghiệp • Tuần chẵn (Không tính Radar)
@@ -2627,6 +2632,14 @@ export function ManagerCompetencyDashboard() {
                           <div className="font-semibold text-slate-700">
                             Kết quả chấm mù hoàn toàn đề án của Hội đồng 6 Chuyên gia Độc lập:
                           </div>
+                          {cvi.rewrittenFromNotes && (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-amber-950">
+                              <span className="font-semibold">
+                                Đã tự động tinh chỉnh câu chữ ({cvi.rewriteCount ?? 1} lần, giữ nguyên tình huống) theo góp ý chuyên gia:{" "}
+                              </span>
+                              <span>{cvi.rewrittenFromNotes}</span>
+                            </div>
+                          )}
                           <div className="grid grid-cols-1 gap-1">
                             {cvi.expertScores.map((es) => (
                               <div

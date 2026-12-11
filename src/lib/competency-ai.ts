@@ -780,6 +780,267 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
 }
 
 /**
+ * [QWEN3] Bộ kinh nghiệm chuẩn hóa soạn thảo câu hỏi SJT điều dưỡng ngoại trú
+ * (đúc kết từ thực tiễn kiểm duyệt 6 chuyên gia & quy chuẩn NurseFlow).
+ * Dùng làm kim chỉ nam khi tự động viết lại câu hỏi chưa đạt I-CVI.
+ */
+export const SJT_CRAFTING_BEST_PRACTICES = [
+  "1. GIỮ NGUYÊN TÌNH HUỐNG LÕI: Giữ đúng bối cảnh, nhân vật, vị trí và mâu thuẫn nghiệp vụ cốt lõi của câu hỏi gốc — chỉ tinh chỉnh cách diễn đạt, bổ sung dữ kiện còn mơ hồ và khắc phục triệt để các lỗi chuyên gia đã nêu.",
+  "2. ĐÚNG RANH GIỚI NGHIỆP VỤ & MẶT BẰNG NGOẠI TRÚ: Phòng KHNV không can thiệp lâm sàng trực tiếp hằng ngày (không tư vấn thuốc, đo sinh hiệu, thủ thuật); Tiếp nhận chỉ làm thủ tục/điều phối hành chính và nằm cách xa khu Đo sinh hiệu; Đo sinh hiệu chỉ lấy sinh hiệu & điều hướng (không lấy máu/thủ thuật); Phòng khám Dị ứng - Miễn dịch ở lầu 2 hoạt động độc lập; không gán quy trình HIS/BHYT nội bộ cho nhóm Ngoài PK (Điều dưỡng Tổng quát, Nữ hộ sinh/Sản - Phụ ngoài PK).",
+  "3. CHỐNG LỘ MANH MỐI (ANTI-CUEING): TUYỆT ĐỐI không nêu tên mô hình, khung lý thuyết hay số hiệu văn bản (AIDET, HEART, Teach-Back, SBAR, PDCA, IPSG, Benner, TT 43, TT 51, QĐ 130...) bên trong thân 5 phương án trả lời.",
+  "4. CÂN BẰNG 5 PHƯƠNG ÁN (SJT BALANCE): Cả 5 phương án phải có độ dài tương đương nhau (~20–32 từ/phương án), cùng văn phong trung lập chuyên nghiệp và mỗi phương án đều có lý do thực tế riêng; KHÔNG viết Bậc 1–2 cộc lốc/vô trách nhiệm và KHÔNG viết Bậc 4–5 kiểu khẩu hiệu hoàn hảo lộ liễu.",
+  "5. PHÂN TẦNG TỰ NHIÊN 5 BẬC PATRICIA BENNER: Phân biệt rõ chiều sâu tư duy từ Bậc 1 (xử lý máy móc/thụ động) -> Bậc 2 (xử lý bề mặt từng phần) -> Bậc 3 (đúng quy trình chuẩn, có thứ tự ưu tiên) -> Bậc 4 (bao quát rủi ro hệ thống, giao tiếp thấu cảm, phối hợp liên phòng) -> Bậc 5 (dẫn dắt chuẩn hóa, cải tiến hệ thống bền vững & nhân văn).",
+  "6. CÂU CHỮ RÕ RÀNG, ĐỜI THỰC: Tránh từ ngữ tuyệt đối (luôn luôn, không bao giờ), tránh câu hỏi nhập nhằng, đảm bảo điều dưỡng đọc vào hình dung ngay tình huống thường gặp tại phòng khám.",
+].join("\n");
+
+/**
+ * [QWEN3] Trích xuất danh sách ghi chú đánh giá độc lập từ Hội đồng 6 chuyên gia
+ * (ưu tiên chuyên gia lõi chấm <= 2, sau đó liên ngành chấm <= 2 và cờ Red-Team #6).
+ */
+export function extractExpertFeedbackNotes(question: CompetencyQuestion): string[] {
+  const notes: string[] = [];
+  const seen = new Set<string>();
+  const pushUnique = (text: string) => {
+    const cleaned = text.trim();
+    if (!cleaned || seen.has(cleaned)) return;
+    seen.add(cleaned);
+    notes.push(cleaned);
+  };
+
+  const scores = question.cviAudit?.expertScores || [];
+  const lowCore = scores.filter((es) => es.isCore && es.score <= 2);
+  const lowOther = scores.filter((es) => !es.isCore && es.score <= 2);
+  const midNotes = scores.filter((es) => es.score === 3 && es.evidence.trim().length > 0);
+
+  for (const es of lowCore) {
+    const ev = es.evidence.trim() || "Chưa đạt chuẩn chuyên môn/đo lường cốt lõi.";
+    pushUnique(`[Chuyên gia Lõi - ${es.expertName || es.expertId} (${es.score}/4)]: ${ev}`);
+  }
+  for (const es of lowOther) {
+    const ev = es.evidence.trim() || "Cần tinh chỉnh cách diễn đạt và tính thực tế.";
+    pushUnique(`[${es.expertName || es.expertId} (${es.score}/4)]: ${ev}`);
+  }
+  if (question.redTeamFlag && question.redTeamFlag.trim()) {
+    pushUnique(`[Cảnh báo Red-Team #6]: ${question.redTeamFlag.trim()}`);
+  }
+  if (notes.length < 2) {
+    for (const es of midNotes.slice(0, 2)) {
+      pushUnique(`[Góp ý thêm - ${es.expertName || es.expertId} (${es.score}/4)]: ${es.evidence.trim()}`);
+    }
+  }
+  return notes;
+}
+
+function isBetterCviAudit(
+  candidate: CompetencyQuestion,
+  currentBest: CompetencyQuestion,
+): boolean {
+  const candAudit = candidate.cviAudit;
+  const bestAudit = currentBest.cviAudit;
+  if (!candAudit) return false;
+  if (!bestAudit) return true;
+  if (candAudit.passed && !bestAudit.passed) return true;
+  if (!candAudit.passed && bestAudit.passed) return false;
+  if (candAudit.coreAllApproved && !bestAudit.coreAllApproved) return true;
+  if (!candAudit.coreAllApproved && bestAudit.coreAllApproved) return false;
+  if (candAudit.iCvi !== bestAudit.iCvi) return candAudit.iCvi > bestAudit.iCvi;
+  return candAudit.approvedExperts > bestAudit.approvedExperts;
+}
+
+/**
+ * [QWEN3] Tự động viết lại 1 câu hỏi chưa đạt I-CVI (GIỮ NGUYÊN tình huống lõi)
+ * dựa trên kinh nghiệm soạn thảo SJT chuẩn hóa + ghi chú độc lập của 6 chuyên gia,
+ * sau đó đưa chấm mù lại qua Hội đồng 6 chuyên gia (tối đa maxRewriteAttempts vòng).
+ */
+export async function rewriteFailedQuestionFromExpertNotes(
+  failedQuestion: CompetencyQuestion,
+  profile: StaffPositionMatrix,
+  weekKey: string,
+  options?: {
+    previousScenarios?: string[];
+    maxRewriteAttempts?: number;
+    transport?: LocalTier1AiTransport;
+    skipActivityLog?: boolean;
+    onRewriteAttempt?: (
+      rewrittenQuestion: CompetencyQuestion,
+      attempt: number,
+      maxAttempts: number,
+    ) => void;
+  },
+): Promise<{
+  question: CompetencyQuestion;
+  improved: boolean;
+  attemptsUsed: number;
+}> {
+  if (
+    isStrategicQuestion(failedQuestion) ||
+    failedQuestion.cviAudit?.passed === true ||
+    failedQuestion.cviAudit?.status !== "failed"
+  ) {
+    return { question: failedQuestion, improved: false, attemptsUsed: 0 };
+  }
+
+  const maxAttempts = Math.max(1, Math.min(3, Math.floor(options?.maxRewriteAttempts ?? 2)));
+  const isExternalNonBhyt =
+    profile.primaryGroup === "dieu_duong_tong_quat" || profile.primaryGroup === "san_phu";
+  const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
+  const coreFocusLine = coreFocusList
+    ? `\n- Trọng tâm nghiệp vụ đặc thù của vị trí: ${coreFocusList.join("; ")}`
+    : "";
+
+  let bestQuestion: CompetencyQuestion = failedQuestion;
+  let improved = false;
+  let attemptsUsed = 0;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    attemptsUsed = attempt;
+    const feedbackNotes = extractExpertFeedbackNotes(bestQuestion);
+    const notesBlock =
+      feedbackNotes.length > 0
+        ? feedbackNotes.map((n, idx) => `  ${idx + 1}. ${n}`).join("\n")
+        : "  1. Tinh chỉnh lại diễn đạt rõ ràng hơn, cân bằng độ dài 5 phương án (~22–30 từ) và tránh mọi manh mối lộ đáp án.";
+
+    const sortedOptions = [...bestQuestion.options].sort(
+      (a, b) => (a.bennerLevel ?? 0) - (b.bennerLevel ?? 0),
+    );
+    const currentOptionsBlock = sortedOptions
+      .map((o, idx) => `  - Bậc ${o.bennerLevel ?? idx + 1}: ${o.text}`)
+      .join("\n");
+
+    const systemPrompt = [
+      "Bạn là biên tập viên chuyên sâu về thiết kế câu hỏi đánh giá năng lực tình huống (SJT) điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner.",
+      "Nhiệm vụ của bạn là VIẾT LẠI câu chữ và 5 phương án trả lời của 1 câu hỏi SJT chưa đạt chuẩn I-CVI.",
+      "NGUYÊN TẮC BẤT DI BẤT DỊCH: PHẢI GIỮ NGUYÊN TÌNH HUỐNG LÕI ĐANG CÓ (cùng bối cảnh, cùng vấn đề thực tế), KHÔNG thay bằng tình huống khác, nhưng sửa triệt để toàn bộ điểm yếu theo ghi chú đánh giá độc lập của Hội đồng 6 chuyên gia và kinh nghiệm soạn thảo câu hỏi SJT.",
+      "Chỉ trả về DUY NHẤT một JSON Array chứa ĐÚNG 1 phần tử câu hỏi hợp lệ, KHÔNG kèm lời giải thích hay markdown.",
+      "",
+      "KINH NGHIỆM SOẠN THẢO CÂU HỎI SJT CHUẨN HÓA:",
+      SJT_CRAFTING_BEST_PRACTICES,
+    ].join("\n");
+
+    const userPrompt = [
+      NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
+      "",
+      `THÔNG TIN CÂU HỎI CẦN VIẾT LẠI (Vòng tinh chỉnh ${attempt}/${maxAttempts}):`,
+      `- Miền năng lực (giữ nguyên): ${bestQuestion.domainCode} (${COMPETENCY_DOMAINS[bestQuestion.domainCode].fullLabel})`,
+      `- Vị trí áp dụng (giữ nguyên): ${bestQuestion.positionName} (phạm vi ${bestQuestion.positionScope}, nhóm chính ${profile.primaryGroup})${coreFocusLine}`,
+      isExternalNonBhyt
+        ? "- LƯU Ý ĐẶC BIỆT: Nhân sự thuộc nhóm Ngoài PK — TUYỆT ĐỐI không đưa quy trình HIS/BHYT nội bộ phòng khám vào câu hỏi."
+        : "",
+      `- Tình huống gốc (BẮT BUỘC GIỮ NGUYÊN TÌNH HUỐNG LÕI NÀY, chỉ viết lại mạch lạc, sát thực tế và khắc phục lỗi):`,
+      `  "${bestQuestion.scenario}"`,
+      `- Câu hỏi dẫn hiện tại: "${bestQuestion.prompt}"`,
+      `- 5 phương án hiện tại cần cân chỉnh lại câu chữ & độ dài:`,
+      currentOptionsBlock,
+      "",
+      `GHI CHÚ ĐÁNH GIÁ ĐỘC LẬP TỪ HỘI ĐỒNG 6 CHUYÊN GIA (BẮT BUỘC KHẮC PHỤC TRIỆT ĐỂ):`,
+      notesBlock,
+      "",
+      `Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode ("${bestQuestion.domainCode}"), positionScope ("${bestQuestion.positionScope}"), positionName ("${bestQuestion.positionName}"), scenario, prompt, sourceRef, options (đủ 5 phần tử với bennerLevel 1..5 và text ~20–32 từ, không nhắc tên mô hình/thông tư trong text).`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const aiRaw = await callLocalTier1AI(
+      systemPrompt,
+      userPrompt,
+      "qwen3",
+      22000,
+      options?.transport,
+    );
+    if (!aiRaw) break;
+
+    let parsedArr = extractJsonArray(aiRaw);
+    if (!parsedArr) {
+      const singleObj = extractJsonObjectSafe(aiRaw);
+      if (singleObj && typeof singleObj === "object") {
+        parsedArr = [singleObj];
+      }
+    }
+    const normalized = parsedArr
+      ? validateAndNormalizeAIQuestions(
+          parsedArr,
+          `${weekKey}-rw${attempt}`,
+          profile.staffId,
+          bestQuestion.index,
+        )
+      : [];
+    if (normalized.length === 0) {
+      continue;
+    }
+
+    const rawRewritten = normalized[0];
+    const candidate: CompetencyQuestion = {
+      ...rawRewritten,
+      id: failedQuestion.id,
+      index: failedQuestion.index,
+      domainCode: failedQuestion.domainCode,
+      positionScope: failedQuestion.positionScope,
+      positionName: failedQuestion.positionName,
+      sourceRef: rawRewritten.sourceRef || failedQuestion.sourceRef,
+      cviAudit: failedQuestion.cviAudit?.borrowedFromGroup
+        ? {
+            ...failedQuestion.cviAudit,
+          }
+        : undefined,
+    };
+
+    const reaudit = await evaluateQuestionsWith6ExpertCvi([candidate], profile, {
+      previousScenarios: options?.previousScenarios,
+      weekKey,
+      applyHardRules: true,
+      transport: options?.transport,
+      skipActivityLog: true,
+    });
+    const auditedCandidate = reaudit.auditedQuestions[0];
+    if (!auditedCandidate || !auditedCandidate.cviAudit) {
+      continue;
+    }
+
+    const totalRewriteCount = (bestQuestion.cviAudit?.rewriteCount ?? 0) + 1;
+    const notesSummary = feedbackNotes
+      .slice(0, 3)
+      .map((n) => n.replace(/^\[[^\]]+\]:\s*/, ""))
+      .join(" | ")
+      .slice(0, 160);
+
+    const enrichedCandidate: CompetencyQuestion = {
+      ...auditedCandidate,
+      cviAudit: {
+        ...auditedCandidate.cviAudit,
+        borrowedFromGroup:
+          failedQuestion.cviAudit?.borrowedFromGroup ??
+          auditedCandidate.cviAudit.borrowedFromGroup,
+        borrowedFromPositionName:
+          failedQuestion.cviAudit?.borrowedFromPositionName ??
+          auditedCandidate.cviAudit.borrowedFromPositionName,
+        rewriteCount: totalRewriteCount,
+        rewrittenFromNotes: notesSummary || undefined,
+      },
+    };
+
+    options?.onRewriteAttempt?.(enrichedCandidate, attempt, maxAttempts);
+
+    if (isBetterCviAudit(enrichedCandidate, bestQuestion)) {
+      bestQuestion = enrichedCandidate;
+      improved = true;
+    }
+
+    if (bestQuestion.cviAudit?.passed === true) {
+      break;
+    }
+    if (!reaudit.panelRespondedSufficiently) {
+      break;
+    }
+  }
+
+  return {
+    question: bestQuestion,
+    improved,
+    attemptsUsed,
+  };
+}
+
+/**
  * Tương thích ngược nội bộ: chỉ trả về các câu đã đạt chuẩn I-CVI >= 0.83.
  */
 async function auditAndFilterRealisticQuestions(
@@ -809,6 +1070,8 @@ export async function generatePersonalizedSurveyQuestions(
     projectDirection?: { endGoal: string; phaseFocus: string };
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
+    autoRewriteFailed?: boolean;
+    maxRewriteAttempts?: number;
   },
 ): Promise<{
   questions: CompetencyQuestion[];
@@ -1044,8 +1307,36 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
     (q) => q.cviAudit?.passed === true,
   );
 
+  let rewrittenPassedCount = 0;
   let aiReplenishedCount = 0;
   let borrowedPassedCount = 0;
+
+  // Vòng 1.5 (Tự động viết lại câu chưa đạt CVI — giữ nguyên tình huống lõi):
+  // Dựa trên kinh nghiệm soạn thảo SJT và ghi chú độc lập của 6 chuyên gia trước khi phải sinh bù hay vay mượn.
+  if (
+    options?.autoRewriteFailed !== false &&
+    round1Audit.panelRespondedSufficiently &&
+    passedBase.length < plan.totalQuestions
+  ) {
+    for (let i = 0; i < allAuditedBase.length; i++) {
+      if (passedBase.length >= plan.totalQuestions) break;
+      const q = allAuditedBase[i];
+      if (q.cviAudit?.status !== "failed" || isStrategicQuestion(q)) continue;
+      const rewritten = await rewriteFailedQuestionFromExpertNotes(q, profile, weekKey, {
+        previousScenarios,
+        maxRewriteAttempts: options?.maxRewriteAttempts ?? 2,
+        transport: options?.transport,
+        skipActivityLog: true,
+      });
+      if (rewritten.improved) {
+        allAuditedBase[i] = rewritten.question;
+        if (rewritten.question.cviAudit?.passed === true) {
+          passedBase.push(rewritten.question);
+          rewrittenPassedCount++;
+        }
+      }
+    }
+  }
 
   // Vòng 2 (Tự sinh bù): Nếu số câu năng lực đạt CVI < plan.totalQuestions và hội đồng 6 chuyên gia đang phản hồi đủ
   if (
@@ -1245,12 +1536,13 @@ Trả về JSON Array gồm đúng ${aiReplenishCount} phần tử chuẩn cấu
       : "pending_cvi";
 
   const passPct = Math.round(cviSummary.passRate * 100);
+  const rewriteNote = rewrittenPassedCount > 0 ? `, viết lại ${rewrittenPassedCount}` : "";
   const borrowNote = borrowedPassedCount > 0 ? `, vay mượn ${borrowedPassedCount}` : "";
   const replenishNote = aiReplenishedCount > 0 ? `, bù ${aiReplenishedCount}` : "";
   const generatedBy =
     aiCandidateCount > 0
-      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${replenishNote}${borrowNote})`
-      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${borrowNote})`;
+      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${replenishNote}${borrowNote})`
+      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${borrowNote})`;
 
   return {
     questions: reindexed,
@@ -1274,10 +1566,17 @@ export async function auditAndReplenishExistingSurvey(
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
     maxQuestionsPerCall?: number;
+    autoRewriteFailed?: boolean;
+    maxRewriteAttempts?: number;
     onQuestionAudited?: (
       auditedQuestion: CompetencyQuestion,
       index: number,
       total: number,
+    ) => void;
+    onQuestionRewritten?: (
+      rewrittenQuestion: CompetencyQuestion,
+      attempt: number,
+      maxAttempts: number,
     ) => void;
   },
 ): Promise<{
@@ -1317,6 +1616,27 @@ export async function auditAndReplenishExistingSurvey(
     });
     newlyAudited = res.auditedQuestions;
     panelOk = res.panelRespondedSufficiently;
+
+    // Tự động viết lại ngay các câu vừa bị đánh rớt I-CVI (giữ nguyên tình huống lõi)
+    // dựa trên kinh nghiệm soạn thảo SJT + ghi chú đánh giá độc lập của 6 chuyên gia
+    if (options?.autoRewriteFailed !== false && panelOk) {
+      const defaultAttempts = isIncremental ? 1 : 2;
+      const rewriteAttempts = options?.maxRewriteAttempts ?? defaultAttempts;
+      for (let i = 0; i < newlyAudited.length; i++) {
+        const q = newlyAudited[i];
+        if (q.cviAudit?.status !== "failed" || isStrategicQuestion(q)) continue;
+        const rewritten = await rewriteFailedQuestionFromExpertNotes(q, profile, weekKey, {
+          previousScenarios: options?.previousScenarios,
+          maxRewriteAttempts: rewriteAttempts,
+          transport: options?.transport,
+          skipActivityLog: true,
+          onRewriteAttempt: options?.onQuestionRewritten,
+        });
+        if (rewritten.improved) {
+          newlyAudited[i] = rewritten.question;
+        }
+      }
+    }
   }
 
   const combinedPassed = [
@@ -1381,11 +1701,13 @@ export async function auditAndReplenishExistingSurvey(
       : "pending_cvi";
 
   const passPct = Math.round(cviSummary.passRate * 100);
+  const rewriteNote =
+    (cviSummary.rewrittenCount ?? 0) > 0 ? `, viết lại ${cviSummary.rewrittenCount}` : "";
   const borrowNote =
     cviSummary.borrowedCount > 0 ? `, vay mượn ${cviSummary.borrowedCount}` : "";
   return {
     questions: reindexed,
-    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${borrowNote})`,
+    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${borrowNote})`,
     recommendedStatus,
     cviSummary,
     remainingUnauditedCount: remainingUnaudited.length,

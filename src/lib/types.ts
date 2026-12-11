@@ -252,6 +252,10 @@ export interface QuestionCviAudit {
   /** Nếu câu hỏi được vay mượn từ vị trí liên quan để đủ số lượng đạt CVI */
   borrowedFromGroup?: string;
   borrowedFromPositionName?: string;
+  /** Số lần hệ thống tự động viết lại (giữ nguyên tình huống) từ ghi chú 6 chuyên gia */
+  rewriteCount?: number;
+  /** Tóm tắt ngắn các góp ý chuyên gia đã dùng để tinh chỉnh câu chữ */
+  rewrittenFromNotes?: string;
   expertScores: QuestionExpertCviScore[];
   auditedAt: string;
 }
@@ -262,6 +266,8 @@ export interface SurveyCviSummary {
   failedCount: number;
   pendingCount: number;
   borrowedCount: number;
+  /** Số câu đã được tự động viết lại từ ghi chú 6 chuyên gia */
+  rewrittenCount?: number;
   /** Tỉ lệ câu đạt I-CVI >= 0.83 (0..1, VD 0.92 = 92%) */
   passRate: number;
   avgICvi: number | null;

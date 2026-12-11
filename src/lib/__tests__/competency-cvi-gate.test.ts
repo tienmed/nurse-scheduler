@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   auditAndReplenishExistingSurvey,
   evaluateQuestionsWith6ExpertCvi,
+  extractExpertFeedbackNotes,
   generatePersonalizedSurveyQuestions,
+  rewriteFailedQuestionFromExpertNotes,
+  SJT_CRAFTING_BEST_PRACTICES,
 } from "@/lib/competency-ai";
 import {
   buildCrossPositionBorrowCandidates,
@@ -263,5 +266,150 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(reaudited.cviSummary.meetsOfficialThreshold).toBe(true);
     expect(reaudited.questions.every((q) => Boolean(q.cviAudit && q.cviAudit.expertScores.length === 6))).toBe(true);
     expect(reaudited.cviSummary.borrowedCount).toBeGreaterThan(0);
+  });
+
+  it("auto-rewrites failed CVI questions in place using expert notes + SJT best practices while keeping the same scenario", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const baseQuestion = buildFallbackQuestions(profile, plan, "2026-12-07")[0];
+
+    const failedQuestion = {
+      ...baseQuestion,
+      redTeamFlag: "Phương án 5 nêu tên mô hình AIDET gây lộ đáp án",
+      cviAudit: {
+        iCvi: 0.67,
+        passed: false,
+        approvedExperts: 4,
+        totalResponded: 6,
+        coreAllApproved: false,
+        status: "failed" as const,
+        expertScores: [
+          {
+            expertId: "core_chief_nurse",
+            expertName: "Điều dưỡng trưởng thực chiến",
+            isCore: true,
+            modelUsed: "qwen3" as const,
+            score: 2 as const,
+            evidence: "Cần diễn đạt rõ hơn bước phối hợp với bác sĩ trực phòng khám.",
+          },
+          {
+            expertId: "core_sjt_psychometric",
+            expertName: "Chuyên gia đo lường SJT",
+            isCore: true,
+            modelUsed: "gemma4" as const,
+            score: 2 as const,
+            evidence: "Độ dài 5 phương án chưa đều, phương án 1 quá ngắn.",
+          },
+        ],
+        auditedAt: new Date().toISOString(),
+      },
+    };
+
+    const extracted = extractExpertFeedbackNotes(failedQuestion);
+    expect(extracted.length).toBeGreaterThanOrEqual(3);
+    expect(extracted[0]).toContain("Chuyên gia Lõi");
+    expect(extracted.some((n) => n.includes("AIDET"))).toBe(true);
+    expect(SJT_CRAFTING_BEST_PRACTICES).toContain("GIỮ NGUYÊN TÌNH HUỐNG LÕI");
+
+    const capturedRewritePrompts: string[] = [];
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        capturedRewritePrompts.push(`${req.systemPrompt}\n${req.userPrompt}`);
+        return JSON.stringify([
+          {
+            domainCode: failedQuestion.domainCode,
+            positionScope: failedQuestion.positionScope,
+            positionName: failedQuestion.positionName,
+            scenario: `${failedQuestion.scenario} (đã diễn đạt rõ hơn bối cảnh phối hợp với bác sĩ trực).`,
+            prompt: failedQuestion.prompt,
+            sourceRef: failedQuestion.sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án mức ${lvl} được viết lại cân bằng độ dài, giọng điệu trung lập chuyên nghiệp, sát thực tế phòng khám ngoại trú và không lộ manh mối.`,
+            })),
+          },
+        ]);
+      }
+
+      // Chấm mù lại câu đã viết lại -> 6/6 chuyên gia chấm 4/4
+      return JSON.stringify({
+        evidence: "Câu chữ sau khi tinh chỉnh rõ ràng, cân bằng 5 phương án và sát thực tế.",
+        score: 4,
+        redTeamFlag: "",
+      });
+    });
+
+    const rewritten = await rewriteFailedQuestionFromExpertNotes(
+      failedQuestion,
+      profile,
+      "2026-12-07",
+      { transport, skipActivityLog: true, maxRewriteAttempts: 2 },
+    );
+
+    expect(capturedRewritePrompts).toHaveLength(1);
+    expect(capturedRewritePrompts[0]).toContain("GIỮ NGUYÊN TÌNH HUỐNG LÕI");
+    expect(capturedRewritePrompts[0]).toContain("Cần diễn đạt rõ hơn bước phối hợp với bác sĩ trực phòng khám.");
+    expect(capturedRewritePrompts[0]).toContain("Phương án 5 nêu tên mô hình AIDET gây lộ đáp án");
+
+    expect(rewritten.improved).toBe(true);
+    expect(rewritten.attemptsUsed).toBe(1);
+    expect(rewritten.question.id).toBe(failedQuestion.id);
+    expect(rewritten.question.domainCode).toBe(failedQuestion.domainCode);
+    expect(rewritten.question.scenario).toContain(failedQuestion.scenario);
+    expect(rewritten.question.cviAudit?.passed).toBe(true);
+    expect(rewritten.question.cviAudit?.iCvi).toBe(1);
+    expect(rewritten.question.cviAudit?.rewriteCount).toBe(1);
+    expect(rewritten.question.cviAudit?.rewrittenFromNotes).toContain("bác sĩ trực");
+
+    const publicView = stripBennerLevels([rewritten.question])[0];
+    expect("cviAudit" in publicView).toBe(false);
+  });
+
+  it("rewrites failed questions inside auditAndReplenishExistingSurvey before borrowing cross-position", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const baseQuestions = buildFallbackQuestions(profile, plan, "2026-12-07");
+    const firstScenario = baseQuestions[0].scenario;
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        return JSON.stringify([
+          {
+            domainCode: baseQuestions[0].domainCode,
+            positionScope: baseQuestions[0].positionScope,
+            positionName: baseQuestions[0].positionName,
+            scenario: `${firstScenario} [Bản tinh chỉnh rõ dữ kiện]`,
+            prompt: baseQuestions[0].prompt,
+            sourceRef: baseQuestions[0].sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án tinh chỉnh bậc ${lvl} đảm bảo độ dài cân đối, văn phong trung lập và bám sát đúng nhiệm vụ điều dưỡng phòng khám ngoại trú.`,
+            })),
+          },
+        ]);
+      }
+
+      const isOriginalFirst =
+        req.userPrompt.includes(firstScenario) &&
+        !req.userPrompt.includes("[Bản tinh chỉnh rõ dữ kiện]");
+      return JSON.stringify({
+        evidence: isOriginalFirst
+          ? "Phương án chưa cân bằng độ dài, cần diễn đạt lại."
+          : "Câu hỏi đạt chuẩn SJT ngoại trú.",
+        score: isOriginalFirst ? 2 : 4,
+        redTeamFlag: isOriginalFirst ? "Phương án 5 hơi dài" : "",
+      });
+    });
+
+    const res = await auditAndReplenishExistingSurvey(baseQuestions, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+    });
+
+    expect(res.recommendedStatus).toBe("ready");
+    expect(res.cviSummary.passedCount).toBe(baseQuestions.length);
+    expect(res.cviSummary.rewrittenCount).toBe(1);
+    expect(res.cviSummary.borrowedCount).toBe(0);
+    expect(res.generatedBy).toContain("viết lại 1");
   });
 });

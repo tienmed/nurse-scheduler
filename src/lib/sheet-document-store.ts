@@ -121,6 +121,9 @@ function serializeSurveyQuestionsPayload(
       ...q,
       cviAudit: {
         ...q.cviAudit,
+        rewrittenFromNotes: q.cviAudit.rewrittenFromNotes
+          ? q.cviAudit.rewrittenFromNotes.slice(0, 80)
+          : undefined,
         expertScores: (q.cviAudit.expertScores || []).map((es) => ({
           expertId: es.expertId,
           expertName: "",
@@ -144,6 +147,7 @@ function serializeSurveyQuestionsPayload(
       ...q,
       cviAudit: {
         ...q.cviAudit,
+        rewrittenFromNotes: undefined,
         expertScores: [],
       },
     };

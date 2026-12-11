@@ -1396,6 +1396,7 @@ export function computeSurveyCviSummary(
   let failedCount = 0;
   let pendingCount = 0;
   let borrowedCount = 0;
+  let rewrittenCount = 0;
   let cviSum = 0;
   let cviEvaluatedCount = 0;
 
@@ -1403,6 +1404,9 @@ export function computeSurveyCviSummary(
     const audit = q.cviAudit;
     if (audit?.borrowedFromGroup) {
       borrowedCount++;
+    }
+    if ((audit?.rewriteCount ?? 0) > 0) {
+      rewrittenCount++;
     }
     if (!audit || audit.status === "pending_review") {
       pendingCount++;
@@ -1427,6 +1431,7 @@ export function computeSurveyCviSummary(
     failedCount,
     pendingCount,
     borrowedCount,
+    rewrittenCount,
     passRate,
     avgICvi,
     meetsOfficialThreshold: totalQuestions > 0 && passRate > 0.8,

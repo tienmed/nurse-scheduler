@@ -163,6 +163,16 @@ async function main() {
               : "NO_CVI";
             console.log(`    · Câu ${idx}/${total}: ${flag} | ${scoreStr}`);
           },
+          onQuestionRewritten: (q, attempt, maxAttempts) => {
+            const cvi = q.cviAudit;
+            const flag = cvi?.passed ? "PASS" : "FAIL";
+            const scoreStr = cvi
+              ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
+              : "NO_CVI";
+            console.log(
+              `      ↻ Tự viết lại câu #${q.index + 1} (giữ tình huống, lần ${attempt}/${maxAttempts}): ${flag} | ${scoreStr}`,
+            );
+          },
         },
       );
 
@@ -180,7 +190,7 @@ async function main() {
       if (updatedSurvey.status === "ready") readyCount++;
       else pendingCviCount++;
       console.log(
-        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | vay mượn=${reaudited.cviSummary.borrowedCount}`,
+        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | vay mượn=${reaudited.cviSummary.borrowedCount}`,
       );
     } catch (err) {
       failedCount++;
