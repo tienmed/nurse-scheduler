@@ -16,7 +16,9 @@ import {
   computeAdaptivePlan,
   computeSurveyCviSummary,
   EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+  formatRedTeamFlagVietnamese,
   isQuestionCviPassed,
+  isQuestionRedTeamAdvisoryOpen,
   isQuestionRedTeamBlocked,
   resolveQuestionRedTeamSeverity,
   stripBennerLevels,
@@ -1336,5 +1338,200 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     // Không được nhồi lại câu đã bị loại
     expect(res.questions.some((q) => q.scenario === base[2].scenario)).toBe(false);
     expect(res.recommendedStatus).toBe("pending_cvi");
+  });
+
+  it("formatRedTeamFlagVietnamese: tự động diễn giải rõ ràng bằng tiếng Việt cho ghi chú tiếng Anh của #6 và giữ nguyên tiếng Việt chuẩn", () => {
+    const translated = formatRedTeamFlagVietnamese(
+      "Unbalanced length & technical cueing in Option 3/4",
+    );
+    expect(translated).toContain("độ dài");
+    expect(translated).toContain("thuật ngữ chuyên môn");
+    expect(translated).toContain("Phương án 3 và 4");
+    expect(translated).not.toContain("Option 3/4");
+
+    const socialBias = formatRedTeamFlagVietnamese(
+      "Social desirability bias in Option 5",
+    );
+    expect(socialBias).toContain("thiên kiến mong muốn xã hội");
+    expect(socialBias).toContain("Phương án 5");
+
+    const alreadyVn = "Phương án 4 hơi dài hơn nhẹ so với các phương án còn lại.";
+    expect(formatRedTeamFlagVietnamese(alreadyVn)).toBe(alreadyVn);
+    expect(formatRedTeamFlagVietnamese("")).toBe("");
+  });
+
+  it("evaluateQuestionsWith6ExpertCvi: ép prompt 100% tiếng Việt và tự động chuẩn hóa redTeamFlag tiếng Anh sang tiếng Việt rõ nghĩa", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const q = buildFallbackQuestions(profile, plan, "2026-12-07")[0];
+    let capturedRedTeamSysPrompt = "";
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      const isRedTeam = req.systemPrompt.includes("PHẢN BIỆN RED-TEAM");
+      if (isRedTeam) {
+        capturedRedTeamSysPrompt = req.systemPrompt;
+        return JSON.stringify({
+          evidence: "Unbalanced length & technical cueing in Option 3/4",
+          score: 3,
+          redTeamFlag: "Unbalanced length & technical cueing in Option 3/4",
+          redTeamSeverity: "advisory",
+        });
+      }
+      return JSON.stringify({
+        evidence: "Câu hỏi sát thực tế lâm sàng và rõ ràng.",
+        score: 4,
+      });
+    });
+
+    const result = await evaluateQuestionsWith6ExpertCvi([q], profile, {
+      transport,
+      skipActivityLog: true,
+    });
+
+    expect(capturedRedTeamSysPrompt).toContain("100% bằng TIẾNG VIỆT");
+    expect(capturedRedTeamSysPrompt).toContain("Phương án 3 và 4");
+    const audited = result.auditedQuestions[0];
+    expect(audited.cviAudit?.passed).toBe(true);
+    expect(audited.cviAudit?.redTeamSeverity).toBe("advisory");
+    expect(audited.redTeamFlag).toContain("Phương án 3 và 4");
+    expect(audited.redTeamFlag).toContain("thuật ngữ chuyên môn");
+    expect(audited.redTeamFlag).not.toContain("Option 3/4");
+  });
+
+  it("auditAndReplenishExistingSurvey: tự động tinh chỉnh câu có góp ý nhẹ (#6 advisory) thành sạch thiên kiến, tôn trọng acknowledged và rollback an toàn nếu sửa kém hơn", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const base = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
+    const now = new Date().toISOString();
+
+    const existing = [
+      // Câu 0: advisory mở -> phải được tự động tinh chỉnh thành rewritten_cleared
+      {
+        ...base[0],
+        redTeamFlag: "Độ dài giữa các phương án chưa cân đối ở Phương án 3 và 4.",
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          redTeamSeverity: "advisory" as const,
+          redTeamBlocked: false,
+          redTeamResolution: "open" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+      // Câu 1: advisory nhưng Quản lý đã bấm "Chấp nhận giữ nguyên" -> phải bỏ qua, không tự sửa
+      {
+        ...base[1],
+        redTeamFlag: "Lưu ý nhẹ đã được quản lý chấp nhận.",
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          redTeamSeverity: "advisory" as const,
+          redTeamBlocked: false,
+          redTeamResolution: "acknowledged" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+      // Câu 2: advisory nhưng giả lập AI sửa bị rớt CVI -> phải ROLLBACK giữ nguyên câu đạt CVI ban đầu
+      {
+        ...base[2],
+        redTeamFlag: "Phương án 5 hơi dài hơn nhẹ.",
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          redTeamSeverity: "advisory" as const,
+          redTeamBlocked: false,
+          redTeamResolution: "open" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+    ];
+
+    expect(isQuestionRedTeamAdvisoryOpen(existing[0], 2)).toBe(true);
+    expect(isQuestionRedTeamAdvisoryOpen(existing[1], 2)).toBe(false);
+    expect(isQuestionRedTeamAdvisoryOpen(existing[2], 2)).toBe(true);
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        const isQ0 = req.userPrompt.includes(base[0].scenario);
+        const target = isQ0 ? base[0] : base[2];
+        const tag = isQ0 ? "[AUTO_REFINED_CLEAN]" : "[AUTO_REFINED_REGRESSED]";
+        return JSON.stringify([
+          {
+            domainCode: target.domainCode,
+            positionScope: target.positionScope,
+            positionName: target.positionName,
+            scenario: `${target.scenario} ${tag}`,
+            prompt: target.prompt,
+            sourceRef: target.sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án tinh chỉnh cân bằng độ dài bậc ${lvl} trong thực hành ngoại trú hằng ngày.`,
+            })),
+          },
+        ]);
+      }
+
+      if (req.userPrompt.includes("[AUTO_REFINED_REGRESSED]")) {
+        return JSON.stringify({
+          evidence: "Bản sửa làm giảm chất lượng câu hỏi.",
+          score: 2,
+          redTeamFlag: "Bản sửa bị lộ đáp án.",
+          redTeamSeverity: "blocking",
+        });
+      }
+
+      return JSON.stringify({
+        evidence: "Câu hỏi cân bằng, sạch thiên kiến sau tinh chỉnh.",
+        score: 4,
+        redTeamFlag: "",
+        redTeamSeverity: "none",
+      });
+    });
+
+    const res = await auditAndReplenishExistingSurvey(existing, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+      targetTotalQuestions: 3,
+      maxAdvisoryRefineAttempts: 2,
+    });
+
+    expect(res.questions).toHaveLength(3);
+    expect(res.advisoryRefinedCount).toBe(1);
+    expect(res.discardedCount).toBe(0);
+
+    // Câu 0: đã tự động tinh chỉnh sạch thiên kiến #6
+    const q0 = res.questions[0];
+    expect(q0.scenario).toContain("[AUTO_REFINED_CLEAN]");
+    expect(q0.cviAudit?.passed).toBe(true);
+    expect(q0.cviAudit?.redTeamSeverity).toBe("none");
+    expect(q0.cviAudit?.redTeamResolution).toBe("rewritten_cleared");
+    expect(q0.redTeamFlag).toBeUndefined();
+
+    // Câu 1: giữ nguyên do Quản lý đã acknowledged
+    const q1 = res.questions[1];
+    expect(q1.scenario).toBe(base[1].scenario);
+    expect(q1.cviAudit?.redTeamResolution).toBe("acknowledged");
+
+    // Câu 2: bản sửa bị tụt CVI -> rollback về bản gốc đạt CVI, đánh dấu rewriteCount >= 2 để không lặp lại
+    const q2 = res.questions[2];
+    expect(q2.scenario).toBe(base[2].scenario);
+    expect(q2.cviAudit?.passed).toBe(true);
+    expect(q2.cviAudit?.redTeamSeverity).toBe("advisory");
+    expect(isQuestionRedTeamAdvisoryOpen(q2, 2)).toBe(false);
   });
 });

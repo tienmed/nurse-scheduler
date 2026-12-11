@@ -1422,6 +1422,123 @@ export function resolveQuestionRedTeamSeverity(
   return "none";
 }
 
+const VIETNAMESE_DIACRITIC_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+/**
+ * [QWEN3] Chuẩn hóa & diễn giải rõ ràng sang tiếng Việt các ghi chú phản biện
+ * từ Chuyên gia #6 (Red-Team) hoặc bằng chứng chuyên gia khi model AI trả về
+ * cụm từ tiếng Anh ngắn gọn (VD: "Unbalanced length & technical cueing in Option 3/4").
+ * - Nếu chuỗi đã là tiếng Việt (có dấu tiếng Việt): giữ nguyên hoàn toàn.
+ * - Nếu chuỗi là tiếng Anh: tự động chuyển thành câu giải thích tiếng Việt rõ nghĩa,
+ *   nêu cụ thể Phương án bị ảnh hưởng và nguyên nhân để Quản lý dễ đọc hiểu.
+ */
+export function formatRedTeamFlagVietnamese(rawText?: string | null): string {
+  const cleaned = String(rawText ?? "").trim();
+  if (!cleaned) return "";
+  if (VIETNAMESE_DIACRITIC_RE.test(cleaned)) {
+    return cleaned;
+  }
+
+  const lower = cleaned.toLowerCase();
+
+  // Trích xuất số phương án được nhắc tới (VD: "Option 3/4", "Options 3 and 4", "Option 5", "B4/B5")
+  const optionNums = new Set<string>();
+  const optGroupMatches = cleaned.matchAll(
+    /\b(?:options?|opt\.?|choices?|bậc|b)\s*([1-5](?:\s*(?:\/|&|,|and|-)\s*[1-5])*)/gi,
+  );
+  for (const m of optGroupMatches) {
+    const digits = m[1].match(/[1-5]/g);
+    if (digits) {
+      for (const d of digits) optionNums.add(d);
+    }
+  }
+  const sortedOpts = Array.from(optionNums).sort();
+  const optionScopeText =
+    sortedOpts.length === 1
+      ? ` ở Phương án ${sortedOpts[0]}`
+      : sortedOpts.length > 1
+        ? ` ở Phương án ${sortedOpts.slice(0, -1).join(", ")} và ${sortedOpts[sortedOpts.length - 1]}`
+        : "";
+
+  const reasons: string[] = [];
+
+  if (
+    /\b(unbalanced\s+length|length\s+imbalance|length\s+bias|uneven\s+length|too\s+long|too\s+short|longer\s+than|shorter\s+than|word\s+count)\b/i.test(
+      lower,
+    )
+  ) {
+    reasons.push(
+      "độ dài giữa các phương án chưa cân đối (có phương án dài hoặc ngắn nổi bật hơn hẳn, dễ khiến người làm đoán đáp án theo cảm giác)",
+    );
+  }
+
+  if (/\b(technical|jargon|terminology)\s+cueing\b/i.test(lower)) {
+    reasons.push(
+      "có dấu hiệu lộ manh mối qua thuật ngữ chuyên môn hoặc cách diễn đạt quá bài bản, khiến người làm dễ đoán ý người ra đề",
+    );
+  } else if (
+    /\b(cueing|clue|giveaway|obvious\s+answer|leading\s+language|leading\s+option|leading|wording\s+bias)\b/i.test(
+      lower,
+    )
+  ) {
+    reasons.push(
+      "có dấu hiệu dẫn dắt hoặc lộ manh mối đáp án qua cách dùng từ nổi bật hơn các phương án còn lại",
+    );
+  }
+
+  if (/\b(social\s+desirability)\b/i.test(lower)) {
+    reasons.push(
+      "thiên kiến mong muốn xã hội (cách viết quá lý tưởng hoặc khuôn mẫu khiến người làm chọn theo kỳ vọng thay vì phản xạ thực tế)",
+    );
+  }
+
+  if (/\b(halo\s+effect)\b/i.test(lower)) {
+    reasons.push(
+      "hiệu ứng hào quang (một phương án quá nổi trội so với các phương án khác)",
+    );
+  }
+
+  if (/\b(groupthink)\b/i.test(lower)) {
+    reasons.push("dấu hiệu đồng thuận giả giữa các nhận định chuyên gia");
+  }
+
+  if (/\b(confirmation\s+bias)\b/i.test(lower)) {
+    reasons.push("thiên kiến xác nhận nghiêng về kết luận có sẵn");
+  }
+
+  if (/\b(overlap|redundant|duplicate|too\s+similar)\b/i.test(lower)) {
+    reasons.push(
+      "các phương án còn gần nghĩa hoặc trùng lặp nhau, khó phân biệt rõ mức độ xử trí",
+    );
+  }
+
+  if (/\b(unrealistic|out\s+of\s+scope|scope\s+mismatch)\b/i.test(lower)) {
+    reasons.push(
+      "tình huống hoặc phương án chưa thật sát thực tế hoặc phạm vi công việc ngoại trú",
+    );
+  }
+
+  if (/\b(ambiguous|unclear|vague)\b/i.test(lower)) {
+    reasons.push("cách diễn đạt còn mơ hồ, cần viết rõ ý hơn");
+  }
+
+  if (reasons.length > 0) {
+    const joined =
+      reasons.length === 1
+        ? reasons[0]
+        : `${reasons.slice(0, -1).join("; ")} và ${reasons[reasons.length - 1]}`;
+    const capitalized = joined.charAt(0).toUpperCase() + joined.slice(1);
+    return `${capitalized}${optionScopeText}.`;
+  }
+
+  // Fallback nhẹ cho chuỗi tiếng Anh tự do chưa thuộc nhóm từ khóa trên
+  const softTranslated = cleaned
+    .replace(/\bOptions?\s*([1-5])\s*\/\s*([1-5])\b/gi, "Phương án $1 và $2")
+    .replace(/\bOptions?\s*([1-5])\b/gi, "Phương án $1");
+  return `Lưu ý đo lường (diễn giải từ nhận xét gốc): ${softTranslated}`;
+}
+
 /**
  * True khi câu hỏi đang bị chặn CVI do thiên kiến nghiêm trọng từ Chuyên gia #6
  * và chưa được Quản lý chấp nhận thủ công.
@@ -1433,6 +1550,37 @@ export function isQuestionRedTeamBlocked(
   if (audit?.manualDecision === "accepted") return false;
   if (audit?.redTeamResolution === "rewritten_cleared") return false;
   return resolveQuestionRedTeamSeverity(q) === "blocking";
+}
+
+/**
+ * [QWEN3] True khi câu hỏi đã ĐẠT CVI nhưng đang có góp ý nhẹ (`advisory`) từ Chuyên gia #6
+ * chưa được xử lý (chưa tinh chỉnh sạch và chưa được Quản lý bấm "Chấp nhận giữ nguyên").
+ * Nếu truyền `maxAutoAttempts`, chỉ trả về true khi số lần tinh chỉnh tự động < `maxAutoAttempts`
+ * để chống lặp vô hạn.
+ */
+export function isQuestionRedTeamAdvisoryOpen(
+  q: Pick<CompetencyQuestion, "cviAudit" | "redTeamFlag">,
+  maxAutoAttempts?: number,
+): boolean {
+  const audit = q.cviAudit;
+  if (!audit) return false;
+  if (audit.manualDecision === "accepted") return false;
+  if (
+    audit.redTeamResolution === "acknowledged" ||
+    audit.redTeamResolution === "rewritten_cleared"
+  ) {
+    return false;
+  }
+  if (!isQuestionCviPassed(q) || isQuestionRedTeamBlocked(q)) return false;
+  if (resolveQuestionRedTeamSeverity(q) !== "advisory") return false;
+  if (
+    typeof maxAutoAttempts === "number" &&
+    maxAutoAttempts > 0 &&
+    (audit.rewriteCount ?? 0) >= maxAutoAttempts
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**

@@ -142,7 +142,8 @@ export const NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET = `BẢNG MÔ TẢ MẶT B�
 export const EVIDENCE_FIRST_SYSTEM_RULES = `QUY TẮC THẨM ĐỊNH ĐỘC LẬP (BẮT BUỘC):
 1. Độc lập & Không thiên vị: Bạn là kiểm định viên ngoại viện, không biết và không phục vụ mục tiêu truyền thông của đơn vị.
 2. Evidence-First (Bằng chứng trước -> Rủi ro/Hạn chế -> Nhận định/Điểm sau): Luôn trích dẫn ngắn bằng chứng quan sát trực tiếp từ dữ liệu thô trước khi kết luận; nếu dữ liệu mỏng hoặc thiếu, phải nêu rõ giới hạn cỡ mẫu.
-3. Không suy diễn, không khen xã giao: Chấm điểm nghiêm khắc, trung thực theo thang đo; tuyệt đối không tự làm tròn lên để tạo đồng thuận đẹp.`;
+3. Không suy diễn, không khen xã giao: Chấm điểm nghiêm khắc, trung thực theo thang đo; tuyệt đối không tự làm tròn lên để tạo đồng thuận đẹp.
+4. Ngôn ngữ 100% TIẾNG VIỆT rõ ràng, dễ hiểu: Mọi nội dung giải thích, bằng chứng (evidence), nhận xét và cờ phản biện (redTeamFlag, biasFlags, dissentSummary) BẮT BUỘC viết hoàn toàn bằng tiếng Việt đầy đủ, mạch lạc để điều dưỡng và quản lý phòng khám đọc hiểu ngay. CẤM viết tiếng Anh hoặc dùng cụm viết tắt/thuật ngữ tiếng Anh thô (như "Unbalanced length", "technical cueing", "Option 3/4", "social desirability", "halo effect"); nếu đề cập phương án phải ghi rõ "Phương án 1/2/3/4/5" và giải thích cụ thể vấn đề.`;
 
 /**
  * Định dạng ngày giờ Việt Nam chuẩn dd/mm/yyyy, hh:mm:ss (24h, GMT+7, Asia/Ho_Chi_Minh).
@@ -452,13 +453,13 @@ export async function runTwoPhaseIndependentPanel<T>(params: {
       `NHIỆM VỤ PHA 2 (KIỂM TOÁN PHẢN BIỆN — ${stageName}):
 Đối chiếu bằng chứng thô với bảng tóm tắt ẩn danh kết luận của 5 chuyên gia Pha 1.
 Tìm: (1) Thiên kiến xác nhận / lạc quan quá mức, (2) Đồng thuận giả (groupthink — mọi người khen giống nhau bất chấp thiếu dữ liệu), (3) Lỗi suy diễn vượt cỡ mẫu, (4) Dấu hiệu dẫn dắt (cueing) hoặc bỏ sót rủi ro.
-Chỉ trả về DUY NHẤT 1 JSON Object tiếng Việt hợp lệ:
+Chỉ trả về DUY NHẤT 1 JSON Object viết 100% bằng TIẾNG VIỆT rõ ràng, dễ hiểu (tuyệt đối không viết câu/cụm từ tiếng Anh trong giá trị chuỗi):
 {
-  "biasFlags": ["danh sách cờ thiên kiến ngắn gọn nếu có, rỗng [] nếu sạch"],
+  "biasFlags": ["danh sách cờ thiên kiến giải thích rõ bằng tiếng Việt nếu có, rỗng [] nếu sạch"],
   "severity": "none" | "low" | "medium" | "high",
   "groupthinkDetected": true | false,
-  "dissentSummary": "1-2 câu tóm lược phản biện trọng tâm hoặc xác nhận không phát hiện thiên kiến nghiêm trọng",
-  "counterArguments": ["1-3 luận điểm phản biện cụ thể dựa trên bằng chứng thô"]
+  "dissentSummary": "1-2 câu tiếng Việt tóm lược phản biện trọng tâm hoặc xác nhận không phát hiện thiên kiến nghiêm trọng",
+  "counterArguments": ["1-3 luận điểm phản biện cụ thể bằng tiếng Việt dựa trên bằng chứng thô"]
 }`,
     );
 

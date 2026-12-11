@@ -38,8 +38,10 @@ import {
   COMPETENCY_DOMAIN_CODES,
   COMPETENCY_DOMAINS,
   computeSurveyCviSummary,
+  formatRedTeamFlagVietnamese,
   getWeeklyStrategicQuestionKind,
   isQuestionCviPassed,
+  isQuestionRedTeamAdvisoryOpen,
   isQuestionRedTeamBlocked,
   isStrategicQuestion,
   POSITION_GROUP_CORE_FOCUS,
@@ -568,16 +570,20 @@ export async function evaluateQuestionsWith6ExpertCvi(
       const isRedTeam = expert.expertId === "independent_red_team";
       const formatInstruction = isRedTeam
         ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (1 CÂU SJT NGOẠI TRÚ):
-Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
+Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án, cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
 Phân loại "redTeamSeverity" theo 3 mức rõ ràng:
-- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có cueing lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), dẫn dắt lộ liễu hoặc sai phạm vi/mặt bằng nghiêm trọng.
+- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có lỗi lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), dẫn dắt lộ liễu hoặc sai phạm vi/mặt bằng nghiêm trọng.
 - "advisory" (lưu ý nhẹ, không chặn CVI): khi điểm 3..4 nhưng có góp ý tinh chỉnh nhẹ câu chữ/cân bằng phương án.
 - "none": không phát hiện thiên kiến (để "redTeamFlag": "").
-Nếu có cảnh báo ("blocking" hoặc "advisory"), ghi ngắn gọn lý do vào "redTeamFlag".
-Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng <=35 từ","score":1|2|3|4,"redTeamFlag":"","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
+QUY ĐỊNH NGÔN NGỮ BẮT BUỘC:
+- Cả "evidence" và "redTeamFlag" BẮT BUỘC viết 100% bằng TIẾNG VIỆT rõ ràng, đầy đủ, dễ hiểu cho điều dưỡng và quản lý phòng khám.
+- Nếu có cảnh báo ("blocking" hoặc "advisory"), "redTeamFlag" phải giải thích cụ thể (1-2 câu tiếng Việt, khoảng 15-45 từ): nêu rõ Phương án số mấy (ví dụ "Phương án 3 và 4"), mắc lỗi gì (độ dài chênh lệch, dùng thuật ngữ nổi bật dễ đoán đáp án, văn phong dẫn dắt...) và vì sao cần lưu ý/tinh chỉnh.
+- TUYỆT ĐỐI CẤM viết tiếng Anh hoặc viết tắt kiểu "Unbalanced length", "technical cueing", "Option 3/4".
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng bằng tiếng Việt <=45 từ","score":1|2|3|4,"redTeamFlag":"giải thích rõ bằng tiếng Việt nếu có cảnh báo, rỗng nếu không","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
         : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT NGOẠI TRÚ:
 Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (mức độ sát thực tế lâm sàng, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu sai thực tế/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
-Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro <=35 từ","score":1|2|3|4}. Không viết thêm lời dẫn.`;
+Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT rõ ràng, dễ hiểu (không viết tiếng Anh).
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro bằng tiếng Việt <=45 từ","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
       const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
       const res = await callLocalTier1IndependentModel(
@@ -607,9 +613,9 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
       }
 
       const rawRtFlag = isRedTeam
-        ? String(record.redTeamFlag || "")
+        ? formatRedTeamFlagVietnamese(String(record.redTeamFlag || ""))
             .trim()
-            .slice(0, 220)
+            .slice(0, 400)
         : "";
       const rawRtSeverity = isRedTeam
         ? String(record.redTeamSeverity || "")
@@ -628,9 +634,9 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
         expert,
         modelUsed: res.modelUsed,
         score: rounded as 1 | 2 | 3 | 4,
-        note: String(record.evidence || "")
+        note: formatRedTeamFlagVietnamese(String(record.evidence || ""))
           .trim()
-          .slice(0, 220),
+          .slice(0, 400),
         redTeamFlag: rawRtFlag,
         redTeamSeverity: parsedRtSeverity,
       };
@@ -894,6 +900,7 @@ function isBetterCviAudit(
  * sau đó đưa chấm mù lại qua Hội đồng 6 chuyên gia (tối đa maxRewriteAttempts vòng).
  */
 export const DEFAULT_MAX_REPLENISH_ROUNDS = 5;
+export const DEFAULT_MAX_ADVISORY_REFINE_ATTEMPTS = 2;
 
 /**
  * Xác định câu hỏi đã qua đủ số vòng viết lại (mặc định 3 vòng) nhưng vẫn không đạt CVI
@@ -1304,6 +1311,11 @@ export async function rewriteQuestionForRedTeamBias(
     managerNote?: string;
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
+    onRewriteAttempt?: (
+      rewrittenQuestion: CompetencyQuestion,
+      attempt: number,
+      maxAttempts: number,
+    ) => void;
   },
 ): Promise<{
   question: CompetencyQuestion;
@@ -1318,6 +1330,7 @@ export async function rewriteQuestionForRedTeamBias(
     transport: options?.transport,
     skipActivityLog: options?.skipActivityLog ?? true,
     allowRedTeamAdvisory: true,
+    onRewriteAttempt: options?.onRewriteAttempt,
   });
   const cleared =
     result.question.cviAudit?.passed === true &&
@@ -1327,6 +1340,100 @@ export async function rewriteQuestionForRedTeamBias(
     cleared,
     improved: result.improved,
     attemptsUsed: result.attemptsUsed,
+  };
+}
+
+/**
+ * [QWEN3] Tự động tinh chỉnh các câu đã ĐẠT CVI nhưng còn góp ý nhẹ (`advisory`) từ Chuyên gia #6:
+ * - Gọi `rewriteQuestionForRedTeamBias` (giữ nguyên tình huống lõi, cân lại độ dài/câu chữ theo góp ý #6)
+ *   và chấm mù 6 chuyên gia lại.
+ * - Bảo vệ rollback tuyệt đối qua `isBetterCviAudit`: nếu AI offline hoặc bản sửa không tốt hơn/làm rớt CVI,
+ *   tự động giữ nguyên bản đạt CVI ban đầu (không bao giờ loại bỏ câu đang đạt chuẩn) và đánh dấu `rewriteCount`
+ *   để không lặp vô hạn ở các lượt sau.
+ */
+async function autoRefineRedTeamAdvisoryQuestions(
+  questions: CompetencyQuestion[],
+  profile: StaffPositionMatrix,
+  weekKey: string,
+  options?: {
+    previousScenarios?: string[];
+    maxAttempts?: number;
+    maxQuestionsToRefine?: number;
+    transport?: LocalTier1AiTransport;
+    onQuestionRewritten?: (
+      rewrittenQuestion: CompetencyQuestion,
+      attempt: number,
+      maxAttempts: number,
+    ) => void;
+  },
+): Promise<{
+  questions: CompetencyQuestion[];
+  refinedCount: number;
+  clearedCount: number;
+  panelOk: boolean;
+}> {
+  const maxAttempts = Math.max(
+    1,
+    Math.min(3, Math.floor(options?.maxAttempts ?? DEFAULT_MAX_ADVISORY_REFINE_ATTEMPTS)),
+  );
+  const maxToRefine =
+    typeof options?.maxQuestionsToRefine === "number" && options.maxQuestionsToRefine > 0
+      ? Math.floor(options.maxQuestionsToRefine)
+      : questions.length;
+
+  const updated = [...questions];
+  let refinedCount = 0;
+  let clearedCount = 0;
+  let panelOk = true;
+
+  for (let i = 0; i < updated.length; i++) {
+    if (refinedCount >= maxToRefine) break;
+    const q = updated[i];
+    if (!isQuestionRedTeamAdvisoryOpen(q, maxAttempts)) continue;
+
+    const prevRewrites = q.cviAudit?.rewriteCount ?? 0;
+    const remainingAttempts = Math.max(1, maxAttempts - prevRewrites);
+    const res = await rewriteQuestionForRedTeamBias(q, profile, weekKey, {
+      previousScenarios: options?.previousScenarios,
+      maxRewriteAttempts: remainingAttempts,
+      transport: options?.transport,
+      skipActivityLog: true,
+      onRewriteAttempt: options?.onQuestionRewritten,
+    });
+    refinedCount++;
+
+    if (res.cleared) {
+      clearedCount++;
+      updated[i] = res.question;
+    } else if (res.question.cviAudit) {
+      // Vẫn giữ bản đạt CVI tốt nhất (đã rollback nếu bản sửa kém hơn),
+      // đồng thời ghi nhận số vòng đã thử tinh chỉnh để không lặp vô hạn.
+      const totalTried = Math.max(
+        res.question.cviAudit.rewriteCount ?? 0,
+        prevRewrites + Math.max(1, res.attemptsUsed),
+      );
+      updated[i] = {
+        ...res.question,
+        cviAudit: {
+          ...res.question.cviAudit,
+          rewriteCount: totalTried,
+        },
+      };
+    } else {
+      updated[i] = res.question;
+    }
+
+    if ((res.question.cviAudit?.totalResponded ?? 0) < 5) {
+      panelOk = false;
+      break;
+    }
+  }
+
+  return {
+    questions: updated,
+    refinedCount,
+    clearedCount,
+    panelOk,
   };
 }
 
@@ -1363,6 +1470,9 @@ export async function generatePersonalizedSurveyQuestions(
     autoRewriteFailed?: boolean;
     maxRewriteAttempts?: number;
     maxReplenishRounds?: number;
+    /** Tự động tinh chỉnh lại các câu đã đạt CVI nhưng có góp ý nhẹ (`advisory`) từ Chuyên gia #6 (mặc định true) */
+    autoRefineRedTeamAdvisory?: boolean;
+    maxAdvisoryRefineAttempts?: number;
   },
 ): Promise<{
   questions: CompetencyQuestion[];
@@ -1917,12 +2027,39 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
     });
   }
 
-  const reindexed = insertStrategicQuestionNaturally(
+  const preRefined = insertStrategicQuestionNaturally(
     merged.slice(0, plan.totalQuestions),
     auditedStrategic || strategicQuestion,
     weekKey,
     profile.staffId,
   );
+
+  // Vòng tinh chỉnh tự động góp ý nhẹ (`advisory`) từ Chuyên gia #6:
+  // nếu #6 có lưu ý nhẹ -> tự động tinh chỉnh câu chữ và chấm mù lại cho sạch thiên kiến (rollback an toàn nếu không tốt hơn)
+  let advisoryClearedCount = 0;
+  let reindexed = preRefined;
+  if (options?.autoRefineRedTeamAdvisory !== false && panelOk) {
+    const refinedRes = await autoRefineRedTeamAdvisoryQuestions(
+      preRefined,
+      profile,
+      weekKey,
+      {
+        previousScenarios,
+        maxAttempts:
+          options?.maxAdvisoryRefineAttempts ?? DEFAULT_MAX_ADVISORY_REFINE_ATTEMPTS,
+        transport: options?.transport,
+      },
+    );
+    reindexed = refinedRes.questions.map((q, idx) => ({
+      ...q,
+      id: `q-${weekKey}-${idx + 1}`,
+      index: idx,
+    }));
+    advisoryClearedCount = refinedRes.clearedCount;
+    if (!refinedRes.panelOk) {
+      panelOk = false;
+    }
+  }
 
   const cviSummary = computeSurveyCviSummary(reindexed);
   const recommendedStatus: "ready" | "pending_cvi" =
@@ -1934,13 +2071,15 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
 
   const passPct = Math.round(cviSummary.passRate * 100);
   const rewriteNote = rewrittenPassedCount > 0 ? `, viết lại ${rewrittenPassedCount}` : "";
+  const advisoryNote =
+    advisoryClearedCount > 0 ? `, tinh chỉnh #6 sạch ${advisoryClearedCount}` : "";
   const discardNote = discardedCount > 0 ? `, loại ${discardedCount}` : "";
   const borrowNote = borrowedPassedCount > 0 ? `, vay mượn ${borrowedPassedCount}` : "";
   const replenishNote = aiReplenishedCount > 0 ? `, cấp bù ${aiReplenishedCount}` : "";
   const generatedBy =
     aiCandidateCount > 0
-      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${discardNote}${replenishNote}${borrowNote})`
-      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${discardNote}${replenishNote}${borrowNote})`;
+      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`
+      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`;
 
   return {
     questions: reindexed,
@@ -1969,6 +2108,9 @@ export async function auditAndReplenishExistingSurvey(
     maxQuestionsPerCall?: number;
     autoRewriteFailed?: boolean;
     maxRewriteAttempts?: number;
+    /** Tự động tinh chỉnh lại các câu đã đạt CVI nhưng có góp ý nhẹ (`advisory`) từ Chuyên gia #6 (mặc định true) */
+    autoRefineRedTeamAdvisory?: boolean;
+    maxAdvisoryRefineAttempts?: number;
     /** Định mức tổng số câu hỏi mong muốn (mặc định giữ 25 nếu có câu chiến lược hoặc truyền tường minh; 24 nếu thuần năng lực) */
     targetTotalQuestions?: number;
     /** Số đợt cấp bù tối đa trên mỗi nhân sự để chống lặp vô hạn (mặc định 5 đợt, dừng sớm nếu cụm AI offline) */
@@ -2004,6 +2146,7 @@ export async function auditAndReplenishExistingSurvey(
   replenishedCount: number;
   discardedCount: number;
   replenishRoundsUsed: number;
+  advisoryRefinedCount?: number;
 }> {
   const alreadyPassed = existingQuestions.filter(
     (q) => isQuestionCviPassed(q) && !isQuestionRedTeamBlocked(q),
@@ -2441,7 +2584,44 @@ export async function auditAndReplenishExistingSurvey(
     }
   }
 
-  const reindexed = finalList.map((q, idx) => ({
+  const advisoryMaxAttempts = Math.max(
+    1,
+    Math.min(3, Math.floor(options?.maxAdvisoryRefineAttempts ?? DEFAULT_MAX_ADVISORY_REFINE_ATTEMPTS)),
+  );
+  let advisoryClearedCount = 0;
+
+  // Tự động tinh chỉnh các câu đã ĐẠT CVI nhưng còn góp ý nhẹ (`advisory`) từ Chuyên gia #6
+  // (ở chế độ phân chặng Web chỉ chạy sau khi xử lý xong câu pending & failed để giữ SLA nhanh)
+  const canRunAdvisoryPassNow =
+    options?.autoRefineRedTeamAdvisory !== false &&
+    panelOk &&
+    (!isIncremental ||
+      (remainingPending.length === 0 && stillRetryableFailed.length === 0));
+
+  let workingFinalList = finalList;
+  if (canRunAdvisoryPassNow) {
+    const refinedAdvisory = await autoRefineRedTeamAdvisoryQuestions(
+      finalList,
+      profile,
+      weekKey,
+      {
+        previousScenarios: options?.previousScenarios,
+        maxAttempts: advisoryMaxAttempts,
+        maxQuestionsToRefine: isIncremental
+          ? Math.max(1, Math.min(2, batchLimit))
+          : finalList.length,
+        transport: options?.transport,
+        onQuestionRewritten: options?.onQuestionRewritten,
+      },
+    );
+    workingFinalList = refinedAdvisory.questions;
+    advisoryClearedCount = refinedAdvisory.clearedCount;
+    if (!refinedAdvisory.panelOk) {
+      panelOk = false;
+    }
+  }
+
+  const reindexed = workingFinalList.map((q, idx) => ({
     ...q,
     id: `q-${weekKey}-${idx + 1}`,
     index: idx,
@@ -2454,6 +2634,12 @@ export async function auditAndReplenishExistingSurvey(
       !isQuestionExhaustedFailed(q, rewriteAttempts) &&
       (q.cviAudit?.status === "failed" || isQuestionRedTeamBlocked(q)),
   ).length;
+  const remainingAdvisoryAfterBatch =
+    options?.autoRefineRedTeamAdvisory !== false
+      ? reindexed.filter((q) =>
+          isQuestionRedTeamAdvisoryOpen(q, advisoryMaxAttempts),
+        ).length
+      : 0;
 
   // Ở chế độ phân chặng Web: nếu vẫn còn thiếu câu đạt CVI so với targetTotal (sau khi đã loại câu rớt 3 lần)
   // thì báo remainingWorkCount > 0 để frontend tự gọi tiếp đợt cấp bù kế tiếp
@@ -2468,6 +2654,7 @@ export async function auditAndReplenishExistingSurvey(
   const remainingWorkCount =
     cviSummary.pendingCount +
     (isIncremental && panelOk ? remainingRetryAfterBatch : 0) +
+    (isIncremental && panelOk ? remainingAdvisoryAfterBatch : 0) +
     (needsAnotherReplenishPass ? Math.max(1, targetTotal - cviSummary.passedCount) : 0);
 
   const recommendedStatus: "ready" | "pending_cvi" =
@@ -2481,13 +2668,15 @@ export async function auditAndReplenishExistingSurvey(
   const passPct = Math.round(cviSummary.passRate * 100);
   const rewriteNote =
     (cviSummary.rewrittenCount ?? 0) > 0 ? `, viết lại ${cviSummary.rewrittenCount}` : "";
+  const advisoryNote =
+    advisoryClearedCount > 0 ? `, tinh chỉnh #6 sạch ${advisoryClearedCount}` : "";
   const discardNote = discardedCount > 0 ? `, loại ${discardedCount}` : "";
   const replenishNote = replenishedCount > 0 ? `, cấp bù ${replenishedCount}` : "";
   const borrowNote =
     cviSummary.borrowedCount > 0 ? `, vay mượn ${cviSummary.borrowedCount}` : "";
   return {
     questions: reindexed,
-    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${discardNote}${replenishNote}${borrowNote})`,
+    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`,
     recommendedStatus,
     cviSummary,
     remainingUnauditedCount: cviSummary.pendingCount,
@@ -2495,6 +2684,7 @@ export async function auditAndReplenishExistingSurvey(
     replenishedCount,
     discardedCount,
     replenishRoundsUsed,
+    advisoryRefinedCount: advisoryClearedCount,
   };
 }
 

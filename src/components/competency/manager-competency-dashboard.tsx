@@ -32,6 +32,7 @@ import {
   COMPETENCY_DOMAINS,
   computeSurveyCviSummary,
   EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+  formatRedTeamFlagVietnamese,
   isQuestionCviPassed,
   resolveQuestionRedTeamSeverity,
 } from "@/lib/competency-framework";
@@ -2827,7 +2828,9 @@ export function ManagerCompetencyDashboard() {
                                     {es.isCore ? "Lõi" : "Liên ngành"} • {es.modelUsed}
                                   </span>
                                   {es.evidence && (
-                                    <p className="text-slate-600 mt-0.5">{es.evidence}</p>
+                                    <p className="text-slate-600 mt-0.5">
+                                      {formatRedTeamFlagVietnamese(es.evidence)}
+                                    </p>
                                   )}
                                 </div>
                                 <span
@@ -2854,8 +2857,8 @@ export function ManagerCompetencyDashboard() {
                                 Chặn CVI — Thiên kiến nghiêm trọng từ Chuyên gia #6 (Red-Team):{" "}
                               </span>
                               <span>
-                                {q.redTeamFlag ||
-                                  "Chuyên gia #6 chấm <= 2/4 do nghi ngại cueing/thiên kiến đo lường."}
+                                {formatRedTeamFlagVietnamese(q.redTeamFlag) ||
+                                  "Chuyên gia #6 chấm <= 2/4 do nghi ngại lộ manh mối hoặc thiên kiến đo lường."}
                               </span>
                             </div>
                           </div>
@@ -2893,7 +2896,7 @@ export function ManagerCompetencyDashboard() {
                               <span className="font-bold">
                                 Lưu ý nhẹ từ Chuyên gia #6 (Red-Team — không chặn phát hành):{" "}
                               </span>
-                              <span>{q.redTeamFlag}</span>
+                              <span>{formatRedTeamFlagVietnamese(q.redTeamFlag)}</span>
                             </div>
                           </div>
                           {isSurveyEditable && (
@@ -2948,7 +2951,7 @@ export function ManagerCompetencyDashboard() {
                             <span className="font-semibold text-slate-800">
                               Đã ghi nhận phản biện #6 (Chấp nhận giữ nguyên):{" "}
                             </span>
-                            <span>{q.redTeamFlag}</span>
+                            <span>{formatRedTeamFlagVietnamese(q.redTeamFlag)}</span>
                             {cvi?.redTeamResolutionNote && (
                               <span className="text-slate-500"> — {cvi.redTeamResolutionNote}</span>
                             )}

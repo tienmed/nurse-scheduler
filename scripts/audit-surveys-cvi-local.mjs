@@ -80,6 +80,7 @@ async function main() {
     computeSurveyCviSummary,
     EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
     isQuestionCviPassed,
+    isQuestionRedTeamAdvisoryOpen,
     isQuestionRedTeamBlocked,
     isWeekendSurveyWindowOpen,
   } = await import("../src/lib/competency-framework.ts");
@@ -118,12 +119,16 @@ async function main() {
       continue;
     }
     const summary = computeSurveyCviSummary(existing.questions);
+    const openAdvisoryCount = existing.questions.filter((q) =>
+      isQuestionRedTeamAdvisoryOpen(q, 2),
+    ).length;
     if (isFailedOnly) {
       const needsFixOrReplenish =
         existing.questions.some(
           (q) =>
             ((q.cviAudit?.status === "failed" && !isQuestionCviPassed(q)) ||
               isQuestionRedTeamBlocked(q) ||
+              isQuestionRedTeamAdvisoryOpen(q, 2) ||
               (q.cviAudit?.manualReviewRequired && q.cviAudit.manualDecision !== "accepted")),
         ) ||
         summary.passedCount < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT ||
@@ -140,6 +145,7 @@ async function main() {
         summary,
         pendingFailedCount:
           summary.failedCount +
+          openAdvisoryCount +
           Math.max(0, EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT - summary.totalQuestions),
       });
       continue;
@@ -149,6 +155,7 @@ async function main() {
       summary.meetsOfficialThreshold &&
       summary.failedCount === 0 &&
       summary.pendingCount === 0 &&
+      openAdvisoryCount === 0 &&
       (summary.manualReviewCount ?? 0) === 0 &&
       summary.passedCount >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT &&
       summary.totalQuestions >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT
