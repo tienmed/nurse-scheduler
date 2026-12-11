@@ -509,6 +509,48 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+function parseTimestampMs(ts?: string): number | null {
+  if (!ts) return null;
+  const ms = Date.parse(ts);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+function isCandidateNewerOrEqual(
+  candidate: ExpertPanelActivityLogEntry,
+  current: ExpertPanelActivityLogEntry,
+): boolean {
+  const cTs = (candidate.timestamp || "").trim();
+  const curTs = (current.timestamp || "").trim();
+  if (cTs === curTs) return true;
+  const cMs = parseTimestampMs(cTs);
+  const curMs = parseTimestampMs(curTs);
+  if (cMs !== null && curMs !== null) {
+    return cMs >= curMs;
+  }
+  return cTs.localeCompare(curTs) >= 0;
+}
+
+/**
+ * [QWEN3] Chỉ giữ lại duy nhất phiên sau cùng cho mỗi khóa (stage, weekKey, subjectCode).
+ * Nếu cùng timestamp, ưu tiên bản ghi xuất hiện sau cùng trong mảng đầu vào.
+ */
+export function dedupeLatestExpertLogs(
+  logs: ExpertPanelActivityLogEntry[],
+): ExpertPanelActivityLogEntry[] {
+  const latestByKey = new Map<string, ExpertPanelActivityLogEntry>();
+  for (const entry of logs) {
+    const stage = String(entry.stage || "").trim();
+    const weekKey = String(entry.weekKey || "").trim();
+    const subjectCode = String(entry.subjectCode || "HS-ANON").trim().toUpperCase();
+    const key = `${stage}|${weekKey}|${subjectCode}`;
+    const existing = latestByKey.get(key);
+    if (!existing || isCandidateNewerOrEqual(entry, existing)) {
+      latestByKey.set(key, entry);
+    }
+  }
+  return Array.from(latestByKey.values());
+}
+
 /**
  * [QWEN3] Tổng hợp Báo cáo Hoạt động Định kỳ & Hồ sơ Minh chứng Nghiệm thu
  * cho Hội đồng 6 Chuyên gia Độc lập Ngoại viện (theo tuần / đợt / toàn kỳ).
@@ -527,7 +569,8 @@ export function buildPeriodicExpertGovernanceReport(
   const fromWeekKey = options?.fromWeekKey || null;
   const toWeekKey = options?.toWeekKey || null;
 
-  const sortedLogs = [...logs].sort((a, b) =>
+  const dedupedLogs = dedupeLatestExpertLogs(logs);
+  const sortedLogs = [...dedupedLogs].sort((a, b) =>
     (b.timestamp || "").localeCompare(a.timestamp || ""),
   );
 

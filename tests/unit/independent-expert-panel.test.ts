@@ -3,6 +3,7 @@ import {
   assertBlindingClean,
   buildPeriodicExpertGovernanceReport,
   createBlindSubjectCode,
+  dedupeLatestExpertLogs,
   extractJsonObjectSafe,
   INDEPENDENT_6_EXPERT_PANEL,
   NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
@@ -11,6 +12,12 @@ import {
   runTwoPhaseIndependentPanel,
   sanitizeBlindedText,
 } from "@/lib/independent-expert-panel";
+import {
+  appendExpertPanelActivityLog,
+  loadCompetencySnapshot,
+} from "@/lib/competency-store";
+import { createMemorySheetTransport } from "@/lib/sheet-transport";
+import { createSheetDocumentStore } from "@/lib/sheet-document-store";
 import {
   buildWeeklyEvaluationReportsData,
   reviewWeeklyReportsWith6ExpertPanel,
@@ -796,6 +803,250 @@ describe("[QWEN3] Hội đồng 6 Chuyên gia Độc lập Ngoại viện (Zero-
       expect(emptyReport.summary.blindingComplianceRate).toBe(100);
       expect(emptyReport.summary.blindingCertified).toBe(true);
       expect(emptyReport.redTeamDissentLog).toEqual([]);
+    });
+
+    it("appendExpertPanelActivityLog ghi đè phiên cũ khi trùng (stage, weekKey, subjectCode) nhưng vẫn giữ riêng các (stage, subjectCode) khác nhau trong cùng tuần", async () => {
+      const transport = createMemorySheetTransport();
+      const docStore = createSheetDocumentStore({ transport, localFilePath: null });
+
+      // Lần 1: phiên 0/6 pending_independent_review
+      await appendExpertPanelActivityLog(
+        {
+          id: "wkrev-old-1",
+          weekKey: "2026-11-30",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:40:00.000Z",
+          timestampVn: "11/12/2026, 15:40:00",
+          subjectCode: "weekly-2026-11-30",
+          status: "pending_independent_review",
+          respondedExperts: 0,
+          totalExperts: 6,
+          phase1Responded: 0,
+          phase2Responded: 0,
+          modelsUsed: { qwen3: 0, gemma4: 0 },
+          blindingVerified: true,
+          dissentExcerpt: "Phiên thử cũ 0/6 cần bị ghi đè.",
+        },
+        docStore,
+      );
+
+      // Lần 2: cùng (stage, weekKey, subjectCode) khác id & khoảng trắng/chữ hoa -> phải ghi đè lần 1
+      await appendExpertPanelActivityLog(
+        {
+          id: "wkrev-latest-2",
+          weekKey: " 2026-11-30 ",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:55:53.000Z",
+          timestampVn: "11/12/2026, 15:55:53",
+          subjectCode: " WEEKLY-2026-11-30 ",
+          status: "needs_revision",
+          respondedExperts: 6,
+          totalExperts: 6,
+          phase1Responded: 5,
+          phase2Responded: 1,
+          modelsUsed: { qwen3: 3, gemma4: 3 },
+          blindingVerified: true,
+          redTeamSeverity: "high",
+          dissentExcerpt: "Phiên sau cùng 6/6 đã thẩm định đầy đủ.",
+        },
+        docStore,
+      );
+
+      // Lần 3: khác stage trong cùng tuần -> phải giữ riêng
+      await appendExpertPanelActivityLog(
+        {
+          id: "qaudit-1",
+          weekKey: "2026-11-30",
+          stage: "question_audit",
+          timestamp: "2026-12-11T08:50:00.000Z",
+          timestampVn: "11/12/2026, 15:50:00",
+          subjectCode: "WEEKLY-2026-11-30",
+          status: "approved",
+          respondedExperts: 6,
+          totalExperts: 6,
+          phase1Responded: 5,
+          phase2Responded: 1,
+          modelsUsed: { qwen3: 3, gemma4: 3 },
+          blindingVerified: true,
+        },
+        docStore,
+      );
+
+      // Lần 4: cùng stage weekly_report_review nhưng khác subjectCode trong cùng tuần -> phải giữ riêng
+      await appendExpertPanelActivityLog(
+        {
+          id: "wkrev-other-subject",
+          weekKey: "2026-11-30",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:52:00.000Z",
+          timestampVn: "11/12/2026, 15:52:00",
+          subjectCode: "WEEKLY-EXTERNAL-2026-11-30",
+          status: "approved",
+          respondedExperts: 6,
+          totalExperts: 6,
+          phase1Responded: 5,
+          phase2Responded: 1,
+          modelsUsed: { qwen3: 3, gemma4: 3 },
+          blindingVerified: true,
+        },
+        docStore,
+      );
+
+      const snapshot = await loadCompetencySnapshot(docStore);
+      expect(snapshot.expertPanelAuditLogs).toHaveLength(3);
+
+      const ids = snapshot.expertPanelAuditLogs.map((e) => e.id);
+      expect(ids).not.toContain("wkrev-old-1");
+      expect(ids).toContain("wkrev-latest-2");
+      expect(ids).toContain("qaudit-1");
+      expect(ids).toContain("wkrev-other-subject");
+
+      const keptWeekly = snapshot.expertPanelAuditLogs.find((e) => e.id === "wkrev-latest-2");
+      expect(keptWeekly?.respondedExperts).toBe(6);
+      expect(keptWeekly?.status).toBe("needs_revision");
+    });
+
+    it("dedupeLatestExpertLogs và buildPeriodicExpertGovernanceReport tự động khử trùng lặp theo (stage, weekKey, subjectCode) và chỉ giữ phiên sau cùng ở cả recentSessions lẫn redTeamDissentLog", () => {
+      const duplicatedLogs: ExpertPanelActivityLogEntry[] = [
+        {
+          id: "old-pending-1",
+          weekKey: "2026-11-30",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:30:00.000Z",
+          timestampVn: "11/12/2026, 15:30:00",
+          subjectCode: "WEEKLY-2026-11-30",
+          status: "pending_independent_review",
+          respondedExperts: 0,
+          totalExperts: 6,
+          phase1Responded: 0,
+          phase2Responded: 0,
+          modelsUsed: { qwen3: 0, gemma4: 0 },
+          blindingVerified: true,
+          dissentExcerpt: "Lỗi AI Local lần 1 (0/6).",
+        },
+        {
+          id: "old-pending-2",
+          weekKey: "2026-11-30",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:42:08.000Z",
+          timestampVn: "11/12/2026, 15:42:08",
+          subjectCode: "weekly-2026-11-30 ",
+          status: "pending_independent_review",
+          respondedExperts: 0,
+          totalExperts: 6,
+          phase1Responded: 0,
+          phase2Responded: 0,
+          modelsUsed: { qwen3: 0, gemma4: 0 },
+          blindingVerified: true,
+          dissentExcerpt: "Lỗi AI Local lần 2 (0/6).",
+        },
+        {
+          id: "latest-final-same-ts-a",
+          weekKey: "2026-11-30",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:55:53.000Z",
+          timestampVn: "11/12/2026, 15:55:53",
+          subjectCode: "WEEKLY-2026-11-30",
+          status: "approved_with_dissent",
+          respondedExperts: 6,
+          totalExperts: 6,
+          phase1Responded: 5,
+          phase2Responded: 1,
+          modelsUsed: { qwen3: 3, gemma4: 3 },
+          blindingVerified: true,
+          redTeamSeverity: "medium",
+          biasFlags: ["Cờ cũ cùng timestamp"],
+          dissentExcerpt: "Bản ghi trước cùng timestamp.",
+        },
+        {
+          id: "latest-final-same-ts-b",
+          weekKey: "2026-11-30",
+          stage: "weekly_report_review",
+          timestamp: "2026-12-11T08:55:53.000Z",
+          timestampVn: "11/12/2026, 15:55:53",
+          subjectCode: "WEEKLY-2026-11-30",
+          status: "needs_revision",
+          respondedExperts: 6,
+          totalExperts: 6,
+          phase1Responded: 5,
+          phase2Responded: 1,
+          modelsUsed: { qwen3: 3, gemma4: 3 },
+          blindingVerified: true,
+          redTeamSeverity: "high",
+          biasFlags: ["Cỡ mẫu n=2 còn mỏng"],
+          dissentExcerpt: "Phiên sau cùng 6/6 cần giữ lại duy nhất.",
+        },
+        // Khác stage trong cùng tuần -> phải giữ riêng
+        {
+          id: "individual-old",
+          weekKey: "2026-11-30",
+          stage: "individual_eval",
+          timestamp: "2026-12-11T07:00:00.000Z",
+          timestampVn: "11/12/2026, 14:00:00",
+          subjectCode: "HS-09",
+          status: "pending_independent_review",
+          respondedExperts: 0,
+          totalExperts: 6,
+          phase1Responded: 0,
+          phase2Responded: 0,
+          modelsUsed: { qwen3: 0, gemma4: 0 },
+          blindingVerified: true,
+          dissentExcerpt: "Phiên cũ HS-09 cần bị loại khỏi dissentLog.",
+        },
+        {
+          id: "individual-latest-clean",
+          weekKey: "2026-11-30",
+          stage: "individual_eval",
+          timestamp: "2026-12-11T07:30:00.000Z",
+          timestampVn: "11/12/2026, 14:30:00",
+          subjectCode: "HS-09",
+          status: "approved",
+          respondedExperts: 6,
+          totalExperts: 6,
+          phase1Responded: 5,
+          phase2Responded: 1,
+          modelsUsed: { qwen3: 3, gemma4: 3 },
+          blindingVerified: true,
+          redTeamSeverity: "none",
+          groupthinkDetected: false,
+          biasFlags: [],
+        },
+      ];
+
+      // Kiểm tra trực tiếp hàm dedupeLatestExpertLogs
+      const deduped = dedupeLatestExpertLogs(duplicatedLogs);
+      expect(deduped).toHaveLength(2);
+      expect(deduped.map((e) => e.id).sort()).toEqual([
+        "individual-latest-clean",
+        "latest-final-same-ts-b",
+      ]);
+
+      // Kiểm tra toàn bộ báo cáo định kỳ: KPI, Mục 4 (redTeamDissentLog) và Mục 5 (recentSessions)
+      const report = buildPeriodicExpertGovernanceReport(duplicatedLogs, {
+        scope: "week",
+        fromWeekKey: "2026-11-30",
+        toWeekKey: "2026-11-30",
+      });
+
+      expect(report.summary.totalSessions).toBe(2);
+      expect(report.summary.pendingIndependentReviewCount).toBe(0);
+      expect(report.summary.actualResponseRate).toBe(100);
+      expect(report.summary.byStage.weekly_report_review).toBe(1);
+      expect(report.summary.byStage.individual_eval).toBe(1);
+
+      // Mục 5 — recentSessions chỉ giữ đúng 2 phiên sau cùng
+      expect(report.recentSessions).toHaveLength(2);
+      expect(report.recentSessions.map((s) => s.id)).toEqual([
+        "latest-final-same-ts-b",
+        "individual-latest-clean",
+      ]);
+
+      // Mục 4 — redTeamDissentLog chỉ còn duy nhất phiên sau cùng của weekly_report_review
+      // (tất cả phiên 0/6 cũ và individual-old đã bị khử sạch)
+      expect(report.redTeamDissentLog).toHaveLength(1);
+      expect(report.redTeamDissentLog[0].id).toBe("latest-final-same-ts-b");
+      expect(report.redTeamDissentLog[0].severity).toBe("high");
+      expect(report.redTeamDissentLog[0].dissentExcerpt).toContain("Phiên sau cùng 6/6");
     });
   });
 });

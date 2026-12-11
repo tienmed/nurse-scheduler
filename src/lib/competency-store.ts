@@ -616,6 +616,15 @@ function compactExpertLogEntry(
   };
 }
 
+function normalizeExpertLogDedupeKey(
+  entry: Pick<ExpertPanelActivityLogEntry, "stage" | "weekKey" | "subjectCode">,
+): string {
+  const stage = String(entry.stage || "").trim();
+  const weekKey = String(entry.weekKey || "").trim();
+  const subjectCode = String(entry.subjectCode || "HS-ANON").trim().toUpperCase();
+  return `${stage}|${weekKey}|${subjectCode}`;
+}
+
 export async function appendExpertPanelActivityLog(
   entry: ExpertPanelActivityLogEntry,
   docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
@@ -627,8 +636,11 @@ export async function appendExpertPanelActivityLog(
   const existingEntries = existingRow ? parseAuditLogMarker(existingRow) : [];
 
   const compacted = compactExpertLogEntry({ ...entry, weekKey });
+  const compactedKey = normalizeExpertLogDedupeKey(compacted);
   let nextEntries = [
-    ...existingEntries.filter((e) => e.id !== compacted.id),
+    ...existingEntries.filter(
+      (e) => e.id !== compacted.id && normalizeExpertLogDedupeKey(e) !== compactedKey,
+    ),
     compacted,
   ];
 
