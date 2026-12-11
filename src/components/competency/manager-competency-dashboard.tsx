@@ -334,17 +334,24 @@ export function ManagerCompetencyDashboard() {
     setDraftBhytFocus(current.bhytFocus ?? !current.isExternal);
   }, [data, selectedStaffId]);
 
+  function needsSurveyCreateOrCviAudit(r: StaffReport): boolean {
+    if (!r.currentSurvey) return true;
+    if (r.currentSurvey.status === "in_progress" || r.currentSurvey.status === "completed") {
+      return false;
+    }
+    if (r.currentSurvey.status === "pending_cvi") return true;
+    return !computeSurveyCviSummary(r.currentSurvey.questions).meetsOfficialThreshold;
+  }
+
   async function handlePregenerateAll(force = false) {
     if (!data?.staffReports?.length) return;
     const targets = force
       ? data.staffReports
-      : data.staffReports.filter(
-          (r) => !r.currentSurvey || r.currentSurvey.status === "pending_cvi",
-        );
+      : data.staffReports.filter(needsSurveyCreateOrCviAudit);
 
     if (targets.length === 0) {
       setToast(
-        `Tất cả ${data.staffReports.length} điều dưỡng tuần ${data.windowStatus.weekKey} đều đã có bộ câu hỏi đạt chuẩn CVI.`,
+        `Tất cả ${data.staffReports.length} điều dưỡng tuần ${data.windowStatus.weekKey} đều đã có bộ câu hỏi đạt chuẩn CVI (>80%).`,
       );
       return;
     }
@@ -370,7 +377,11 @@ export function ManagerCompetencyDashboard() {
           const res = await fetch("/api/competency/pregenerate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ staffId: staff.staffId, force: false }),
+            body: JSON.stringify({
+              staffId: staff.staffId,
+              force: false,
+              auditOnly: Boolean(staff.currentSurvey),
+            }),
           });
           const json = await res.json();
           if (res.ok && json.ok) {
@@ -943,8 +954,8 @@ export function ManagerCompetencyDashboard() {
               disabled={isHistoricalWeek || pregenerating || Boolean(regeneratingStaffId)}
               title={
                 isHistoricalWeek
-                  ? "Chuyển về tuần hiện tại để sinh bộ câu hỏi"
-                  : "Sinh sẵn bộ câu hỏi cho các điều dưỡng chưa có đề tuần này"
+                  ? "Chuyển về tuần hiện tại để sinh hoặc chấm CVI bộ câu hỏi"
+                  : "Sinh sẵn bộ câu hỏi còn thiếu hoặc chạy chấm I-CVI 6 chuyên gia cho các bộ chưa đạt chuẩn >80%"
               }
               onClick={() => handlePregenerateAll(false)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
@@ -956,7 +967,12 @@ export function ManagerCompetencyDashboard() {
               )}
               {forceRegenProgress?.mode === "missing"
                 ? `Thẩm định CVI ${forceRegenProgress.current}/${forceRegenProgress.total}: ${forceRegenProgress.currentName}`
-                : "Sinh sẵn bộ câu hỏi tuần này"}
+                : (() => {
+                    const missingOrUnverified = staffReports.filter(needsSurveyCreateOrCviAudit).length;
+                    return missingOrUnverified > 0
+                      ? `Sinh sẵn / Chấm CVI (${missingOrUnverified})`
+                      : "Sinh sẵn bộ câu hỏi tuần này";
+                  })()}
             </button>
 
             <button

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  auditAndReplenishExistingSurvey,
   evaluateQuestionsWith6ExpertCvi,
   generatePersonalizedSurveyQuestions,
 } from "@/lib/competency-ai";
@@ -225,5 +226,43 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(generated.recommendedStatus).toBe("pending_cvi");
     expect(generated.cviSummary.meetsOfficialThreshold).toBe(false);
     expect(computeSurveyCviSummary(generated.questions).passedCount).toBe(0);
+  });
+
+  it("audits legacy ready surveys missing cviAudit, preserves passed questions, and replenishes failed ones", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    // Bộ đề cũ (trước commit CVI): không có cviAudit trên từng câu
+    const legacyQuestions = buildFallbackQuestions(profile, plan, "2026-12-07");
+    expect(computeSurveyCviSummary(legacyQuestions).meetsOfficialThreshold).toBe(false);
+
+    let batchCounter = 0;
+    const transport = createFakeLocalTier1Transport((req) => {
+      const match = req.userPrompt.match(/Danh sách (\d+) câu hỏi/);
+      const count = match ? Number(match[1]) : 1;
+      batchCounter++;
+      // Vòng chấm đầu (12 lượt gọi cho 2 lô): đánh rớt câu index 0 để buộc vay mượn sinh bù
+      const failFirst = batchCounter <= 12;
+      return JSON.stringify(
+        Array.from({ length: count }, (_, index) => ({
+          index,
+          evidence: "Đánh giá 6 chuyên gia độc lập cho bộ đề tuần hiện tại.",
+          score: failFirst && index === 0 ? 2 : 4,
+          redTeamFlag: "",
+        })),
+      );
+    });
+
+    const reaudited = await auditAndReplenishExistingSurvey(
+      legacyQuestions,
+      profile,
+      plan,
+      "2026-12-07",
+      { transport, skipActivityLog: true },
+    );
+
+    expect(reaudited.recommendedStatus).toBe("ready");
+    expect(reaudited.cviSummary.meetsOfficialThreshold).toBe(true);
+    expect(reaudited.questions.every((q) => Boolean(q.cviAudit && q.cviAudit.expertScores.length === 6))).toBe(true);
+    expect(reaudited.cviSummary.borrowedCount).toBeGreaterThan(0);
   });
 });

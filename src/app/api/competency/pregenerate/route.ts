@@ -94,9 +94,35 @@ export async function POST(request: Request) {
       const existing = store.surveys.find(
         (s) => s.staffId === participant.id && s.weekKey === weekKey,
       );
+      const existingCviSummary = existing
+        ? computeSurveyCviSummary(existing.questions)
+        : null;
+      const isInProgressOrCompleted =
+        existing?.status === "in_progress" || existing?.status === "completed";
+      const existingNeedsCviAudit = Boolean(
+        existing &&
+          !isInProgressOrCompleted &&
+          (existing.status === "pending_cvi" || !existingCviSummary?.meetsOfficialThreshold),
+      );
 
-      // Nhánh 1: Chấm lại CVI / sinh bù cho bộ đề đã có (auditOnly hoặc bộ đang pending_cvi khi bấm Sinh sẵn)
-      if (existing && (auditOnly || (!force && existing.status === "pending_cvi"))) {
+      // Bảo toàn tuyệt đối bài khảo sát đang làm dở / đã hoàn tất khi chỉ chạy auditOnly hoặc !force
+      if (existing && isInProgressOrCompleted && (auditOnly || !force)) {
+        results.push({
+          staffId: participant.id,
+          staffName: participant.name,
+          status: "skipped_exists",
+          surveyStatus: existing.status,
+          generatedBy: existing.generatedBy,
+          cviPassedCount: existingCviSummary?.passedCount ?? 0,
+          totalQuestions: existingCviSummary?.totalQuestions ?? existing.questions.length,
+          cviPassRate: existingCviSummary?.passRate ?? 0,
+          borrowedCount: existingCviSummary?.borrowedCount ?? 0,
+        });
+        continue;
+      }
+
+      // Nhánh 1: Chấm lại CVI / sinh bù cho bộ đề đã có (auditOnly, pending_cvi, hoặc bộ đề cũ trạng thái ready nhưng chưa đạt >80% I-CVI)
+      if (existing && (auditOnly || (!force && existingNeedsCviAudit))) {
         const historySummaries = store.summaries.filter((sm) => sm.staffId === participant.id);
         participant.profile.currentBennerLevel = computeCurrentBennerLevel(
           historySummaries,
@@ -119,10 +145,7 @@ export async function POST(request: Request) {
           ...existing,
           questions: reaudited.questions,
           generatedBy: reaudited.generatedBy,
-          status:
-            existing.status === "in_progress" || existing.status === "completed"
-              ? existing.status
-              : reaudited.recommendedStatus,
+          status: reaudited.recommendedStatus,
           updatedAt: new Date().toISOString(),
         };
         await saveCompetencySurvey(updatedSurvey);
@@ -141,7 +164,7 @@ export async function POST(request: Request) {
       }
 
       if (existing && !force) {
-        const summary = computeSurveyCviSummary(existing.questions);
+        const summary = existingCviSummary ?? computeSurveyCviSummary(existing.questions);
         results.push({
           staffId: participant.id,
           staffName: participant.name,
