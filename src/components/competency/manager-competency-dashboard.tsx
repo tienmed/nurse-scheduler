@@ -374,25 +374,42 @@ export function ManagerCompetencyDashboard() {
           pendingCviCount,
         });
         try {
-          const res = await fetch("/api/competency/pregenerate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              staffId: staff.staffId,
-              force: false,
-              auditOnly: Boolean(staff.currentSurvey),
-            }),
-          });
-          const json = await res.json();
-          if (res.ok && json.ok) {
-            const item = Array.isArray(json.results) ? json.results[0] : null;
-            if (item?.surveyStatus === "pending_cvi") {
-              pendingCviCount++;
-            } else {
-              readyCount++;
+          let lastItem: {
+            surveyStatus?: string;
+            remainingUnauditedCount?: number;
+          } | null = null;
+          let failedThisStaff = false;
+          const isAuditExisting = Boolean(staff.currentSurvey);
+          const maxRounds = isAuditExisting ? 12 : 1;
+
+          for (let round = 0; round < maxRounds; round++) {
+            const res = await fetch("/api/competency/pregenerate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                staffId: staff.staffId,
+                force: false,
+                auditOnly: isAuditExisting,
+                ...(isAuditExisting ? { maxQuestionsPerCall: 3 } : {}),
+              }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.ok) {
+              failedThisStaff = true;
+              break;
             }
-          } else {
+            lastItem = Array.isArray(json.results) ? json.results[0] : null;
+            if (!lastItem?.remainingUnauditedCount || lastItem.remainingUnauditedCount <= 0) {
+              break;
+            }
+          }
+
+          if (failedThisStaff) {
             failedNames.push(staff.staffName);
+          } else if (lastItem?.surveyStatus === "pending_cvi") {
+            pendingCviCount++;
+          } else {
+            readyCount++;
           }
         } catch {
           failedNames.push(staff.staffName);
@@ -425,16 +442,42 @@ export function ManagerCompetencyDashboard() {
     try {
       setRegeneratingStaffId(staffId);
       setToast(null);
-      const res = await fetch("/api/competency/pregenerate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ staffId, force: !auditOnly, auditOnly }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || `Không thể xử lý bộ câu hỏi cho ${staffName}.`);
+      let item: {
+        status?: string;
+        surveyStatus?: string;
+        cviPassedCount?: number;
+        totalQuestions?: number;
+        cviPassRate?: number;
+        borrowedCount?: number;
+        remainingUnauditedCount?: number;
+      } | null = null;
+
+      const maxRounds = auditOnly ? 12 : 1;
+      for (let round = 0; round < maxRounds; round++) {
+        const res = await fetch("/api/competency/pregenerate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            staffId,
+            force: !auditOnly,
+            auditOnly,
+            ...(auditOnly ? { maxQuestionsPerCall: 3 } : {}),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || `Không thể xử lý bộ câu hỏi cho ${staffName}.`);
+        }
+        item = Array.isArray(json.results) ? json.results[0] : null;
+        if (auditOnly && item?.remainingUnauditedCount && item.remainingUnauditedCount > 0) {
+          setToast(
+            `Đang chấm CVI từng câu cho ${staffName}: đạt ${item.cviPassedCount ?? 0}/${item.totalQuestions ?? 25} (còn ${item.remainingUnauditedCount} câu)...`,
+          );
+          continue;
+        }
+        break;
       }
-      const item = Array.isArray(json.results) ? json.results[0] : null;
+
       const pct =
         typeof item?.cviPassRate === "number" ? Math.round(item.cviPassRate * 100) : null;
       if (item?.status === "kept_existing_cvi_failed") {

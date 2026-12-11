@@ -60,6 +60,10 @@ export async function POST(request: Request) {
     const targetStaffId = typeof body.staffId === "string" ? body.staffId : null;
     const force = Boolean(body.force);
     const auditOnly = Boolean(body.auditOnly);
+    const maxQuestionsPerCall =
+      typeof body.maxQuestionsPerCall === "number" && Number.isFinite(body.maxQuestionsPerCall)
+        ? Math.max(1, Math.min(25, Math.floor(body.maxQuestionsPerCall)))
+        : undefined;
 
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = typeof body.weekKey === "string" && body.weekKey ? body.weekKey : windowInfo.weekKey;
@@ -88,6 +92,7 @@ export async function POST(request: Request) {
       totalQuestions?: number;
       cviPassRate?: number;
       borrowedCount?: number;
+      remainingUnauditedCount?: number;
     }> = [];
 
     for (const participant of targetParticipants) {
@@ -139,7 +144,7 @@ export async function POST(request: Request) {
           participant.profile,
           plan,
           weekKey,
-          { previousScenarios },
+          { previousScenarios, maxQuestionsPerCall },
         );
         const updatedSurvey = {
           ...existing,
@@ -159,6 +164,7 @@ export async function POST(request: Request) {
           totalQuestions: reaudited.cviSummary.totalQuestions,
           cviPassRate: reaudited.cviSummary.passRate,
           borrowedCount: reaudited.cviSummary.borrowedCount,
+          remainingUnauditedCount: reaudited.remainingUnauditedCount,
         });
         continue;
       }

@@ -48,14 +48,11 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
 
     const transport = createFakeLocalTier1Transport((req) => {
       capturedPrompts.push(`${req.systemPrompt}\n${req.userPrompt}`);
-      return JSON.stringify(
-        sampleQuestions.map((_, index) => ({
-          index,
-          evidence: "Tình huống sát thực hành ngoại trú và cân bằng phương án.",
-          score: 4,
-          redTeamFlag: "",
-        })),
-      );
+      return JSON.stringify({
+        evidence: "Tình huống sát thực hành ngoại trú và cân bằng phương án.",
+        score: 4,
+        redTeamFlag: "",
+      });
     });
 
     const result = await evaluateQuestionsWith6ExpertCvi(sampleQuestions, profile, {
@@ -64,7 +61,8 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
       skipActivityLog: true,
     });
 
-    expect(capturedPrompts.length).toBe(6);
+    // Chiến thuật từng câu một: 3 câu hỏi × 6 chuyên gia = 18 lượt gọi độc lập
+    expect(capturedPrompts.length).toBe(18);
     expect(result.blindingVerified).toBe(true);
     expect(result.panelRespondedSufficiently).toBe(true);
     expect(result.respondedExperts).toBe(6);
@@ -99,20 +97,19 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
       const isQaNonCore = sys.includes("IPSG/JCI");
       const isRedTeam = sys.includes("Red-Team");
 
+      const qIdx = sampleQuestions.findIndex((q) => req.userPrompt.includes(q.scenario));
       const scores = [
         4,
         isQaNonCore ? 2 : 4,
         isLegalCore ? 2 : 4,
         isQaNonCore || isRedTeam ? 2 : 3,
       ];
-      return JSON.stringify(
-        scores.map((score, index) => ({
-          index,
-          evidence: `Đánh giá độc lập mức ${score}/4`,
-          score,
-          redTeamFlag: isRedTeam && index === 3 ? "Phương án 5 hơi dài hơn các phương án khác" : "",
-        })),
-      );
+      const score = scores[qIdx >= 0 ? qIdx : 0];
+      return JSON.stringify({
+        evidence: `Đánh giá độc lập mức ${score}/4`,
+        score,
+        redTeamFlag: isRedTeam && qIdx === 3 ? "Phương án 5 hơi dài hơn các phương án khác" : "",
+      });
     });
 
     const result = await evaluateQuestionsWith6ExpertCvi(sampleQuestions, profile, {
@@ -170,23 +167,19 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
 
     const transport = createFakeLocalTier1Transport((req) => {
       // Nếu là lệnh sinh câu hỏi AI -> trả null để test nhánh fallback + vay mượn hoàn toàn qua 6 chuyên gia
-      if (!req.userPrompt.includes("Danh sách") || !req.userPrompt.includes("chỉ số [0..")) {
+      if (!req.userPrompt.includes("1 câu duy nhất")) {
         return null;
       }
-      const match = req.userPrompt.match(/Danh sách (\d+) câu hỏi/);
-      const count = match ? Number(match[1]) : 1;
       auditCallCount++;
 
-      // Ở 2 lô đầu (12 lượt gọi chuyên gia đầu tiên), đánh rớt một nửa câu để kích hoạt vòng vay mượn
-      const isFirstRound = auditCallCount <= 12;
-      return JSON.stringify(
-        Array.from({ length: count }, (_, index) => ({
-          index,
-          evidence: "Đánh giá độc lập",
-          score: isFirstRound && index % 2 === 1 ? 2 : 4,
-          redTeamFlag: "",
-        })),
-      );
+      // Ở 10 câu đầu (60 lượt gọi chuyên gia đầu tiên), đánh rớt 5 câu chẵn để kích hoạt vòng vay mượn
+      const questionOrdinal = Math.floor((auditCallCount - 1) / 6);
+      const shouldFail = questionOrdinal < 10 && questionOrdinal % 2 === 1;
+      return JSON.stringify({
+        evidence: "Đánh giá độc lập từng câu",
+        score: shouldFail ? 2 : 4,
+        redTeamFlag: "",
+      });
     });
 
     const generated = await generatePersonalizedSurveyQuestions(profile, plan, "2026-12-07", [], {
@@ -235,31 +228,37 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     const legacyQuestions = buildFallbackQuestions(profile, plan, "2026-12-07");
     expect(computeSurveyCviSummary(legacyQuestions).meetsOfficialThreshold).toBe(false);
 
-    let batchCounter = 0;
     const transport = createFakeLocalTier1Transport((req) => {
-      const match = req.userPrompt.match(/Danh sách (\d+) câu hỏi/);
-      const count = match ? Number(match[1]) : 1;
-      batchCounter++;
-      // Vòng chấm đầu (12 lượt gọi cho 2 lô): đánh rớt câu index 0 để buộc vay mượn sinh bù
-      const failFirst = batchCounter <= 12;
-      return JSON.stringify(
-        Array.from({ length: count }, (_, index) => ({
-          index,
-          evidence: "Đánh giá 6 chuyên gia độc lập cho bộ đề tuần hiện tại.",
-          score: failFirst && index === 0 ? 2 : 4,
-          redTeamFlag: "",
-        })),
-      );
+      // Đánh rớt câu đầu tiên ở mọi lần chấm để buộc hệ thống vay mượn sinh bù
+      const failFirst = req.userPrompt.includes(legacyQuestions[0].scenario);
+      return JSON.stringify({
+        evidence: "Đánh giá 6 chuyên gia độc lập từng câu cho bộ đề tuần hiện tại.",
+        score: failFirst ? 2 : 4,
+        redTeamFlag: "",
+      });
     });
 
-    const reaudited = await auditAndReplenishExistingSurvey(
+    // Kiểm tra chế độ chấm nối tiếp theo chặng (maxQuestionsPerCall = 3)
+    const step1 = await auditAndReplenishExistingSurvey(
       legacyQuestions,
+      profile,
+      plan,
+      "2026-12-07",
+      { transport, skipActivityLog: true, maxQuestionsPerCall: 3 },
+    );
+    expect(step1.remainingUnauditedCount).toBe(legacyQuestions.length - 3);
+    expect(step1.recommendedStatus).toBe("pending_cvi");
+
+    // Hoàn tất phần còn lại
+    const reaudited = await auditAndReplenishExistingSurvey(
+      step1.questions,
       profile,
       plan,
       "2026-12-07",
       { transport, skipActivityLog: true },
     );
 
+    expect(reaudited.remainingUnauditedCount).toBe(0);
     expect(reaudited.recommendedStatus).toBe("ready");
     expect(reaudited.cviSummary.meetsOfficialThreshold).toBe(true);
     expect(reaudited.questions.every((q) => Boolean(q.cviAudit && q.cviAudit.expertScores.length === 6))).toBe(true);
