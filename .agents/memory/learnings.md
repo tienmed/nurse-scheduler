@@ -6,6 +6,42 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-18] Nhóm Chuyên Biệt `san_phu` (Nữ Hộ Sinh / Điều Dưỡng Sản - Phụ Khoa Ngoại Trú) Cho Thành Viên Ngoài PK
+- **Ngày ghi nhận:** 2026-12-11
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Nguyễn Thị Kiều Trang (`ext-ngoai-pk-nguyen-thi-kieu-trang`) thuộc nhóm `Ngoài PK` nhưng xuất thân là **Nữ hộ sinh** và có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa; xếp chung vào `dieu_duong_tong_quat` (tông giọng "người bỏ nghề lâu ngày") không sát chuyên môn thực tế.
+- **Quy tắc bắt buộc:**
+  1. Tách riêng nhóm `san_phu` (nâng tổng lên **12/12 nhóm vị trí** đều đạt `>= 24` tình huống duy nhất), ngân hàng chuyên sâu 30 tình huống tại `src/lib/competency-banks/san_phu.json` và prompt AI chuyên biệt trong `src/lib/competency-ai.ts`.
+  2. Giữ nguyên cách ly **Tập thể Ngoài PK** (`isExternal: true`) và **tắt BHYT/HIS nội bộ PK** qua helper dùng chung `isExternalWithoutInternalBhyt(group)` tại `competency-framework.ts`, `competency-survey-assembler.ts`, `admin/route.ts`, `survey/route.ts` và `competency-weekly-report.ts`; lọc sạch `san_phu` khỏi mọi câu HIS/BHYT nội bộ trong `competency-fallback-bank.ts` & các ngân hàng chung.
+- **Phạm vi áp dụng:** [Competency Survey | External Midwife OB/GYN | `san_phu`]
+
+---
+
+### [P0-OPS-17] Chống Lỗi `HTTP 401/403` Do `CRON_SECRET="[SENSITIVE]"` & Lỗi UTF-8 BOM Của PowerShell 5.1 Trên `cron-host-owner.json`
+- **Ngày ghi nhận:** 2026-12-11
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Hai tác vụ Thứ Sáu `NurseFlow_Survey_Pregenerate_Fri1645` và `NurseFlow_Survey_Review_Email_Fri1700` lỗi `HTTP 403` do dòng `CRON_SECRET` trong `.env.local` bị lưu nhầm chuỗi placeholder `"[SENSITIVE]"` (11 ký tự) thay vì khóa thật trên Vercel Production; đồng thời khi cập nhật biến môi trường trên Vercel phải Redeploy Production mới có hiệu lực.
+  2. `Set-Content -Encoding UTF8` trong Windows PowerShell 5.1 (`scripts/install-all-local-tasks.ps1`) luôn ghi kèm UTF-8 BOM (`ef bb bf`), khiến `JSON.parse` trong `scripts/local-task-runner.mjs` báo `[WARN]` và bỏ qua bước kiểm tra `cron-host-owner.json`.
+- **Quy tắc bắt buộc:**
+  1. **Kiểm tra placeholder `[SENSITIVE]` & bọc ngoặc kép giá trị có `#`:** Mọi giá trị `CRON_SECRET` chứa ký tự `#`/`%` trong `.env.local` bắt buộc bọc trong `"..."`; khi kiểm tra `HTTP 401/403` Cron API, kiểm chứng ngay độ dài thực tế + `isLiteralPlaceholder` và xác minh bằng `dryRun: true` lên `/api/cron/survey-saturday-invite`.
+  2. **Không bao giờ dùng `Set-Content -Encoding UTF8` trong PowerShell 5.1 để ghi JSON cho Node.js:** Bắt buộc dùng `[System.IO.File]::WriteAllText(..., New-Object System.Text.UTF8Encoding($false))` và luôn `.replace(/^\uFEFF/, "")` trước `JSON.parse` trong `scripts/local-task-runner.mjs`.
+- **Phạm vi áp dụng:** [Local Windows Task Scheduler | CRON_SECRET | PowerShell 5.1 UTF-8 BOM]
+
+---
+
+### [P0-OPS-16] Cổng Thẩm Định I-CVI 6 Chuyên Gia Độc Lập Mù Đề Án (`> 80%`) & Vay Mượn Liên Vị Trí Trước Khi Áp Chính Thức
+- **Ngày ghi nhận:** 2026-12-11
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Hai nút *Sinh sẵn bộ câu hỏi tuần này* và *Sinh lại toàn bộ (ghi đè đề cũ)* trước đây chỉ đưa câu AI mới sinh qua `auditAndFilterRealisticQuestions` (bỏ sót toàn bộ câu ngân hàng chuẩn hóa & câu chiến lược), và khi cụm AI `< 3` chuyên gia phản hồi vẫn tự thả qua thành `status: "ready"`.
+  2. Chạy `vitest` (v5.1.0) qua `cmd.exe` với ổ đĩa `c:` chữ thường trên Windows gây lỗi `TypeError: Cannot read properties of undefined (reading 'config')`.
+- **Quy tắc bắt buộc:**
+  1. **100% câu hỏi qua 6/6 chuyên gia chấm I-CVI mù hoàn toàn đề án (`evaluateQuestionsWith6ExpertCvi`):** Chạy song song 6 chuyên gia (Chuyên gia #6 Red-Team vừa chấm thang 1–4 vừa gắn `redTeamFlag`), tuyệt đối không truyền `bennerLevel`, `sourceRef` mang tên đề án/Tập san, `projectDirection`, `weeklyHotspots`, tên/email nhân sự; câu đạt chuẩn khi đủ `>= 5/6` chuyên gia phản hồi (3/3 lõi), `I-CVI >= 0.83` và 3/3 chuyên gia lõi `>= 3`.
+  2. **Tự sinh bù + Vay mượn liên vị trí & Cổng chặn `pending_cvi`:** Nếu chưa đủ 25 câu đạt CVI, tự động sinh bù AI + ngân hàng vị trí chính, sau đó vay mượn an toàn theo `SAFE_BORROW_GROUPS` (`buildCrossPositionBorrowCandidates`) để luôn đủ câu. Chỉ áp chính thức (`ready`) khi `> 80%` câu đạt I-CVI; nếu chưa đạt → lưu `pending_cvi` (chặn hoàn toàn ở `/api/competency/survey`, bảo toàn đề `in_progress`/`completed`).
+  3. **Chống timeout 60s Vercel & chạy Vitest Windows chuẩn:** Cả 2 nút *Sinh sẵn* và *Sinh lại toàn bộ* phải gọi tuần tự từng nhân sự (`staffId`) kèm tiến trình; khi chạy Vitest 5.1.0 trên Windows, chạy trực tiếp trong PowerShell bằng `.\node_modules\.bin\vitest.cmd run <files> --no-file-parallelism`.
+- **Phạm vi áp dụng:** [Competency Survey | 6-Expert Blind I-CVI | Cross-Position Borrow | Vitest Windows]
+
+---
+
 ### [P0-OPS-15] Đồng Bộ VTYT Tiêu Hao & Tồn Kho Tủ Trực Từ HIS (`PKPNT_HIS_PRO`) Vào App Cá Nhân (`/vtyt`)
 - **Ngày ghi nhận:** 2026-12-10
 - **Bối cảnh & Nguyên nhân gốc rễ:**
@@ -491,6 +527,19 @@
      - *Xử lý các tình huống lâm sàng hay gặp hằng ngày* tại phòng khám ngoại trú.
   3. **Trình bày trực quan dễ áp dụng:** Các bài viết kỹ năng mềm / giao tiếp sử dụng nhãn nổi bật (`Kỹ năng mềm / Giao tiếp`, `Phối hợp Liên đơn vị`, `Tình huống hay gặp`) và ưu tiên điền trường `communicationScripts` (bối cảnh, câu nên tránh, mẫu câu/kịch bản gợi ý, lưu ý thực hành) để hiển thị nổi bật trên cả Email HTML và trang Web.
 - **Phạm vi áp dụng:** [Nursing Magazine | Editorial Policy | Soft Skills & Clinical Scenarios]
+
+---
+
+### [P0-CVI-PER-QUESTION-01] Chiến Thuật Chấm I-CVI 6 Chuyên Gia Độc Lập Từng Câu, Ghép Cặp Khác GPU & Chấm Nối Tiếp Chống 504
+- **Ngày ghi nhận:** 2026-12-11
+- **Bối cảnh & Lỗi:** Khi chấm I-CVI 6 chuyên gia cho bộ 25 câu hỏi theo lô lớn (8–14 câu × 6 chuyên gia song song), hệ thống gặp 3 lỗi: (1) `qwen4-35b-a3b` bật thinking mặc định mất ~27.6s/call (gây `0/6` chuyên gia timeout); (2) bắn đồng thời 6 request lên cùng 1 GPU nội viện gây nghẽn hàng đợi liên hoàn (tụt từ 5/6 xuống 1/6 → 0/6 CG); (3) gói cả 25 câu trong 1 HTTP call trên Vercel vượt trần 60 giây (`HTTP 504 FUNCTION_INVOCATION_TIMEOUT`); và nút *"Sinh sẵn"* bỏ qua các bộ đề cũ có `status === "ready"` nhưng thiếu `cviAudit`.
+- **Nguyên nhân gốc rễ:** Thiếu `chat_template_kwargs: { enable_thinking: false }` + `/no_think` cho `qwen4-35b-a3b`, bắn quá nhiều request đồng thời lên 1 server GPU nội viện, và không kiểm tra `computeSurveyCviSummary(questions).meetsOfficialThreshold` đối với bộ đề `ready`.
+- **Quy tắc phòng ngừa:**
+  1. **Tắt thinking ẩn trên `qwen4-35b-a3b`:** Luôn gửi `chat_template_kwargs: { enable_thinking: false }` + `/no_think` trong `src/lib/local-tier1-ai-gateway.ts` (giảm độ trễ 7.7x từ 27.6s xuống ~3.5s).
+  2. **Chấm độc lập từng câu + ghép cặp khác server (`concurrency = 1` mỗi GPU):** `evaluateQuestionsWith6ExpertCvi` chấm từng câu một (1 câu × 6 chuyên gia trả 1 JSON Object đơn, bằng chứng `<= 35 từ`), ghép từng cặp `1 qwen3 + 1 gemma4` chạy tuần tự kèm 1 lần retry — đảm bảo 6/6 chuyên gia phản hồi ổn định 100%, không trôi ngữ cảnh.
+  3. **Chấm nối tiếp trên Web & Chạy ngầm độc lập cục bộ:** API `/api/competency/pregenerate` hỗ trợ `maxQuestionsPerCall` (Web gọi chặng 3 câu/lần, không chấm lại câu đã `failed`, 0% 504 Vercel); đợt chạy 24 nhân sự chạy ngầm cục bộ qua `scripts/run-cvi-audit-silent.vbs` → `scripts/audit-surveys-cvi-local.mjs` (chuẩn `wscript.exe //B //NoLogo`, log ngoài OneDrive tại `%LOCALAPPDATA%\NurseScheduler\logs\cvi-audit-<weekKey>.log`).
+  4. **Lọc đầy đủ bộ đề thiếu CVI:** Nút *"Sinh sẵn"* và API `pregenerate` tự động nhận diện mọi bộ đề chưa `in_progress`/`completed` mà `!meetsOfficialThreshold` (kể cả `status === "ready"` cũ).
+- **Phạm vi:** [AI Integration | Competency CVI | Windows Tasks | Vercel Serverless]
 
 ---
 
