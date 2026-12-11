@@ -1,5 +1,5 @@
 import { registerHooks } from "node:module";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
@@ -43,6 +43,18 @@ registerHooks({
         format: "module",
         source:
           "export async function cookies() { return { get: () => undefined, set: () => {}, delete: () => {} }; }\nexport async function headers() { return new Headers(); }\n",
+        shortCircuit: true,
+      };
+    }
+    if (
+      url.endsWith(".json") &&
+      url.startsWith("file://") &&
+      !url.includes("/node_modules/")
+    ) {
+      const raw = readFileSync(fileURLToPath(url), "utf8");
+      return {
+        format: "module",
+        source: `export default ${raw};\n`,
         shortCircuit: true,
       };
     }
