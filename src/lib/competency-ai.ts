@@ -466,6 +466,11 @@ export async function evaluateQuestionsWith6ExpertCvi(
     applyHardRules?: boolean;
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
+    onQuestionAudited?: (
+      auditedQuestion: CompetencyQuestion,
+      index: number,
+      total: number,
+    ) => void;
   },
 ): Promise<QuestionBatchCviResult> {
   if (candidates.length === 0) {
@@ -505,14 +510,8 @@ export async function evaluateQuestionsWith6ExpertCvi(
   const now = new Date();
   const auditedAt = now.toISOString();
 
-  // Chia lô tối đa 13 câu/lô (25 câu = đúng 2 lô: 13+12) và chạy tuần tự từng lô (mỗi lô song song 6 chuyên gia)
-  // kết hợp fast-failover 7s cho gemma4 -> qwen4 (no_think) để giữ tổng thời gian ~35-42s (< 60s của Vercel)
-  const CHUNK_SIZE = 13;
-  const chunks: CompetencyQuestion[][] = [];
-  for (let i = 0; i < rulePassed.length; i += CHUNK_SIZE) {
-    chunks.push(rulePassed.slice(i, i + CHUNK_SIZE));
-  }
-
+  // Chiến thuật TỪNG CÂU MỘT (1 câu × 6 chuyên gia độc lập song song):
+  // Tối đa hóa chất lượng thẩm định độc lập, loại bỏ trôi ngữ cảnh (lost-in-the-middle) và lỗi cắt cụt JSON mảng.
   const modelsUsed = { qwen3: 0, gemma4: 0 };
   let allBlindingClean = true;
   let allChunksPanelValid = true;
@@ -521,26 +520,23 @@ export async function evaluateQuestionsWith6ExpertCvi(
   let cviSum = 0;
   let cviCount = 0;
 
-  const auditedChunks: CompetencyQuestion[][] = [];
-  for (const chunk of chunks) {
+  const auditedQuestions: CompetencyQuestion[] = [];
+  for (let qIdx = 0; qIdx < rulePassed.length; qIdx++) {
+    const q = rulePassed[qIdx];
     // Chỉ gửi thân tình huống + câu hỏi + 5 lựa chọn đã xáo trộn (KHÔNG gửi bennerLevel, sourceRef đề án, tên nhân sự)
-    const listText = chunk
-      .map(
-        (q, idx) =>
-          `[${idx}] (${q.positionName}): ${q.scenario}\n` +
-          `   Câu hỏi: ${q.prompt}\n` +
-          q.options.map((o, oi) => `   (${oi + 1}) ${o.text}`).join("\n"),
-      )
-      .join("\n\n");
+    const questionText =
+      `(${q.positionName}): ${q.scenario}\n` +
+      `Câu hỏi: ${q.prompt}\n` +
+      q.options.map((o, oi) => `(${oi + 1}) ${o.text}`).join("\n");
 
     const rawAuditUser = [
       NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       "",
       `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
-      `Danh sách ${chunk.length} câu hỏi tình huống SJT cần chấm điểm độc lập (chỉ số [0..${chunk.length - 1}]):`,
-      listText,
+      `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
+      questionText,
       "",
-      `Yêu cầu định dạng Evidence-First: Với mỗi câu [0..${chunk.length - 1}], nêu cực ngắn bằng chứng/rủi ro (<=15 từ) rồi chấm điểm nguyên 1..4 (1=Loại, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).`,
+      `Yêu cầu định dạng Evidence-First: Nêu ngắn gọn bằng chứng chuyên môn/rủi ro (<=35 từ) trước rồi chấm điểm nguyên từ 1 đến 4 (1=Không phù hợp/Loại, 2=Cần chỉnh sửa nhiều, 3=Phù hợp/Đạt chuẩn, 4=Rất phù hợp/Chuẩn mực).`,
       `Không biết và không phục vụ bất kỳ đề án hay kỳ vọng nội bộ nào; chấm hoàn toàn độc lập theo chuẩn chuyên môn của bạn.`,
     ].join("\n");
 
@@ -555,20 +551,24 @@ export async function evaluateQuestionsWith6ExpertCvi(
       allBlindingClean = false;
     }
 
-    // Chạy 6/6 chuyên gia theo 2 đợt (3 chuyên gia/đợt) khi chạy thực tế để tránh dồn 6 request lớn lên 1 GPU cùng lúc;
-    // khi chạy test fake transport thì chạy song song cả 6 như cũ.
     const runOneExpert = async (
       expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number],
-    ): Promise<SingleExpertBatchScore | null> => {
+    ): Promise<{
+      expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number];
+      modelUsed: "qwen3" | "gemma4";
+      score: 1 | 2 | 3 | 4;
+      note: string;
+      redTeamFlag: string;
+    } | null> => {
       const isRedTeam = expert.expertId === "independent_red_team";
       const formatInstruction = isRedTeam
-        ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (SJT NGOẠI TRÚ):
-Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
+        ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (1 CÂU SJT NGOẠI TRÚ):
+Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
 Nếu câu có dấu hiệu cueing/thiên kiến/lệch độ dài, ghi ngắn cảnh báo vào "redTeamFlag" (để "" nếu không có).
-Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần tử: [{"index":0,"evidence":"<=15 từ","score":1|2|3|4,"redTeamFlag":""}]. Không viết lời dẫn.`
-        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CÂU HỎI SJT NGOẠI TRÚ:
-Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi theo đúng chuyên môn độc lập của bạn (1=Loại ngay, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).
-Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần tử: [{"index":0,"evidence":"<=15 từ","score":1|2|3|4}]. Không viết lời dẫn.`;
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng <=35 từ","score":1|2|3|4,"redTeamFlag":""}. Không viết thêm lời dẫn.`
+        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP 1 CÂU HỎI SJT NGOẠI TRÚ:
+Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi theo đúng chuyên môn độc lập của bạn (1=Loại ngay, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro <=35 từ","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
       const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
       const res = await callLocalTier1IndependentModel(
@@ -576,103 +576,47 @@ Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần t�
         sharedAuditUser,
         expert.preferredModel,
         expert.temperature,
-        24000,
+        30000,
         options?.transport,
       );
       if (!res) return null;
 
-      let arr = extractJsonArraySafe(res.text);
-      if (!Array.isArray(arr)) {
-        const obj = extractJsonObjectSafe(res.text);
-        if (obj) {
-          const candidateArr =
-            (Array.isArray(obj.items) && obj.items) ||
-            (Array.isArray(obj.results) && obj.results) ||
-            (Array.isArray(obj.scores) && obj.scores) ||
-            (Array.isArray(obj.questions) && obj.questions) ||
-            null;
-          if (candidateArr) arr = candidateArr;
+      let parsedItem: unknown = extractJsonObjectSafe(res.text);
+      if (!parsedItem) {
+        const arr = extractJsonArraySafe(res.text);
+        if (Array.isArray(arr) && arr.length > 0) {
+          parsedItem = arr[0];
         }
       }
-      if (!Array.isArray(arr) || arr.length === 0) return null;
+      if (!parsedItem || typeof parsedItem !== "object") return null;
 
-      // Map linh hoạt theo trường index (hoặc thứ tự mảng) để tránh loại oan cả chuyên gia
-      const byIdx = new Map<number, unknown>();
-      arr.forEach((item, pos) => {
-        if (
-          typeof item === "object" &&
-          item !== null &&
-          "index" in item &&
-          Number.isInteger(Number((item as { index: unknown }).index))
-        ) {
-          const idx = Number((item as { index: unknown }).index);
-          if (idx >= 0 && idx < chunk.length && !byIdx.has(idx)) {
-            byIdx.set(idx, item);
-            return;
-          }
-        }
-        if (pos < chunk.length && !byIdx.has(pos)) {
-          byIdx.set(pos, item);
-        }
-      });
-
-      if (byIdx.size < chunk.length) return null;
-
-      const scores: Array<1 | 2 | 3 | 4> = [];
-      const notes: string[] = [];
-      const redTeamFlags: string[] = [];
-
-      for (let qi = 0; qi < chunk.length; qi++) {
-        const v = byIdx.get(qi);
-        const rawScore =
-          typeof v === "number"
-            ? v
-            : typeof v === "object" && v !== null && "score" in v
-              ? Number((v as { score: unknown }).score)
-              : Number(v);
-        const rounded = Math.round(rawScore);
-        if (!Number.isFinite(rounded) || rounded < 1 || rounded > 4) {
-          return null;
-        }
-        scores.push(rounded as 1 | 2 | 3 | 4);
-        notes.push(
-          typeof v === "object" && v !== null && "evidence" in v
-            ? String((v as { evidence?: unknown }).evidence || "")
-                .trim()
-                .slice(0, 160)
-            : "",
-        );
-        redTeamFlags.push(
-          isRedTeam && typeof v === "object" && v !== null && "redTeamFlag" in v
-            ? String((v as { redTeamFlag?: unknown }).redTeamFlag || "")
-                .trim()
-                .slice(0, 220)
-            : "",
-        );
+      const record = parsedItem as Record<string, unknown>;
+      const rawScore = Number(record.score);
+      const rounded = Math.round(rawScore);
+      if (!Number.isFinite(rounded) || rounded < 1 || rounded > 4) {
+        return null;
       }
 
       return {
         expert,
         modelUsed: res.modelUsed,
-        scores,
-        notes,
-        redTeamFlags,
+        score: rounded as 1 | 2 | 3 | 4,
+        note: String(record.evidence || "")
+          .trim()
+          .slice(0, 220),
+        redTeamFlag: isRedTeam
+          ? String(record.redTeamFlag || "")
+              .trim()
+              .slice(0, 220)
+          : "",
       };
     };
 
-    let expertCalls: Array<SingleExpertBatchScore | null>;
-    if (options?.transport?.kind === "fake") {
-      expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpert));
-    } else {
-      const wave1 = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel === "qwen3");
-      const wave2 = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel !== "qwen3");
-      const res1 = await Promise.all(wave1.map(runOneExpert));
-      const res2 = await Promise.all(wave2.map(runOneExpert));
-      expertCalls = [...res1, ...res2];
-    }
+    // Chạy song song 6/6 chuyên gia độc lập cho 1 câu hỏi (~1.2k ký tự, rất nhẹ cho GPU nội viện)
+    const expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpert));
 
     const validExperts = expertCalls.filter(
-      (x): x is SingleExpertBatchScore => x !== null,
+      (x): x is NonNullable<typeof x> => x !== null,
     );
     for (const item of validExperts) {
       modelsUsed[item.modelUsed] += 1;
@@ -683,77 +627,73 @@ Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần t�
       minRespondedAcrossChunks = respondedCount;
     }
     const coreRespondedCount = validExperts.filter((e) => e.expert.isCore).length;
-    const chunkPanelValid = respondedCount >= 5 && coreRespondedCount === 3;
-    if (!chunkPanelValid) {
+    const questionPanelValid = respondedCount >= 5 && coreRespondedCount === 3;
+    if (!questionPanelValid) {
       allChunksPanelValid = false;
     }
 
-    auditedChunks.push(
-      chunk.map((q, qIdx) => {
-        const expertScores: QuestionExpertCviScore[] = validExperts.map((item) => ({
-          expertId: item.expert.expertId,
-          expertName: item.expert.expertName,
-          isCore: item.expert.isCore,
-          modelUsed: item.modelUsed,
-          score: item.scores[qIdx],
-          evidence: item.notes[qIdx] || "",
-        }));
+    const expertScores: QuestionExpertCviScore[] = validExperts.map((item) => ({
+      expertId: item.expert.expertId,
+      expertName: item.expert.expertName,
+      isCore: item.expert.isCore,
+      modelUsed: item.modelUsed,
+      score: item.score,
+      evidence: item.note || "",
+    }));
 
-        let agreeCount = 0;
-        let coreAllApproved = coreRespondedCount === 3;
-        let rtFlag = "";
+    let agreeCount = 0;
+    let coreAllApproved = coreRespondedCount === 3;
+    let rtFlag = "";
 
-        for (const item of validExperts) {
-          const sc = item.scores[qIdx];
-          if (sc >= 3) {
-            agreeCount++;
-          } else if (item.expert.isCore) {
-            coreAllApproved = false;
-          }
-          if (item.expert.expertId === "independent_red_team" && item.redTeamFlags[qIdx]) {
-            rtFlag = item.redTeamFlags[qIdx];
-          }
-        }
+    for (const item of validExperts) {
+      if (item.score >= 3) {
+        agreeCount++;
+      } else if (item.expert.isCore) {
+        coreAllApproved = false;
+      }
+      if (item.expert.expertId === "independent_red_team" && item.redTeamFlag) {
+        rtFlag = item.redTeamFlag;
+      }
+    }
 
-        const iCvi =
-          respondedCount > 0 ? Math.round((agreeCount / respondedCount) * 100) / 100 : 0;
-        const passed = chunkPanelValid && coreAllApproved && iCvi >= 0.83;
+    const iCvi =
+      respondedCount > 0 ? Math.round((agreeCount / respondedCount) * 100) / 100 : 0;
+    const passed = questionPanelValid && coreAllApproved && iCvi >= 0.83;
 
-        if (chunkPanelValid) {
-          cviSum += iCvi;
-          cviCount++;
-        }
-        if (rtFlag) {
-          redTeamFlaggedCount++;
-        }
+    if (questionPanelValid) {
+      cviSum += iCvi;
+      cviCount++;
+    }
+    if (rtFlag) {
+      redTeamFlaggedCount++;
+    }
 
-        const cviAudit: QuestionCviAudit = {
-          iCvi,
-          passed,
-          approvedExperts: agreeCount,
-          totalResponded: respondedCount,
-          coreAllApproved,
-          status: !chunkPanelValid ? "pending_review" : passed ? "passed" : "failed",
-          borrowedFromGroup: q.cviAudit?.borrowedFromGroup,
-          borrowedFromPositionName: q.cviAudit?.borrowedFromPositionName,
-          expertScores,
-          auditedAt,
-        };
+    const cviAudit: QuestionCviAudit = {
+      iCvi,
+      passed,
+      approvedExperts: agreeCount,
+      totalResponded: respondedCount,
+      coreAllApproved,
+      status: !questionPanelValid ? "pending_review" : passed ? "passed" : "failed",
+      borrowedFromGroup: q.cviAudit?.borrowedFromGroup,
+      borrowedFromPositionName: q.cviAudit?.borrowedFromPositionName,
+      expertScores,
+      auditedAt,
+    };
 
-        return {
-          ...q,
-          redTeamFlag: rtFlag || undefined,
-          cviAudit,
-        };
-      }),
-    );
+    const auditedQuestion: CompetencyQuestion = {
+      ...q,
+      redTeamFlag: rtFlag || undefined,
+      cviAudit,
+    };
+    auditedQuestions.push(auditedQuestion);
+    options?.onQuestionAudited?.(auditedQuestion, qIdx + 1, rulePassed.length);
   }
 
-  const auditedQuestions = auditedChunks.flat();
   const passedQuestions = auditedQuestions.filter((q) => q.cviAudit?.passed === true);
   const failedQuestions = auditedQuestions.filter((q) => q.cviAudit?.passed !== true);
   const avgICvi = cviCount > 0 ? Math.round((cviSum / cviCount) * 100) / 100 : null;
-  const respondedExperts = chunks.length > 0 ? minRespondedAcrossChunks : 0;
+  const respondedExperts = rulePassed.length > 0 ? minRespondedAcrossChunks : 0;
 
   if (!options?.skipActivityLog) {
     const logStatus: ExpertPanelActivityLogEntry["status"] = !allChunksPanelValid
@@ -1308,15 +1248,28 @@ export async function auditAndReplenishExistingSurvey(
     previousScenarios?: string[];
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
+    maxQuestionsPerCall?: number;
+    onQuestionAudited?: (
+      auditedQuestion: CompetencyQuestion,
+      index: number,
+      total: number,
+    ) => void;
   },
 ): Promise<{
   questions: CompetencyQuestion[];
   generatedBy: string;
   recommendedStatus: "ready" | "pending_cvi";
   cviSummary: SurveyCviSummary;
+  remainingUnauditedCount: number;
 }> {
   const alreadyPassed = existingQuestions.filter((q) => q.cviAudit?.passed === true);
-  const needsAudit = existingQuestions.filter((q) => q.cviAudit?.passed !== true);
+  const needsAuditAll = existingQuestions.filter((q) => q.cviAudit?.passed !== true);
+  const batchLimit =
+    typeof options?.maxQuestionsPerCall === "number" && options.maxQuestionsPerCall > 0
+      ? Math.floor(options.maxQuestionsPerCall)
+      : needsAuditAll.length;
+  const needsAudit = needsAuditAll.slice(0, batchLimit);
+  const remainingUnaudited = needsAuditAll.slice(batchLimit);
 
   let newlyAudited: CompetencyQuestion[] = [];
   let panelOk = true;
@@ -1327,6 +1280,7 @@ export async function auditAndReplenishExistingSurvey(
       applyHardRules: false,
       transport: options?.transport,
       skipActivityLog: options?.skipActivityLog,
+      onQuestionAudited: options?.onQuestionAudited,
     });
     newlyAudited = res.auditedQuestions;
     panelOk = res.panelRespondedSufficiently;
@@ -1340,8 +1294,8 @@ export async function auditAndReplenishExistingSurvey(
 
   const targetTotal = Math.max(existingQuestions.length, plan.totalQuestions);
 
-  // Nếu vẫn chưa đủ câu đạt CVI và hội đồng phản hồi tốt -> vay mượn từ vị trí liên quan + chấm CVI
-  if (panelOk && combinedPassed.length < targetTotal) {
+  // Chỉ chạy vay mượn sinh bù khi đã chấm hết toàn bộ câu hỏi gốc trong bộ đề
+  if (remainingUnaudited.length === 0 && panelOk && combinedPassed.length < targetTotal) {
     const deficit = targetTotal - combinedPassed.length;
     const excludeScenarios = [
       ...(options?.previousScenarios || []),
@@ -1351,7 +1305,7 @@ export async function auditAndReplenishExistingSurvey(
       profile,
       weekKey,
       excludeScenarios,
-      Math.max(deficit + 4, 12),
+      Math.min(Math.max(deficit + 3, 5), 10),
     );
     if (borrowCandidates.length > 0) {
       const borrowAudit = await evaluateQuestionsWith6ExpertCvi(borrowCandidates, profile, {
@@ -1360,6 +1314,7 @@ export async function auditAndReplenishExistingSurvey(
         applyHardRules: true,
         transport: options?.transport,
         skipActivityLog: options?.skipActivityLog,
+        onQuestionAudited: options?.onQuestionAudited,
       });
       combinedPassed.push(...borrowAudit.passedQuestions);
     }
@@ -1367,7 +1322,7 @@ export async function auditAndReplenishExistingSurvey(
 
   const finalList: CompetencyQuestion[] = [];
   const seen = new Set<string>();
-  for (const q of [...combinedPassed, ...combinedFailed]) {
+  for (const q of [...combinedPassed, ...remainingUnaudited, ...combinedFailed]) {
     if (finalList.length >= targetTotal) break;
     const fp = normalizeScenarioFingerprint(q.scenario);
     if (seen.has(fp)) continue;
@@ -1383,16 +1338,21 @@ export async function auditAndReplenishExistingSurvey(
 
   const cviSummary = computeSurveyCviSummary(reindexed);
   const recommendedStatus: "ready" | "pending_cvi" =
-    reindexed.length >= plan.totalQuestions && cviSummary.meetsOfficialThreshold
+    remainingUnaudited.length === 0 &&
+    reindexed.length >= plan.totalQuestions &&
+    cviSummary.meetsOfficialThreshold
       ? "ready"
       : "pending_cvi";
 
   const passPct = Math.round(cviSummary.passRate * 100);
+  const borrowNote =
+    cviSummary.borrowedCount > 0 ? `, vay mượn ${cviSummary.borrowedCount}` : "";
   return {
     questions: reindexed,
-    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%)`,
+    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${borrowNote})`,
     recommendedStatus,
     cviSummary,
+    remainingUnauditedCount: remainingUnaudited.length,
   };
 }
 

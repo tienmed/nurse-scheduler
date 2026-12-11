@@ -5,15 +5,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 1,
-    "scenario": "Một thai phụ mang thai con so 9 tuần đến khám thai ngoại trú trong tâm trạng rất lo âu vì từng nghe nhiều thông tin trái chiều trên mạng về nguy cơ sẩy thai sớm. Chị liên tục hỏi dồn dập khi bạn đang hướng dẫn cân nặng và đo huyết áp.",
+    "scenario": "Một thai phụ mang thai con so 9 tuần đến khám thai ngoại trú trong tâm trạng lo âu vì đọc nhiều thông tin trái chiều trên mạng về nguy cơ sẩy thai sớm. Chị liên tục đặt câu hỏi trong lúc bạn đang đo huyết áp và cân nặng.",
     "prompt": "Với vai trò nữ hộ sinh/điều dưỡng sản phụ khoa ngoại trú, bạn sẽ giao tiếp và hỗ trợ thai phụ này như thế nào?",
-    "sourceRef": "QĐ 4128/QĐ-BYT Hướng dẫn Quốc gia CSSKSS; TT 07/2014/TT-BYT; Mô hình giao tiếp AIDET",
+    "sourceRef": "QĐ 4128/QĐ-BYT Hướng dẫn Quốc gia CSSKSS; TT 07/2014/TT-BYT; Giao tiếp trị liệu",
     "levels": {
-      "1": "Nhắc thai phụ giữ bình tĩnh và tập trung hợp tác đo huyết áp cho nhanh, dặn chị chờ vào trong gặp bác sĩ để hỏi toàn bộ các thắc mắc về thai kỳ.",
-      "2": "Trấn an nhẹ nhàng rằng thai 9 tuần lo lắng là bình thường, hoàn thành đo sinh hiệu rồi ghi chú ngắn lại vài câu hỏi chính để thai phụ mang vào hỏi bác sĩ.",
-      "3": "Mỉm cười chào hỏi theo AIDET, lắng nghe nỗi lo của thai phụ, giải thích bước khám sắp tới bằng ngôn ngữ dễ hiểu và hướng dẫn chị ghi các câu hỏi trọng tâm cho bác sĩ.",
-      "4": "Chủ động tạo không gian trò chuyện ấm áp, thừa nhận cảm xúc lo âu của người mang thai lần đầu, giải thích rõ các mốc chăm sóc tam cá nguyệt 1 và kiểm tra lại mức độ yên tâm của chị.",
-      "5": "Kết hợp giao tiếp thấu cảm AIDET và Teach-Back giúp thai phụ phân biệt nguồn thông tin tin cậy, định hướng rõ lộ trình khám thai định kỳ và chủ động báo nhanh tâm lý lo âu cho bác sĩ phối hợp tư vấn."
+      "1": "Nhẹ nhàng đề nghị thai phụ nghỉ nói chuyện vài phút để đo huyết áp chính xác hơn, sau đó hướng dẫn chị chờ vào phòng khám hỏi trực tiếp bác sĩ.",
+      "2": "Động viên thai phụ rằng lo lắng khi mang thai lần đầu là thường gặp, hoàn tất đo sinh hiệu rồi ghi giúp vài câu hỏi chính vào sổ khám thai.",
+      "3": "Chào hỏi ấm áp, lắng nghe mối bận tâm của thai phụ, giải thích quy trình khám sắp tới bằng lời dễ hiểu và cùng chị chọn lọc câu hỏi cho bác sĩ.",
+      "4": "Tạo không gian trò chuyện bình tĩnh, chia sẻ rõ các mốc chăm sóc an toàn trong ba tháng đầu và hỏi lại để chắc chắn thai phụ đã yên tâm hơn.",
+      "5": "Lắng nghe thấu cảm giúp thai phụ nhận diện nguồn thông tin y khoa đáng tin cậy, định hướng lộ trình theo dõi thai kỳ và báo nhanh tâm lý lo âu cho bác sĩ."
     }
   },
   {
@@ -22,15 +22,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Một khách hàng nữ 23 tuổi chưa lập gia đình lần đầu đến khám phụ khoa ngoại trú vì ngứa rát vùng kín. Khi nghe hướng dẫn chuẩn bị lên bàn khám phụ khoa, chị tỏ ra rất e ngại, căng cứng người và hỏi liệu khám có đau hay không.",
-    "prompt": "Bạn sẽ ứng xử và chuẩn bị tâm lý cho khách hàng như thế nào để bảo đảm sự tôn trọng và thoải mái tối đa?",
+    "scenario": "Một khách hàng nữ 23 tuổi chưa lập gia đình lần đầu đến khám phụ khoa ngoại trú vì ngứa rát vùng kín. Khi nghe hướng dẫn chuẩn bị khám, chị tỏ ra rất e ngại, căng cứng người và lo lắng liệu thăm khám có gây đau không.",
+    "prompt": "Bạn sẽ ứng xử và chuẩn bị tâm lý cho khách hàng như thế nào để bảo đảm sự tôn trọng và thoải mái?",
     "sourceRef": "TT 07/2014/TT-BYT; KH 2009/KH-BYT Văn hóa ứng xử y tế; QĐ 4128/QĐ-BYT",
     "levels": {
-      "1": "Giải thích ngắn gọn rằng khám phụ khoa chỉ mất vài phút và không đáng sợ, sau đó hướng dẫn chị thay váy khám ngay để kịp lượt bác sĩ đang chờ bên trong.",
-      "2": "Trấn an chị cứ thả lỏng người thì sẽ đỡ khó chịu, chỉ vị trí rèm che thay đồ và dặn chị cứ báo ngay nếu thấy đau trong lúc bác sĩ thăm khám.",
-      "3": "Kéo kín rèm bảo đảm riêng tư, giải thích rõ từng bước thăm khám bằng giọng nhẹ nhàng, hướng dẫn cách hít thở thả lỏng và khẳng định luôn có bạn đồng hành bên cạnh.",
-      "4": "Lắng nghe sự e ngại của chị, chủ động báo bác sĩ lưu ý tình trạng chưa lập gia đình để chọn phương pháp khám phù hợp, đồng thời che phủ kín đáo và hướng dẫn nhịp thở đều suốt buổi khám.",
-      "5": "Tạo môi trường khám hoàn toàn kín đáo và tôn trọng quyền riêng tư, phối hợp bác sĩ giải thích phương án thăm khám nhẹ nhàng nhất, đồng thời dùng Teach-Back hướng dẫn chăm sóc vệ sinh đúng cách sau khám."
+      "1": "Giải thích nhẹ nhàng rằng thăm khám phụ khoa diễn ra rất nhanh và an toàn, sau đó hướng dẫn chị vị trí thay váy khám để kịp lượt bác sĩ.",
+      "2": "Trấn an chị giữ tâm lý thoải mái để giảm cảm giác khó chịu, hướng dẫn khu vực thay đồ kín đáo và dặn báo ngay nếu thấy đau khi khám.",
+      "3": "Kéo kín rèm che bảo đảm riêng tư, giải thích trước từng bước thăm khám bằng giọng nhẹ nhàng, hướng dẫn hít thở chậm và khẳng định luôn đứng cạnh hỗ trợ.",
+      "4": "Lắng nghe sự e ngại của chị, chủ động trao đổi trước với bác sĩ về tình trạng chưa lập gia đình để chọn cách khám phù hợp và che phủ kín đáo.",
+      "5": "Thiết lập không gian khám kín đáo tuyệt đối, phối hợp bác sĩ giải thích phương án thăm khám nhẹ nhàng nhất và mời chị nhắc lại cách chăm sóc vệ sinh sau khám."
     }
   },
   {
@@ -39,15 +39,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Buổi sáng cuối tuần phòng khám Sản - Phụ đông khách, một thai phụ 34 tuần đã chờ hơn 40 phút tỏ ra mệt mỏi và chồng chị bắt đầu lớn tiếng phàn nàn trước cửa phòng khám vì lo vợ bị tụt sức.",
-    "prompt": "Bạn sẽ xử trí tình huống giao tiếp này như thế nào để vừa hạ nhiệt căng thẳng vừa bảo đảm an toàn cho thai phụ?",
-    "sourceRef": "KH 2009/KH-BYT Văn hóa ứng xử; Mô hình HEART xử lý than phiền; WHO Antenatal Care",
+    "scenario": "Buổi sáng cuối tuần phòng khám Sản - Phụ đông khách, một thai phụ 34 tuần đã chờ khoảng 40 phút có vẻ mệt mỏi và chồng chị bắt đầu tỏ ra bức xúc trước cửa phòng khám vì lo vợ bị tụt sức.",
+    "prompt": "Bạn sẽ xử trí tình huống này như thế nào để vừa hạ nhiệt căng thẳng vừa bảo đảm an toàn cho thai phụ?",
+    "sourceRef": "KH 2009/KH-BYT Văn hóa ứng xử; Xử lý phàn nàn khách hàng; WHO Antenatal Care",
     "levels": {
-      "1": "Giải thích ngay rằng hôm nay cuối tuần phòng khám quá tải nên ai cũng phải chờ, mời hai vợ chồng ngồi lại ghế chờ theo đúng số thứ tự đã phát từ đầu.",
-      "2": "Xin lỗi vì thời gian chờ kéo dài, mời thai phụ ngồi vị trí thoáng mát có nước uống và thông báo ước lượng còn khoảng bao nhiêu lượt nữa sẽ tới phiên khám.",
-      "3": "Chủ động tiến tới lắng nghe với thái độ điềm tĩnh, xin lỗi chân thành, mời thai phụ ngồi nghỉ thoáng mát, hỏi nhanh xem chị có chóng mặt hay đau bụng không và báo rõ tiến độ lượt khám.",
-      "4": "Áp dụng mô hình HEART tách nhẹ hai vợ chồng khỏi đám đông để lắng nghe, đánh giá nhanh dấu hiệu mệt mỏi của thai phụ, ưu tiên kiểm tra sinh hiệu sớm nếu cần và cập nhật minh bạch thời gian chờ.",
-      "5": "Hạ nhiệt bức xúc bằng sự thấu cảm chủ động, sàng lọc nhanh nguy cơ mệt lả hay hạ đường huyết ở thai phụ tam cá nguyệt 3, điều phối hợp lý với bác sĩ và ghi nhận góp ý để tối ưu luồng hẹn khám cuối tuần."
+      "1": "Giải thích lịch sự rằng cuối tuần lượng khách tăng cao nên lượt khám chậm hơn dự kiến, mời hai vợ chồng ngồi chờ thêm ít phút theo đúng thứ tự.",
+      "2": "Xin lỗi vì thời gian chờ kéo dài, mời thai phụ ngồi vị trí thoáng mát có sẵn nước uống và thông báo ước lượng còn khoảng vài lượt nữa tới phiên.",
+      "3": "Chủ động bước ra lắng nghe với thái độ điềm tĩnh, xin lỗi chân thành, hỏi nhanh xem thai phụ có chóng mặt hay đau bụng không và cập nhật tiến độ lượt khám.",
+      "4": "Mời hai vợ chồng sang góc thoáng yên tĩnh để lắng nghe, chủ động đo sớm mạch huyết áp kiểm tra sức khỏe thai phụ và báo minh bạch khung giờ vào khám.",
+      "5": "Hạ nhiệt căng thẳng bằng sự thấu cảm, đánh giá nhanh nguy cơ mệt lả hay hạ đường huyết ở thai phụ tam cá nguyệt ba, phối hợp bác sĩ điều phối lượt phù hợp."
     }
   },
   {
@@ -56,15 +56,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
-    "scenario": "Một thai phụ 14 tuần vừa nhận phiếu kết quả sàng lọc trước sinh (Double test) ghi nhận nhóm nguy cơ cao ngay tại khu chờ và bắt đầu bật khóc vì nghĩ em bé chắc chắn bị dị tật bẩm sinh.",
+    "scenario": "Một thai phụ 14 tuần vừa nhận phiếu kết quả sàng lọc trước sinh ghi nhận nhóm nguy cơ cao tại khu chờ và bắt đầu bật khóc vì lo sợ em bé chắc chắn bị dị tật bẩm sinh.",
     "prompt": "Bạn sẽ hỗ trợ tinh thần và giao tiếp chuyên môn với thai phụ này như thế nào trong đúng phạm vi điều dưỡng/nữ hộ sinh?",
     "sourceRef": "QĐ 4128/QĐ-BYT Chăm sóc sức khỏe sinh sản; TT 46/2026/TT-BYT Quyền người bệnh",
     "levels": {
-      "1": "Khuyên thai phụ đừng khóc ảnh hưởng đến em bé, giải thích nhanh rằng xét nghiệm này chỉ mang tính tham khảo và bảo chị chờ vào gặp bác sĩ để đọc kỹ lại.",
-      "2": "Đưa khăn giấy và nước ấm an ủi thai phụ, mời chị ngồi góc yên tĩnh hơn để bình tĩnh lại, sau đó xếp hồ sơ vào khay chờ bác sĩ tư vấn kết quả sớm.",
-      "3": "Mời thai phụ vào góc riêng tư tránh ánh nhìn xung quanh, lắng nghe thấu cảm không phán xét, giải thích nhẹ nhàng rằng đây mới là kết quả sàng lọc ban đầu và cần bác sĩ tư vấn bước chẩn đoán tiếp theo.",
-      "4": "Bảo vệ sự riêng tư cho thai phụ và người nhà, nâng đỡ cảm xúc điềm tĩnh, tránh khẳng định hay suy đoán chẩn đoán thay bác sĩ, đồng thời chủ động báo bác sĩ ưu tiên tư vấn kỹ kết quả trong không gian kín đáo.",
-      "5": "Tổ chức không gian riêng tư nâng đỡ tâm lý theo chuẩn giao tiếp tin nhạy cảm, giúp thai phụ hiểu đúng ý nghĩa sàng lọc trước khi gặp bác sĩ, đồng thời phối hợp bác sĩ lên kế hoạch theo dõi và hỗ trợ tâm lý liên tục."
+      "1": "Động viên thai phụ giữ bình tĩnh để tránh ảnh hưởng em bé, giải thích ngắn gọn rằng đây chỉ là phiếu xét nghiệm ban đầu và chờ bác sĩ đọc kỹ lại.",
+      "2": "Đưa khăn giấy và nước ấm an ủi thai phụ, mời chị ngồi góc yên tĩnh hơn để ổn định cảm xúc rồi xếp hồ sơ chờ bác sĩ gọi vào tư vấn.",
+      "3": "Mời thai phụ vào góc riêng tư tránh ánh nhìn xung quanh, lắng nghe chia sẻ không phán xét và giải thích nhẹ rằng xét nghiệm sàng lọc chưa phải kết luận cuối cùng.",
+      "4": "Bảo vệ sự riêng tư cho thai phụ và người nhà, nâng đỡ cảm xúc điềm tĩnh, không tự suy đoán chẩn đoán và chủ động báo bác sĩ ưu tiên tư vấn kín đáo.",
+      "5": "Tạo không gian riêng tư nâng đỡ tâm lý chuẩn mực, giúp thai phụ hiểu đúng ý nghĩa bước sàng lọc trước khi gặp bác sĩ và phối hợp lên kế hoạch theo dõi liên tục."
     }
   },
   {
@@ -73,15 +73,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 4,
-    "scenario": "Sau khi khám thai 35 tuần, bác sĩ dặn dò thai phụ theo dõi cử động thai tại nhà và đi viện ngay nếu có dấu hiệu bất thường. Khi ra bàn hướng dẫn, bạn thấy thai phụ gật đầu nhanh nhưng gương mặt vẫn còn lúng túng.",
-    "prompt": "Bạn sẽ thực hiện giáo dục sức khỏe ngắn gọn như thế nào để chắc chắn thai phụ nắm vững kiến thức an toàn thai kỳ?",
-    "sourceRef": "QĐ 4128/QĐ-BYT Quản lý thai nghén; Teach-Back Method (AHRQ); WHO Antenatal Care",
+    "scenario": "Sau khi khám thai 35 tuần, bác sĩ dặn thai phụ theo dõi cử động thai tại nhà và đi viện ngay nếu có dấu hiệu bất thường. Ra bàn hướng dẫn, bạn thấy thai phụ gật đầu nhanh nhưng gương mặt vẫn còn lúng túng.",
+    "prompt": "Bạn sẽ thực hiện hướng dẫn giáo dục sức khỏe như thế nào để chắc chắn thai phụ nắm vững kiến thức an toàn thai kỳ?",
+    "sourceRef": "QĐ 4128/QĐ-BYT Quản lý thai nghén; Phương pháp kiểm tra hiểu biết; WHO Antenatal Care",
     "levels": {
-      "1": "Nhắc lại nhanh danh sách các dấu hiệu nguy hiểm như đau bụng, ra nước hay ra máu, sau đó gửi sổ khám thai để chị về nhà tự đọc thêm hướng dẫn in sẵn.",
-      "2": "Đọc chậm lại lời dặn của bác sĩ về cách đếm cử động thai và các dấu hiệu cần nhập viện, hỏi xem chị đã hiểu rõ hết chưa rồi mới kết thúc buổi hướng dẫn.",
-      "3": "Giải thích cách đếm cử động thai theo khung giờ cụ thể bằng ngôn ngữ đời thường, đánh dấu rõ các dấu hiệu báo động trong sổ khám thai và mời chị nhắc lại những điểm quan trọng nhất.",
-      "4": "Áp dụng kỹ thuật Teach-Back nhẹ nhàng nhờ thai phụ diễn đạt lại cách theo dõi thai máy và 4 dấu hiệu cần đi viện ngay, kịp thời bổ sung chỗ chị còn nhầm lẫn và khuyến khích người nhà cùng nắm thông tin.",
-      "5": "Cá thể hóa hướng dẫn theo hoàn cảnh sinh hoạt của thai phụ bằng Teach-Back, cung cấp bảng nhắc trực quan dễ tra cứu cho cả gia đình và chia sẻ cách tư vấn mẫu này cho đồng nghiệp cùng áp dụng thống nhất."
+      "1": "Nhắc lại ngắn gọn các dấu hiệu cần lưu ý như đau bụng, ra nước hay ra máu rồi gửi sổ khám thai để chị về nhà đọc thêm phần hướng dẫn in sẵn.",
+      "2": "Đọc chậm lại lời dặn của bác sĩ về cách đếm cử động thai và các dấu hiệu cần đi viện, hỏi xem chị còn thắc mắc gì không trước khi kết thúc.",
+      "3": "Giải thích cách đếm cử động thai theo khung giờ sau bữa ăn bằng lời dễ nhớ, đánh dấu rõ các dấu hiệu báo động trong sổ và hỏi chị nhắc lại ý chính.",
+      "4": "Nhẹ nhàng nhờ thai phụ diễn đạt lại theo cách hiểu của chị về cách theo dõi thai máy và bốn dấu hiệu cần nhập viện ngay, bổ sung ngay điểm còn nhầm lẫn.",
+      "5": "Cá thể hóa hướng dẫn theo nhịp sinh hoạt gia đình thai phụ, mời chị tóm tắt lại cách xử trí khi thai máy yếu và khuyến khích người nhà cùng nắm bảng nhắc trực quan."
     }
   },
   {
@@ -91,14 +91,14 @@
     "onlyGroups": ["san_phu"],
     "targetTier": 1,
     "scenario": "Cuối ca sáng tại phòng khám Sản - Phụ ngoại trú, còn 3 khách hàng đang chờ kết quả xét nghiệm dịch âm đạo và siêu âm đầu dò để quay lại nghe bác sĩ đọc kết quả đầu giờ chiều. Bạn chuẩn bị bàn giao cho nữ hộ sinh ca chiều.",
-    "prompt": "Bạn sẽ thực hiện bàn giao ca như thế nào để bảo đảm liên tục chăm sóc và tránh bỏ sót khách hàng?",
-    "sourceRef": "WHO Patient Safety – Handover Communication; Chuẩn bàn giao SBAR",
+    "prompt": "Bạn sẽ thực hiện bàn giao ca như thế nào để bảo đảm chăm sóc liên tục và tránh bỏ sót khách hàng?",
+    "sourceRef": "WHO Patient Safety – Handover Communication; Quy chuẩn bàn giao ca",
     "levels": {
-      "1": "Để lại 3 hồ sơ trên bàn kèm giấy ghi chú ngắn tên khách hàng, sau đó nhắn tin nhanh cho đồng nghiệp ca chiều biết còn vài ca quay lại đọc kết quả.",
-      "2": "Gặp trực tiếp đồng nghiệp ca chiều trao đổi danh sách 3 khách hàng, nêu rõ mỗi người đang chờ loại kết quả gì và nhờ đồng nghiệp lưu ý gọi khi khách quay lại.",
-      "3": "Bàn giao trực tiếp theo cấu trúc rõ ràng từng ca gồm họ tên, năm sinh, xét nghiệm đang chờ, mốc giờ dự kiến trả kết quả và lưu ý riêng nếu có khách cần ưu tiên.",
-      "4": "Bàn giao đầy đủ theo SBAR kèm đối chiếu sổ theo dõi bệnh phẩm, ghi rõ tình trạng tâm lý hoặc dấu hiệu lâm sàng cần theo dõi của từng ca và xác nhận lại để đồng nghiệp ca chiều nắm chắc.",
-      "5": "Thực hiện bàn giao SBAR hai chiều có xác nhận đọc lại, đồng bộ luôn tình trạng dụng cụ vô khuẩn và vật tư lấy mẫu còn lại trong phòng để ca chiều vận hành trơn tru ngay từ đầu giờ."
+      "1": "Xếp gọn ba bộ hồ sơ trên bàn kèm giấy ghi tên khách hàng và nhắn tin nhanh cho đồng nghiệp ca chiều biết còn vài ca quay lại đọc kết quả.",
+      "2": "Gặp trực tiếp đồng nghiệp ca chiều trao đổi tên ba khách hàng, nêu rõ mỗi người đang chờ xét nghiệm hay siêu âm để đồng nghiệp lưu ý gọi khi khách quay lại.",
+      "3": "Bàn giao trực tiếp rõ ràng từng ca gồm họ tên, năm sinh, cận lâm sàng đang chờ, mốc giờ dự kiến có kết quả và lưu ý riêng nếu cần ưu tiên.",
+      "4": "Bàn giao có cấu trúc kèm đối chiếu sổ theo dõi mẫu bệnh phẩm, nêu rõ tình trạng tâm lý hoặc dấu hiệu lâm sàng cần theo dõi và xác nhận đồng nghiệp đã nắm đủ.",
+      "5": "Thực hiện bàn giao hai chiều có đọc nhắc lại các ca chờ kết quả, đồng bộ luôn tình trạng dụng cụ vô khuẩn và vật tư lấy mẫu còn lại để ca chiều vận hành mượt."
     }
   },
   {
@@ -107,15 +107,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Một nữ hộ sinh mới nhận việc đang phụ chuẩn bị dụng cụ lấy mẫu phết tế bào cổ tử cung (Pap smear/HPV) vào giờ cao điểm và tỏ ra khá lúng túng khi chọn loại que lấy mẫu và lọ dung dịch cố định.",
-    "prompt": "Bạn sẽ phối hợp và hỗ trợ đồng nghiệp mới như thế nào để vừa bảo đảm chất lượng mẫu vừa giữ tâm lý tự tin cho bạn ấy?",
-    "sourceRef": "ICN 2026 Preceptor & Mentorship; TeamSTEPPS Mutual Support; QĐ 4128/QĐ-BYT",
+    "scenario": "Một nữ hộ sinh mới nhận việc đang phụ chuẩn bị khay dụng cụ lấy mẫu phết tế bào cổ tử cung vào giờ cao điểm và tỏ ra lúng túng khi chọn đúng loại que lấy mẫu và lọ dung dịch cố định.",
+    "prompt": "Bạn sẽ phối hợp và hỗ trợ đồng nghiệp mới như thế nào để vừa bảo đảm chất lượng mẫu vừa giữ sự tự tin cho bạn ấy?",
+    "sourceRef": "ICN 2026 Preceptor & Mentorship; Hỗ trợ đồng nghiệp lâm sàng; QĐ 4128/QĐ-BYT",
     "levels": {
-      "1": "Nhanh chóng đẩy bạn ấy sang đứng quan sát và tự mình làm hết toàn bộ khâu chuẩn bị dụng cụ cho đến khi vãn khách để tránh sai sót mẫu xét nghiệm.",
-      "2": "Chỉ nhanh loại que và lọ cố định cần lấy cho ca hiện tại, nhắc bạn ấy chú ý đọc kỹ nhãn trên khay dụng cụ và hẹn cuối buổi sẽ xem lại quy trình.",
-      "3": "Đứng cạnh hỗ trợ trực tiếp với giọng điệu nhẹ nhàng, cùng kiểm tra nhanh đúng que lấy mẫu và lọ cố định theo phiếu chỉ định, giúp bạn ấy tự tay hoàn thành chuẩn xác.",
-      "4": "Phân chia bước rõ ràng để bạn mới làm chủ khâu ghi nhãn định danh 2 yếu tố dưới sự kiểm tra chéo của bạn, sau ca dành 5 phút phản hồi tích cực giúp củng cố tay nghề.",
-      "5": "Vừa bảo vệ an toàn mẫu bệnh phẩm bằng kiểm tra chéo kín đáo trước mặt khách, vừa hướng dẫn mẹo sắp xếp khay dụng cụ trực quan và đề xuất bảng đối chiếu nhanh cho nhân sự mới."
+      "1": "Chủ động nhận làm thay toàn bộ khâu chuẩn bị khay dụng cụ trong giờ đông khách để bảo đảm tiến độ nhanh, để bạn mới đứng cạnh quan sát trước.",
+      "2": "Chỉ nhanh loại que và lọ dung dịch cần lấy cho ca hiện tại, dặn bạn ấy đọc kỹ nhãn trên khay dụng cụ và hẹn cuối buổi sẽ trao đổi thêm.",
+      "3": "Đứng cạnh hướng dẫn bằng giọng nhẹ nhàng, cùng đối chiếu phiếu chỉ định để chọn đúng que lấy mẫu và lọ cố định giúp bạn ấy tự tay hoàn thành chuẩn xác.",
+      "4": "Phối hợp kiểm tra chéo kín đáo khâu chuẩn bị dụng cụ và ghi nhãn định danh hai yếu tố, sau ca dành vài phút phản hồi tích cực giúp bạn mới vững tay nghề.",
+      "5": "Vừa bảo vệ chất lượng mẫu bệnh phẩm qua kiểm tra chéo nhịp nhàng trước mặt khách, vừa hướng dẫn cách sắp xếp khay trực quan và đề xuất bảng đối chiếu nhanh cho nhóm."
     }
   },
   {
@@ -124,15 +124,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Một thai phụ 8 tuần được bác sĩ chỉ định siêu âm sản khoa đường bụng cần nhịn tiểu căng bàng quang, nhưng do chưa được dặn trước nên chị vừa đi vệ sinh ngay trước khi sang phòng siêu âm khiến kỹ thuật viên phải mời chị quay lại uống nước chờ.",
-    "prompt": "Bạn sẽ phối hợp với đồng nghiệp khu siêu âm và xử lý cho thai phụ này như thế nào?",
-    "sourceRef": "TeamSTEPPS Communication; Quy trình phối hợp khám Sản - Phụ ngoại trú",
+    "scenario": "Một thai phụ 8 tuần được chỉ định siêu âm sản khoa đường bụng cần nhịn tiểu căng bàng quang, nhưng do chưa được dặn trước nên chị vừa đi vệ sinh ngay trước khi sang phòng siêu âm và phải quay lại uống nước chờ.",
+    "prompt": "Bạn sẽ phối hợp với đồng nghiệp khu siêu âm và hỗ trợ thai phụ này như thế nào?",
+    "sourceRef": "Phối hợp liên khoa ngoại trú; Quy trình chăm sóc thai phụ khám ngoại trú",
     "levels": {
-      "1": "Giải thích cho thai phụ rằng do chị đi vệ sinh sớm nên phải uống nước chờ lại từ đầu, sau đó bảo chị tự sang lại phòng siêu âm khi nào thấy buồn tiểu.",
-      "2": "Hướng dẫn thai phụ uống lượng nước phù hợp để căng bàng quang, đồng thời gọi báo khu siêu âm biết chị đang chuẩn bị lại để họ sắp xếp lượt tiếp theo.",
-      "3": "Xin lỗi nhẹ nhàng vì thông tin chuẩn bị chưa kịp đến với chị, hướng dẫn uống nước vừa đủ và chủ động liên hệ đồng nghiệp siêu âm thống nhất khung giờ gọi lại đỡ mất công chờ lâu.",
-      "4": "Phối hợp nhịp nhàng với đồng nghiệp siêu âm giữ ưu tiên lượt phù hợp sau khi thai phụ đủ điều kiện, đồng thời trao đổi nhanh với bác sĩ xem có thể thực hiện trước các tư vấn khác trong lúc chờ.",
-      "5": "Giải quyết êm xuôi trải nghiệm cho thai phụ cùng khu siêu âm, sau đó trao đổi xây dựng giữa hai khâu để thống nhất quy ước dặn tiền chuẩn bị siêu âm ngay từ lúc in phiếu chỉ định."
+      "1": "Giải thích nhẹ rằng do bàng quang chưa đủ căng nên hình ảnh siêu âm chưa rõ, hướng dẫn chị uống thêm nước và quay lại phòng siêu âm khi thấy buồn tiểu.",
+      "2": "Hướng dẫn thai phụ lượng nước cần uống để căng bàng quang, đồng thời gọi điện báo đồng nghiệp khu siêu âm biết chị đang chuẩn bị lại để sắp xếp lượt.",
+      "3": "Xin lỗi nhẹ nhàng vì thông tin chuẩn bị chưa kịp đến với chị, hướng dẫn uống nước vừa đủ và liên hệ đồng nghiệp siêu âm thống nhất khung giờ gọi lại đỡ chờ lâu.",
+      "4": "Phối hợp nhịp nhàng với khu siêu âm giữ lượt phù hợp khi thai phụ đủ điều kiện, đồng thời hỏi bác sĩ xem có thể làm trước các tư vấn khác trong lúc chờ.",
+      "5": "Giải quyết chu đáo trải nghiệm cho thai phụ cùng khu siêu âm, sau buổi khám trao đổi xây dựng giữa hai khâu để thống nhất dặn tiền chuẩn bị ngay khi phát phiếu."
     }
   },
   {
@@ -141,15 +141,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
-    "scenario": "Giữa giờ khám phụ khoa bận rộn, bạn tình cờ thấy đồng nghiệp sau khi hỗ trợ xong ca trước đã gọi khách mới vào phòng nhưng quên thay tấm trải giấy bàn khám và kéo rèm che chưa thật kín.",
-    "prompt": "Bạn sẽ trao đổi và phối hợp với đồng nghiệp như thế nào để bảo vệ cả an toàn nhiễm khuẩn lẫn sự tôn trọng giữa đồng nghiệp?",
-    "sourceRef": "KH 2009/KH-BYT Văn hóa đồng nghiệp không đổ lỗi công khai; TT 16/2018/TT-BYT KSNK",
+    "scenario": "Giữa giờ khám phụ khoa bận rộn, bạn thấy đồng nghiệp sau khi hỗ trợ xong ca trước đã gọi khách mới vào phòng nhưng quên thay tấm trải giấy bàn khám và kéo rèm che chưa thật kín.",
+    "prompt": "Bạn sẽ trao đổi và phối hợp với đồng nghiệp như thế nào để bảo vệ cả an toàn nhiễm khuẩn lẫn sự tôn trọng lẫn nhau?",
+    "sourceRef": "KH 2009/KH-BYT Văn hóa đồng nghiệp tôn trọng; TT 16/2018/TT-BYT KSNK",
     "levels": {
-      "1": "Nhắc lớn ngay tại cửa phòng rằng bàn khám chưa thay giấy và rèm còn hở để đồng nghiệp lập tức dừng lại xử lý trước khi khách hàng ngồi lên bàn.",
-      "2": "Đợi khách mới khám xong ca này rồi mới gọi đồng nghiệp ra góp ý riêng để tránh làm đồng nghiệp ngại trước mặt khách hàng và bác sĩ.",
-      "3": "Nhanh chóng xin phép khách chờ thêm một phút trong lúc mình chủ động hỗ trợ thay tấm trải giấy mới và kéo kín rèm che, sau ca trao đổi nhẹ nhàng nhắc đồng nghiệp cùng lưu ý.",
-      "4": "Xử lý kín đáo không làm lộ sơ suất trước mặt người bệnh bằng cách hỗ trợ chuẩn bị lại bàn khám sạch và rèm kín ngay tức thì, sau đó góp ý riêng mang tính xây dựng theo tinh thần an toàn người bệnh.",
-      "5": "Hỗ trợ khắc phục tức thì một cách tinh tế để bảo toàn tuyệt đối KSNK và riêng tư người bệnh, đồng thời trao đổi cùng nhóm chuẩn hóa thói quen kiểm tra 3 điểm bàn khám – rèm – dụng cụ trước mỗi lượt gọi khách."
+      "1": "Nhắc nhanh ngay tại cửa phòng rằng bàn khám chưa thay tấm trải giấy và rèm còn hở để đồng nghiệp kịp thời dừng lại chỉnh ngay trước khi khách ngồi lên.",
+      "2": "Chờ khách mới hoàn tất lượt khám để tránh tạo không khí ngại ngùng trước mặt khách hàng, sau đó gọi đồng nghiệp ra góp ý riêng rút kinh nghiệm cho ca sau.",
+      "3": "Xin phép khách chờ thêm một phút để mình chủ động hỗ trợ thay tấm trải giấy mới và kéo kín rèm che, cuối ca trao đổi nhẹ nhàng nhắc đồng nghiệp cùng lưu ý.",
+      "4": "Xử lý tinh tế không làm lộ sơ suất trước khách hàng bằng cách phụ chuẩn bị lại bàn khám sạch và rèm kín ngay tức thì, sau đó góp ý riêng mang tính xây dựng.",
+      "5": "Hỗ trợ khắc phục tức thì bảo toàn tuyệt đối vô khuẩn và riêng tư cho người bệnh, đồng thời trao đổi cùng nhóm tạo thói quen kiểm tra bàn khám – rèm – dụng cụ trước mỗi ca."
     }
   },
   {
@@ -158,15 +158,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 4,
-    "scenario": "Buổi sáng lượng khách khám thai định kỳ và khám phụ khoa tăng gấp đôi dự kiến; đồng nghiệp phụ trách lấy mẫu xét nghiệm và hướng dẫn sau khám đang quá tải rõ rệt, trong khi phòng bạn tạm thời vãn khách trong 25 phút.",
+    "scenario": "Buổi sáng lượng khách khám thai định kỳ và khám phụ khoa tăng gấp đôi dự kiến; đồng nghiệp phụ trách lấy mẫu xét nghiệm và hướng dẫn sau khám đang quá tải rõ rệt, trong khi phòng bạn tạm vãn khách trong 25 phút.",
     "prompt": "Bạn sẽ chủ động điều phối và hỗ trợ đồng nghiệp như thế nào để bảo đảm chất lượng chăm sóc đồng đều?",
-    "sourceRef": "TeamSTEPPS Mutual Support; Quản trị vận hành điều dưỡng ngoại trú",
+    "sourceRef": "Phối hợp nhóm lâm sàng; Quản trị vận hành điều dưỡng ngoại trú",
     "levels": {
-      "1": "Tranh thủ 25 phút rảnh để hoàn tất sổ sách, sắp xếp vật tư phòng mình thật gọn gàng và chỉ sang hỗ trợ nếu đồng nghiệp chủ động gọi nhờ.",
-      "2": "Sang hỏi xem đồng nghiệp cần phụ việc gì nhỏ như phát phiếu hoặc gọi tên khách, làm giúp một lát rồi quay về phòng khi thấy lượng khách bắt đầu giãn.",
-      "3": "Chủ động sang nhận ngay các đầu việc giảm tải rõ rệt như đo huyết áp, cân nặng, khai thác nhanh tiền sử và hướng dẫn khách chuẩn bị mẫu xét nghiệm theo đúng quy chuẩn.",
-      "4": "Thống nhất nhanh phân công 2 người để không chồng chéo: một người chuẩn bị tiền khám và tư vấn sau khám, một người phụ thủ thuật lấy mẫu, đồng thời báo trưởng ca nắm tình hình điều phối.",
-      "5": "Chủ động thiết lập phân luồng hỗ trợ linh hoạt theo nút nghẽn thực tế giúp giải tỏa ùn ứ mà không giảm chuẩn an toàn định danh, sau buổi họp rút kinh nghiệm đề xuất lịch tăng cường giờ cao điểm."
+      "1": "Tranh thủ khoảng thời gian vãn khách để rà soát sổ sách, bổ sung vật tư phòng mình đầy đủ và sẵn sàng sang phụ nếu đồng nghiệp gọi nhờ hỗ trợ.",
+      "2": "Sang hỏi xem đồng nghiệp cần phụ việc gì gọn nhẹ như gọi tên khách hoặc phát phiếu hướng dẫn, làm giúp một lúc rồi quay lại phòng khi có khách mới.",
+      "3": "Chủ động sang nhận ngay các khâu giúp giảm tải rõ rệt như đo huyết áp, cân nặng, khai thác tiền sử ban đầu và hướng dẫn khách chuẩn bị mẫu xét nghiệm đúng chuẩn.",
+      "4": "Thống nhất nhanh phân công hai người tránh chồng chéo: một người lo tiền khám và hướng dẫn sau khám, một người phụ thủ thuật lấy mẫu, đồng thời báo trưởng ca nắm nhịp.",
+      "5": "Chủ động phân luồng hỗ trợ linh hoạt đúng nút nghẽn giúp giải tỏa ùn ứ mà vẫn giữ chặt chuẩn định danh an toàn, sau buổi làm việc đề xuất phương án tăng cường giờ cao điểm."
     }
   },
   {
@@ -175,15 +175,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 1,
-    "scenario": "Khi đo dấu hiệu sinh tồn tiền khám cho một thai phụ 32 tuần, bạn ghi nhận huyết áp 150/95 mmHg, đo lại sau 5 phút nghỉ ngơi vẫn 152/96 mmHg; thai phụ cho biết từ sáng có hơi nhức đầu vùng trán và hai mắt cá chân phù nhiều hơn tuần trước.",
+    "scenario": "Khi đo dấu hiệu sinh tồn tiền khám cho một thai phụ 32 tuần, bạn ghi nhận huyết áp 150/95 mmHg, đo lại sau 5 phút nghỉ ngơi vẫn 152/96 mmHg; thai phụ cho biết từ sáng có hơi nhức đầu vùng trán và phù hai mắt cá chân tăng hơn tuần trước.",
     "prompt": "Bạn sẽ báo cáo với Bác sĩ Sản khoa như thế nào để bảo đảm xử trí kịp thời và chính xác?",
-    "sourceRef": "QĐ 4128/QĐ-BYT Xử trí tăng huyết áp thai kỳ & Tiền sản giật; Chuẩn báo cáo SBAR",
+    "sourceRef": "QĐ 4128/QĐ-BYT Tăng huyết áp thai kỳ & Tiền sản giật; Báo cáo lâm sàng có cấu trúc",
     "levels": {
-      "1": "Ghi chỉ số huyết áp 152/96 mmHg vào sổ khám thai, dặn thai phụ ngồi yên ở ghế chờ và để hồ sơ lên đầu chồng để bác sĩ tự xem khi gọi vào khám.",
-      "2": "Vào phòng báo nhanh với bác sĩ rằng bên ngoài có một thai phụ 32 tuần huyết áp khá cao và bị phù chân, xin ý kiến bác sĩ xem có cho vào khám trước hay không.",
-      "3": "Mời thai phụ ngồi nghỉ yên tĩnh gần phòng khám, báo cáo trực tiếp cho bác sĩ đủ thông tin tuổi thai 32 tuần, huyết áp 2 lần trên 150/95 mmHg, nhức đầu và phù chân để ưu tiên thăm khám ngay.",
-      "4": "Áp dụng SBAR súc tích báo bác sĩ: tuổi thai 32 tuần, tiền sử thai kỳ, huyết áp đo lại 152/96 mmHg kèm nhức đầu và phù chân tiến triển, đồng thời chuẩn bị sẵn dụng cụ kiểm tra nước tiểu và theo dõi sát.",
-      "5": "Báo cáo SBAR chuẩn xác kèm đối chiếu mức huyết áp các lần khám trước để bác sĩ thấy rõ diễn tiến tăng vọt, chủ động sắp xếp ưu tiên khám khẩn, theo dõi dấu hiệu dọa sản giật và sẵn sàng phương án chuyển tuyến an toàn."
+      "1": "Ghi rõ chỉ số huyết áp 152/96 mmHg vào sổ khám thai, dặn thai phụ ngồi yên ở ghế chờ và đặt hồ sơ lên trên để bác sĩ sớm xem khi gọi khám.",
+      "2": "Vào phòng báo nhanh với bác sĩ rằng bên ngoài có thai phụ 32 tuần huyết áp tăng cao kèm phù chân, xin ý kiến bác sĩ xem có nên mời vào khám trước không.",
+      "3": "Mời thai phụ ngồi nghỉ yên tĩnh gần phòng khám, báo cáo trực tiếp cho bác sĩ đủ thông tin tuổi thai, huyết áp hai lần trên 150/95 mmHg, nhức đầu và phù chân.",
+      "4": "Báo cáo ngắn gọn đủ bối cảnh cho bác sĩ: tuổi thai 32 tuần, tiền sử thai kỳ, huyết áp đo lại 152/96 mmHg kèm nhức đầu và phù chân, đồng thời sẵn sàng kiểm tra nước tiểu.",
+      "5": "Báo cáo đầy đủ diễn tiến kèm đối chiếu mức huyết áp các lần khám trước giúp bác sĩ thấy rõ mức tăng đột ngột, ưu tiên khám khẩn, theo dõi dấu hiệu cảnh báo và sẵn sàng chuyển tuyến."
     }
   },
   {
@@ -192,15 +192,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Sau khi bác sĩ kê đơn thuốc đặt âm đạo và kháng sinh đường uống điều trị viêm phụ khoa, lúc ra hướng dẫn cách dùng thì khách hàng bất chợt nhớ ra mình đang cho con bú hoàn toàn (bé 4 tháng tuổi) và từng bị nổi mẩn đỏ khi uống nhóm thuốc tương tự.",
+    "scenario": "Sau khi bác sĩ kê đơn thuốc đặt âm đạo và kháng sinh đường uống điều trị viêm phụ khoa, lúc ra hướng dẫn cách dùng thì khách hàng bất chợt nhớ ra mình đang cho con bú hoàn toàn (bé 4 tháng) và từng nổi mẩn đỏ khi uống nhóm thuốc tương tự.",
     "prompt": "Bạn sẽ trao đổi lại với Bác sĩ như thế nào để bảo đảm an toàn dùng thuốc cho cả mẹ và bé?",
     "sourceRef": "WHO 5 Rights of Medication Safety; TT 46/2026/TT-BYT An toàn dùng thuốc",
     "levels": {
-      "1": "Dặn khách hàng cứ tạm mua thuốc đặt dùng trước còn thuốc uống thì khoan uống, nếu thấy ngứa hay khó chịu thì quay lại tái khám gặp bác sĩ sau.",
-      "2": "Khuyên khách hàng quay lại gõ cửa phòng khám để tự trình bày với bác sĩ về việc đang cho con bú và tiền sử dị ứng thuốc cho rõ ràng.",
-      "3": "Tạm giữ đơn thuốc chưa hướng dẫn dùng vội, trực tiếp vào trao đổi riêng với bác sĩ về tình trạng đang cho con bú 4 tháng và tiền sử nổi mẩn để bác sĩ rà soát điều chỉnh đơn an toàn.",
-      "4": "Khai thác nhanh tên thuốc từng gây dị ứng và mức độ phản ứng, báo cáo rõ ràng với bác sĩ theo chuẩn SBAR để điều chỉnh phác đồ tương thích cho mẹ cho con bú, đồng thời cập nhật nổi bật tiền sử dị ứng vào hồ sơ.",
-      "5": "Xác nhận lại đơn thuốc an toàn cùng bác sĩ mà vẫn giữ trọn uy tín chuyên môn trước khách hàng, hướng dẫn lại chi tiết cách dùng thuốc mới bằng Teach-Back và chuẩn hóa bước hỏi tình trạng cho con bú trước khi kê đơn."
+      "1": "Hướng dẫn khách hàng cứ mua thuốc đặt dùng trước còn thuốc uống thì tạm dừng lại, hẹn chị quay lại tái khám gặp bác sĩ nếu thấy triệu chứng không giảm.",
+      "2": "Đề nghị khách hàng quay lại gặp bác sĩ để chị trực tiếp trình bày rõ về việc đang nuôi con bằng sữa mẹ và tiền sử dị ứng thuốc trước khi đi mua thuốc.",
+      "3": "Tạm giữ đơn thuốc chưa hướng dẫn dùng vội, trực tiếp vào trao đổi riêng với bác sĩ về tình trạng đang cho con bú 4 tháng và tiền sử nổi mẩn để bác sĩ rà soát đơn.",
+      "4": "Khai thác nhanh tên thuốc từng gây dị ứng cùng mức độ phản ứng, báo cáo rõ ràng với bác sĩ điều chỉnh phác đồ an toàn cho mẹ cho con bú và ghi nổi bật dị ứng vào hồ sơ.",
+      "5": "Phối hợp xác nhận lại đơn thuốc an toàn cùng bác sĩ mà vẫn giữ trọn niềm tin của khách hàng, hướng dẫn kỹ cách dùng thuốc mới và chuẩn hóa bước hỏi cho con bú trước khám."
     }
   },
   {
@@ -211,13 +211,13 @@
     "targetTier": 3,
     "scenario": "Trong lúc tiếp đón khu chờ Sản - Phụ ngoại trú, một thai phụ 11 tuần đến khám theo hẹn định kỳ nói nhỏ với bạn rằng từ sáng sớm chị thấy ra ít máu hồng lẫn dịch âm đạo và hơi trằn bụng dưới.",
     "prompt": "Bạn sẽ đánh giá ban đầu và phối hợp báo cáo với Bác sĩ như thế nào?",
-    "sourceRef": "QĐ 4128/QĐ-BYT Dọa sẩy thai & Ra huyết 3 tháng đầu; Triage ngoại trú Sản khoa",
+    "sourceRef": "QĐ 4128/QĐ-BYT Dọa sẩy thai & Ra huyết 3 tháng đầu; Phân luồng ưu tiên Sản khoa",
     "levels": {
-      "1": "An ủi thai phụ rằng ra ít máu hồng đầu thai kỳ cũng hay gặp, bảo chị ngồi yên chờ đến đúng số thứ tự rồi vào trình bày kỹ với bác sĩ.",
-      "2": "Đo huyết áp và mạch cho thai phụ, ghi nhận có ra huyết âm đạo vào phiếu khám rồi đưa vào cho bác sĩ biết để xem xét đẩy lượt khám lên sớm hơn.",
-      "3": "Mời thai phụ ngồi nghỉ tư thế thoải mái, đánh giá nhanh mạch, huyết áp, lượng máu và mức độ đau bụng, sau đó báo trực tiếp bác sĩ theo SBAR để ưu tiên khám đánh giá dọa sẩy thai ngay.",
-      "4": "Thực hiện sàng lọc ưu tiên khẩn: kiểm tra sinh hiệu, hỏi rõ tính chất ra máu, tiền sử thai ngoài tử cung nếu có, báo cáo SBAR ngay cho bác sĩ và hướng dẫn thai phụ hạn chế đi lại trong lúc chờ siêu âm.",
-      "5": "Kích hoạt phân luồng ưu tiên sản khoa ngoại trú mượt mà, báo cáo đầy đủ yếu tố nguy cơ cho bác sĩ, đồng thời nâng đỡ tâm lý giúp thai phụ giảm hoảng loạn và chuẩn bị sẵn sàng hỗ trợ siêu âm hoặc chuyển viện nếu có dấu hiệu bất thường."
+      "1": "Trấn an thai phụ rằng ra ít máu hồng đầu thai kỳ đôi khi gặp phải, mời chị ngồi nghỉ nhẹ nhàng tại ghế chờ tới lượt vào trình bày chi tiết với bác sĩ.",
+      "2": "Đo mạch và huyết áp cho thai phụ, ghi chú tình trạng ra ít máu âm đạo vào phiếu khám rồi gửi vào phòng khám để bác sĩ cân nhắc gọi khám sớm hơn.",
+      "3": "Mời thai phụ ngồi nghỉ tư thế thoải mái, đánh giá nhanh mạch, huyết áp, lượng máu và mức độ đau bụng, sau đó báo trực tiếp bác sĩ ưu tiên khám đánh giá sớm.",
+      "4": "Thực hiện sàng lọc ưu tiên ngay: kiểm tra sinh hiệu, hỏi rõ tính chất ra máu và tiền sử thai kỳ trước, báo cáo ngắn gọn cho bác sĩ và khuyên thai phụ hạn chế đi lại.",
+      "5": "Kích hoạt ưu tiên khám sản khoa kịp thời, cung cấp đầy đủ yếu tố nguy cơ cho bác sĩ, đồng thời nâng đỡ tâm lý giúp thai phụ bình tĩnh và sẵn sàng hỗ trợ siêu âm khẩn."
     }
   },
   {
@@ -226,15 +226,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
-    "scenario": "Trong tháng vừa qua, phòng xét nghiệm giải phẫu bệnh hai lần phản hồi về phòng khám rằng phiếu gửi mẫu phết tế bào cổ tử cung (Pap smear) thiếu thông tin ngày kinh cuối và tiền sử điều trị cổ tử cung, khiến việc đọc kết quả bị chậm trễ.",
+    "scenario": "Trong tháng vừa qua, phòng xét nghiệm giải phẫu bệnh hai lần phản hồi về phòng khám rằng phiếu gửi mẫu phết tế bào cổ tử cung thiếu thông tin ngày kinh cuối và tiền sử điều trị cổ tử cung, làm chậm trả kết quả.",
     "prompt": "Bạn sẽ trao đổi và đề xuất giải pháp với Quản lý chuyên môn/Bác sĩ như thế nào?",
-    "sourceRef": "TT 46/2026/TT-BYT Quản lý chất lượng mẫu bệnh phẩm; Chu trình cải tiến PDCA",
+    "sourceRef": "TT 46/2026/TT-BYT Quản lý chất lượng mẫu bệnh phẩm; Cải tiến chất lượng liên tục",
     "levels": {
-      "1": "Nhắc nhở nhau trong phòng khám chú ý ghi đầy đủ hơn từ tuần tới và chỉ báo cáo quản lý nếu phía phòng xét nghiệm tiếp tục gửi văn bản phàn nàn lần ba.",
-      "2": "Chuyển tiếp phản hồi của phòng xét nghiệm lên quản lý chuyên môn để cấp trên nắm thông tin và ra thông báo nhắc chung toàn bộ nhân sự phòng khám.",
-      "3": "Tổng hợp cụ thể 2 trường hợp thiếu thông tin, báo cáo minh bạch cho bác sĩ và quản lý kèm đề xuất rà soát lại 4 mục bắt buộc trên phiếu gửi mẫu trước khi đóng túi bệnh phẩm.",
-      "4": "Phân tích nguyên nhân gốc rễ (giờ cao điểm dễ sót mục phụ trên phiếu), trình quản lý mẫu bảng kiểm 5 giây dán tại bàn lấy mẫu để điều dưỡng và bác sĩ cùng đối chiếu trước khi gửi phòng xét nghiệm.",
-      "5": "Đề xuất triển khai cải tiến PDCA trọn vòng: chuẩn hóa phiếu kiểm tra đầu ra mẫu Pap/HPV, tập huấn ngắn 10 phút cho toàn nhóm nữ hộ sinh và theo dõi tỷ lệ phiếu đạt chuẩn 100% trong 4 tuần kế tiếp."
+      "1": "Nhắc nhở nhau trong nhóm làm việc chú ý điền đầy đủ hơn từ tuần tới và sẽ báo cáo quản lý nếu phía phòng xét nghiệm tiếp tục phản hồi lần sau.",
+      "2": "Chuyển tiếp thông tin phản hồi của phòng xét nghiệm lên quản lý chuyên môn để cấp trên nắm tình hình và gửi thông báo nhắc chung toàn bộ phòng khám.",
+      "3": "Tổng hợp cụ thể hai trường hợp thiếu thông tin, báo cáo minh bạch cho bác sĩ và quản lý kèm đề xuất rà soát bốn mục bắt buộc trước khi đóng túi mẫu.",
+      "4": "Phân tích nguyên nhân dễ sót thông tin vào giờ cao điểm, trình quản lý mẫu bảng kiểm ngắn dán tại bàn lấy mẫu để điều dưỡng và bác sĩ cùng kiểm tra trước khi gửi.",
+      "5": "Đề xuất triển khai cải tiến trọn vòng cùng quản lý: chuẩn hóa phiếu kiểm tra đầu ra mẫu xét nghiệm, hướng dẫn nhanh toàn nhóm nữ hộ sinh và theo dõi tỷ lệ đạt chuẩn hàng tháng."
     }
   },
   {
@@ -244,14 +244,14 @@
     "onlyGroups": ["san_phu"],
     "targetTier": 4,
     "scenario": "Một buổi sáng có hai khách hàng trùng họ tên đến làm xét nghiệm dịch âm đạo và HPV liên tiếp. Nhờ kiểm tra lại năm sinh ở bước cuối trước khi chuyển mẫu, bạn phát hiện hai ống mẫu suýt bị gắn nhầm nhãn với nhau.",
-    "prompt": "Bạn sẽ xử lý và trao đổi với cấp trên như thế nào sau tình huống suýt xảy ra sai sót (near-miss) này?",
-    "sourceRef": "TT 43/2018/TT-BYT Báo cáo sự cố y khoa tự nguyện; IPSG 1 Định danh người bệnh",
+    "prompt": "Bạn sẽ xử lý và trao đổi với cấp trên như thế nào sau tình huống suýt xảy ra sai sót này?",
+    "sourceRef": "TT 43/2018/TT-BYT Báo cáo sự cố y khoa tự nguyện; Định danh người bệnh chính xác",
     "levels": {
-      "1": "Thở phào vì đã kịp chỉnh lại đúng nhãn trước khi gửi đi, tự rút kinh nghiệm cá nhân để lần sau cẩn thận hơn mà không cần báo cáo vì chưa gây hậu quả.",
-      "2": "Chỉnh lại đúng nhãn hai ống mẫu, nhắc riêng đồng nghiệp cùng ca lưu ý các trường hợp trùng tên và ghi chú ngắn vào sổ trực phòng khám.",
-      "3": "Kiểm tra đối chiếu lại kỹ cả hai ống mẫu với khách hàng, sau đó báo cáo tình huống suýt nhầm (near-miss) cho quản lý để cùng cảnh báo và rà soát lại quy trình dán nhãn tại bàn khám.",
-      "4": "Xử lý chuẩn xác hai mẫu bệnh phẩm, lập báo cáo sự cố suýt xảy ra theo tinh thần học hỏi không đổ lỗi (TT 43/2018) và đề xuất quy tắc 'dán nhãn và đọc to 2 yếu tố định danh ngay tại chỗ cho từng ca trước khi gọi ca kế tiếp'.",
-      "5": "Chủ động biến tình huống near-miss thành cải tiến hệ thống cùng cấp trên: thiết lập quy trình dán nhãn một-đối-một tại bàn lấy mẫu, bổ sung cảnh báo trực quan cho ca trùng tên và chia sẻ bài học an toàn trong buổi giao ban chuyên môn."
+      "1": "Kiểm tra lại đúng nhãn cho hai ống mẫu trước khi chuyển đi, tự rút kinh nghiệm cá nhân để cẩn thận hơn trong các ca trùng tên vì chưa gây hậu quả thực tế.",
+      "2": "Chỉnh lại chính xác nhãn của hai ống mẫu, nhắc riêng đồng nghiệp cùng ca chú ý khi gặp khách trùng họ tên và ghi chú ngắn vào sổ trực phòng khám.",
+      "3": "Đối chiếu xác minh chắc chắn cả hai ống mẫu với khách hàng, sau đó báo cáo tình huống suýt nhầm cho quản lý để cùng cảnh báo và rà soát khâu dán nhãn.",
+      "4": "Xử lý chính xác hai mẫu bệnh phẩm, gửi báo cáo sự cố suýt xảy ra theo tinh thần học hỏi không đổ lỗi và đề xuất quy tắc đọc to họ tên, năm sinh khi dán nhãn.",
+      "5": "Chủ động cùng cấp trên chuyển hóa tình huống suýt nhầm thành cải tiến quy trình: dán nhãn một-đối-một ngay tại bàn lấy mẫu, bổ sung cảnh báo trùng tên và chia sẻ trong giao ban."
     }
   },
   {
@@ -260,15 +260,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 1,
-    "scenario": "Một thai phụ 28 tuổi đến khám thai lần đầu tại phòng khám ngoại trú, chị cho biết từng sinh thường một bé khỏe mạnh, một lần sinh non lúc 33 tuần (bé hiện khỏe) và một lần sẩy thai sớm lúc 7 tuần; hiện chị đang mang thai lần thứ tư nhưng không nhớ chính xác ngày kinh cuối.",
+    "scenario": "Một thai phụ 28 tuổi đến khám thai lần đầu tại phòng khám ngoại trú, chị cho biết từng sinh thường một bé đủ tháng khỏe mạnh, một lần sinh non lúc 33 tuần (bé hiện khỏe) và một lần sẩy thai sớm lúc 7 tuần; hiện chị không nhớ rõ ngày kinh cuối.",
     "prompt": "Bạn sẽ khai thác và ghi nhận thông tin tiền sử sản khoa ban đầu như thế nào cho chuẩn xác?",
     "sourceRef": "QĐ 4128/QĐ-BYT Quản lý thai nghén; Quy chuẩn ghi nhận chỉ số PARA",
     "levels": {
-      "1": "Ghi ngắn gọn trong hồ sơ là thai phụ từng sinh 2 lần và sẩy 1 lần, phần tuổi thai hiện tại để trống chờ bác sĩ siêu âm xác định sau.",
-      "2": "Ghi chỉ số PARA 1112 vào hồ sơ và hỏi thêm xem chị có mang theo giấy siêu âm nào trước đó không để kẹp chung vào sổ khám thai.",
-      "3": "Ghi chính xác tiền sử PARA 1112, hỏi rõ thời điểm các lần sinh trước và khai thác thêm kết quả siêu âm sớm nhất (nếu có) cùng bệnh lý nội khoa đi kèm để cung cấp đầy đủ cho bác sĩ.",
-      "4": "Xác nhận chuẩn xác PARA 1112, khai thác kỹ yếu tố nguy cơ từ tiền sử sinh non 33 tuần và sẩy thai sớm, rà soát ngày siêu âm tam cá nguyệt 1 để ước tính tuổi thai và ghi nhận rõ vào phiếu tiền khám.",
-      "5": "Tổng hợp hệ thống chỉ số PARA 1112, phân tầng sớm yếu tố nguy cơ sinh non lặp lại, đối chiếu ngày dự sinh theo siêu âm sớm nhất và báo nổi bật điểm nguy cơ cho bác sĩ lập kế hoạch theo dõi sát suốt thai kỳ."
+      "1": "Ghi ngắn gọn vào phiếu tiền khám rằng thai phụ đã từng sinh hai lần và sẩy một lần, phần ước tính tuổi thai để trống chờ bác sĩ siêu âm kiểm tra.",
+      "2": "Ghi chỉ số tiền sử sản khoa PARA 1112 vào hồ sơ và hỏi thêm xem chị có mang theo giấy siêu âm trước đó không để kẹp chung vào sổ khám thai.",
+      "3": "Ghi chuẩn xác chỉ số PARA 1112, hỏi rõ thời điểm các lần sinh trước và khai thác thêm kết quả siêu âm sớm nhất cùng bệnh lý nội khoa đi kèm cho bác sĩ.",
+      "4": "Xác nhận chuẩn xác PARA 1112, khai thác kỹ yếu tố nguy cơ từ tiền sử sinh non 33 tuần và sẩy thai sớm, rà soát ngày siêu âm đầu tiên để ước tính tuổi thai.",
+      "5": "Tổng hợp hệ thống chỉ số PARA 1112, nhận diện sớm nguy cơ sinh non lặp lại, đối chiếu ngày dự sinh theo siêu âm tam cá nguyệt một và nhấn mạnh điểm nguy cơ cho bác sĩ."
     }
   },
   {
@@ -277,15 +277,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Khách hàng nữ 38 tuổi đến khám phụ khoa định kỳ có chỉ định phết tế bào cổ tử cung tầm soát ung thư cổ tử cung (Pap smear / HPV). Trước khi vào phòng thủ thuật, chị chia sẻ tối qua có đặt thuốc âm đạo trị khí hư.",
+    "scenario": "Khách hàng nữ 38 tuổi đến khám phụ khoa định kỳ có chỉ định phết tế bào cổ tử cung tầm soát ung thư cổ tử cung. Trước khi vào phòng khám, chị chia sẻ tối qua có đặt thuốc âm đạo trị khí hư.",
     "prompt": "Bạn sẽ xử trí và tư vấn chuyên môn như thế nào trước khi tiến hành lấy mẫu?",
     "sourceRef": "QĐ 4128/QĐ-BYT Sàng lọc ung thư cổ tử cung; Hướng dẫn lấy mẫu Pap smear/HPV",
     "levels": {
-      "1": "Vẫn chuẩn bị bàn khám và dụng cụ như bình thường vì thuốc đặt từ tối qua đến nay đã tan bớt, để bác sĩ tự quan sát khi đặt mỏ vịt.",
-      "2": "Nhắc chị rằng đặt thuốc âm đạo có thể làm mờ mẫu xét nghiệm, khuyên chị tự ra quầy hủy phiếu xét nghiệm hôm nay và tuần sau quay lại.",
-      "3": "Ghi nhận rõ thông tin vừa đặt thuốc âm đạo tối qua và báo ngay cho bác sĩ trước khi lấy mẫu để bác sĩ quyết định khám phụ khoa điều trị viêm trước hay dời lịch lấy mẫu Pap/HPV.",
-      "4": "Báo bác sĩ kịp thời về yếu tố gây nhiễu mẫu (thuốc đặt âm đạo trong vòng 48 giờ), đồng thời giải thích nhẹ nhàng cho khách hàng hiểu vì sao cần bảo đảm điều kiện chuẩn để tránh kết quả sai lệch phải làm lại.",
-      "5": "Phối hợp bác sĩ điều chỉnh kế hoạch khám phù hợp cho khách hàng, hướng dẫn đầy đủ 4 điều kiện chuẩn trước lần lấy mẫu tới (không đặt thuốc, không thụt rửa, không quan hệ 48 giờ, sạch kinh 3–5 ngày) bằng Teach-Back."
+      "1": "Chuẩn bị bàn khám và dụng cụ như thường lệ vì thuốc đặt từ tối qua đã tan bớt, ghi chú ngắn lại để bác sĩ tự quan sát khi đặt mỏ vịt.",
+      "2": "Giải thích rằng thuốc đặt âm đạo có thể làm ảnh hưởng mẫu xét nghiệm, hướng dẫn chị ra quầy hủy phiếu xét nghiệm hôm nay và tuần sau quay lại làm.",
+      "3": "Ghi nhận rõ thông tin vừa đặt thuốc âm đạo tối qua và báo ngay cho bác sĩ trước khi lấy mẫu để bác sĩ quyết định khám điều trị viêm trước hay dời lịch xét nghiệm.",
+      "4": "Báo bác sĩ kịp thời về yếu tố gây nhiễu mẫu trong vòng 48 giờ, đồng thời giải thích nhẹ nhàng giúp khách hàng hiểu lý do cần đạt điều kiện chuẩn để kết quả chính xác.",
+      "5": "Phối hợp bác sĩ điều chỉnh kế hoạch khám hợp lý cho khách hàng, dặn dò rõ bốn điều kiện chuẩn trước lần lấy mẫu tới và mời chị nhắc lại để tránh mất công đi lại."
     }
   },
   {
@@ -294,15 +294,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Một thai phụ 22 tuần mang thai con so đến khám thai định kỳ hỏi bạn về lịch tiêm ngừa uốn ván (VAT) và phàn nàn rằng từ khi uống viên sắt chị hay bị táo bón, buồn nôn nên đã tự ngưng thuốc gần một tuần nay.",
+    "scenario": "Một thai phụ 22 tuần mang thai con so đến khám thai định kỳ hỏi về lịch tiêm ngừa uốn ván và chia sẻ rằng từ khi uống viên sắt chị hay bị táo bón, buồn nôn nên đã tự ngưng uống gần một tuần nay.",
     "prompt": "Bạn sẽ tư vấn và hướng dẫn chăm sóc thai kỳ cho thai phụ này như thế nào?",
     "sourceRef": "QĐ 4128/QĐ-BYT Tiêm phòng uốn ván & Bổ sung vi chất thai kỳ; WHO Antenatal Care",
     "levels": {
-      "1": "Dặn chị cố gắng uống lại viên sắt đều đặn vì thiếu máu rất nguy hiểm, còn lịch tiêm uốn ván thì hỏi lại bác sĩ trong phòng khám.",
-      "2": "Giải thích rằng thai con so cần tiêm 2 mũi uốn ván cách nhau ít nhất 1 tháng và khuyên chị ăn thêm rau xanh, uống nhiều nước để bớt táo bón khi uống sắt.",
-      "3": "Kiểm tra sổ tiêm ngừa, giải thích rõ lịch tiêm 2 mũi uốn ván cho thai con so (mũi 2 trước sinh ít nhất 1 tháng), hướng dẫn cách uống sắt đúng giờ tránh uống chung canxi và báo bác sĩ xem xét đổi dạng sắt dễ dung nạp.",
-      "4": "Đánh giá nguyên nhân ngưng thuốc, báo bác sĩ tình trạng không dung nạp sắt để điều chỉnh chế phẩm phù hợp, đồng thời tư vấn cụ thể thời điểm uống tách sắt – canxi, chế độ chất xơ và lên lịch tiêm uốn ván rõ ràng trong sổ.",
-      "5": "Tư vấn toàn diện kết hợp dinh dưỡng, lịch tiêm VAT đúng phác đồ Bộ Y tế và chiến lược uống vi chất giảm tác dụng phụ, dùng Teach-Back xác nhận thai phụ hiểu đúng và hẹn kiểm tra lại mức độ tuân thủ ở lần tái khám."
+      "1": "Khuyên chị cố gắng uống lại viên sắt đều đặn để phòng thiếu máu thai kỳ, còn lịch tiêm ngừa uốn ván thì hỏi lại bác sĩ khi vào phòng khám.",
+      "2": "Giải thích rằng thai con so cần tiêm hai mũi uốn ván cách nhau ít nhất một tháng và khuyên chị ăn thêm rau xanh, uống đủ nước để giảm táo bón.",
+      "3": "Kiểm tra sổ tiêm ngừa, giải thích rõ lịch tiêm hai mũi uốn ván cho thai con so, hướng dẫn uống tách sắt với canxi và báo bác sĩ cân nhắc đổi dạng sắt dễ dung nạp.",
+      "4": "Tìm hiểu nguyên nhân ngưng thuốc, báo bác sĩ tình trạng không dung nạp sắt để điều chỉnh chế phẩm phù hợp, đồng thời tư vấn thời điểm uống và ghi rõ lịch tiêm vào sổ.",
+      "5": "Tư vấn đồng bộ lịch tiêm phòng uốn ván đúng phác đồ, chế độ dinh dưỡng giàu chất xơ và cách uống vi chất giảm khó chịu, kiểm tra lại sự hiểu biết của chị và hẹn theo dõi lần sau."
     }
   },
   {
@@ -311,15 +311,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
-    "scenario": "Một thai phụ 36 tuần đến khám ngoại trú than từ tối hôm qua thấy em bé ít đạp hơn hẳn mọi ngày, thỉnh thoảng bụng gò cứng từng cơn ngắn nhưng chị nghĩ gần ngày sinh nên em bé chật chỗ và định chờ tới lịch khám tuần sau mới báo.",
+    "scenario": "Một thai phụ 36 tuần đến khám ngoại trú than từ tối hôm qua thấy em bé ít đạp hơn hẳn mọi ngày, thỉnh thoảng bụng gò cứng từng cơn ngắn nhưng chị nghĩ gần ngày sinh nên em bé chật chỗ và định chờ tới lịch tuần sau mới báo.",
     "prompt": "Bạn sẽ nhận định nguy cơ và hành động chuyên môn như thế nào trong tình huống này?",
     "sourceRef": "QĐ 4128/QĐ-BYT Theo dõi thai kỳ nguy cơ cao; Dấu hiệu cảnh báo thai suy",
     "levels": {
-      "1": "Trấn an thai phụ rằng 36 tuần thai lớn nên cử động ít hơn một chút là bình thường, ghi nhận lời kể vào phiếu khám để chờ tới lượt bác sĩ xem.",
-      "2": "Hướng dẫn thai phụ uống chút nước ngọt rồi ngồi đếm lại cử động thai ngoài ghế chờ trong 30 phút xem em bé có đạp lại không rồi mới báo bác sĩ.",
-      "3": "Nhận diện ngay giảm cử động thai kèm cơn gò ở tuần 36 là dấu hiệu cảnh báo cần đánh giá sớm, đo sinh hiệu ngay và báo trực tiếp bác sĩ ưu tiên nghe tim thai hoặc chỉ định đo monitoring sản khoa (NST).",
-      "4": "Giải thích nhẹ nhàng giúp thai phụ bỏ quan niệm sai rằng gần sinh thai tự ít đạp, kiểm tra ngay dấu hiệu sinh tồn, báo cáo SBAR cho bác sĩ ưu tiên đánh giá sức khỏe thai (tim thai, NST, siêu âm) và theo dõi sát tại phòng.",
-      "5": "Thực hiện phân tầng nguy cơ sản khoa chuẩn xác, kích hoạt ưu tiên khám và theo dõi tim thai kịp thời cùng bác sĩ, đồng thời chuẩn hóa tư vấn cách đếm cử động thai (mốc dưới 4 cử động/giờ sau ăn cần đi khám ngay) cho thai phụ."
+      "1": "Trấn an thai phụ rằng tuần 36 thai lớn nên cử động đôi khi nhẹ hơn trước, ghi nhận lời kể của chị vào phiếu khám để chờ tới lượt bác sĩ kiểm tra.",
+      "2": "Hướng dẫn thai phụ uống chút nước ngọt rồi ngồi nghỉ đếm lại cử động thai ngoài ghế chờ trong 30 phút xem em bé có đạp rõ hơn không rồi mới báo bác sĩ.",
+      "3": "Nhận diện giảm cử động thai kèm cơn gò ở tuần 36 là dấu hiệu cảnh báo cần đánh giá sớm, đo sinh hiệu ngay và báo trực tiếp bác sĩ ưu tiên nghe tim thai hoặc đo biểu đồ tim thai.",
+      "4": "Giải thích nhẹ nhàng giúp thai phụ bỏ quan niệm sai rằng gần sinh thai tự ít đạp, đo ngay sinh hiệu, báo cáo nhanh bác sĩ ưu tiên đánh giá sức khỏe thai và theo dõi sát.",
+      "5": "Phân tầng nguy cơ sản khoa chuẩn xác, kích hoạt ưu tiên đánh giá tim thai và cơn gò kịp thời cùng bác sĩ, đồng thời hướng dẫn lại mốc đếm cử động thai chuẩn để chị tự theo dõi tại nhà."
     }
   },
   {
@@ -328,15 +328,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 4,
-    "scenario": "Một phụ nữ 32 tuổi đã sinh 2 con đến phòng khám ngoại trú đặt dụng cụ tử cung (vòng tránh thai IUD). Ngay sau khi bác sĩ hoàn tất thủ thuật, chị ngồi dậy hơi choáng nhẹ, da tái nhẹ và than đau trằn vùng hạ vị.",
+    "scenario": "Một phụ nữ 32 tuổi đã sinh hai con đến phòng khám ngoại trú đặt dụng cụ tử cung. Ngay sau khi bác sĩ hoàn tất thủ thuật, chị ngồi dậy hơi choáng nhẹ, da tái nhẹ và than đau trằn vùng hạ vị.",
     "prompt": "Bạn sẽ theo dõi và chăm sóc sau thủ thuật phụ khoa ngoại trú như thế nào cho an toàn?",
     "sourceRef": "QĐ 4128/QĐ-BYT Kế hoạch hóa gia đình & Đặt dụng cụ tử cung; An toàn thủ thuật ngoại trú",
     "levels": {
-      "1": "Đỡ chị ra ghế chờ ngoài sảnh ngồi nghỉ uống nước đường, giải thích rằng mới đặt vòng hơi choáng và đau bụng nhẹ là bình thường rồi để chị tự về khi thấy khỏe.",
-      "2": "Cho chị nằm nghỉ lại trên giường thủ thuật thêm 10 phút, đo huyết áp một lần và báo bác sĩ nếu thấy chị vẫn còn than đau bụng nhiều.",
-      "3": "Cho chị nằm đầu thấp nghỉ yên tại phòng theo dõi, đánh giá ngay mạch, huyết áp, sắc da, mức độ đau bụng và lượng máu âm đạo để phân biệt phản xạ cường phế vị với biến chứng thủ thuật, đồng thời báo bác sĩ đánh giá.",
-      "4": "Theo dõi sát sinh hiệu mỗi 10–15 phút tại phòng lưu, giữ ấm, báo cáo SBAR cho bác sĩ kiểm tra loại trừ biến chứng, chỉ cho ra về khi sinh hiệu ổn định hoàn toàn kèm dặn dò rõ dấu hiệu cần tái khám ngay.",
-      "5": "Quản lý toàn diện giai đoạn hậu thủ thuật: xử trí sớm phản xạ cường phế vị phối hợp bác sĩ, đánh giá tiêu chuẩn xuất phòng an toàn, hướng dẫn bằng Teach-Back cách theo dõi dây vòng, kiêng quan hệ và lịch siêu âm kiểm tra vị trí vòng."
+      "1": "Đỡ chị ra ghế chờ thoáng mát ngồi nghỉ uống nước ấm, giải thích rằng mới đặt vòng hơi choáng và đau trằn nhẹ là thường gặp rồi để chị tự về khi thấy đỡ.",
+      "2": "Mời chị nằm nghỉ lại trên giường thủ thuật thêm mười phút, đo lại huyết áp một lần và sẽ báo bác sĩ nếu thấy chị vẫn còn than đau bụng nhiều.",
+      "3": "Đỡ chị nằm đầu thấp nghỉ yên tại phòng theo dõi, đánh giá ngay mạch, huyết áp, sắc da, mức độ đau bụng và lượng máu âm đạo, đồng thời báo bác sĩ vào đánh giá.",
+      "4": "Theo dõi sát mạch huyết áp mỗi 10–15 phút tại phòng lưu, giữ ấm, báo cáo kịp thời cho bác sĩ loại trừ biến chứng thủ thuật và chỉ cho về khi sinh hiệu ổn định hoàn toàn.",
+      "5": "Chăm sóc toàn diện hậu thủ thuật: nhận diện sớm phản xạ cường phế vị phối hợp bác sĩ xử trí, kiểm tra tiêu chuẩn xuất phòng an toàn và dặn rõ dấu hiệu bất thường cần tái khám ngay."
     }
   },
   {
@@ -345,15 +345,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 1,
-    "scenario": "Một thai phụ 26 tuần được chỉ định làm nghiệm pháp dung nạp đường huyết (OGTT 75g) tầm soát đái tháo đường thai kỳ vào tuần tới. Chị hỏi bạn cần nhịn ăn bao lâu và trong lúc uống nước đường có được đi lại nhiều hay không.",
-    "prompt": "Bạn sẽ hướng dẫn chuẩn bị xét nghiệm OGTT 75g như thế nào để kết quả chính xác ngay lần đầu?",
+    "scenario": "Một thai phụ 26 tuần được chỉ định làm nghiệm pháp dung nạp đường huyết tầm soát đái tháo đường thai kỳ vào tuần tới. Chị hỏi bạn cần nhịn ăn bao lâu và trong lúc uống nước đường có được đi lại nhiều không.",
+    "prompt": "Bạn sẽ hướng dẫn chuẩn bị xét nghiệm dung nạp đường huyết như thế nào để kết quả chính xác ngay lần đầu?",
     "sourceRef": "QĐ 4128/QĐ-BYT Tầm soát đái tháo đường thai kỳ; Hướng dẫn xét nghiệm OGTT 75g",
     "levels": {
       "1": "Dặn ngắn gọn rằng sáng hôm đi xét nghiệm chỉ cần nhịn ăn sáng không uống gì rồi đến phòng khám sẽ có nhân viên hướng dẫn tiếp từng bước.",
-      "2": "Hướng dẫn chị nhịn ăn khoảng 8 tiếng trước khi lấy máu lúc đói, sau đó uống dung dịch đường và ngồi chờ lấy máu đủ 3 lần trong buổi sáng.",
-      "3": "Giải thích rõ cần nhịn ăn 8–12 giờ (chỉ uống nước lọc), lấy máu lúc đói rồi uống hết 75g đường trong 5 phút, ngồi nghỉ yên không ăn uống thêm và lấy máu đúng mốc sau 1 giờ và 2 giờ.",
-      "4": "Hướng dẫn đầy đủ quy trình 3 mốc lấy máu OGTT 75g, lưu ý không ăn kiêng bất thường 3 ngày trước đó, mang theo đồ ăn nhẹ dùng sau khi xong mốc 2 giờ và báo ngay nếu thấy buồn nôn hay chóng mặt khi uống đường.",
-      "5": "Tư vấn chuẩn hóa kết hợp phiếu hẹn ghi rõ mốc giờ cho thai phụ, dùng Teach-Back kiểm tra hiểu biết các lỗi thường làm sai lệch kết quả (đi lại nhiều, nhịn quá lâu, nôn ói) để bảo đảm xét nghiệm thành công ngay lần đầu."
+      "2": "Hướng dẫn chị nhịn ăn khoảng tám tiếng trước khi lấy máu lúc đói, sau đó uống cốc nước đường và ngồi chờ lấy máu đủ ba lần trong buổi sáng.",
+      "3": "Giải thích rõ cần nhịn ăn 8–12 giờ chỉ uống nước lọc, lấy máu lúc đói rồi uống hết dung dịch đường trong 5 phút, ngồi nghỉ yên và lấy máu đúng mốc 1 giờ, 2 giờ.",
+      "4": "Hướng dẫn đầy đủ quy trình ba mốc lấy máu, lưu ý ăn uống bình thường ba ngày trước đó, mang theo đồ ăn nhẹ dùng sau mốc 2 giờ và báo ngay nếu thấy buồn nôn hay chóng mặt.",
+      "5": "Tư vấn chuẩn hóa kèm phiếu hẹn ghi rõ từng mốc giờ cho thai phụ, mời chị nhắc lại các lỗi hay làm sai kết quả như đi lại nhiều hoặc ăn kiêng quá mức để làm chuẩn ngay lần đầu."
     }
   },
   {
@@ -362,15 +362,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 2,
-    "scenario": "Một thai phụ 30 tuần có chỉ định tổng phân tích nước tiểu kiểm tra protein niệu và nhiễm trùng tiểu. Trước khi nhận lọ lấy mẫu, chị nói mình đang ra khá nhiều khí hư sinh lý thai kỳ.",
+    "scenario": "Một thai phụ 30 tuần có chỉ định tổng phân tích nước tiểu kiểm tra đạm niệu và nhiễm trùng tiểu. Trước khi nhận lọ lấy mẫu, chị chia sẻ mình đang ra khá nhiều khí hư sinh lý thai kỳ.",
     "prompt": "Bạn sẽ hướng dẫn kỹ thuật lấy mẫu nước tiểu giữa dòng như thế nào để tránh nhiễm tạp làm sai lệch kết quả?",
     "sourceRef": "Quy trình lấy mẫu bệnh phẩm ngoại trú; QĐ 4128/QĐ-BYT Theo dõi thai nghén",
     "levels": {
-      "1": "Phát lọ lấy mẫu có dán tên chị và chỉ hướng nhà vệ sinh, dặn lấy khoảng nửa lọ nước tiểu rồi mang ra bàn tiếp nhận mẫu.",
-      "2": "Dặn chị rửa tay sạch, đi tiểu bỏ chút nước đầu rồi hứng phần giữa vào lọ, đậy kín nắp tránh đổ ra ngoài.",
-      "3": "Hướng dẫn vệ sinh nhẹ vùng âm hộ bằng nước sạch từ trước ra sau để tránh lẫn khí hư, bỏ dòng nước tiểu đầu, hứng dòng giữa trực tiếp vào lọ sạch không chạm miệng lọ vào da và đóng kín nắp.",
-      "4": "Giải thích rõ vì sao khí hư lẫn vào mẫu có thể làm dương tính giả bạch cầu hoặc protein niệu, hướng dẫn từng bước lấy nước tiểu giữa dòng sạch và đối chiếu lại 2 yếu tố định danh trên lọ trước khi chuyển phòng xét nghiệm.",
-      "5": "Thực hiện hướng dẫn ngắn gọn dễ nhớ kèm minh họa rõ ràng bằng Teach-Back, kiểm tra chất lượng và định danh mẫu ngay khi nhận lại để tránh phải lấy lại mẫu gây phiền hà cho thai phụ."
+      "1": "Phát lọ lấy mẫu có ghi tên chị và chỉ hướng nhà vệ sinh, dặn lấy khoảng nửa lọ nước tiểu rồi mang ra bàn tiếp nhận mẫu xét nghiệm.",
+      "2": "Dặn chị rửa tay sạch, đi tiểu bỏ chút nước đầu rồi hứng phần giữa vào lọ, đậy kín nắp tránh tràn ra ngoài trước khi mang ra quầy.",
+      "3": "Hướng dẫn vệ sinh nhẹ vùng âm hộ bằng nước sạch từ trước ra sau tránh lẫn khí hư, bỏ dòng nước tiểu đầu, hứng dòng giữa trực tiếp vào lọ không chạm miệng lọ vào da.",
+      "4": "Giải thích rõ vì sao khí hư lẫn vào mẫu dễ làm sai lệch kết quả bạch cầu hoặc đạm niệu, hướng dẫn từng bước lấy dòng giữa sạch và đối chiếu họ tên, năm sinh trên lọ.",
+      "5": "Hướng dẫn ngắn gọn dễ nhớ kèm mời thai phụ nhắc lại bước vệ sinh và hứng dòng giữa, kiểm tra chất lượng và định danh mẫu ngay khi nhận để tránh phải lấy lại nhiều lần."
     }
   },
   {
@@ -379,15 +379,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
-    "scenario": "Bạn được phân công chuẩn bị và mắc máy đo tim thai – cơn gò tử cung (Monitoring sản khoa / NST) ngoại trú cho một thai phụ 37 tuần. Sau 10 phút đầu mắc máy, bạn thấy đường ghi tim thai liên tục bị mất tín hiệu khi thai phụ xoay người và chị than nằm ngửa hơi tức ngực.",
-    "prompt": "Bạn sẽ điều chỉnh kỹ thuật và tư thế cho thai phụ như thế nào để thu được biểu đồ NST chuẩn xác và an toàn?",
-    "sourceRef": "QĐ 4128/QĐ-BYT Theo dõi tim thai bằng máy Monitoring (CTG/NST)",
+    "scenario": "Bạn phụ trách chuẩn bị và mắc máy đo tim thai – cơn gò tử cung ngoại trú cho một thai phụ 37 tuần. Sau 10 phút đầu, đường ghi tim thai liên tục bị mất sóng khi chị xoay người và chị than nằm ngửa hơi tức ngực.",
+    "prompt": "Bạn sẽ điều chỉnh kỹ thuật và tư thế cho thai phụ như thế nào để thu được biểu đồ tim thai chuẩn xác và an toàn?",
+    "sourceRef": "QĐ 4128/QĐ-BYT Theo dõi tim thai bằng máy Monitoring sản khoa (CTG/NST)",
     "levels": {
-      "1": "Nhắc thai phụ cố gắng nằm ngửa thật yên không xoay người thêm 10 phút nữa để máy bắt sóng liên tục cho xong tờ giấy đo.",
-      "2": "Siết chặt thêm dây đai đầu dò tim thai cho khỏi tuột, bôi thêm gel và dặn chị bấm nút mỗi khi thấy em bé đạp.",
-      "3": "Hỗ trợ thai phụ chuyển sang tư thế nằm nghiêng trái nhẹ hoặc nửa nằm nửa ngồi (Fowler nhẹ) để tránh chèn ép tĩnh mạch chủ dưới, tìm lại vị trí ổ tim thai rõ nhất và cố định đầu dò vừa vặn.",
-      "4": "Nhận diện ngay nguy cơ hội chứng tụt huyết áp tư thế nằm ngửa, đỡ chị nghiêng trái kê gối êm, đo lại huyết áp mẹ, chỉnh lại đầu dò tim thai và cơn gò chuẩn vị trí rồi theo dõi sát đường ghi báo bác sĩ đọc.",
-      "5": "Bảo đảm an toàn huyết động cho thai phụ bằng tư thế nghiêng trái chuẩn, tối ưu chất lượng biểu đồ NST không nhiễu, phân biệt nhịp tim thai với mạch mẹ khi nghi ngờ và chủ động chuẩn hóa hướng dẫn tư thế đo NST tại phòng."
+      "1": "Nhắc thai phụ cố gắng nằm ngửa thật yên không xoay người thêm mười phút nữa để máy bắt sóng liên tục và hoàn tất tờ giấy đo đúng thời gian.",
+      "2": "Siết chặt thêm dây đai đầu dò tim thai cho khỏi tuột, bôi thêm gel tiếp xúc và dặn chị bấm nút đánh dấu mỗi khi cảm nhận em bé đạp.",
+      "3": "Đỡ thai phụ chuyển sang tư thế nằm nghiêng trái nhẹ hoặc nửa nằm nửa ngồi để tránh chèn ép mạch máu lớn, tìm lại vị trí ổ tim thai rõ nhất và cố định dây đai vừa vặn.",
+      "4": "Nhận diện ngay nguy cơ tụt huyết áp tư thế nằm ngửa, đỡ chị nghiêng trái kê gối êm, đo lại huyết áp mẹ, chỉnh chuẩn hai đầu dò tim thai – cơn gò và theo dõi sát đường ghi.",
+      "5": "Bảo đảm an toàn huyết động cho thai phụ bằng tư thế nghiêng trái chuẩn, tối ưu biểu đồ không nhiễu, phân biệt nhịp tim thai với mạch mẹ khi nghi ngờ và báo bác sĩ đọc kịp thời."
     }
   },
   {
@@ -396,15 +396,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
-    "scenario": "Một sản phụ sau sinh thường 12 ngày đến tái khám ngoại trú than hai bầu ngực căng cứng, đau rát đầu ti, có lúc ớn lạnh nhẹ về chiều; chị đang định ngưng cho con bú hẳn vì sợ đau và sợ lây sang bé.",
+    "scenario": "Một sản phụ sau sinh thường 12 ngày đến tái khám ngoại trú than hai bầu ngực căng cứng, đau rát đầu ti và hơi ớn lạnh về chiều; chị đang định ngưng cho con bú hẳn vì sợ đau và sợ ảnh hưởng đến bé.",
     "prompt": "Bạn sẽ đánh giá và tư vấn chăm sóc hậu sản – nuôi con bằng sữa mẹ như thế nào trong phạm vi chuyên môn?",
     "sourceRef": "QĐ 4128/QĐ-BYT Chăm sóc hậu sản & Nuôi con bằng sữa mẹ; WHO Breastfeeding Guidelines",
     "levels": {
-      "1": "Khuyên chị tạm ngưng cho bé bú vài ngày cho đỡ đau đầu ti, vắt bỏ sữa đi và chờ bác sĩ kê thuốc uống giảm đau.",
-      "2": "Đo nhiệt độ kiểm tra xem chị có sốt không, hướng dẫn chườm ấm ngực nhẹ nhàng và động viên chị tiếp tục cho bé bú thay vì ngưng hẳn.",
-      "3": "Đo thân nhiệt và sinh hiệu, đánh giá dấu hiệu căng sữa hay nghi tắc tia sữa/viêm vú để báo bác sĩ, đồng thời kiểm tra khớp ngậm của bé và hướng dẫn cách vắt sữa giảm căng đúng kỹ thuật.",
-      "4": "Sàng lọc sớm dấu hiệu đỏ nóng sưng đau khu trú hay sốt để báo SBAR bác sĩ loại trừ viêm vú/áp-xe vú, đồng thời hướng dẫn chỉnh khớp ngậm đúng, cho bú đúng cữ và chườm phù hợp giúp duy trì nguồn sữa mẹ an toàn.",
-      "5": "Kết hợp đánh giá lâm sàng hậu sản toàn diện (sản dịch, tầng sinh môn, tuyến vú) với tư vấn thực hành khớp ngậm thấu cảm giúp sản phụ vượt qua căng thẳng sau sinh, hẹn theo dõi sát dấu hiệu nhiễm trùng hậu sản."
+      "1": "Khuyên chị tạm ngưng cho bé bú vài ngày để đầu ti bớt đau, vắt bỏ sữa ra ngoài và chờ vào gặp bác sĩ kê thuốc giảm đau hạ sốt.",
+      "2": "Đo nhiệt độ kiểm tra xem chị có sốt không, hướng dẫn chườm ấm nhẹ nhàng bầu ngực và động viên chị cố gắng tiếp tục cho bé bú thay vì ngưng hẳn.",
+      "3": "Đo thân nhiệt và sinh hiệu, đánh giá dấu hiệu căng sữa hay nghi tắc tia sữa để báo bác sĩ, đồng thời kiểm tra khớp ngậm của bé và hướng dẫn vắt sữa giảm căng đúng cách.",
+      "4": "Sàng lọc sớm dấu hiệu sưng nóng đỏ đau khu trú hay sốt để báo bác sĩ loại trừ viêm vú, đồng thời hướng dẫn chỉnh khớp ngậm sâu, cho bú đều cữ và chườm phù hợp.",
+      "5": "Đánh giá toàn diện tình trạng hậu sản gồm tuyến vú, sản dịch và tầng sinh môn, kết hợp hướng dẫn thực hành khớp ngậm thấu cảm giúp sản phụ vững tâm duy trì sữa mẹ an toàn."
     }
   },
   {
@@ -415,13 +415,13 @@
     "targetTier": 4,
     "scenario": "Một khách hàng nữ 41 tuổi vừa được bác sĩ thực hiện soi cổ tử cung và sinh thiết cổ tử cung ngoại trú. Trước khi chị ra về, bạn phụ trách bàn giao phiếu hẹn trả kết quả giải phẫu bệnh và dặn dò chăm sóc tại nhà.",
     "prompt": "Bạn sẽ hướng dẫn chăm sóc sau sinh thiết cổ tử cung ngoại trú như thế nào để phòng ngừa biến chứng và giảm lo lắng cho khách hàng?",
-    "sourceRef": "QĐ 4128/QĐ-BYT Quy trình soi & sinh thiết cổ tử cung; Teach-Back Method",
+    "sourceRef": "QĐ 4128/QĐ-BYT Quy trình soi & sinh thiết cổ tử cung; Giáo dục sức khỏe ngoại trú",
     "levels": {
-      "1": "Đưa phiếu hẹn ngày lấy kết quả giải phẫu bệnh, dặn chị về nhà nghỉ ngơi nhẹ nhàng và tránh làm việc nặng trong vài ngày tới.",
-      "2": "Thông báo rằng sau sinh thiết có thể ra ít máu hồng vài ngày là bình thường, dặn chị kiêng quan hệ tình dục một thời gian và quay lại đúng ngày hẹn lấy kết quả.",
-      "3": "Kiểm tra tình trạng khách ổn định trước khi ra về, hướng dẫn kiêng quan hệ tình dục, không thụt rửa âm đạo hay dùng tampon trong thời gian bác sĩ quy định và nhận biết dấu hiệu ra máu nhiều cần đi khám ngay.",
-      "4": "Giải thích rõ hiện tượng ra dịch sẫm màu hoặc ít máu nhẹ trong vài ngày đầu, cung cấp mốc dấu hiệu báo động cụ thể (ra máu đỏ tươi ướt băng vệ sinh liên tục, sốt, đau bụng dữ dội, dịch hôi) và kiểm tra lại bằng Teach-Back.",
-      "5": "Hoàn thiện hướng dẫn hậu thủ thuật cá thể hóa bằng Teach-Back, bảo đảm khách hàng nắm rõ cả chăm sóc an toàn lẫn lịch nhận kết quả giải phẫu bệnh không bỏ sót, đồng thời lưu thông tin liên hệ hỗ trợ khi có bất thường."
+      "1": "Đưa phiếu hẹn ngày lấy kết quả giải phẫu bệnh, dặn chị về nhà nghỉ ngơi nhẹ nhàng và hạn chế làm việc nặng trong vài ngày tới.",
+      "2": "Thông báo rằng sau sinh thiết có thể ra ít máu hồng vài ngày là bình thường, dặn chị kiêng quan hệ một thời gian và quay lại đúng ngày hẹn lấy kết quả.",
+      "3": "Kiểm tra khách ổn định trước khi về, hướng dẫn kiêng quan hệ tình dục, không thụt rửa âm đạo hay dùng băng đặt trong thời gian quy định và dặn dấu hiệu cần đi khám ngay.",
+      "4": "Giải thích rõ hiện tượng ra ít dịch sẫm màu vài ngày đầu, nêu cụ thể mốc cảnh báo như ra máu đỏ tươi thấm ướt băng liên tục, sốt hay đau bụng dữ dội và hỏi chị nhắc lại.",
+      "5": "Hướng dẫn chăm sóc hậu thủ thuật cá thể hóa, xác nhận khách hàng nắm vững cả dấu hiệu báo động lẫn lịch nhận kết quả giải phẫu bệnh và cung cấp kênh liên hệ khi có bất thường."
     }
   },
   {
@@ -430,15 +430,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 1,
-    "scenario": "Vào khung giờ đông khách tại phòng khám phụ khoa, số lượng mỏ vịt kim loại vô khuẩn dự phòng sắp hết trong khi bên ngoài vẫn còn 5 khách chờ khám. Một đồng nghiệp gợi ý chỉ cần rửa nhanh bằng xà phòng và lau cồn rồi dùng lại cho kịp lượt.",
+    "scenario": "Vào khung giờ đông khách tại phòng khám phụ khoa, số lượng mỏ vịt kim loại vô khuẩn dự phòng sắp hết trong khi bên ngoài vẫn còn 5 khách chờ khám. Một đồng nghiệp gợi ý rửa nhanh bằng xà phòng và lau cồn rồi dùng tạm cho kịp lượt.",
     "prompt": "Bạn sẽ xử trí tình huống kiểm soát nhiễm khuẩn này như thế nào?",
-    "sourceRef": "TT 16/2018/TT-BYT Kiểm soát nhiễm khuẩn trong cơ sở KCB; Quy trình tiệt khuẩn dụng cụ bán thiết yếu",
+    "sourceRef": "TT 16/2018/TT-BYT Kiểm soát nhiễm khuẩn trong cơ sở KCB; Quy trình tiệt khuẩn dụng cụ",
     "levels": {
-      "1": "Đồng ý lau kỹ bằng cồn sát khuẩn tạm cho 1–2 ca chờ lâu nhất rồi cuối buổi mới gửi toàn bộ đi hấp tiệt khuẩn đúng quy trình.",
-      "2": "Từ chối cách lau cồn nhưng vẫn cảm thấy ngại làm khách chờ, nên hỏi bác sĩ xem có thể khám tay không cần mỏ vịt cho tất cả các ca còn lại hay không.",
-      "3": "Kiên quyết từ chối dùng lại mỏ vịt chưa qua tiệt khuẩn đúng chuẩn, lập tức liên hệ bộ phận tiệt khuẩn trung tâm hoặc kho dự phòng để bổ sung mỏ vịt vô khuẩn (hoặc mỏ vịt dùng một lần) trước khi tiếp tục khám.",
-      "4": "Bảo vệ tuyệt đối nguyên tắc vô khuẩn theo TT 16/2018, chủ động điều phối lấy bổ sung mỏ vịt đạt chuẩn hoặc chuyển sang mỏ vịt dùng một lần vô khuẩn, đồng thời thông báo khéo léo cho khách chờ nếu cần thêm vài phút chuẩn bị.",
-      "5": "Ngăn chặn triệt để nguy cơ lây nhiễm chéo bằng hành động dứt khoát nhưng tôn trọng đồng nghiệp, bảo đảm 100% ca khám dùng dụng cụ đạt chuẩn tiệt khuẩn và đề xuất nâng định mức cơ số mỏ vịt dự phòng cho giờ cao điểm."
+      "1": "Trao đổi lại với đồng nghiệp chọn cách lau cồn thật kỹ cho một hai ca đang chờ lâu nhất rồi cuối buổi mới gửi toàn bộ đi hấp tiệt khuẩn theo quy trình.",
+      "2": "Từ chối cách lau cồn nhưng ngại để khách chờ lâu, nên đề xuất hỏi bác sĩ xem có thể chuyển sang khám bằng tay không cần mỏ vịt cho các ca còn lại không.",
+      "3": "Kiên quyết không dùng lại mỏ vịt chưa tiệt khuẩn đúng chuẩn, lập tức liên hệ bộ phận tiệt khuẩn hoặc kho vật tư bổ sung mỏ vịt vô khuẩn hay mỏ vịt dùng một lần trước khi khám tiếp.",
+      "4": "Giữ vững nguyên tắc vô khuẩn cho mọi ca khám, chủ động điều phối lấy bổ sung mỏ vịt đạt chuẩn hoặc mỏ vịt dùng một lần và thông báo khéo léo cho khách nếu cần thêm vài phút.",
+      "5": "Ngăn chặn triệt để nguy cơ lây nhiễm chéo bằng trao đổi điềm tĩnh nhưng dứt khoát với đồng nghiệp, bảo đảm 100% ca dùng dụng cụ vô khuẩn và đề xuất nâng cơ số mỏ vịt giờ cao điểm."
     }
   },
   {
@@ -449,13 +449,13 @@
     "targetTier": 2,
     "scenario": "Sau một ca thủ thuật phụ khoa ngoại trú, trên khay dụng cụ có bông gạc thấm máu, găng tay dính dịch âm đạo, que lấy mẫu bằng nhựa, vỏ bao giấy sạch và một kim tiêm vừa dùng lấy thuốc gây tê.",
     "prompt": "Bạn sẽ thực hiện phân loại chất thải y tế tại nguồn như thế nào đúng quy định Bộ Y tế?",
-    "sourceRef": "TT 20/2021/TT-BYT Quản lý chất thải y tế trong phạm vi khuôn viên cơ sở y tế",
+    "sourceRef": "TT 20/2021/TT-BYT Quản lý chất thải y tế trong khuôn viên cơ sở y tế",
     "levels": {
-      "1": "Gom nhanh toàn bộ bông gạc, găng tay, vỏ bao và que lấy mẫu vào cùng một túi màu vàng cho gọn, riêng kim tiêm thì đậy nắp lại rồi bỏ vào hộp đựng vật sắc nhọn.",
-      "2": "Bỏ vỏ bao sạch vào thùng rác sinh hoạt màu xanh, bỏ bông gạc và găng tay vào túi màu vàng, còn kim tiêm thì nhờ hộ lý thu gom vào hộp sắc nhọn cuối buổi.",
-      "3": "Không đậy lại nắp kim bằng hai tay, bỏ trực tiếp kim tiêm vào hộp kháng thủng màu vàng đựng vật sắc nhọn; bỏ bông gạc thấm máu, găng tay, que lấy mẫu vào túi vàng lây nhiễm và vỏ bao sạch vào túi xanh thông thường.",
-      "4": "Thực hiện phân loại chuẩn tại nguồn ngay sau thủ thuật đúng 3 nhóm (sắc nhọn – lây nhiễm không sắc nhọn – thông thường), kiểm tra vạch 3/4 hộp sắc nhọn tránh quá đầy và vệ sinh tay đúng 5 thời điểm ngay sau tháo găng.",
-      "5": "Tuân thủ chuẩn xác TT 20/2021 kết hợp an toàn phòng ngừa tổn thương do vật sắc nhọn, đồng thời kiểm tra nhãn màu thùng rác tại phòng khám luôn rõ ràng và hướng dẫn nhân sự mới không bao giờ đậy lại nắp kim."
+      "1": "Gom nhanh bông gạc, găng tay, vỏ bao giấy và que lấy mẫu vào chung một túi màu vàng cho gọn, riêng kim tiêm thì đậy lại nắp rồi cho vào hộp đựng vật sắc nhọn.",
+      "2": "Bỏ vỏ bao giấy sạch vào thùng rác sinh hoạt màu xanh, bỏ bông gạc và găng tay vào túi màu vàng, còn kim tiêm đặt riêng trên khay để hộ lý thu gom vào hộp sắc nhọn.",
+      "3": "Không đậy lại nắp kim bằng hai tay, bỏ trực tiếp kim tiêm vào hộp kháng thủng màu vàng; bỏ bông gạc thấm máu, găng tay, que lấy mẫu vào túi vàng và vỏ bao sạch vào túi xanh.",
+      "4": "Phân loại chuẩn ngay tại nguồn đúng ba nhóm sắc nhọn, lây nhiễm không sắc nhọn và thông thường, kiểm tra hộp sắc nhọn không quá vạch ba phần tư và vệ sinh tay ngay sau tháo găng.",
+      "5": "Tuân thủ nghiêm quy định phân loại chất thải kết hợp phòng ngừa phơi nhiễm vật sắc nhọn, đồng thời kiểm tra nhãn màu thùng rác rõ ràng và nhắc nhân sự mới tuyệt đối không đậy nắp kim."
     }
   },
   {
@@ -468,11 +468,11 @@
     "prompt": "Bạn sẽ xử trí sơ cứu ban đầu và phối hợp cấp cứu như thế nào?",
     "sourceRef": "QĐ 4128/QĐ-BYT Xử trí cấp cứu sản khoa ban đầu; An toàn người bệnh ngoại trú",
     "levels": {
-      "1": "Đỡ chị ngồi tựa lưng vào ghế chờ, quạt mát và bảo người nhà đi mua hộp sữa cho chị uống từ từ rồi chờ xem có đỡ không.",
-      "2": "Đỡ chị nằm xuống băng ghế gần nhất, đo huyết áp nhanh và gọi đồng nghiệp mang nước đường tới cho chị uống nếu chị còn tỉnh.",
-      "3": "Lập tức đỡ chị nằm an toàn tư thế nghiêng trái tránh chèn ép tĩnh mạch chủ dưới, gọi hỗ trợ bác sĩ ngay, kiểm tra nhanh đường huyết mao mạch, mạch, huyết áp và SpO2 để xử trí đúng nguyên nhân.",
-      "4": "Kích hoạt hỗ trợ tại chỗ kịp thời, đặt thai phụ nằm nghiêng trái thoáng khí, đánh giá nhanh ABC cùng sinh hiệu và đường huyết mao mạch; chỉ cho uống nước đường khi tỉnh táo hoàn toàn theo đánh giá bác sĩ và theo dõi sát tim thai.",
-      "5": "Thực hiện phản xạ xử trí chuẩn sản khoa (tư thế nghiêng trái, đánh giá đường huyết – huyết động – tim thai song song cùng bác sĩ), trấn an người nhà điềm tĩnh và rà soát lại quy trình ưu tiên lấy máu sớm cho thai phụ nhịn đói."
+      "1": "Đỡ chị ngồi tựa lưng chắc chắn vào ghế chờ, quạt mát và nhờ người nhà đi mua hộp sữa cho chị uống từ từ rồi quan sát xem có tỉnh táo lại không.",
+      "2": "Đỡ chị nằm xuống băng ghế gần nhất, đo huyết áp nhanh và gọi đồng nghiệp mang nước đường ấm tới cho chị uống nếu thấy chị vẫn còn trả lời được.",
+      "3": "Lập tức đỡ chị nằm an toàn tư thế nghiêng trái tránh chèn ép mạch máu lớn, gọi hỗ trợ bác sĩ ngay, đo nhanh đường huyết mao mạch, mạch, huyết áp và độ bão hòa oxy.",
+      "4": "Kích hoạt hỗ trợ tại chỗ kịp thời, đặt thai phụ nằm nghiêng trái thoáng khí, đánh giá nhanh hô hấp tuần hoàn cùng đường huyết mao mạch, phối hợp bác sĩ xử trí và theo dõi tim thai.",
+      "5": "Thực hiện phản xạ xử trí chuẩn sản khoa gồm nghiêng trái, đánh giá đường huyết – huyết động – tim thai song song cùng bác sĩ, trấn an người nhà và rà soát quy trình ưu tiên lấy máu thai phụ."
     }
   },
   {
@@ -482,14 +482,14 @@
     "onlyGroups": ["san_phu"],
     "targetTier": 3,
     "scenario": "Sau khi tiêm thuốc theo chỉ định tại phòng thủ thuật ngoại trú khoảng 8 phút, một khách hàng nữ bất ngờ xuất hiện nổi mề đay rải rác vùng cổ, cảm giác ngứa họng, tức ngực và thở hơi khò khè.",
-    "prompt": "Bạn sẽ nhận diện và kích hoạt xử trí theo Thông tư 51/2017/TT-BYT như thế nào?",
+    "prompt": "Bạn sẽ nhận diện và kích hoạt xử trí phản vệ ban đầu như thế nào?",
     "sourceRef": "TT 51/2017/TT-BYT Hướng dẫn phòng, chẩn đoán và xử trí phản vệ",
     "levels": {
-      "1": "Nhận định chị bị dị ứng thuốc mức độ nhẹ, cho chị ngồi nghỉ uống nhiều nước lọc và theo dõi thêm 15 phút xem ban đỏ có tự lặn hay không trước khi gọi bác sĩ.",
-      "2": "Đưa chị lên giường nằm, đo huyết áp và mạch rồi chạy sang phòng kế bên báo bác sĩ vào xem để xin chỉ định tiêm thuốc chống dị ứng.",
-      "3": "Nhận diện ngay dấu hiệu phản vệ độ II (mề đay kèm khó thở/khò khè), lập tức hô gọi bác sĩ và mang hộp thuốc cấp cứu phản vệ tới giường, đặt bệnh nhân nằm đầu thấp, thở oxy và sẵn sàng tiêm bắp Adrenalin theo phác đồ TT 51/2017.",
-      "4": "Kích hoạt báo động cấp cứu phản vệ tại chỗ không rời bỏ người bệnh, cho nằm đầu thấp nâng chân (hoặc nghiêng trái nếu đang mang thai lớn), thở oxy, đo sinh hiệu liên tục và phối hợp tiêm bắp Adrenalin mặt trước ngoài đùi đúng liều ngay lập tức.",
-      "5": "Thực hiện chuẩn xác chuỗi xử trí phản vệ TT 51/2017: nhận diện sớm, gọi hỗ trợ, dùng Adrenalin tiêm bắp kịp thời (chủ động tiêm ngay nếu bác sĩ chưa có mặt trong tình huống tối khẩn), thiết lập đường truyền, ghi nhận mốc giờ và chuẩn bị chuyển tuyến theo dõi đủ 24 giờ."
+      "1": "Nhận định khách hàng đang có phản ứng dị ứng nhẹ sau tiêm, mời chị ngồi nghỉ uống thêm nước lọc và theo dõi khoảng 15 phút xem ban đỏ có dịu bớt trước khi gọi bác sĩ.",
+      "2": "Đưa chị lên giường nằm nghỉ, đo nhanh huyết áp và mạch rồi sang phòng kế bên mời bác sĩ vào thăm khám để xin chỉ định tiêm thuốc chống dị ứng phù hợp.",
+      "3": "Nhận diện ngay dấu hiệu phản vệ mức độ nặng, lập tức hô gọi bác sĩ và mang hộp thuốc cấp cứu phản vệ tới giường, đặt nằm đầu thấp, thở oxy và sẵn sàng tiêm bắp Adrenalin.",
+      "4": "Kích hoạt báo động cấp cứu phản vệ tại chỗ không rời người bệnh, đặt nằm đầu thấp nâng chân hoặc nghiêng trái nếu mang thai lớn, thở oxy, đo sinh hiệu liên tục và phối hợp tiêm bắp Adrenalin ngay.",
+      "5": "Thực hiện chuẩn xác chuỗi xử trí phản vệ: nhận diện sớm, gọi hỗ trợ, dùng Adrenalin tiêm bắp mặt trước ngoài đùi kịp thời kể cả khi bác sĩ chưa kịp tới, lập đường truyền và chuẩn bị chuyển tuyến."
     }
   },
   {
@@ -498,15 +498,15 @@
     "defaultScope": "primary",
     "onlyGroups": ["san_phu"],
     "targetTier": 4,
-    "scenario": "Trước khi đóng túi gửi các mẫu bệnh phẩm dịch âm đạo cuối buổi sáng, bạn đối chiếu sổ bàn giao và phát hiện một ống mẫu đã dán nhãn tên chị Trần Thị H. nhưng thông tin trên phiếu chỉ định lại là chị Trần Thị H. có năm sinh khác và chỉ định xét nghiệm khác.",
+    "scenario": "Trước khi đóng túi gửi các mẫu bệnh phẩm dịch âm đạo cuối buổi sáng, bạn đối chiếu sổ bàn giao và phát hiện một ống mẫu đã dán nhãn tên chị Trần Thị H. nhưng thông tin trên phiếu chỉ định lại là chị Trần Thị H. có năm sinh khác và xét nghiệm khác.",
     "prompt": "Bạn sẽ xử lý sai lệch định danh mẫu bệnh phẩm này như thế nào để bảo đảm an toàn người bệnh tuyệt đối?",
-    "sourceRef": "IPSG 1 Định danh người bệnh chính xác; TT 43/2018/TT-BYT Sự cố y khoa",
+    "sourceRef": "Định danh người bệnh chính xác; TT 43/2018/TT-BYT Báo cáo sự cố y khoa",
     "levels": {
-      "1": "Tự suy đoán theo thứ tự khách khám buổi sáng để dán lại nhãn cho khớp rồi gửi đi ngay kẻo trễ chuyến chuyển mẫu của phòng xét nghiệm.",
-      "2": "Gửi kèm một tờ giấy ghi chú cho phòng xét nghiệm nhờ kiểm tra hộ xem mẫu đó khớp với phiếu nào trong hai bệnh nhân trùng tên.",
-      "3": "Tuyệt đối không gửi mẫu đang nghi ngờ nhầm định danh; lập tức tạm giữ mẫu, rà soát lại hồ sơ cùng bác sĩ và đồng nghiệp phụ khám để xác minh chắc chắn, nếu không thể khẳng định 100% thì báo bác sĩ liên hệ khách hàng lấy lại mẫu an toàn.",
-      "4": "Áp dụng nguyên tắc không khoan nhượng với sai lệch định danh bệnh phẩm: niêm phong tạm giữ mẫu lỗi, đối chiếu minh bạch với bác sĩ để xử lý đúng quy trình (lấy lại mẫu khi không chắc chắn), đồng thời báo cáo sự cố y khoa theo TT 43/2018.",
-      "5": "Xử lý triệt để bảo vệ người bệnh khỏi nguy cơ chẩn đoán sai, giải thích chân thành và hỗ trợ thuận tiện nhất nếu cần mời khách lấy lại mẫu, sau đó cùng nhóm rà soát cải tiến quy trình đối chiếu 2 yếu tố định danh (họ tên + năm sinh) ngay tại thời điểm lấy mẫu."
+      "1": "Rà lại thứ tự lượt khách khám trong buổi sáng để xác định mẫu khả năng cao thuộc về ai rồi chỉnh lại nhãn cho khớp kịp chuyến chuyển mẫu cuối buổi.",
+      "2": "Gửi mẫu kèm tờ giấy ghi chú cụ thể hai khách hàng trùng tên để phòng xét nghiệm kiểm tra đối chiếu lại giúp trước khi tiến hành chạy máy.",
+      "3": "Tuyệt đối không gửi mẫu đang nghi ngờ nhầm định danh; tạm giữ mẫu, rà soát hồ sơ cùng bác sĩ và đồng nghiệp, nếu không chắc chắn 100% thì báo bác sĩ liên hệ khách lấy lại mẫu.",
+      "4": "Áp dụng nguyên tắc không khoan nhượng với sai lệch định danh bệnh phẩm: niêm phong mẫu lỗi, đối chiếu minh bạch với bác sĩ để lấy lại mẫu an toàn và lập báo cáo sự cố y khoa.",
+      "5": "Bảo vệ tuyệt đối người bệnh khỏi nguy cơ chẩn đoán sai, giải thích chân thành hỗ trợ thuận tiện nhất nếu cần lấy lại mẫu và cùng nhóm siết quy trình đối chiếu hai yếu tố định danh tại chỗ."
     }
   }
 ]
