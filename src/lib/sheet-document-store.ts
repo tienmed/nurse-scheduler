@@ -140,14 +140,16 @@ function serializeSurveyQuestionsPayload(
     return compact1;
   }
 
-  // Bước 2: giữ nguyên toàn bộ chỉ số tổng hợp I-CVI, chỉ lược bỏ chi tiết expertScores
+  // Bước 2: giữ nguyên toàn bộ chỉ số tổng hợp I-CVI & cờ quyết định thủ công, chỉ lược bỏ chi tiết expertScores
   const summaryOnly = questions.map((q) => {
     if (!q.cviAudit) return q;
     return {
       ...q,
       cviAudit: {
         ...q.cviAudit,
-        rewrittenFromNotes: undefined,
+        rewrittenFromNotes: q.cviAudit.manualReviewRequired
+          ? q.cviAudit.rewrittenFromNotes?.slice(0, 60)
+          : undefined,
         expertScores: [],
       },
     };

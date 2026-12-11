@@ -412,4 +412,213 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(res.cviSummary.borrowedCount).toBe(0);
     expect(res.generatedBy).toContain("viết lại 1");
   });
+
+  it("retries up to 3 rounds with independent CVI re-audit and flags manualReviewRequired after 3 failed attempts", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const baseQuestion = buildFallbackQuestions(profile, plan, "2026-12-07")[0];
+
+    const failedQuestion = {
+      ...baseQuestion,
+      cviAudit: {
+        iCvi: 0.5,
+        passed: false,
+        approvedExperts: 3,
+        totalResponded: 6,
+        coreAllApproved: false,
+        status: "failed" as const,
+        expertScores: [
+          {
+            expertId: "core_chief_nurse",
+            expertName: "Điều dưỡng trưởng thực chiến",
+            isCore: true,
+            modelUsed: "qwen3" as const,
+            score: 2 as const,
+            evidence: "Cần làm rõ hơn quy trình phối hợp giữa ca sáng và ca chiều.",
+          },
+        ],
+        auditedAt: new Date().toISOString(),
+      },
+    };
+
+    let rewriteCalls = 0;
+    let cviEvalCalls = 0;
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        rewriteCalls++;
+        return JSON.stringify([
+          {
+            domainCode: failedQuestion.domainCode,
+            positionScope: failedQuestion.positionScope,
+            positionName: failedQuestion.positionName,
+            scenario: `${failedQuestion.scenario} [Lần viết lại ${rewriteCalls}]`,
+            prompt: failedQuestion.prompt,
+            sourceRef: failedQuestion.sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án lần ${rewriteCalls} bậc ${lvl} viết lại cân bằng độ dài, giọng điệu trung lập chuyên nghiệp sát thực tế phòng khám ngoại trú.`,
+            })),
+          },
+        ]);
+      }
+
+      cviEvalCalls++;
+      return JSON.stringify({
+        evidence: `Vẫn cần hoàn thiện thêm câu chữ sau lần tinh chỉnh ${rewriteCalls}.`,
+        score: 2,
+        redTeamFlag: "",
+      });
+    });
+
+    const result = await rewriteFailedQuestionFromExpertNotes(
+      failedQuestion,
+      profile,
+      "2026-12-07",
+      { transport, skipActivityLog: true },
+    );
+
+    expect(rewriteCalls).toBe(3);
+    expect(cviEvalCalls).toBe(18); // 3 vòng × 6 chuyên gia độc lập
+    expect(result.attemptsUsed).toBe(3);
+    expect(result.needsManualDecision).toBe(true);
+    expect(result.question.cviAudit?.passed).toBe(false);
+    expect(result.question.cviAudit?.rewriteCount).toBe(3);
+    expect(result.question.cviAudit?.manualReviewRequired).toBe(true);
+    expect(result.question.cviAudit?.manualDecision).toBe("pending");
+    expect(result.question.cviAudit?.rewrittenFromNotes).toBeTruthy();
+
+    // Kiểm tra computeSurveyCviSummary đếm đúng manualReviewCount và manualAcceptedCount
+    const summaryPending = computeSurveyCviSummary([result.question]);
+    expect(summaryPending.manualReviewCount).toBe(1);
+    expect(summaryPending.passedCount).toBe(0);
+
+    const acceptedQuestion = {
+      ...result.question,
+      cviAudit: {
+        ...result.question.cviAudit!,
+        passed: true,
+        status: "passed" as const,
+        manualReviewRequired: false,
+        manualDecision: "accepted" as const,
+      },
+    };
+    const summaryAccepted = computeSurveyCviSummary([acceptedQuestion]);
+    expect(summaryAccepted.manualReviewCount).toBe(0);
+    expect(summaryAccepted.manualAcceptedCount).toBe(1);
+    expect(summaryAccepted.passedCount).toBe(1);
+  });
+
+  it("supports rewriteFailedOnly mode without touching passed questions or borrowing over manual-review items", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const baseQuestions = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
+    const now = new Date().toISOString();
+
+    const mixedQuestions = [
+      {
+        ...baseQuestions[0],
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+      {
+        ...baseQuestions[1],
+        cviAudit: {
+          iCvi: 0.67,
+          passed: false,
+          approvedExperts: 4,
+          totalResponded: 6,
+          coreAllApproved: false,
+          status: "failed" as const,
+          expertScores: [
+            {
+              expertId: "core_sjt_psychometric",
+              expertName: "Chuyên gia đo lường SJT",
+              isCore: true,
+              modelUsed: "gemma4" as const,
+              score: 2 as const,
+              evidence: "Cần cân bằng lại độ dài phương án.",
+            },
+          ],
+          auditedAt: now,
+        },
+      },
+      {
+        ...baseQuestions[2],
+        cviAudit: {
+          iCvi: 0.5,
+          passed: false,
+          approvedExperts: 3,
+          totalResponded: 6,
+          coreAllApproved: false,
+          status: "failed" as const,
+          expertScores: [
+            {
+              expertId: "core_chief_nurse",
+              expertName: "Điều dưỡng trưởng thực chiến",
+              isCore: true,
+              modelUsed: "qwen3" as const,
+              score: 2 as const,
+              evidence: "Cần rõ hơn bối cảnh ngoại trú.",
+            },
+          ],
+          auditedAt: now,
+        },
+      },
+    ];
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        const isQ2 = req.userPrompt.includes(baseQuestions[1].scenario);
+        const targetQ = isQ2 ? baseQuestions[1] : baseQuestions[2];
+        return JSON.stringify([
+          {
+            domainCode: targetQ.domainCode,
+            positionScope: targetQ.positionScope,
+            positionName: targetQ.positionName,
+            scenario: `${targetQ.scenario} ${isQ2 ? "[PASS_AFTER_RW]" : "[STILL_FAIL]"}`,
+            prompt: targetQ.prompt,
+            sourceRef: targetQ.sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án viết lại bậc ${lvl} cân bằng độ dài, trung lập và sát thực tế điều dưỡng phòng khám ngoại trú.`,
+            })),
+          },
+        ]);
+      }
+
+      const willPass = req.userPrompt.includes("[PASS_AFTER_RW]");
+      return JSON.stringify({
+        evidence: willPass ? "Đạt chuẩn CVI." : "Chưa đạt chuẩn CVI.",
+        score: willPass ? 4 : 2,
+        redTeamFlag: "",
+      });
+    });
+
+    const res = await auditAndReplenishExistingSurvey(mixedQuestions, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+      rewriteFailedOnly: true,
+      maxRewriteAttempts: 3,
+    });
+
+    expect(res.questions).toHaveLength(3);
+    expect(res.questions[0].scenario).toBe(baseQuestions[0].scenario);
+    expect(res.questions[1].cviAudit?.passed).toBe(true);
+    expect(res.questions[1].cviAudit?.rewriteCount).toBe(1);
+    expect(res.questions[2].cviAudit?.passed).toBe(false);
+    expect(res.questions[2].cviAudit?.rewriteCount).toBe(3);
+    expect(res.questions[2].cviAudit?.manualReviewRequired).toBe(true);
+    expect(res.questions[2].cviAudit?.manualDecision).toBe("pending");
+    expect(res.cviSummary.passedCount).toBe(2);
+    expect(res.cviSummary.manualReviewCount).toBe(1);
+    expect(res.cviSummary.borrowedCount).toBe(0);
+  });
 });

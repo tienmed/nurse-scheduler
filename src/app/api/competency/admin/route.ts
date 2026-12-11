@@ -641,6 +641,93 @@ export async function POST(request: Request) {
       });
     }
 
+    if (action === "accept_failed_cvi_question") {
+      if (survey.status === "in_progress" || survey.status === "completed") {
+        return NextResponse.json(
+          { ok: false, error: "Bộ khảo sát đang làm hoặc đã hoàn tất, không thể chỉnh sửa." },
+          { status: 409 },
+        );
+      }
+      const updatedQuestions = [...survey.questions];
+      const targetQ = updatedQuestions[qIdx];
+      const nowIso = new Date().toISOString();
+      const prevAudit = targetQ.cviAudit;
+      updatedQuestions[qIdx] = {
+        ...targetQ,
+        cviAudit: {
+          iCvi: prevAudit?.iCvi ?? 0,
+          passed: true,
+          approvedExperts: prevAudit?.approvedExperts ?? 0,
+          totalResponded: prevAudit?.totalResponded ?? 0,
+          coreAllApproved: prevAudit?.coreAllApproved ?? false,
+          status: "passed",
+          borrowedFromGroup: prevAudit?.borrowedFromGroup,
+          borrowedFromPositionName: prevAudit?.borrowedFromPositionName,
+          rewriteCount: prevAudit?.rewriteCount,
+          rewrittenFromNotes: prevAudit?.rewrittenFromNotes,
+          manualReviewRequired: false,
+          manualDecision: "accepted",
+          manualDecidedAt: nowIso,
+          manualDecisionNote: note || "Quản lý chấp nhận thủ công sau thẩm định CVI.",
+          expertScores: prevAudit?.expertScores ?? [],
+          auditedAt: prevAudit?.auditedAt ?? nowIso,
+        },
+      };
+      const cviSummary = computeSurveyCviSummary(updatedQuestions);
+      const nextStatus =
+        survey.status === "pending_cvi" && cviSummary.meetsOfficialThreshold
+          ? "ready"
+          : survey.status;
+      const updatedSurvey = {
+        ...survey,
+        questions: updatedQuestions,
+        status: nextStatus,
+        updatedAt: nowIso,
+      };
+      await saveCompetencySurvey(updatedSurvey);
+      return NextResponse.json({
+        ok: true,
+        question: updatedQuestions[qIdx],
+        surveyStatus: nextStatus,
+        cviSummary,
+      });
+    }
+
+    if (action === "reject_failed_cvi_question") {
+      if (survey.status === "in_progress" || survey.status === "completed") {
+        return NextResponse.json(
+          { ok: false, error: "Bộ khảo sát đang làm hoặc đã hoàn tất, không thể loại bỏ câu hỏi." },
+          { status: 409 },
+        );
+      }
+      const remainingQuestions = survey.questions
+        .filter((_, idx) => idx !== qIdx)
+        .map((q, idx) => ({
+          ...q,
+          id: `q-${survey.weekKey}-${idx + 1}`,
+          index: idx,
+        }));
+      const cviSummary = computeSurveyCviSummary(remainingQuestions);
+      const nextStatus =
+        survey.status === "pending_cvi" && cviSummary.meetsOfficialThreshold
+          ? "ready"
+          : survey.status;
+      const updatedSurvey = {
+        ...survey,
+        questions: remainingQuestions,
+        status: nextStatus,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveCompetencySurvey(updatedSurvey);
+      return NextResponse.json({
+        ok: true,
+        removedIndex: questionIndex,
+        totalQuestions: remainingQuestions.length,
+        surveyStatus: nextStatus,
+        cviSummary,
+      });
+    }
+
     return NextResponse.json({ ok: false, error: "Hành động không hợp lệ." }, { status: 400 });
   } catch (error) {
     console.error("❌ [API competency/admin POST] Lỗi:", error);

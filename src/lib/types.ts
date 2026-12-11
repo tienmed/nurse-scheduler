@@ -252,10 +252,16 @@ export interface QuestionCviAudit {
   /** Nếu câu hỏi được vay mượn từ vị trí liên quan để đủ số lượng đạt CVI */
   borrowedFromGroup?: string;
   borrowedFromPositionName?: string;
-  /** Số lần hệ thống tự động viết lại (giữ nguyên tình huống) từ ghi chú 6 chuyên gia */
+  /** Số lần hệ thống tự động viết lại (giữ nguyên tình huống) từ ghi chú 6 chuyên gia (tối đa 3) */
   rewriteCount?: number;
   /** Tóm tắt ngắn các góp ý chuyên gia đã dùng để tinh chỉnh câu chữ */
   rewrittenFromNotes?: string;
+  /** True khi đã viết lại đủ 3 lần + chấm CVI độc lập lại nhưng vẫn chưa đạt -> chờ Quản lý quyết định thủ công */
+  manualReviewRequired?: boolean;
+  /** Quyết định thủ công của Quản lý đối với câu sau 3 lần không qua CVI */
+  manualDecision?: "pending" | "accepted" | "rejected";
+  manualDecidedAt?: string;
+  manualDecisionNote?: string;
   expertScores: QuestionExpertCviScore[];
   auditedAt: string;
 }
@@ -268,6 +274,10 @@ export interface SurveyCviSummary {
   borrowedCount: number;
   /** Số câu đã được tự động viết lại từ ghi chú 6 chuyên gia */
   rewrittenCount?: number;
+  /** Số câu đã qua 3 lần viết lại không đạt CVI, đang chờ Quản lý quyết định thủ công (Chấp nhận / Loại bỏ) */
+  manualReviewCount?: number;
+  /** Số câu đã được Quản lý chấp nhận thủ công */
+  manualAcceptedCount?: number;
   /** Tỉ lệ câu đạt I-CVI >= 0.83 (0..1, VD 0.92 = 92%) */
   passRate: number;
   avgICvi: number | null;

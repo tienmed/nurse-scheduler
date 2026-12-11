@@ -871,16 +871,23 @@ export async function rewriteFailedQuestionFromExpertNotes(
   question: CompetencyQuestion;
   improved: boolean;
   attemptsUsed: number;
+  needsManualDecision: boolean;
 }> {
   if (
     isStrategicQuestion(failedQuestion) ||
     failedQuestion.cviAudit?.passed === true ||
+    failedQuestion.cviAudit?.manualDecision === "accepted" ||
     failedQuestion.cviAudit?.status !== "failed"
   ) {
-    return { question: failedQuestion, improved: false, attemptsUsed: 0 };
+    return {
+      question: failedQuestion,
+      improved: false,
+      attemptsUsed: 0,
+      needsManualDecision: false,
+    };
   }
 
-  const maxAttempts = Math.max(1, Math.min(3, Math.floor(options?.maxRewriteAttempts ?? 2)));
+  const maxAttempts = Math.max(1, Math.min(3, Math.floor(options?.maxRewriteAttempts ?? 3)));
   const isExternalNonBhyt =
     profile.primaryGroup === "dieu_duong_tong_quat" || profile.primaryGroup === "san_phu";
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
@@ -889,18 +896,21 @@ export async function rewriteFailedQuestionFromExpertNotes(
     : "";
 
   let bestQuestion: CompetencyQuestion = failedQuestion;
+  let workingQuestion: CompetencyQuestion = failedQuestion;
   let improved = false;
   let attemptsUsed = 0;
+  let lastNotesSummary = failedQuestion.cviAudit?.rewrittenFromNotes || "";
+  const initialRewriteCount = failedQuestion.cviAudit?.rewriteCount ?? 0;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     attemptsUsed = attempt;
-    const feedbackNotes = extractExpertFeedbackNotes(bestQuestion);
+    const feedbackNotes = extractExpertFeedbackNotes(workingQuestion);
     const notesBlock =
       feedbackNotes.length > 0
         ? feedbackNotes.map((n, idx) => `  ${idx + 1}. ${n}`).join("\n")
         : "  1. Tinh chỉnh lại diễn đạt rõ ràng hơn, cân bằng độ dài 5 phương án (~22–30 từ) và tránh mọi manh mối lộ đáp án.";
 
-    const sortedOptions = [...bestQuestion.options].sort(
+    const sortedOptions = [...workingQuestion.options].sort(
       (a, b) => (a.bennerLevel ?? 0) - (b.bennerLevel ?? 0),
     );
     const currentOptionsBlock = sortedOptions
@@ -921,21 +931,21 @@ export async function rewriteFailedQuestionFromExpertNotes(
       NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       "",
       `THÔNG TIN CÂU HỎI CẦN VIẾT LẠI (Vòng tinh chỉnh ${attempt}/${maxAttempts}):`,
-      `- Miền năng lực (giữ nguyên): ${bestQuestion.domainCode} (${COMPETENCY_DOMAINS[bestQuestion.domainCode].fullLabel})`,
-      `- Vị trí áp dụng (giữ nguyên): ${bestQuestion.positionName} (phạm vi ${bestQuestion.positionScope}, nhóm chính ${profile.primaryGroup})${coreFocusLine}`,
+      `- Miền năng lực (giữ nguyên): ${workingQuestion.domainCode} (${COMPETENCY_DOMAINS[workingQuestion.domainCode].fullLabel})`,
+      `- Vị trí áp dụng (giữ nguyên): ${workingQuestion.positionName} (phạm vi ${workingQuestion.positionScope}, nhóm chính ${profile.primaryGroup})${coreFocusLine}`,
       isExternalNonBhyt
         ? "- LƯU Ý ĐẶC BIỆT: Nhân sự thuộc nhóm Ngoài PK — TUYỆT ĐỐI không đưa quy trình HIS/BHYT nội bộ phòng khám vào câu hỏi."
         : "",
       `- Tình huống gốc (BẮT BUỘC GIỮ NGUYÊN TÌNH HUỐNG LÕI NÀY, chỉ viết lại mạch lạc, sát thực tế và khắc phục lỗi):`,
-      `  "${bestQuestion.scenario}"`,
-      `- Câu hỏi dẫn hiện tại: "${bestQuestion.prompt}"`,
+      `  "${workingQuestion.scenario}"`,
+      `- Câu hỏi dẫn hiện tại: "${workingQuestion.prompt}"`,
       `- 5 phương án hiện tại cần cân chỉnh lại câu chữ & độ dài:`,
       currentOptionsBlock,
       "",
       `GHI CHÚ ĐÁNH GIÁ ĐỘC LẬP TỪ HỘI ĐỒNG 6 CHUYÊN GIA (BẮT BUỘC KHẮC PHỤC TRIỆT ĐỂ):`,
       notesBlock,
       "",
-      `Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode ("${bestQuestion.domainCode}"), positionScope ("${bestQuestion.positionScope}"), positionName ("${bestQuestion.positionName}"), scenario, prompt, sourceRef, options (đủ 5 phần tử với bennerLevel 1..5 và text ~20–32 từ, không nhắc tên mô hình/thông tư trong text).`,
+      `Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode ("${workingQuestion.domainCode}"), positionScope ("${workingQuestion.positionScope}"), positionName ("${workingQuestion.positionName}"), scenario, prompt, sourceRef, options (đủ 5 phần tử với bennerLevel 1..5 và text ~20–32 từ, không nhắc tên mô hình/thông tư trong text).`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -947,7 +957,7 @@ export async function rewriteFailedQuestionFromExpertNotes(
       22000,
       options?.transport,
     );
-    if (!aiRaw) break;
+    if (!aiRaw) continue;
 
     let parsedArr = extractJsonArray(aiRaw);
     if (!parsedArr) {
@@ -961,7 +971,7 @@ export async function rewriteFailedQuestionFromExpertNotes(
           parsedArr,
           `${weekKey}-rw${attempt}`,
           profile.staffId,
-          bestQuestion.index,
+          workingQuestion.index,
         )
       : [];
     if (normalized.length === 0) {
@@ -996,12 +1006,15 @@ export async function rewriteFailedQuestionFromExpertNotes(
       continue;
     }
 
-    const totalRewriteCount = (bestQuestion.cviAudit?.rewriteCount ?? 0) + 1;
+    const totalRewriteCount = initialRewriteCount + attempt;
     const notesSummary = feedbackNotes
       .slice(0, 3)
       .map((n) => n.replace(/^\[[^\]]+\]:\s*/, ""))
       .join(" | ")
       .slice(0, 160);
+    if (notesSummary) {
+      lastNotesSummary = notesSummary;
+    }
 
     const enrichedCandidate: CompetencyQuestion = {
       ...auditedCandidate,
@@ -1014,11 +1027,16 @@ export async function rewriteFailedQuestionFromExpertNotes(
           failedQuestion.cviAudit?.borrowedFromPositionName ??
           auditedCandidate.cviAudit.borrowedFromPositionName,
         rewriteCount: totalRewriteCount,
-        rewrittenFromNotes: notesSummary || undefined,
+        rewrittenFromNotes: notesSummary || lastNotesSummary || undefined,
+        manualReviewRequired: false,
+        manualDecision: undefined,
       },
     };
 
     options?.onRewriteAttempt?.(enrichedCandidate, attempt, maxAttempts);
+
+    // Luôn dùng bản vừa chấm làm đầu vào góp ý cho vòng viết lại kế tiếp
+    workingQuestion = enrichedCandidate;
 
     if (isBetterCviAudit(enrichedCandidate, bestQuestion)) {
       bestQuestion = enrichedCandidate;
@@ -1033,10 +1051,37 @@ export async function rewriteFailedQuestionFromExpertNotes(
     }
   }
 
+  const passedAfterRewrites = bestQuestion.cviAudit?.passed === true;
+  const totalRewritesDone = initialRewriteCount + attemptsUsed;
+  const needsManualDecision = !passedAfterRewrites && attemptsUsed >= maxAttempts;
+
+  if (!passedAfterRewrites && bestQuestion.cviAudit) {
+    const finalExpertNotes = extractExpertFeedbackNotes(bestQuestion)
+      .slice(0, 3)
+      .map((n) => n.replace(/^\[[^\]]+\]:\s*/, ""))
+      .join(" | ")
+      .slice(0, 160);
+    bestQuestion = {
+      ...bestQuestion,
+      cviAudit: {
+        ...bestQuestion.cviAudit,
+        rewriteCount: Math.max(bestQuestion.cviAudit.rewriteCount ?? 0, totalRewritesDone),
+        rewrittenFromNotes: finalExpertNotes || lastNotesSummary || bestQuestion.cviAudit.rewrittenFromNotes,
+        manualReviewRequired: needsManualDecision
+          ? true
+          : bestQuestion.cviAudit.manualReviewRequired,
+        manualDecision: needsManualDecision
+          ? bestQuestion.cviAudit.manualDecision || "pending"
+          : bestQuestion.cviAudit.manualDecision,
+      },
+    };
+  }
+
   return {
     question: bestQuestion,
     improved,
     attemptsUsed,
+    needsManualDecision,
   };
 }
 
@@ -1324,11 +1369,11 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
       if (q.cviAudit?.status !== "failed" || isStrategicQuestion(q)) continue;
       const rewritten = await rewriteFailedQuestionFromExpertNotes(q, profile, weekKey, {
         previousScenarios,
-        maxRewriteAttempts: options?.maxRewriteAttempts ?? 2,
+        maxRewriteAttempts: options?.maxRewriteAttempts ?? 3,
         transport: options?.transport,
         skipActivityLog: true,
       });
-      if (rewritten.improved) {
+      if (rewritten.improved || rewritten.needsManualDecision) {
         allAuditedBase[i] = rewritten.question;
         if (rewritten.question.cviAudit?.passed === true) {
           passedBase.push(rewritten.question);
@@ -1568,6 +1613,10 @@ export async function auditAndReplenishExistingSurvey(
     maxQuestionsPerCall?: number;
     autoRewriteFailed?: boolean;
     maxRewriteAttempts?: number;
+    /** Chỉ kiểm tra & tự viết lại các câu đã bị đánh `failed` (tối đa 3 lần), không chấm câu `pending_review` và không tự vay mượn đẩy mất câu chờ quyết định thủ công */
+    rewriteFailedOnly?: boolean;
+    /** Bật/tắt bước vay mượn sinh bù từ vị trí liên quan (mặc định true ở chế độ thường, false ở chế độ rewriteFailedOnly) */
+    allowBorrowReplenish?: boolean;
     onQuestionAudited?: (
       auditedQuestion: CompetencyQuestion,
       index: number,
@@ -1586,17 +1635,72 @@ export async function auditAndReplenishExistingSurvey(
   cviSummary: SurveyCviSummary;
   remainingUnauditedCount: number;
 }> {
-  const alreadyPassed = existingQuestions.filter((q) => q.cviAudit?.passed === true);
-  const alreadyFailed = existingQuestions.filter((q) => q.cviAudit?.status === "failed");
+  const alreadyPassed = existingQuestions.filter(
+    (q) => q.cviAudit?.passed === true || q.cviAudit?.manualDecision === "accepted",
+  );
+  const alreadyFailed = existingQuestions.filter(
+    (q) => q.cviAudit?.status === "failed" && q.cviAudit?.manualDecision !== "accepted",
+  );
   const isIncremental =
     typeof options?.maxQuestionsPerCall === "number" && options.maxQuestionsPerCall > 0;
+  const rewriteFailedOnly = options?.rewriteFailedOnly === true;
+  const defaultAttempts = isIncremental ? 1 : 3;
+  const rewriteAttempts = options?.maxRewriteAttempts ?? defaultAttempts;
+
+  if (rewriteFailedOnly) {
+    const updatedList: CompetencyQuestion[] = [...existingQuestions];
+    for (let i = 0; i < updatedList.length; i++) {
+      const q = updatedList[i];
+      if (isStrategicQuestion(q)) continue;
+      if (q.cviAudit?.status !== "failed" || q.cviAudit?.passed === true) continue;
+      if (q.cviAudit.manualDecision === "accepted" || q.cviAudit.manualDecision === "rejected") {
+        continue;
+      }
+      if (q.cviAudit.manualReviewRequired && (q.cviAudit.rewriteCount ?? 0) >= rewriteAttempts) {
+        continue;
+      }
+      const rewritten = await rewriteFailedQuestionFromExpertNotes(q, profile, weekKey, {
+        previousScenarios: options?.previousScenarios,
+        maxRewriteAttempts: rewriteAttempts,
+        transport: options?.transport,
+        skipActivityLog: true,
+        onRewriteAttempt: options?.onQuestionRewritten,
+      });
+      updatedList[i] = rewritten.question;
+    }
+
+    const cviSummary = computeSurveyCviSummary(updatedList);
+    const recommendedStatus: "ready" | "pending_cvi" =
+      cviSummary.pendingCount === 0 &&
+      updatedList.length >= plan.totalQuestions &&
+      cviSummary.meetsOfficialThreshold
+        ? "ready"
+        : "pending_cvi";
+    const passPct = Math.round(cviSummary.passRate * 100);
+    const rewriteNote =
+      (cviSummary.rewrittenCount ?? 0) > 0 ? `, viết lại ${cviSummary.rewrittenCount}` : "";
+    const manualNote =
+      (cviSummary.manualReviewCount ?? 0) > 0
+        ? `, chờ duyệt tay ${cviSummary.manualReviewCount}`
+        : "";
+    return {
+      questions: updatedList,
+      generatedBy: `6-expert-cvi-rewrite (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${manualNote})`,
+      recommendedStatus,
+      cviSummary,
+      remainingUnauditedCount: cviSummary.pendingCount,
+    };
+  }
+
   // Ở chế độ chấm nối tiếp theo chặng: chỉ chấm các câu chưa có điểm hoặc pending_review (tránh chấm lại câu đã failed)
   // Ở chế độ chấm trọn bộ: chấm lại tất cả câu chưa passed
   const needsAuditAll = isIncremental
     ? existingQuestions.filter(
         (q) => !q.cviAudit || q.cviAudit.status === "pending_review",
       )
-    : existingQuestions.filter((q) => q.cviAudit?.passed !== true);
+    : existingQuestions.filter(
+        (q) => q.cviAudit?.passed !== true && q.cviAudit?.manualDecision !== "accepted",
+      );
   const batchLimit = isIncremental
     ? Math.floor(options!.maxQuestionsPerCall!)
     : needsAuditAll.length;
@@ -1617,11 +1721,9 @@ export async function auditAndReplenishExistingSurvey(
     newlyAudited = res.auditedQuestions;
     panelOk = res.panelRespondedSufficiently;
 
-    // Tự động viết lại ngay các câu vừa bị đánh rớt I-CVI (giữ nguyên tình huống lõi)
+    // Tự động viết lại ngay các câu vừa bị đánh rớt I-CVI (giữ nguyên tình huống lõi, tối đa 3 lần)
     // dựa trên kinh nghiệm soạn thảo SJT + ghi chú đánh giá độc lập của 6 chuyên gia
     if (options?.autoRewriteFailed !== false && panelOk) {
-      const defaultAttempts = isIncremental ? 1 : 2;
-      const rewriteAttempts = options?.maxRewriteAttempts ?? defaultAttempts;
       for (let i = 0; i < newlyAudited.length; i++) {
         const q = newlyAudited[i];
         if (q.cviAudit?.status !== "failed" || isStrategicQuestion(q)) continue;
@@ -1632,7 +1734,7 @@ export async function auditAndReplenishExistingSurvey(
           skipActivityLog: true,
           onRewriteAttempt: options?.onQuestionRewritten,
         });
-        if (rewritten.improved) {
+        if (rewritten.improved || rewritten.needsManualDecision) {
           newlyAudited[i] = rewritten.question;
         }
       }
@@ -1641,17 +1743,42 @@ export async function auditAndReplenishExistingSurvey(
 
   const combinedPassed = [
     ...alreadyPassed,
-    ...newlyAudited.filter((q) => q.cviAudit?.passed === true),
+    ...newlyAudited.filter(
+      (q) => q.cviAudit?.passed === true || q.cviAudit?.manualDecision === "accepted",
+    ),
+  ];
+  const combinedManualReview = [
+    ...(isIncremental
+      ? alreadyFailed.filter((q) => q.cviAudit?.manualReviewRequired === true)
+      : []),
+    ...newlyAudited.filter(
+      (q) =>
+        q.cviAudit?.passed !== true &&
+        q.cviAudit?.manualDecision !== "accepted" &&
+        q.cviAudit?.manualReviewRequired === true,
+    ),
   ];
   const combinedFailed = [
-    ...(isIncremental ? alreadyFailed : []),
-    ...newlyAudited.filter((q) => q.cviAudit?.passed !== true),
+    ...(isIncremental
+      ? alreadyFailed.filter((q) => q.cviAudit?.manualReviewRequired !== true)
+      : []),
+    ...newlyAudited.filter(
+      (q) =>
+        q.cviAudit?.passed !== true &&
+        q.cviAudit?.manualDecision !== "accepted" &&
+        q.cviAudit?.manualReviewRequired !== true,
+    ),
   ];
 
   const targetTotal = Math.max(existingQuestions.length, plan.totalQuestions);
 
-  // Chỉ chạy vay mượn sinh bù khi đã chấm hết toàn bộ câu hỏi gốc trong bộ đề
-  if (remainingUnaudited.length === 0 && panelOk && combinedPassed.length < targetTotal) {
+  // Chỉ chạy vay mượn sinh bù khi được phép và đã chấm hết toàn bộ câu hỏi gốc trong bộ đề
+  if (
+    options?.allowBorrowReplenish !== false &&
+    remainingUnaudited.length === 0 &&
+    panelOk &&
+    combinedPassed.length < targetTotal
+  ) {
     const deficit = targetTotal - combinedPassed.length;
     const excludeScenarios = [
       ...(options?.previousScenarios || []),
@@ -1678,7 +1805,12 @@ export async function auditAndReplenishExistingSurvey(
 
   const finalList: CompetencyQuestion[] = [];
   const seen = new Set<string>();
-  for (const q of [...combinedPassed, ...remainingUnaudited, ...combinedFailed]) {
+  for (const q of [
+    ...combinedPassed,
+    ...combinedManualReview,
+    ...remainingUnaudited,
+    ...combinedFailed,
+  ]) {
     if (finalList.length >= targetTotal) break;
     const fp = normalizeScenarioFingerprint(q.scenario);
     if (seen.has(fp)) continue;

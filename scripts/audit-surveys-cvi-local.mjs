@@ -67,6 +67,9 @@ async function main() {
   const weekArg = args.find((a) => a.startsWith("--week="))?.slice("--week=".length).trim();
   const onlyStaffId = args.find((a) => a.startsWith("--only="))?.slice("--only=".length).trim() || null;
   const isDryRun = args.includes("--dry-run");
+  const isFailedOnly = args.includes("--failed-only");
+  const maxRewritesArg = args.find((a) => a.startsWith("--max-rewrites="))?.slice("--max-rewrites=".length).trim();
+  const maxRewriteAttempts = Math.max(1, Math.min(3, Number(maxRewritesArg) || 3));
 
   const { getAppData } = await import("../src/lib/repository.ts");
   const {
@@ -86,7 +89,9 @@ async function main() {
   const windowInfo = isWeekendSurveyWindowOpen();
   const weekKey = weekArg || windowInfo.weekKey;
 
-  console.log(`[${formatVnNow()}] Bắt đầu kiểm toán I-CVI 6 chuyên gia TỪNG CÂU MỘT — Tuần ${weekKey}`);
+  console.log(
+    `[${formatVnNow()}] Bắt đầu kiểm toán I-CVI 6 chuyên gia ${isFailedOnly ? "CHẾ ĐỘ VIẾT LẠI CÂU CHƯA ĐẠT (--failed-only)" : "TỪNG CÂU MỘT"} (tối đa ${maxRewriteAttempts} vòng viết lại) — Tuần ${weekKey}`,
+  );
 
   const [appData, snapshot] = await Promise.all([
     getAppData({ ignoreHorizon: true }),
@@ -108,13 +113,31 @@ async function main() {
       continue;
     }
     const summary = computeSurveyCviSummary(existing.questions);
-    if (existing.status === "ready" && summary.meetsOfficialThreshold) {
+    if (isFailedOnly) {
+      const pendingFailedCount = existing.questions.filter(
+        (q) =>
+          q.cviAudit?.status === "failed" &&
+          q.cviAudit.passed !== true &&
+          q.cviAudit.manualDecision !== "accepted" &&
+          q.cviAudit.manualDecision !== "rejected" &&
+          !(q.cviAudit.manualReviewRequired && (q.cviAudit.rewriteCount ?? 0) >= maxRewriteAttempts),
+      ).length;
+      if (pendingFailedCount === 0) {
+        console.log(
+          `  [OK]   ${participant.name}: không còn câu failed cần viết lại (đạt=${summary.passedCount}/${summary.totalQuestions}, chờ duyệt tay=${summary.manualReviewCount ?? 0})`,
+        );
+        continue;
+      }
+      queue.push({ participant, existing, summary, pendingFailedCount });
+      continue;
+    }
+    if (existing.status === "ready" && summary.meetsOfficialThreshold && summary.failedCount === 0) {
       console.log(
         `  [OK]   ${participant.name}: đã đạt chuẩn (${summary.passedCount}/${summary.totalQuestions}, ${Math.round(summary.passRate * 100)}%)`,
       );
       continue;
     }
-    queue.push({ participant, existing, summary });
+    queue.push({ participant, existing, summary, pendingFailedCount: summary.failedCount });
   }
 
   console.log(
@@ -127,12 +150,13 @@ async function main() {
   let readyCount = 0;
   let pendingCviCount = 0;
   let failedCount = 0;
+  const manualReviewRecords = [];
 
   for (let i = 0; i < queue.length; i++) {
-    const { participant, existing } = queue[i];
+    const { participant, existing, pendingFailedCount } = queue[i];
     const t0 = Date.now();
     console.log(
-      `\n[${formatVnNow()}] (${i + 1}/${queue.length}) Đang chấm từng câu cho ${participant.name} (${participant.profile.primaryPositionName})...`,
+      `\n[${formatVnNow()}] (${i + 1}/${queue.length}) ${isFailedOnly ? `Đang viết lại ${pendingFailedCount} câu chưa đạt CVI` : "Đang chấm từng câu"} cho ${participant.name} (${participant.profile.primaryPositionName})...`,
     );
 
     try {
@@ -155,6 +179,9 @@ async function main() {
         weekKey,
         {
           previousScenarios,
+          maxRewriteAttempts,
+          rewriteFailedOnly: isFailedOnly,
+          allowBorrowReplenish: !isFailedOnly,
           onQuestionAudited: (q, idx, total) => {
             const cvi = q.cviAudit;
             const flag = cvi?.passed ? "PASS" : "FAIL";
@@ -185,12 +212,34 @@ async function main() {
       };
       await saveCompetencySurvey(updatedSurvey);
 
+      for (const q of updatedSurvey.questions) {
+        if (q.cviAudit?.manualReviewRequired && q.cviAudit.manualDecision !== "accepted") {
+          manualReviewRecords.push({
+            weekKey,
+            surveyId: updatedSurvey.id,
+            staffId: participant.id,
+            staffName: participant.name,
+            positionName: q.positionName,
+            questionIndex: q.index,
+            questionNumber: q.index + 1,
+            domainCode: q.domainCode,
+            iCvi: q.cviAudit.iCvi,
+            approvedExperts: q.cviAudit.approvedExperts,
+            totalResponded: q.cviAudit.totalResponded,
+            rewriteCount: q.cviAudit.rewriteCount ?? maxRewriteAttempts,
+            scenario: q.scenario,
+            expertNotes: q.cviAudit.rewrittenFromNotes || "",
+            manualDecision: q.cviAudit.manualDecision || "pending",
+          });
+        }
+      }
+
       const sec = ((Date.now() - t0) / 1000).toFixed(1);
       const pct = Math.round(reaudited.cviSummary.passRate * 100);
       if (updatedSurvey.status === "ready") readyCount++;
       else pendingCviCount++;
       console.log(
-        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | vay mượn=${reaudited.cviSummary.borrowedCount}`,
+        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | chờ duyệt tay=${reaudited.cviSummary.manualReviewCount ?? 0} | vay mượn=${reaudited.cviSummary.borrowedCount}`,
       );
     } catch (err) {
       failedCount++;
@@ -201,8 +250,35 @@ async function main() {
     }
   }
 
+  const logDir = path.join(process.env.LOCALAPPDATA || WORKSPACE, "NurseScheduler", "logs");
+  try {
+    fs.mkdirSync(logDir, { recursive: true });
+    const reportPath = path.join(logDir, `cvi-manual-review-${weekKey}.json`);
+    fs.writeFileSync(
+      reportPath,
+      JSON.stringify(
+        {
+          weekKey,
+          generatedAt: new Date().toISOString(),
+          mode: isFailedOnly ? "failed-only" : "full",
+          maxRewriteAttempts,
+          totalManualReviewQuestions: manualReviewRecords.length,
+          items: manualReviewRecords,
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+    console.log(
+      `[${formatVnNow()}] Đã lưu danh sách câu chờ quyết định thủ công (${manualReviewRecords.length} câu): ${reportPath}`,
+    );
+  } catch (reportErr) {
+    console.warn("Không thể ghi báo cáo manual review JSON:", reportErr);
+  }
+
   console.log(
-    `\n[${formatVnNow()}] HOÀN TẤT TUẦN ${weekKey}: ready=${readyCount}, pending_cvi=${pendingCviCount}, failed=${failedCount}`,
+    `\n[${formatVnNow()}] HOÀN TẤT TUẦN ${weekKey}: ready=${readyCount}, pending_cvi=${pendingCviCount}, failed=${failedCount}, manual_review_questions=${manualReviewRecords.length}`,
   );
 }
 

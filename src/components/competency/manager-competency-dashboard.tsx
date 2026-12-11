@@ -776,6 +776,45 @@ export function ManagerCompetencyDashboard() {
     }
   }
 
+  async function handleManualCviDecision(
+    surveyId: string,
+    questionIndex: number,
+    decision: "accept" | "reject",
+  ) {
+    const noteKey = `${surveyId}-${questionIndex}`;
+    const note = (questionNotes[noteKey] || "").trim();
+    const action =
+      decision === "accept" ? "accept_failed_cvi_question" : "reject_failed_cvi_question";
+    const key = `${noteKey}-${action}`;
+    try {
+      setBusyQuestionKey(key);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          surveyId,
+          questionIndex,
+          note: note || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể ghi nhận quyết định thủ công.");
+      }
+      setToast(
+        decision === "accept"
+          ? `Đã chấp nhận thủ công câu #${questionIndex + 1} vào bộ khảo sát.`
+          : `Đã loại bỏ câu #${questionIndex + 1} khỏi bộ khảo sát.`,
+      );
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Lỗi xử lý quyết định thủ công.");
+    } finally {
+      setBusyQuestionKey(null);
+    }
+  }
+
   if (loading) {
     return (
       <div className="glass-card rounded-3xl p-8 text-center">
@@ -2488,6 +2527,11 @@ export function ManagerCompetencyDashboard() {
                             Vay mượn {cviSummary.borrowedCount} câu từ vị trí liên quan
                           </span>
                         )}
+                        {(cviSummary.manualReviewCount ?? 0) > 0 && (
+                          <span className="rounded-full bg-rose-200 px-2 py-0.5 text-[11px] font-bold text-rose-950">
+                            Cần quyết định thủ công: {cviSummary.manualReviewCount} câu (3 lần không qua CVI)
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -2586,6 +2630,16 @@ export function ManagerCompetencyDashboard() {
                           {cvi && (cvi.rewriteCount ?? 0) > 0 && (
                             <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 font-semibold text-amber-900">
                               Tự viết lại {cvi.rewriteCount} lần (giữ tình huống)
+                            </span>
+                          )}
+                          {cvi?.manualReviewRequired && cvi.manualDecision !== "accepted" && (
+                            <span className="rounded-full bg-rose-200 border border-rose-400 px-2 py-0.5 font-bold text-rose-950">
+                              Chờ quyết định thủ công (3/3 lần không qua CVI)
+                            </span>
+                          )}
+                          {cvi?.manualDecision === "accepted" && (
+                            <span className="rounded-full bg-teal-100 border border-teal-300 px-2 py-0.5 font-bold text-teal-900">
+                              Quản lý chấp nhận thủ công
                             </span>
                           )}
                           {q.questionKind === "career_orientation" && (
@@ -2706,6 +2760,60 @@ export function ManagerCompetencyDashboard() {
                             </div>
                           ))}
                       </div>
+
+                      {/* Quyết định thủ công khi câu chưa đạt CVI (đặc biệt sau 3 lần viết lại không qua) */}
+                      {cvi &&
+                        !cvi.passed &&
+                        cvi.status === "failed" &&
+                        cvi.manualDecision !== "accepted" &&
+                        activeStaff.currentSurvey!.status !== "in_progress" &&
+                        activeStaff.currentSurvey!.status !== "completed" && (
+                          <div className="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2.5 space-y-2 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-semibold text-rose-950">
+                                {cvi.manualReviewRequired
+                                  ? "Đã tự viết lại 3 lần & chấm CVI độc lập lại nhưng vẫn chưa đạt — Cần Quản lý quyết định thủ công:"
+                                  : "Câu hỏi chưa đạt I-CVI — Quản lý có thể quyết định thủ công:"}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busyQuestionKey)}
+                                  onClick={() =>
+                                    handleManualCviDecision(
+                                      activeStaff.currentSurvey!.id,
+                                      q.index,
+                                      "accept",
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                >
+                                  Chấp nhận câu này
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busyQuestionKey)}
+                                  onClick={() =>
+                                    handleManualCviDecision(
+                                      activeStaff.currentSurvey!.id,
+                                      q.index,
+                                      "reject",
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  Loại bỏ câu này
+                                </button>
+                              </div>
+                            </div>
+                            {cvi.rewrittenFromNotes && (
+                              <p className="text-[11px] text-rose-900">
+                                <span className="font-semibold">Góp ý chưa đạt từ chuyên gia: </span>
+                                {cvi.rewrittenFromNotes}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                       {/* Ô ghi chú điều chỉnh & nút sinh lại theo ghi chú */}
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100">

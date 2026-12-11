@@ -1397,6 +1397,8 @@ export function computeSurveyCviSummary(
   let pendingCount = 0;
   let borrowedCount = 0;
   let rewrittenCount = 0;
+  let manualReviewCount = 0;
+  let manualAcceptedCount = 0;
   let cviSum = 0;
   let cviEvaluatedCount = 0;
 
@@ -1407,6 +1409,16 @@ export function computeSurveyCviSummary(
     }
     if ((audit?.rewriteCount ?? 0) > 0) {
       rewrittenCount++;
+    }
+    if (audit?.manualDecision === "accepted") {
+      manualAcceptedCount++;
+      passedCount++;
+      cviSum += audit.iCvi;
+      cviEvaluatedCount++;
+      continue;
+    }
+    if (audit?.manualReviewRequired && audit.manualDecision !== "rejected") {
+      manualReviewCount++;
     }
     if (!audit || audit.status === "pending_review") {
       pendingCount++;
@@ -1432,6 +1444,8 @@ export function computeSurveyCviSummary(
     pendingCount,
     borrowedCount,
     rewrittenCount,
+    manualReviewCount,
+    manualAcceptedCount,
     passRate,
     avgICvi,
     meetsOfficialThreshold: totalQuestions > 0 && passRate > 0.8,
