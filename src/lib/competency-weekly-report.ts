@@ -32,6 +32,7 @@ import {
   runTwoPhaseIndependentPanel,
   sanitizeBlindedText,
 } from "@/lib/independent-expert-panel";
+import { callLocalTier1Gateway } from "@/lib/local-tier1-ai-gateway";
 import type {
   CompetencyDomainCode,
   CompetencyRadarScores,
@@ -53,11 +54,6 @@ import type {
   WeeklyTeamEvaluationReport,
   WeeklyTeamJourneyPoint,
 } from "@/lib/types";
-
-const AI_LOCAL_ENDPOINTS = {
-  qwen3: process.env.QWEN3_API_URL || "https://pnt.badt.vn/qwen3",
-  qwen25: process.env.QWEN25_API_URL || "https://pnt.badt.vn/qwen25",
-};
 
 export const WEEKLY_REPORT_EXPERT_PANEL = INDEPENDENT_6_EXPERT_PANEL;
 
@@ -174,7 +170,9 @@ function isRealSurveyRow(s: CompetencySurvey): boolean {
 }
 
 /**
- * [QWEN3] Gọi AI Tầng 1 Local (0đ, cấm tuyệt đối vượt tầng Cloud).
+ * [QWEN3] Gọi AI Tầng 1 Local (0đ, cấm tuyệt đối vượt tầng Cloud) qua LocalTier1AiGateway.
+ * Primary: qwen3 (PNT_QWEN4_URL -> qwen4-35b-a3b), Fallback: qwen25 (PNT_QWEN_URL -> qwen2.5-7b).
+ * Cụm nội viện không bắt buộc AI_API_TOKEN (gateway tự đính Authorization header nếu có).
  */
 async function callLocalTier1AIForReport(
   systemPrompt: string,
@@ -182,55 +180,17 @@ async function callLocalTier1AIForReport(
   model: "qwen3" | "qwen25" = "qwen3",
   timeoutMs = 20000,
 ): Promise<string | null> {
-  const token = process.env.AI_API_TOKEN || "";
-  if (!token) return null;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(AI_LOCAL_ENDPOINTS[model], {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        max_tokens: 2048,
-        temperature: 0.4,
-        thinking_mode: false,
-      }),
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      if (model === "qwen3") {
-        return callLocalTier1AIForReport(systemPrompt, userPrompt, "qwen25", 14000);
-      }
-      return null;
-    }
-
-    const data = await res.json();
-    const raw =
-      data.response ||
-      data.output ||
-      data.text ||
-      data.choices?.[0]?.message?.content ||
-      null;
-    if (typeof raw !== "string") return null;
-    const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-    return cleaned.length > 0 ? cleaned : null;
-  } catch {
-    if (model === "qwen3") {
-      return callLocalTier1AIForReport(systemPrompt, userPrompt, "qwen25", 12000);
-    }
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const result = await callLocalTier1Gateway({
+    systemPrompt,
+    userPrompt,
+    preferredModel: model,
+    fallbackModels: model === "qwen3" ? ["qwen25"] : [],
+    maxTokens: 2048,
+    temperature: 0.4,
+    timeoutMs,
+    fallbackTimeoutMs: 14000,
+  });
+  return result?.text ?? null;
 }
 
 function extractJsonObject(raw: string | null): Record<string, unknown> | null {
@@ -1071,11 +1031,10 @@ export async function reviewWeeklyReportsWith6ExpertPanel(
     }
   };
 
-  // Không bao giờ giả lập duyệt (score=4, approved) khi skipAI hoặc thiếu AI_API_TOKEN
-  if (options?.skipAI || !process.env.AI_API_TOKEN) {
-    const reason = options?.skipAI
-      ? "Phiên chạy cấu hình skipAI — chưa thực hiện thẩm định độc lập từ Hội đồng 6 Chuyên gia AI Local."
-      : "Chưa cấu hình AI_API_TOKEN nội viện — chưa đủ thẩm định độc lập từ Hội đồng 6 Chuyên gia AI Local.";
+  // Không bao giờ giả lập duyệt (score=4, approved) khi skipAI; khi chạy thật không chặn AI_API_TOKEN vì cụm AI nội viện không bắt buộc token
+  if (options?.skipAI) {
+    const reason =
+      "Phiên chạy cấu hình skipAI — chưa thực hiện thẩm định độc lập từ Hội đồng 6 Chuyên gia AI Local.";
 
     await persistLog({
       id: `wkrev-${ownerReport.weekKey}-${Date.now()}`,
@@ -1400,7 +1359,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
   });
 
   // Làm giàu phần nhận định bằng AI Tầng 1 Local (0đ), có fallback rule-based an toàn
-  if (!options?.skipAI && process.env.AI_API_TOKEN) {
+  if (!options?.skipAI) {
     const promptPayload = JSON.stringify({
       weekLabel: ownerReport.weekLabel,
       projectWeekNumber: ownerReport.phaseSnapshot.projectWeekNumber,

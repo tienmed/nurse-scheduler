@@ -265,8 +265,7 @@ describe("[QWEN3] Hội đồng 6 Chuyên gia Độc lập Ngoại viện (Zero-
       expect(review.privacyAuditPassed).toBe(true);
     });
 
-    it("trả pending_independent_review khi thiếu AI_API_TOKEN và vẫn báo trung thực lỗi rò rỉ ẩn danh nếu có", async () => {
-      delete process.env.AI_API_TOKEN;
+    it("trả pending_independent_review khi skipAI: true và vẫn kiểm toán ẩn danh trung thực nếu có rò rỉ", async () => {
       const { ownerReport, teamReport, protectedIdentifiers } = buildSampleWeeklyReports();
       const leakedTeamReport = {
         ...teamReport,
@@ -280,7 +279,7 @@ describe("[QWEN3] Hội đồng 6 Chuyên gia Độc lập Ngoại viện (Zero-
         ownerReport,
         leakedTeamReport,
         protectedIdentifiers,
-        { dryRun: true },
+        { skipAI: true, dryRun: true },
       );
 
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -289,6 +288,89 @@ describe("[QWEN3] Hội đồng 6 Chuyên gia Độc lập Ngoại viện (Zero-
       expect(review.opinions).toHaveLength(0);
       expect(review.privacyAuditPassed).toBe(false);
       expect(review.panelSummary).toContain("Cảnh báo ẩn danh");
+    });
+
+    it("khi KHÔNG đặt AI_API_TOKEN nhưng cụm AI nội viện phản hồi đủ -> vẫn thẩm định độc lập bình thường (không bị chặn bởi thiếu token)", async () => {
+      delete process.env.AI_API_TOKEN;
+      const { ownerReport, teamReport, protectedIdentifiers } = buildSampleWeeklyReports();
+
+      const authHeadersSeen: Array<string | undefined> = [];
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const headers = (init?.headers || {}) as Record<string, string>;
+        authHeadersSeen.push(headers.Authorization);
+        const body = JSON.parse(String(init?.body || "{}")) as {
+          messages?: Array<{ role: string; content: string }>;
+        };
+        const sys = body.messages?.[0]?.content || "";
+
+        if (sys.includes("NHIỆM VỤ PHA 2")) {
+          return createJsonFetchResponse({
+            response: JSON.stringify({
+              biasFlags: [],
+              severity: "none",
+              groupthinkDetected: false,
+              dissentSummary: "Báo cáo đã nêu rõ cỡ mẫu và dữ liệu khách quan.",
+              counterArguments: [],
+            }),
+          });
+        }
+
+        return createJsonFetchResponse({
+          response: JSON.stringify({
+            observedEvidence: "2/2 nhân sự hoàn thành khảo sát tuần, 1 hồ sơ cần quan sát trực tiếp.",
+            identifiedRisk: "Cỡ mẫu tuần còn nhỏ, cần theo dõi thêm ở tuần tiếp theo.",
+            score: 4,
+            verdict: "approved",
+            comment: "Báo cáo tuần khách quan, minh bạch và đảm bảo ẩn danh tập thể.",
+            suggestedEdit: "",
+          }),
+        });
+      });
+
+      vi.stubGlobal("fetch", fetchMock);
+
+      const review = await reviewWeeklyReportsWith6ExpertPanel(
+        ownerReport,
+        teamReport,
+        protectedIdentifiers,
+        { dryRun: true },
+      );
+
+      expect(fetchMock).toHaveBeenCalled();
+      expect(authHeadersSeen.every((h) => h === undefined)).toBe(true);
+      expect(review.reviewedBy).toBe("ai-local-multi-model");
+      expect(review.overallStatus).toBe("approved");
+      expect(review.opinions).toHaveLength(6);
+      expect(review.cviScore).toBeGreaterThanOrEqual(0.83);
+      expect(review.privacyAuditPassed).toBe(true);
+    });
+
+    it("khi KHÔNG đặt AI_API_TOKEN và cụm AI nội viện lỗi/không phản hồi (0/6) -> trả pending_independent_review (không tự chấm đạt ảo) và vẫn báo lỗi ẩn danh trung thực", async () => {
+      delete process.env.AI_API_TOKEN;
+      const { ownerReport, teamReport, protectedIdentifiers } = buildSampleWeeklyReports();
+      const leakedTeamReport = {
+        ...teamReport,
+        teamNarrative: "Tuần này Nguyễn Thị Lan Anh thực hiện tốt quy trình.",
+      };
+
+      const fetchMock = vi.fn(async () => createJsonFetchResponse({ error: "local AI offline" }, false));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const review = await reviewWeeklyReportsWith6ExpertPanel(
+        ownerReport,
+        leakedTeamReport,
+        protectedIdentifiers,
+        { dryRun: true },
+      );
+
+      expect(fetchMock).toHaveBeenCalled();
+      expect(review.overallStatus).toBe("pending_independent_review");
+      expect(review.reviewedBy).toBe("pending-independent-review");
+      expect(review.opinions).toHaveLength(0);
+      expect(review.approvedCount).toBe(0);
+      expect(review.cviScore).toBe(0);
+      expect(review.privacyAuditPassed).toBe(false);
+      expect(review.panelSummary).toContain("0/6");
     });
   });
 

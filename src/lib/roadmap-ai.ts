@@ -9,14 +9,19 @@ import type {
 /**
  * [QWEN3] Cố vấn AI Nội viện Tầng 1 cho Module Lộ trình Kín.
  * Tuân thủ tuyệt đối [P0-TIER1-ADVICE-REPORT-INVARIANT]:
- * - 100% chỉ gọi cụm AI nội viện (https://pnt.badt.vn/qwen3 hoặc gemma4).
+ * - 100% chỉ gọi cụm AI nội viện (https://pnt.badt.vn/qwen4 hoặc /qwen).
  * - Tuyệt đối KHÔNG gọi Gemini/Claude/OpenAI Cloud.
  * - Khi AI nội viện tạm gián đoạn: tự động fallback sang bộ mẫu chuẩn hóa theo từng nhóm lộ trình.
  */
 
 const AI_ENDPOINTS = {
-  qwen3: process.env.QWEN3_API_URL || "https://pnt.badt.vn/qwen3",
-  gemma4: process.env.GEMMA4_API_URL || "https://pnt.badt.vn/gemma4",
+  qwen3: process.env.PNT_QWEN4_URL || "https://pnt.badt.vn/qwen4/v1/chat/completions",
+  gemma4: process.env.PNT_QWEN_URL || "https://pnt.badt.vn/qwen/v1/chat/completions",
+};
+
+const AI_MODELS = {
+  qwen3: process.env.PNT_QWEN4_MODEL || "qwen4-35b-a3b",
+  gemma4: process.env.PNT_QWEN_MODEL || "qwen2.5-7b",
 };
 
 export interface GeneratedRoadmapDraft {
@@ -50,26 +55,25 @@ async function callLocalTier1(
   timeoutMs = 28000,
 ): Promise<string | null> {
   const token = process.env.AI_API_TOKEN || "";
-  if (!token) return null;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
     const res = await fetch(AI_ENDPOINTS[model], {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers,
       body: JSON.stringify({
+        model: AI_MODELS[model],
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
         max_tokens: 2400,
         temperature: 0.5,
-        thinking_mode: model === "qwen3",
       }),
       signal: controller.signal,
     });
