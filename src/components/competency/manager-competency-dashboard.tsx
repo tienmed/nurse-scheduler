@@ -222,20 +222,33 @@ export function ManagerCompetencyDashboard() {
         return;
       }
 
-      const b = dryJson.breakdown || { accepted: 0, pending: 0, declined: 0 };
+      const b = dryJson.breakdown || {
+        accepted: 0,
+        pending: 0,
+        declined: 0,
+        acceptedReturning: 0,
+        acceptedNew: 0,
+        pendingReturning: 0,
+        pendingNew: 0,
+        declinedReturning: 0,
+        declinedNew: 0,
+      };
+      const weekNumLabel = dryJson.programWeekNumber
+        ? `Tuần ${dryJson.programWeekNumber} (${dryJson.weekKey})`
+        : `tuần ${dryJson.weekKey}`;
       const confirmed = window.confirm(
-        `Xác nhận gửi email mời khảo sát tuần ${dryJson.weekKey} tới ${dryJson.recipientCount} điều dưỡng?\n\n` +
-          `• Nhóm Đã đồng ý: ${b.accepted} người (link chính thức)\n` +
-          `• Nhóm Chưa đồng ý / Chưa phản hồi: ${b.pending} người (mời trải nghiệm)\n` +
+        `Xác nhận gửi email mời khảo sát ${weekNumLabel} tới ${dryJson.recipientCount} điều dưỡng?\n\n` +
+          `• Nhóm Đã đồng ý: ${b.accepted} người (${b.acceptedReturning ?? 0} đã làm đợt trước, ${b.acceptedNew ?? 0} chưa làm đợt trước)\n` +
+          `• Nhóm Chưa đăng ký / Chưa phản hồi: ${b.pending} người (${b.pendingReturning ?? 0} đã từng thử đợt trước, ${b.pendingNew ?? 0} chưa làm đợt trước)\n` +
           `• Nhóm Không đồng ý: ${b.declined} người (chế độ trải nghiệm an toàn, không ghi nhận dữ liệu)\n\n` +
-          `Mỗi email sẽ kèm đường dẫn cá nhân đã mã hóa, vào thẳng không cần đăng nhập.`,
+          `Mỗi email được cá nhân hóa theo trạng thái đăng ký + lịch sử tham gia đợt trước (nhấn mạnh không phải bài thi, không áp lực, không lộ thông tin cá nhân) và kèm đường dẫn mã hóa vào thẳng không cần đăng nhập.`,
       );
       if (!confirmed) {
         setToast("Đã hủy thao tác gửi email.");
         return;
       }
 
-      setToast(`Đang gửi email cá nhân hóa tới ${dryJson.recipientCount} điều dưỡng...`);
+      setToast(`Đang gửi email cá nhân hóa ${weekNumLabel} tới ${dryJson.recipientCount} điều dưỡng...`);
       const sendRes = await fetch("/api/cron/survey-saturday-invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -248,8 +261,9 @@ export function ManagerCompetencyDashboard() {
 
       const sb = sendJson.breakdown || b;
       setToast(
-        `Đã gửi thành công ${sendJson.sentCount}/${sendJson.recipientCount} email tuần ${sendJson.weekKey} ` +
-          `(Đã đồng ý: ${sb.accepted}, Chưa đồng ý: ${sb.pending}, Không đồng ý - trải nghiệm: ${sb.declined}).`,
+        `Đã gửi thành công ${sendJson.sentCount}/${sendJson.recipientCount} email ${weekNumLabel} ` +
+          `(Đã đồng ý: ${sb.accepted} [${sb.acceptedReturning ?? 0} đã làm/${sb.acceptedNew ?? 0} mới], ` +
+          `Chưa đăng ký: ${sb.pending}, Không đồng ý - trải nghiệm: ${sb.declined}).`,
       );
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Lỗi gửi email mời khảo sát.");

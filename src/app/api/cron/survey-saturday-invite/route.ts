@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createCronAuthErrorResponse, verifyCronRequest } from "@/lib/cron-auth";
 import { getUserContext } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
+import {
+  buildInviteBreakdown,
+  computePriorParticipationMap,
+  computeProgramWeekNumber,
+} from "@/lib/competency-invite-logic";
 import { loadCompetencyStore } from "@/lib/competency-store";
 import {
   createCompetencyAccessToken,
@@ -82,6 +87,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
 
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = weekKeyOverride?.trim() || windowInfo.weekKey;
+    const programWeekNumber = computeProgramWeekNumber(weekKey);
     const baseUrl = resolvePublicBaseUrl();
 
     const [appData, store, consents] = await Promise.all([
@@ -89,6 +95,13 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
       loadCompetencyStore(),
       listProjectConsents().catch(() => []),
     ]);
+
+    const priorParticipationMap = computePriorParticipationMap({
+      currentWeekKey: weekKey,
+      surveys: store.surveys,
+      responses: store.responses,
+      summaries: store.summaries,
+    });
 
     const consentStatusByEmail = new Map<string, SurveyConsentGroup>();
     for (const item of consents) {
@@ -121,6 +134,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
       if (consentGroup === "declined" && !includeDeclined) return;
 
       seenEmails.add(email);
+      const priorInfo = priorParticipationMap.get(staffId);
       const token = createCompetencyAccessToken({
         staffId,
         email,
@@ -134,6 +148,10 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
         name,
         consentGroup,
         surveyUrl: `${baseUrl}/phat-trien?t=${encodeURIComponent(token)}`,
+        hasParticipatedBefore: priorInfo?.hasParticipatedBefore ?? false,
+        priorWeeksCount: priorInfo?.priorWeeksCount ?? 0,
+        priorStatus: priorInfo?.priorStatus ?? "none",
+        participatedLastWeek: priorInfo?.participatedLastWeek ?? false,
       });
     };
 
@@ -149,11 +167,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
       addParticipant(ext.id, ext.name, ext.email);
     }
 
-    const breakdown = {
-      accepted: personalizedRecipients.filter((r) => r.consentGroup === "accepted").length,
-      pending: personalizedRecipients.filter((r) => r.consentGroup === "pending").length,
-      declined: personalizedRecipients.filter((r) => r.consentGroup === "declined").length,
-    };
+    const breakdown = buildInviteBreakdown(personalizedRecipients);
 
     if (personalizedRecipients.length === 0) {
       return NextResponse.json({
@@ -161,6 +175,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
         task: "survey-saturday-invite",
         skipped: true,
         weekKey,
+        programWeekNumber,
         recipientCount: 0,
         breakdown,
         reason: "Không có điều dưỡng nào cần gửi lời mời khảo sát tuần này (hoặc đã hoàn thành hết).",
@@ -173,14 +188,16 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
         task: "survey-saturday-invite",
         dryRun: true,
         weekKey,
+        programWeekNumber,
         recipientCount: personalizedRecipients.length,
         breakdown,
-        message: `[DRY RUN] Sẵn sàng gửi lời mời cá nhân hóa tuần ${weekKey} tới ${personalizedRecipients.length} điều dưỡng (Đã đồng ý: ${breakdown.accepted}, Chưa đồng ý: ${breakdown.pending}, Không đồng ý - trải nghiệm: ${breakdown.declined}).`,
+        message: `[DRY RUN] Sẵn sàng gửi lời mời cá nhân hóa Tuần ${programWeekNumber} (${weekKey}) tới ${personalizedRecipients.length} điều dưỡng (Đã đồng ý: ${breakdown.accepted} [${breakdown.acceptedReturning} đã làm đợt trước, ${breakdown.acceptedNew} chưa làm], Chưa đăng ký: ${breakdown.pending} [${breakdown.pendingReturning} đã thử, ${breakdown.pendingNew} chưa làm], Không đồng ý - trải nghiệm: ${breakdown.declined}).`,
       });
     }
 
     const result = await sendWeekendSurveyInviteEmail({
       weekKey,
+      programWeekNumber,
       personalizedRecipients,
       isTest: false,
     });
@@ -191,6 +208,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
           success: false,
           task: "survey-saturday-invite",
           weekKey,
+          programWeekNumber,
           breakdown,
           sentCount: result.sentCount,
           failedCount: result.failedCount,
@@ -204,6 +222,7 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
       success: true,
       task: "survey-saturday-invite",
       weekKey,
+      programWeekNumber,
       recipientCount: personalizedRecipients.length,
       breakdown,
       sentCount: result.sentCount,
