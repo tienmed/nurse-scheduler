@@ -1388,6 +1388,29 @@ export function computeRadarFromResponses(
  * [QWEN3] Tổng hợp chỉ số I-CVI của một bộ câu hỏi khảo sát tuần.
  * Ngưỡng áp chính thức: tối thiểu > 80% số câu đạt I-CVI >= 0.83 (passRate > 0.8).
  */
+/** Định mức số lượng câu hỏi chuẩn mỗi bộ khảo sát tuần (24 câu năng lực + 1 câu chiến lược) */
+export const EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT = 25;
+
+/**
+ * Một câu hỏi được xem là ĐẠT CVI khi:
+ * - Hội đồng 6 chuyên gia chấm đạt (`passed === true && status === "passed"`), HOẶC
+ * - Câu chưa đạt CVI nhưng đã được Quản lý duyệt thủ công (`manualDecision === "accepted"`).
+ */
+export function isQuestionCviPassed(
+  q: Pick<CompetencyQuestion, "cviAudit">,
+): boolean {
+  const audit = q.cviAudit;
+  if (!audit) return false;
+  if (audit.manualDecision === "accepted") return true;
+  return audit.passed === true && audit.status === "passed";
+}
+
+/**
+ * Tổng hợp thống kê I-CVI 6 chuyên gia độc lập cho một bộ câu hỏi tuần.
+ * Quy tắc:
+ * - Câu đã được Quản lý duyệt (`manualDecision === "accepted"`) được tính như CVI đạt.
+ * - Ngưỡng áp chính thức: > 80% số câu hỏi đạt I-CVI >= 0.83 (passRate > 0.8).
+ */
 export function computeSurveyCviSummary(
   questions: CompetencyQuestion[],
 ): SurveyCviSummary {
@@ -1426,7 +1449,7 @@ export function computeSurveyCviSummary(
     }
     cviSum += audit.iCvi;
     cviEvaluatedCount++;
-    if (audit.passed && audit.status === "passed") {
+    if (isQuestionCviPassed(q)) {
       passedCount++;
     } else {
       failedCount++;

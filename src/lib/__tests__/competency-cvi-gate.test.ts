@@ -14,6 +14,8 @@ import {
 import {
   computeAdaptivePlan,
   computeSurveyCviSummary,
+  EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+  isQuestionCviPassed,
   stripBennerLevels,
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
@@ -265,7 +267,8 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(reaudited.recommendedStatus).toBe("ready");
     expect(reaudited.cviSummary.meetsOfficialThreshold).toBe(true);
     expect(reaudited.questions.every((q) => Boolean(q.cviAudit && q.cviAudit.expertScores.length === 6))).toBe(true);
-    expect(reaudited.cviSummary.borrowedCount).toBeGreaterThan(0);
+    expect(reaudited.replenishedCount).toBeGreaterThan(0);
+    expect(reaudited.cviSummary.passedCount).toBe(legacyQuestions.length);
   });
 
   it("auto-rewrites failed CVI questions in place using expert notes + SJT best practices while keeping the same scenario", async () => {
@@ -620,5 +623,169 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(res.cviSummary.passedCount).toBe(2);
     expect(res.cviSummary.manualReviewCount).toBe(1);
     expect(res.cviSummary.borrowedCount).toBe(0);
+  });
+
+  it("treats manually approved failed-CVI questions as passed and preserves them during re-audit", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const now = new Date().toISOString();
+    const baseQuestions = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 4);
+
+    // Câu 0: ban đầu failed (I-CVI 0.50) nhưng đã được Quản lý duyệt thủ công -> xem như CVI đạt
+    // Câu 1: đang failed (chưa duyệt) -> chế độ phân chặng Web phải tự chạy lại câu này
+    // Câu 2 & 3: đã đạt CVI chuẩn
+    const mixedQuestions = [
+      {
+        ...baseQuestions[0],
+        cviAudit: {
+          iCvi: 0.5,
+          passed: true,
+          approvedExperts: 3,
+          totalResponded: 6,
+          coreAllApproved: false,
+          status: "passed" as const,
+          manualDecision: "accepted" as const,
+          manualReviewRequired: false,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+      {
+        ...baseQuestions[1],
+        cviAudit: {
+          iCvi: 0.67,
+          passed: false,
+          approvedExperts: 4,
+          totalResponded: 6,
+          coreAllApproved: false,
+          status: "failed" as const,
+          expertScores: [
+            {
+              expertId: "core_chief_nurse",
+              expertName: "Điều dưỡng trưởng thực chiến",
+              isCore: true,
+              modelUsed: "qwen3" as const,
+              score: 2 as const,
+              evidence: "Cần cụ thể hơn bối cảnh phòng khám ngoại trú.",
+            },
+          ],
+          auditedAt: now,
+        },
+      },
+      ...baseQuestions.slice(2).map((q) => ({
+        ...q,
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      })),
+    ];
+
+    expect(isQuestionCviPassed(mixedQuestions[0])).toBe(true);
+    expect(isQuestionCviPassed(mixedQuestions[1])).toBe(false);
+
+    const summaryBefore = computeSurveyCviSummary(mixedQuestions);
+    expect(summaryBefore.passedCount).toBe(3);
+    expect(summaryBefore.manualAcceptedCount).toBe(1);
+    expect(summaryBefore.failedCount).toBe(1);
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        return JSON.stringify([
+          {
+            domainCode: baseQuestions[1].domainCode,
+            positionScope: baseQuestions[1].positionScope,
+            positionName: baseQuestions[1].positionName,
+            scenario: `${baseQuestions[1].scenario} [INCREMENTAL_RETRY_PASS]`,
+            prompt: baseQuestions[1].prompt,
+            sourceRef: baseQuestions[1].sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án tinh chỉnh bậc ${lvl} cân bằng độ dài, sát thực hành ngoại trú và chuẩn SJT.`,
+            })),
+          },
+        ]);
+      }
+      return JSON.stringify({
+        evidence: "Đạt chuẩn I-CVI sau khi chạy lại.",
+        score: 4,
+        redTeamFlag: "",
+      });
+    });
+
+    // Chế độ phân chặng Web (maxQuestionsPerCall: 3) vẫn phải chạy lại câu failed chứ không bỏ qua
+    const res = await auditAndReplenishExistingSurvey(mixedQuestions, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+      maxQuestionsPerCall: 3,
+      targetTotalQuestions: 4,
+      allowBorrowReplenish: false,
+    });
+
+    expect(res.questions[0].scenario).toBe(baseQuestions[0].scenario);
+    expect(res.questions[0].cviAudit?.manualDecision).toBe("accepted");
+    expect(res.cviSummary.passedCount).toBe(4);
+    expect(res.cviSummary.failedCount).toBe(0);
+    expect(res.cviSummary.manualAcceptedCount).toBe(1);
+    expect(res.recommendedStatus).toBe("ready");
+  });
+
+  it("replenishes new survey questions to reach full 25-question quota after rejected questions are removed", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const now = new Date().toISOString();
+    // Giả lập bộ đề bị loại bỏ 3 câu nên chỉ còn 22 câu đạt CVI (thiếu 3 câu so với định mức 25 câu)
+    const shortPassedQuestions = buildFallbackQuestions(profile, plan, "2026-12-07")
+      .slice(0, 22)
+      .map((q) => ({
+        ...q,
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      }));
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("1 câu duy nhất")) {
+        return JSON.stringify({
+          evidence: "Câu cấp bù mới đạt chuẩn thực tế ngoại trú.",
+          score: 4,
+          redTeamFlag: "",
+        });
+      }
+      return null;
+    });
+
+    const res = await auditAndReplenishExistingSurvey(
+      shortPassedQuestions,
+      profile,
+      plan,
+      "2026-12-07",
+      {
+        transport,
+        skipActivityLog: true,
+        targetTotalQuestions: EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+        allowBorrowReplenish: true,
+        allowAiReplenish: true,
+      },
+    );
+
+    expect(res.questions).toHaveLength(EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT);
+    expect(res.replenishedCount).toBeGreaterThanOrEqual(3);
+    expect(res.cviSummary.passedCount).toBe(EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT);
+    expect(res.cviSummary.meetsOfficialThreshold).toBe(true);
+    expect(res.recommendedStatus).toBe("ready");
   });
 });

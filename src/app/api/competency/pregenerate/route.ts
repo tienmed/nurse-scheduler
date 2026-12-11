@@ -5,6 +5,7 @@ import {
   computeAdaptivePlan,
   computeCurrentBennerLevel,
   computeSurveyCviSummary,
+  EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
   isWeekendSurveyWindowOpen,
 } from "@/lib/competency-framework";
 import {
@@ -89,10 +90,14 @@ export async function POST(request: Request) {
       surveyStatus?: string;
       generatedBy?: string;
       cviPassedCount?: number;
+      cviFailedCount?: number;
+      manualAcceptedCount?: number;
       totalQuestions?: number;
       cviPassRate?: number;
       borrowedCount?: number;
+      replenishedCount?: number;
       remainingUnauditedCount?: number;
+      remainingWorkCount?: number;
     }> = [];
 
     for (const participant of targetParticipants) {
@@ -107,7 +112,10 @@ export async function POST(request: Request) {
       const existingNeedsCviAudit = Boolean(
         existing &&
           !isInProgressOrCompleted &&
-          (existing.status === "pending_cvi" || !existingCviSummary?.meetsOfficialThreshold),
+          (existing.status === "pending_cvi" ||
+            !existingCviSummary?.meetsOfficialThreshold ||
+            (existingCviSummary?.failedCount ?? 0) > 0 ||
+            existing.questions.length < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT),
       );
 
       // Bảo toàn tuyệt đối bài khảo sát đang làm dở / đã hoàn tất khi chỉ chạy auditOnly hoặc !force
@@ -144,7 +152,13 @@ export async function POST(request: Request) {
           participant.profile,
           plan,
           weekKey,
-          { previousScenarios, maxQuestionsPerCall },
+          {
+            previousScenarios,
+            maxQuestionsPerCall,
+            targetTotalQuestions: EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+            allowBorrowReplenish: true,
+            allowAiReplenish: true,
+          },
         );
         const updatedSurvey = {
           ...existing,
@@ -161,10 +175,14 @@ export async function POST(request: Request) {
           surveyStatus: updatedSurvey.status,
           generatedBy: updatedSurvey.generatedBy,
           cviPassedCount: reaudited.cviSummary.passedCount,
+          cviFailedCount: reaudited.cviSummary.failedCount,
+          manualAcceptedCount: reaudited.cviSummary.manualAcceptedCount ?? 0,
           totalQuestions: reaudited.cviSummary.totalQuestions,
           cviPassRate: reaudited.cviSummary.passRate,
           borrowedCount: reaudited.cviSummary.borrowedCount,
+          replenishedCount: reaudited.replenishedCount,
           remainingUnauditedCount: reaudited.remainingUnauditedCount,
+          remainingWorkCount: reaudited.remainingWorkCount,
         });
         continue;
       }

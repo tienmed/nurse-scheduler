@@ -8,6 +8,7 @@ import {
   COMPETENCY_DOMAIN_CODES,
   computeRadarCoverageFromResponses,
   computeSurveyCviSummary,
+  EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
   isWeekendSurveyWindowOpen,
   isExternalWithoutInternalBhyt,
   resolveExternalNurseProfile,
@@ -623,7 +624,10 @@ export async function POST(request: Request) {
       updatedQuestions[qIdx] = newQuestion;
       const cviSummary = computeSurveyCviSummary(updatedQuestions);
       const nextStatus =
-        survey.status === "pending_cvi" && cviSummary.meetsOfficialThreshold
+        survey.status === "pending_cvi" &&
+        cviSummary.pendingCount === 0 &&
+        updatedQuestions.length >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT &&
+        cviSummary.meetsOfficialThreshold
           ? "ready"
           : survey.status;
       const updatedSurvey = {
@@ -675,7 +679,10 @@ export async function POST(request: Request) {
       };
       const cviSummary = computeSurveyCviSummary(updatedQuestions);
       const nextStatus =
-        survey.status === "pending_cvi" && cviSummary.meetsOfficialThreshold
+        survey.status === "pending_cvi" &&
+        cviSummary.pendingCount === 0 &&
+        updatedQuestions.length >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT &&
+        cviSummary.meetsOfficialThreshold
           ? "ready"
           : survey.status;
       const updatedSurvey = {
@@ -709,9 +716,13 @@ export async function POST(request: Request) {
         }));
       const cviSummary = computeSurveyCviSummary(remainingQuestions);
       const nextStatus =
-        survey.status === "pending_cvi" && cviSummary.meetsOfficialThreshold
-          ? "ready"
-          : survey.status;
+        remainingQuestions.length < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT
+          ? "pending_cvi"
+          : survey.status === "pending_cvi" &&
+              cviSummary.pendingCount === 0 &&
+              cviSummary.meetsOfficialThreshold
+            ? "ready"
+            : survey.status;
       const updatedSurvey = {
         ...survey,
         questions: remainingQuestions,

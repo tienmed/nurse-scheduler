@@ -76,6 +76,8 @@ async function main() {
     computeAdaptivePlan,
     computeCurrentBennerLevel,
     computeSurveyCviSummary,
+    EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+    isQuestionCviPassed,
     isWeekendSurveyWindowOpen,
   } = await import("../src/lib/competency-framework.ts");
   const {
@@ -117,8 +119,7 @@ async function main() {
       const pendingFailedCount = existing.questions.filter(
         (q) =>
           q.cviAudit?.status === "failed" &&
-          q.cviAudit.passed !== true &&
-          q.cviAudit.manualDecision !== "accepted" &&
+          !isQuestionCviPassed(q) &&
           q.cviAudit.manualDecision !== "rejected" &&
           !(q.cviAudit.manualReviewRequired && (q.cviAudit.rewriteCount ?? 0) >= maxRewriteAttempts),
       ).length;
@@ -131,7 +132,12 @@ async function main() {
       queue.push({ participant, existing, summary, pendingFailedCount });
       continue;
     }
-    if (existing.status === "ready" && summary.meetsOfficialThreshold && summary.failedCount === 0) {
+    if (
+      existing.status === "ready" &&
+      summary.meetsOfficialThreshold &&
+      summary.failedCount === 0 &&
+      summary.totalQuestions >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT
+    ) {
       console.log(
         `  [OK]   ${participant.name}: đã đạt chuẩn (${summary.passedCount}/${summary.totalQuestions}, ${Math.round(summary.passRate * 100)}%)`,
       );
@@ -180,8 +186,10 @@ async function main() {
         {
           previousScenarios,
           maxRewriteAttempts,
+          targetTotalQuestions: EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
           rewriteFailedOnly: isFailedOnly,
           allowBorrowReplenish: !isFailedOnly,
+          allowAiReplenish: !isFailedOnly,
           onQuestionAudited: (q, idx, total) => {
             const cvi = q.cviAudit;
             const flag = cvi?.passed ? "PASS" : "FAIL";
@@ -239,7 +247,7 @@ async function main() {
       if (updatedSurvey.status === "ready") readyCount++;
       else pendingCviCount++;
       console.log(
-        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | chờ duyệt tay=${reaudited.cviSummary.manualReviewCount ?? 0} | vay mượn=${reaudited.cviSummary.borrowedCount}`,
+        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | cấp bù=${reaudited.replenishedCount ?? 0} | chờ duyệt tay=${reaudited.cviSummary.manualReviewCount ?? 0} | vay mượn=${reaudited.cviSummary.borrowedCount}`,
       );
     } catch (err) {
       failedCount++;

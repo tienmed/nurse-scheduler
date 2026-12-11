@@ -31,6 +31,8 @@ import {
   CAREER_TRACK_META,
   COMPETENCY_DOMAINS,
   computeSurveyCviSummary,
+  EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+  isQuestionCviPassed,
 } from "@/lib/competency-framework";
 import {
   formatVnDateTime,
@@ -340,7 +342,12 @@ export function ManagerCompetencyDashboard() {
       return false;
     }
     if (r.currentSurvey.status === "pending_cvi") return true;
-    return !computeSurveyCviSummary(r.currentSurvey.questions).meetsOfficialThreshold;
+    const cviSummary = computeSurveyCviSummary(r.currentSurvey.questions);
+    return (
+      !cviSummary.meetsOfficialThreshold ||
+      cviSummary.failedCount > 0 ||
+      cviSummary.totalQuestions < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT
+    );
   }
 
   async function handlePregenerateAll(force = false) {
@@ -377,10 +384,11 @@ export function ManagerCompetencyDashboard() {
           let lastItem: {
             surveyStatus?: string;
             remainingUnauditedCount?: number;
+            remainingWorkCount?: number;
           } | null = null;
           let failedThisStaff = false;
           const isAuditExisting = Boolean(staff.currentSurvey);
-          const maxRounds = isAuditExisting ? 12 : 1;
+          const maxRounds = isAuditExisting ? 20 : 1;
 
           for (let round = 0; round < maxRounds; round++) {
             const res = await fetch("/api/competency/pregenerate", {
@@ -399,7 +407,9 @@ export function ManagerCompetencyDashboard() {
               break;
             }
             lastItem = Array.isArray(json.results) ? json.results[0] : null;
-            if (!lastItem?.remainingUnauditedCount || lastItem.remainingUnauditedCount <= 0) {
+            const remainingWork =
+              lastItem?.remainingWorkCount ?? lastItem?.remainingUnauditedCount ?? 0;
+            if (remainingWork <= 0) {
               break;
             }
           }
@@ -449,10 +459,13 @@ export function ManagerCompetencyDashboard() {
         totalQuestions?: number;
         cviPassRate?: number;
         borrowedCount?: number;
+        replenishedCount?: number;
         remainingUnauditedCount?: number;
+        remainingWorkCount?: number;
       } | null = null;
 
-      const maxRounds = auditOnly ? 12 : 1;
+      const maxRounds = auditOnly ? 20 : 1;
+      let totalReplenished = 0;
       for (let round = 0; round < maxRounds; round++) {
         const res = await fetch("/api/competency/pregenerate", {
           method: "POST",
@@ -469,9 +482,11 @@ export function ManagerCompetencyDashboard() {
           throw new Error(json.error || `Không thể xử lý bộ câu hỏi cho ${staffName}.`);
         }
         item = Array.isArray(json.results) ? json.results[0] : null;
-        if (auditOnly && item?.remainingUnauditedCount && item.remainingUnauditedCount > 0) {
+        totalReplenished += item?.replenishedCount ?? 0;
+        const remainingWork = item?.remainingWorkCount ?? item?.remainingUnauditedCount ?? 0;
+        if (auditOnly && remainingWork > 0) {
           setToast(
-            `Đang chấm CVI từng câu cho ${staffName}: đạt ${item.cviPassedCount ?? 0}/${item.totalQuestions ?? 25} (còn ${item.remainingUnauditedCount} câu)...`,
+            `Đang chấm lại CVI & cấp bù cho ${staffName}: đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT} câu (còn ${remainingWork} đầu việc)...`,
           );
           continue;
         }
@@ -480,17 +495,23 @@ export function ManagerCompetencyDashboard() {
 
       const pct =
         typeof item?.cviPassRate === "number" ? Math.round(item.cviPassRate * 100) : null;
+      const extraNotes = [
+        totalReplenished > 0 ? `cấp bù ${totalReplenished} câu mới` : "",
+        item?.borrowedCount ? `vay mượn ${item.borrowedCount} câu` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
       if (item?.status === "kept_existing_cvi_failed") {
         setToast(
           `Giữ nguyên bộ đề đang làm của ${staffName}: bộ mới chỉ đạt ${pct ?? 0}% I-CVI (chưa vượt >80%).`,
         );
       } else if (item?.surveyStatus === "pending_cvi") {
         setToast(
-          `Bộ câu hỏi của ${staffName} đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? 25} câu I-CVI (${pct ?? 0}%) — giữ ở Chờ thẩm định CVI, chưa phát hành.`,
+          `Bộ câu hỏi của ${staffName} đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT} câu I-CVI (${pct ?? 0}%)${extraNotes ? ` (${extraNotes})` : ""} — giữ ở Chờ thẩm định CVI, chưa phát hành.`,
         );
       } else {
         setToast(
-          `Đã thẩm định 6 chuyên gia CVI cho ${staffName}: đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? 25} câu (${pct ?? 100}%)${item?.borrowedCount ? `, vay mượn ${item.borrowedCount} câu` : ""} — đã áp chính thức.`,
+          `Đã thẩm định 6 chuyên gia CVI cho ${staffName}: đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT} câu (${pct ?? 100}%)${extraNotes ? `, ${extraNotes}` : ""} — đã áp chính thức.`,
         );
       }
       await loadAdminData();
@@ -1037,7 +1058,7 @@ export function ManagerCompetencyDashboard() {
               title={
                 isHistoricalWeek
                   ? "Chuyển về tuần hiện tại để sinh hoặc chấm CVI bộ câu hỏi"
-                  : "Sinh sẵn bộ câu hỏi còn thiếu hoặc chạy chấm I-CVI 6 chuyên gia cho các bộ chưa đạt chuẩn >80%"
+                  : "Sinh sẵn bộ câu hỏi còn thiếu, chạy lại câu chưa đạt CVI hoặc cấp bù câu mới cho đủ định mức 25 câu/người"
               }
               onClick={() => handlePregenerateAll(false)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
@@ -1048,11 +1069,11 @@ export function ManagerCompetencyDashboard() {
                 <Sparkles className="h-3.5 w-3.5" />
               )}
               {forceRegenProgress?.mode === "missing"
-                ? `Thẩm định CVI ${forceRegenProgress.current}/${forceRegenProgress.total}: ${forceRegenProgress.currentName}`
+                ? `Chấm CVI & Cấp bù ${forceRegenProgress.current}/${forceRegenProgress.total}: ${forceRegenProgress.currentName}`
                 : (() => {
                     const missingOrUnverified = staffReports.filter(needsSurveyCreateOrCviAudit).length;
                     return missingOrUnverified > 0
-                      ? `Sinh sẵn / Chấm CVI (${missingOrUnverified})`
+                      ? `Chấm lại CVI / Cấp bù (${missingOrUnverified})`
                       : "Sinh sẵn bộ câu hỏi tuần này";
                   })()}
             </button>
@@ -2522,6 +2543,16 @@ export function ManagerCompetencyDashboard() {
                             • I-CVI TB: {cviSummary.avgICvi.toFixed(2)}
                           </span>
                         )}
+                        {(cviSummary.manualAcceptedCount ?? 0) > 0 && (
+                          <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-semibold text-teal-900">
+                            Quản lý duyệt đạt: {cviSummary.manualAcceptedCount} câu
+                          </span>
+                        )}
+                        {cviSummary.totalQuestions < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT && (
+                          <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-950">
+                            Thiếu {EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT - cviSummary.totalQuestions}/{EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT} câu — cần cấp bù
+                          </span>
+                        )}
                         {cviSummary.borrowedCount > 0 && (
                           <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-800">
                             Vay mượn {cviSummary.borrowedCount} câu từ vị trí liên quan
@@ -2536,6 +2567,7 @@ export function ManagerCompetencyDashboard() {
                       <button
                         type="button"
                         disabled={regeneratingStaffId === activeStaff.staffId || pregenerating}
+                        title="Chạy lại các câu chưa đạt CVI và tạo câu khảo sát mới bù đủ 25 câu (giữ nguyên câu đạt & câu đã duyệt)"
                         onClick={() =>
                           handleRegenerateStaffSurvey(
                             activeStaff.staffId,
@@ -2550,7 +2582,7 @@ export function ManagerCompetencyDashboard() {
                         ) : (
                           <Scale className="h-3 w-3" />
                         )}
-                        Chấm lại CVI / Sinh bù
+                        Chấm lại CVI / Cấp bù
                       </button>
                     </div>
 
@@ -2583,12 +2615,13 @@ export function ManagerCompetencyDashboard() {
                   const isBusy = busyQuestionKey === regenKey;
                   const hasRedTeamFlag = Boolean(q.redTeamFlag && q.redTeamFlag.trim());
                   const cvi = q.cviAudit;
+                  const isCviPassed = isQuestionCviPassed(q);
                   const isCviExpanded = Boolean(expandedCviQuestions[q.id]);
                   return (
                     <div
                       key={q.id}
                       className={`rounded-2xl border p-4 space-y-2.5 ${
-                        cvi && !cvi.passed
+                        cvi && !isCviPassed
                           ? "border-rose-300 bg-rose-50/30"
                           : hasRedTeamFlag
                             ? "border-orange-300 bg-orange-50/40"
@@ -2606,16 +2639,18 @@ export function ManagerCompetencyDashboard() {
                           {cvi ? (
                             <span
                               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono font-bold ${
-                                cvi.passed
+                                isCviPassed
                                   ? "bg-emerald-100 text-emerald-900"
                                   : cvi.status === "pending_review"
                                     ? "bg-slate-200 text-slate-700"
                                     : "bg-rose-100 text-rose-900"
                               }`}
                             >
-                              {cvi.status === "pending_review"
-                                ? `Chờ chấm CVI (${cvi.totalResponded}/6 CG)`
-                                : `I-CVI ${cvi.iCvi.toFixed(2)} • ${cvi.approvedExperts}/${cvi.totalResponded} CG ${cvi.passed ? "Đạt" : "Chưa đạt"}`}
+                              {cvi.manualDecision === "accepted"
+                                ? `CVI Đạt (Đã duyệt) • gốc ${cvi.iCvi.toFixed(2)}`
+                                : cvi.status === "pending_review"
+                                  ? `Chờ chấm CVI (${cvi.totalResponded}/6 CG)`
+                                  : `I-CVI ${cvi.iCvi.toFixed(2)} • ${cvi.approvedExperts}/${cvi.totalResponded} CG ${isCviPassed ? "Đạt" : "Chưa đạt"}`}
                             </span>
                           ) : (
                             <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
@@ -2639,7 +2674,7 @@ export function ManagerCompetencyDashboard() {
                           )}
                           {cvi?.manualDecision === "accepted" && (
                             <span className="rounded-full bg-teal-100 border border-teal-300 px-2 py-0.5 font-bold text-teal-900">
-                              Quản lý chấp nhận thủ công
+                              Quản lý duyệt (tính CVI đạt)
                             </span>
                           )}
                           {q.questionKind === "career_orientation" && (
@@ -2788,7 +2823,7 @@ export function ManagerCompetencyDashboard() {
                                   }
                                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                                 >
-                                  Chấp nhận câu này
+                                  Duyệt (tính CVI đạt)
                                 </button>
                                 <button
                                   type="button"
@@ -2802,7 +2837,7 @@ export function ManagerCompetencyDashboard() {
                                   }
                                   className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-50"
                                 >
-                                  Loại bỏ câu này
+                                  Loại bỏ (sẽ cấp bù)
                                 </button>
                               </div>
                             </div>
