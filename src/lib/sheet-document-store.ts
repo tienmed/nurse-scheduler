@@ -103,6 +103,54 @@ export function isRealCompetencySummaryRow(sm: CompetencySummary): boolean {
   return true;
 }
 
+const MAX_SURVEY_QUESTIONS_CELL_CHARS = 48000;
+
+function serializeSurveyQuestionsPayload(
+  primaryPositionName: string,
+  questions: CompetencyQuestion[],
+): string {
+  const full = JSON.stringify({ primaryPositionName, questions });
+  if (full.length <= MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+    return full;
+  }
+
+  // Bước 1: tinh gọn expertScores (rút gọn evidence, bỏ lặp expertName dài)
+  const trimmedScores = questions.map((q) => {
+    if (!q.cviAudit) return q;
+    return {
+      ...q,
+      cviAudit: {
+        ...q.cviAudit,
+        expertScores: (q.cviAudit.expertScores || []).map((es) => ({
+          expertId: es.expertId,
+          expertName: "",
+          isCore: es.isCore,
+          modelUsed: es.modelUsed,
+          score: es.score,
+          evidence: (es.evidence || "").slice(0, 28),
+        })),
+      },
+    };
+  });
+  const compact1 = JSON.stringify({ primaryPositionName, questions: trimmedScores });
+  if (compact1.length <= MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+    return compact1;
+  }
+
+  // Bước 2: giữ nguyên toàn bộ chỉ số tổng hợp I-CVI, chỉ lược bỏ chi tiết expertScores
+  const summaryOnly = questions.map((q) => {
+    if (!q.cviAudit) return q;
+    return {
+      ...q,
+      cviAudit: {
+        ...q.cviAudit,
+        expertScores: [],
+      },
+    };
+  });
+  return JSON.stringify({ primaryPositionName, questions: summaryOnly });
+}
+
 export function serializeSurveyRow(s: CompetencySurvey): string[] {
   return [
     s.id,
@@ -113,10 +161,7 @@ export function serializeSurveyRow(s: CompetencySurvey): string[] {
     JSON.stringify(s.adjacentPositionIds || []),
     JSON.stringify(s.accumulatedHours || {}),
     JSON.stringify(s.focusDomains || []),
-    JSON.stringify({
-      primaryPositionName: s.primaryPositionName,
-      questions: s.questions || [],
-    }),
+    serializeSurveyQuestionsPayload(s.primaryPositionName, s.questions || []),
     s.status,
     s.generatedBy,
     s.createdAt,
