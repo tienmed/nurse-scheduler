@@ -505,9 +505,9 @@ export async function evaluateQuestionsWith6ExpertCvi(
   const now = new Date();
   const auditedAt = now.toISOString();
 
-  // Chia lô tối đa 9 câu/lô (25 câu = đúng 3 lô: 9+9+7) và chạy tuần tự từng lô (mỗi lô song song 6 chuyên gia)
-  // để tránh nghẽn GPU nội viện, tránh cắt cụt JSON và giữ tổng thời gian nằm gọn trong 60s của Vercel
-  const CHUNK_SIZE = 9;
+  // Chia lô tối đa 13 câu/lô (25 câu = đúng 2 lô: 13+12) và chạy tuần tự từng lô (mỗi lô song song 6 chuyên gia)
+  // kết hợp fast-failover 7s cho gemma4 -> qwen4 (no_think) để giữ tổng thời gian ~35-42s (< 60s của Vercel)
+  const CHUNK_SIZE = 13;
   const chunks: CompetencyQuestion[][] = [];
   for (let i = 0; i < rulePassed.length; i += CHUNK_SIZE) {
     chunks.push(rulePassed.slice(i, i + CHUNK_SIZE));
@@ -575,7 +575,7 @@ Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần t�
             sharedAuditUser,
             expert.preferredModel,
             expert.temperature,
-            24000,
+            18000,
             options?.transport,
           );
           if (!res) return null;
