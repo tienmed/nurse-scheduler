@@ -254,10 +254,10 @@ export const DEFAULT_EXTERNAL_SUBSCRIBERS: ExternalSubscriber[] = [
     name: "Nguyễn Thị Kiều Trang",
     email: "trangntk@pnt.edu.vn",
     unit: "Ngoài PK",
-    title: "ĐD.",
+    title: "NHS.",
     channels: ["magazine", "cme", "competency"],
     active: true,
-    notes: "Điều dưỡng ngoài phòng khám - Nhận Tập san & Chương trình Phát triển bản thân tổng quát",
+    notes: "Nữ hộ sinh (Ngoài PK) - Nhận Tập san, CME & Khảo sát năng lực chuyên môn Điều dưỡng Sản - Phụ khoa ngoại trú",
   },
   {
     id: "ext-ngoai-pk-cao-tan-tai",

@@ -36,7 +36,7 @@ export const ICN_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "icn-cbe-formative-feedback",
     domainCode: "C2",
     defaultScope: "primary",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 2,
     scenario:
       "Sau một tuần làm việc có nhiều tình huống mới tại {position}, bạn xem lại phản hồi chuyên môn từ đồng nghiệp và kết quả tự đánh giá trên biểu đồ năng lực cá nhân, nhận thấy có một mảng kỹ năng mình xử lý chưa thật trôi chảy.",
@@ -76,7 +76,7 @@ export const ICN_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "icn-cbe-team-based-care",
     domainCode: "C2",
     defaultScope: "adjacent",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 3,
     scenario:
       "Một người bệnh lớn tuổi có nhiều vấn đề phối hợp cần đi qua nhiều bộ phận khác nhau trong cùng buổi khám, khiến thông tin giữa {position} và các bộ phận liên quan có nguy cơ bị hiểu lệch hoặc lặp thao tác.",
@@ -116,7 +116,7 @@ export const ICN_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "icn-preceptor-1on1-feedback",
     domainCode: "C2",
     defaultScope: "primary",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 3,
     scenario:
       "Khi đang đồng hành cùng một đồng nghiệp mới làm quen công việc tại {position}, bạn nhận thấy bạn ấy hơi lúng túng và chuẩn bị bỏ qua một bước kiểm tra an toàn ngay trước mặt người bệnh/đối tác.",
@@ -136,7 +136,7 @@ export const ICN_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "icn-preceptor-burnout-incivility",
     domainCode: "C3",
     defaultScope: "support",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 2,
     scenario:
       "Sau nhiều ngày liên tiếp lượng khách tăng cao và phải kiêm nhiệm hỗ trợ, không khí trao đổi giữa vài đồng nghiệp tại bộ phận {position} trở nên căng thẳng, xuất hiện lời nói cộc lốc khiến một đồng nghiệp trẻ có dấu hiệu mệt mỏi, thu mình.",
@@ -156,7 +156,7 @@ export const ICN_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "icn-digital-ai-support",
     domainCode: "P2",
     defaultScope: "support",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 2,
     scenario:
       "Phòng khám triển khai thêm các tiện ích số hóa (hồ sơ HIS, nhắc lịch, tài liệu điện tử và công cụ hỗ trợ tra cứu) giúp giảm bớt thao tác giấy tờ tại {position}, nhưng đôi lúc phần mềm hiển thị chậm hoặc đồng nghiệp muốn chụp nhanh màn hình bệnh án gửi nhóm chat hỏi việc.",

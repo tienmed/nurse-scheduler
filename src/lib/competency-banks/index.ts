@@ -10,9 +10,10 @@ import noiSoiTmhBank from "./noi_soi_tmh.json";
 import capCuuBank from "./cap_cuu.json";
 import kskBank from "./ksk.json";
 import dieuDuongTongQuatBank from "./dieu_duong_tong_quat.json";
+import sanPhuBank from "./san_phu.json";
 
 /**
- * [QWEN3] Kho ngân hàng câu hỏi mở rộng theo từng nhóm vị trí (11 nhóm, phân tầng Tier 1..4,
+ * [QWEN3] Kho ngân hàng câu hỏi mở rộng theo từng nhóm vị trí (12 nhóm, phân tầng Tier 1..4,
  * cân bằng độ dài 5 phương án chống bẫy SJT, chuẩn SYT TP.HCM v2.0 & BYT).
  */
 export const EXPANDED_POSITION_TEMPLATES: FallbackScenarioTemplate[] = [
@@ -27,4 +28,5 @@ export const EXPANDED_POSITION_TEMPLATES: FallbackScenarioTemplate[] = [
   ...(capCuuBank as unknown as FallbackScenarioTemplate[]),
   ...(kskBank as unknown as FallbackScenarioTemplate[]),
   ...(dieuDuongTongQuatBank as unknown as FallbackScenarioTemplate[]),
+  ...(sanPhuBank as unknown as FallbackScenarioTemplate[]),
 ];

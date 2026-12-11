@@ -217,7 +217,15 @@ export type PositionGroupKey =
   | "cap_cuu"
   | "ksk"
   | "khnv"
-  | "dieu_duong_tong_quat";
+  | "dieu_duong_tong_quat"
+  | "san_phu";
+
+/**
+ * [QWEN3] Các nhóm thành viên ngoài PK không dùng chung hệ thống HIS/BHYT nội bộ phòng khám.
+ */
+export function isExternalWithoutInternalBhyt(group: PositionGroupKey): boolean {
+  return group === "dieu_duong_tong_quat" || group === "san_phu";
+}
 
 export function classifyPositionGroup(position?: Position | null): PositionGroupKey {
   const raw = `${position?.name ?? ""} ${position?.area ?? ""} ${position?.id ?? ""}`
@@ -326,6 +334,7 @@ const ADJACENT_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = {
   ksk: ["tiep_nhan", "sinh_hieu", "phong_kham"],
   khnv: ["tiep_nhan", "sinh_hieu", "phong_kham"],
   dieu_duong_tong_quat: ["dieu_duong_tong_quat"],
+  san_phu: ["san_phu"],
 };
 
 const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
@@ -374,6 +383,12 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
     "6 mục tiêu An toàn người bệnh (WHO), 5 đúng dùng thuốc & Kiểm soát nhiễm khuẩn (5 thời điểm vệ sinh tay)",
     "Xử trí cấp cứu cơ bản, phòng ngừa & xử trí phản vệ (TT 51/2017/TT-BYT), báo cáo sự cố y khoa (TT 43/2018/TT-BYT)",
     "Giao tiếp trị liệu (AIDET, Teach-Back), bàn giao SBAR & phối hợp đa chuyên khoa",
+  ],
+  san_phu: [
+    "Quản lý thai kỳ ngoại trú chuẩn Bộ Y tế (QĐ 4128/QĐ-BYT): khai thác PARA, lịch khám thai, tiêm ngừa VAT, vi chất & sàng lọc trước sinh",
+    "Phụ khám & thủ thuật Sản - Phụ khoa ngoại trú an toàn, tôn trọng riêng tư (Pap smear/HPV, soi cổ tử cung, KHHGĐ, NST/Monitoring sản khoa)",
+    "Nhận diện sớm dấu hiệu nguy hiểm thai kỳ (tiền sản giật, dọa sẩy/dọa sinh non, giảm cử động thai) & xử trí cấp cứu sản phụ ban đầu, phản vệ (TT 51/2017)",
+    "Kiểm soát nhiễm khuẩn dụng cụ sản phụ khoa (TT 16/2018), phân loại chất thải y tế (TT 20/2021) & giao tiếp thấu cảm với thai phụ/sản phụ (AIDET, Teach-Back)",
   ],
 };
 
@@ -437,6 +452,12 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
     "Vận dụng nền tảng Quy trình điều dưỡng, nhận diện dấu hiệu sức khỏe bất thường & phản xạ sơ cứu ban đầu gần gũi trong đời sống/môi trường làm việc",
     "Giữ vững giá trị An toàn người bệnh (định danh, 5 đúng dùng thuốc, vệ sinh tay, phòng ngừa té ngã) với tông giọng ấm áp, khích lệ, không tạo áp lực kiểm tra khắc nghiệt",
     "Giao tiếp trị liệu thấu cảm (AIDET, Teach-Back), kết nối cộng đồng đồng nghiệp điều dưỡng, vượt qua tâm lý e ngại quên tay nghề và cập nhật kiến thức CME mở rộng cánh cửa quay lại chuyên môn",
+  ],
+  san_phu: [
+    "ĐỐI TƯỢNG & MÔI TRƯỜNG THỰC CHIẾN: Nữ hộ sinh / Điều dưỡng có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa ngoại trú — toàn bộ câu hỏi chuyên môn xoay quanh thực hành ngoại trú Sản - Phụ khoa, KHÔNG hỏi quy trình HIS/BHYT nội bộ phòng khám",
+    "Quản lý thai kỳ ngoại trú (QĐ 4128/QĐ-BYT): khai thác PARA/LMP, nhận diện dấu hiệu nguy hiểm thai kỳ (tiền sản giật, ra huyết âm đạo, giảm cử động thai), hướng dẫn OGTT 75g, lấy nước tiểu giữa dòng, tiêm ngừa VAT và chăm sóc hậu sản – nuôi con bằng sữa mẹ",
+    "Phụ khám & thủ thuật Phụ khoa ngoại trú: bảo vệ sự kín đáo/riêng tư, chuẩn bị và hỗ trợ lấy mẫu Pap smear/HPV, soi cổ tử cung, đặt/tháo dụng cụ tử cung (IUD), đo Monitoring sản khoa (NST) và theo dõi sau thủ thuật",
+    "An toàn người bệnh, KSNK & cấp cứu ban đầu: tiệt khuẩn mỏ vịt/dụng cụ phụ khoa (TT 16/2018), phân loại chất thải lây nhiễm/sắc nhọn (TT 20/2021), định danh mẫu bệnh phẩm (IPSG 1), xử trí phản vệ (TT 51/2017) và báo cáo sự cố y khoa không đổ lỗi (TT 43/2018)",
   ],
 };
 
@@ -580,10 +601,28 @@ function isExternalRhmNurse(subscriber: ExternalSubscriber): boolean {
   return /\b(han|hien|yen)\b/.test(nameNorm);
 }
 
+function isExternalMidwifeObGyn(subscriber: ExternalSubscriber): boolean {
+  const combinedNorm = `${subscriber.id || ""} ${subscriber.name || ""} ${subscriber.unit || ""} ${subscriber.title || ""} ${subscriber.notes || ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+  return (
+    combinedNorm.includes("kieu trang") ||
+    combinedNorm.includes("nu ho sinh") ||
+    combinedNorm.includes("nhs.") ||
+    combinedNorm.includes("san phu") ||
+    combinedNorm.includes("san - phu") ||
+    combinedNorm.includes("phu san")
+  );
+}
+
 /**
  * [QWEN3] Xây dựng hồ sơ năng lực cho Điều dưỡng ngoài biên chế lịch phân phòng (ExternalSubscriber):
  * - Nhóm Phòng khám Răng Hàm Mặt (Hân, Hiền, Yến / đơn vị RHM): đang làm chuyên môn RHM, chịu trách nhiệm
  *   chuyên môn với phòng khám và dùng chung hệ thống vận hành (HIS, BHYT/BHXH, KSNK, SYT v2.0) -> nhóm `thu_thuat`.
+ * - Nhóm Nữ hộ sinh / Điều dưỡng Sản - Phụ khoa Ngoại trú (Nguyễn Thị Kiều Trang hoặc ghi chú Nữ hộ sinh/Sản - Phụ):
+ *   có trải nghiệm thực tế hằng ngày trong môi trường Sản - Phụ khoa -> nhóm `san_phu` (tắt HIS/BHYT nội bộ PK).
  * - Nhóm Điều dưỡng Tổng quát (Ngoài PK): có bằng điều dưỡng nhưng hiện không làm chuyên môn điều dưỡng ->
  *   nhóm `dieu_duong_tong_quat` (tìm lại tình yêu nghề & khả năng quay lại đúng lĩnh vực trong tương lai).
  */
@@ -611,6 +650,30 @@ export function resolveExternalNurseProfile(
       hasMultiPositionShifts: false,
       isExternal: true,
       externalUnit: subscriber.unit || "Phòng khám RHM",
+    };
+  }
+
+  if (isExternalMidwifeObGyn(subscriber)) {
+    return {
+      staffId: subscriber.id,
+      staffName: subscriber.name,
+      primaryPositionId: "ext-san-phu-ngoai-tru",
+      primaryPositionName: "Điều dưỡng Sản - Phụ khoa / Nữ hộ sinh (Ngoại trú)",
+      primaryGroup: "san_phu",
+      primaryHours: 0,
+      anchorBennerLevel: 3,
+      adjacentPositionIds: [],
+      adjacentPositionNames: [
+        "Quản lý thai kỳ & Sàng lọc trước sinh",
+        "Phụ khám Phụ khoa & Thủ thuật ngoại trú",
+        "An toàn người bệnh & Cấp cứu Sản - Phụ ban đầu",
+      ],
+      supportPositionNames: SUPPORT_TOPICS_BY_GROUP.san_phu,
+      accumulatedHours: {},
+      totalHours: 0,
+      hasMultiPositionShifts: false,
+      isExternal: true,
+      externalUnit: subscriber.unit || "Ngoài PK",
     };
   }
 

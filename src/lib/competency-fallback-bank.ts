@@ -471,7 +471,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "c3-his-workflow-improvement",
     domainCode: "C3",
     defaultScope: "primary",
-    excludeGroups: ["khnv", "sieu_am", "dieu_duong_tong_quat"],
+    excludeGroups: ["khnv", "sieu_am", "dieu_duong_tong_quat", "san_phu"],
     scenario:
       "Qua nhiều tuần trực tại {position}, bạn nhận thấy một thao tác trên phần mềm HIS hoặc cách bố trí dụng cụ/máy in phiếu tại bàn thường xuyên gây chậm 2–3 phút cho mỗi lượt khách vào giờ cao điểm.",
     prompt: "Bạn sẽ phản ánh và trao đổi đề xuất cải tiến này với cấp trên như thế nào?",
@@ -577,7 +577,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p2-bhyt-timeline",
     domainCode: "P2",
     defaultScope: "adjacent",
-    excludeGroups: ["khnv", "tiep_nhan", "ksk", "dieu_duong_tong_quat"],
+    excludeGroups: ["khnv", "tiep_nhan", "ksk", "dieu_duong_tong_quat", "san_phu"],
     scenario:
       "Bệnh nhân được chỉ định thực hiện 2 kỹ thuật liên tiếp giữa {position} và {adjacent}. Bạn nhận thấy trên hệ thống HIS, khung giờ ghi nhận 2 kỹ thuật của cùng một điều dưỡng có nguy cơ trùng lặp nhau.",
     prompt: "Bạn sẽ xử lý phối hợp liên vị trí như thế nào?",
@@ -698,7 +698,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "p3-ksk-khnv-support",
     domainCode: "P3",
     defaultScope: "support",
-    excludeGroups: ["khnv", "ksk", "dieu_duong_tong_quat"],
+    excludeGroups: ["khnv", "ksk", "dieu_duong_tong_quat", "san_phu"],
     scenario:
       "Cuối tuần hoặc ngày cao điểm có đoàn Khám Sức Khỏe doanh nghiệp đông bất ngờ, bộ phận Hồ sơ KSK / KHNV nhờ các khu vực lâm sàng kiểm tra kỹ đủ chữ ký và kết luận trước khi khách rời phòng.",
     prompt: "Bạn sẽ phối hợp hỗ trợ công tác hồ sơ liên quan này thế nào?",
@@ -1644,7 +1644,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "multi-pos-priority-juggling",
     domainCode: "P2",
     defaultScope: "adjacent",
-    excludeGroups: ["khnv", "tiep_nhan", "sinh_hieu", "dieu_duong_tong_quat"],
+    excludeGroups: ["khnv", "tiep_nhan", "sinh_hieu", "dieu_duong_tong_quat", "san_phu"],
     scenario:
       "Trong cùng 1 buổi sáng bạn được phân công kiêm 2 vị trí ({position} và {adjacent}). Cả hai nơi đột ngột cùng cần xử lý một lúc: một bên có bệnh nhân lớn tuổi đang mệt cần ưu tiên kiểm tra sớm, bên kia có 3 khách đang chờ làm thủ tục thường quy.",
     prompt: "Khi kiêm nhiều vị trí trong cùng 1 buổi như vậy, bạn sẽ phân bổ ưu tiên và giữ nhịp ra sao?",
@@ -1661,7 +1661,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "multi-pos-bhxh-time-overlap",
     domainCode: "P3",
     defaultScope: "support",
-    excludeGroups: ["khnv", "tiep_nhan", "ksk", "dieu_duong_tong_quat"],
+    excludeGroups: ["khnv", "tiep_nhan", "ksk", "dieu_duong_tong_quat", "san_phu"],
     scenario:
       "Trong ca làm việc phải kiêm cùng lúc 2 vị trí ({position} và {adjacent}), bạn thực hiện liên tiếp các thao tác chuyên môn/kỹ thuật có ghi nhận lên hệ thống HIS cho nhiều bệnh nhân ở cả hai nơi.",
     prompt: "Bạn sẽ kiểm soát việc ghi nhận thời gian và tuân thủ quy định BHXH như thế nào khi kiêm nhiều vị trí?",
@@ -1678,7 +1678,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "multi-pos-overload-escalation",
     domainCode: "C2",
     defaultScope: "support",
-    excludeGroups: ["khnv", "tiep_nhan", "sinh_hieu", "dieu_duong_tong_quat"],
+    excludeGroups: ["khnv", "tiep_nhan", "sinh_hieu", "dieu_duong_tong_quat", "san_phu"],
     scenario:
       "Bạn đang kiêm 2 vị trí trong cùng 1 buổi sáng ({position} và {adjacent}), nhưng đến 09:30 cả hai khu vực đồng loạt tăng đột biến lượng khách khiến bạn bắt đầu thấy quá tải và có nguy cơ bỏ sót bước an toàn.",
     prompt: "Bạn sẽ phối hợp với đồng nghiệp và điều phối KHNV như thế nào trong tình huống quá tải kiêm nhiệm này?",
@@ -2424,6 +2424,9 @@ export function buildFallbackQuestions(
   ];
 
   for (const tpl of combinedTemplates) {
+    if (profile.primaryGroup === "san_phu" && !tpl.onlyGroups?.includes("san_phu")) {
+      continue;
+    }
     if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) {
       continue;
     }
@@ -2436,6 +2439,7 @@ export function buildFallbackQuestions(
   const questions: CompetencyQuestion[] = [];
   const usedKeys = new Set<string>();
   const allEligibleTemplates = combinedTemplates.filter((tpl) => {
+    if (profile.primaryGroup === "san_phu" && !tpl.onlyGroups?.includes("san_phu")) return false;
     if (tpl.onlyGroups && !tpl.onlyGroups.includes(profile.primaryGroup)) return false;
     if (tpl.excludeGroups && tpl.excludeGroups.includes(profile.primaryGroup)) return false;
     return true;
@@ -2706,6 +2710,7 @@ export const SAFE_BORROW_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = 
   ksk: ["tiep_nhan", "sinh_hieu", "phong_kham", "sieu_am"],
   khnv: ["tiep_nhan", "ksk"],
   dieu_duong_tong_quat: ["dieu_duong_tong_quat"],
+  san_phu: ["san_phu", "dieu_duong_tong_quat"],
 };
 
 const POSITION_GROUP_DISPLAY_NAME: Record<PositionGroupKey, string> = {
@@ -2720,6 +2725,7 @@ const POSITION_GROUP_DISPLAY_NAME: Record<PositionGroupKey, string> = {
   ksk: "Khám sức khỏe định kỳ",
   khnv: "Phòng KHNV",
   dieu_duong_tong_quat: "Điều dưỡng Tổng quát (Ngoài PK)",
+  san_phu: "Điều dưỡng Sản - Phụ khoa / Nữ hộ sinh (Ngoại trú)",
 };
 
 /**

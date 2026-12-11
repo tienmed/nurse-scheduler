@@ -11,6 +11,7 @@ import {
   computeRadarCoverageFromResponses,
   encodeStrategicSourceRef,
   isWeekendSurveyWindowOpen,
+  isExternalWithoutInternalBhyt,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
   stripBennerLevels,
@@ -145,8 +146,8 @@ export async function GET(request: Request) {
         appData.positions,
       );
     } else {
-      // RHM dùng chung hệ thống BHYT/BHXH nên bật mặc định; Tổng quát ngoài PK không hỏi BHYT nội bộ
-      profile.bhytFocus = profile.primaryGroup !== "dieu_duong_tong_quat";
+      // RHM dùng chung hệ thống BHYT/BHXH nên bật mặc định; Tổng quát ngoài PK & Sản - Phụ ngoại trú không hỏi BHYT nội bộ
+      profile.bhytFocus = !isExternalWithoutInternalBhyt(profile.primaryGroup);
     }
 
     const historySummaries = store.summaries

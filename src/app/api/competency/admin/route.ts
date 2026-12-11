@@ -9,6 +9,7 @@ import {
   computeRadarCoverageFromResponses,
   computeSurveyCviSummary,
   isWeekendSurveyWindowOpen,
+  isExternalWithoutInternalBhyt,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
@@ -280,7 +281,7 @@ export async function GET(request: Request) {
         adaptabilityTargets: [],
         sustainabilityTargets: [],
         cskhFocus: false,
-        bhytFocus: profile.primaryGroup !== "dieu_duong_tong_quat",
+        bhytFocus: !isExternalWithoutInternalBhyt(profile.primaryGroup),
         expertConsultation: expertConsultations[ext.id] || null,
         currentSurvey: currentSurvey
           ? {
@@ -507,7 +508,7 @@ export async function POST(request: Request) {
         ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
         : resolveExternalNurseProfile(extMember!);
       const primaryPositionName = primaryProfile.primaryPositionName;
-      const isExternalGeneral = primaryProfile.primaryGroup === "dieu_duong_tong_quat";
+      const isExternalNoInternalBhyt = isExternalWithoutInternalBhyt(primaryProfile.primaryGroup);
       const staffName = member ? member.name : extMember!.name;
       const ct = crossTrainingTargets[staffId];
 
@@ -527,7 +528,7 @@ export async function POST(request: Request) {
         orientationTargets: ct?.targets || [],
         orientationMode: ct?.mode || "explore",
         cskhFocus: Boolean(ct?.cskhFocus),
-        bhytFocus: isExternalGeneral ? false : (ct ? ct.bhytFocus : true),
+        bhytFocus: isExternalNoInternalBhyt ? false : (ct ? ct.bhytFocus : true),
         summaries,
         surveys,
         responses,

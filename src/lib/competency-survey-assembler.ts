@@ -11,6 +11,7 @@ import {
   classifyPositionGroup,
   computeAdaptivePlan,
   computeCurrentBennerLevel,
+  isExternalWithoutInternalBhyt,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
   type AdaptiveSurveyPlan,
@@ -146,12 +147,12 @@ export function buildInternalParticipant(
 }
 
 /**
- * Dựng hồ sơ chuẩn cho điều dưỡng ngoài PK / RHM.
- * RHM dùng chung hệ thống BHYT/BHXH nên bật bhytFocus; Tổng quát ngoài PK không hỏi BHYT nội bộ.
+ * Dựng hồ sơ chuẩn cho điều dưỡng ngoài PK / RHM / Nữ hộ sinh Sản - Phụ ngoại trú.
+ * RHM dùng chung hệ thống BHYT/BHXH nên bật bhytFocus; Tổng quát ngoài PK & Sản - Phụ ngoại trú không hỏi BHYT nội bộ.
  */
 export function buildExternalParticipant(ext: ExternalSubscriber): AssembledParticipant {
   const profile = resolveExternalNurseProfile(ext);
-  profile.bhytFocus = profile.primaryGroup !== "dieu_duong_tong_quat";
+  profile.bhytFocus = !isExternalWithoutInternalBhyt(profile.primaryGroup);
   return {
     id: ext.id,
     name: ext.name,

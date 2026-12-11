@@ -90,7 +90,7 @@ export const TT46_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "tt46-ns-cme-continuous",
     domainCode: "P3",
     defaultScope: "support",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 2,
     scenario:
       "Phòng KHNV thông báo lịch cập nhật kiến thức y khoa liên tục (CME) về tiêu chuẩn chất lượng phòng khám mới vào cuối tuần, nhưng lịch trực và công việc cá nhân của bạn tại {position} tháng này khá dày.",
@@ -238,7 +238,7 @@ export const TT46_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "tt46-cm-patient-rights-privacy",
     domainCode: "C1",
     defaultScope: "primary",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 2,
     scenario:
       "Tại {position}, một người đi cùng (tự xưng là đồng nghiệp cơ quan) đề nghị bạn cho xem nhanh kết quả khám và chẩn đoán của người bệnh đang ngồi ở khu vực khác để báo về công ty giúp.",

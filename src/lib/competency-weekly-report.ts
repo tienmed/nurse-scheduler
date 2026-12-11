@@ -391,8 +391,12 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       .map((d) => COMPETENCY_DOMAINS[d]?.shortLabel || d)
       .join(", ");
 
+    const posNameLower = member.primaryPositionName.toLowerCase();
     const bhytFocus =
-      member.isExternal && member.primaryPositionName.toLowerCase().includes("tổng quát")
+      member.isExternal &&
+      (posNameLower.includes("tổng quát") ||
+        posNameLower.includes("nữ hộ sinh") ||
+        posNameLower.includes("sản - phụ"))
         ? false
         : orientation
           ? orientation.bhytFocus

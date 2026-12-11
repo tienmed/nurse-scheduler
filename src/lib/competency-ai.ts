@@ -827,23 +827,29 @@ export async function generatePersonalizedSurveyQuestions(
     "(9) Lồng ghép tự nhiên Kế hoạch số 2009/KH-BYT (28/10/2026 của Bộ Y tế triển khai QĐ 1189/QĐ-TTg) song hành TT 07/2014/TT-BYT thành các tình huống hành vi đời thực: văn hóa ứng xử nhân văn tôn trọng gia đình người bệnh, môi trường y tế văn minh – không đổ lỗi công khai giữa đồng nghiệp, và gắn thái độ phục vụ minh bạch với chuyển đổi số y tế/BHYT giảm phiền hà (TUYỆT ĐỐI KHÔNG hỏi thuộc lòng số hiệu văn bản hay viết khẩu hiệu giáo điều).";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat";
+  const isExternalSanPhu = profile.primaryGroup === "san_phu";
+  const isExternalNonInternal = isExternalGeneral || isExternalSanPhu;
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusBlock = coreFocusList
     ? `\n- Trọng tâm nghiệp vụ ĐẶC THÙ bắt buộc xoay quanh:\n${coreFocusList.map((t) => `  + ${t}`).join("\n")}`
     : "";
   const multiPosNote = isExternalGeneral
     ? "\n- LƯU Ý ĐỐI TƯỢNG ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Đây là những người CÓ BẰNG CẤP ĐIỀU DƯỠNG nhưng hiện tại KHÔNG làm công việc chuyên môn điều dưỡng trong phòng khám. MỤC ĐÍCH KHẢO SÁT là khơi gợi, tìm lại nơi họ TÌNH YÊU NGHỀ ĐIỀU DƯỠNG và đánh thức KHẢ NĂNG QUAY LẠI ĐÚNG LĨNH VỰC ĐÃ ĐƯỢC ĐÀO TẠO trong tương lai. Tuyệt đối KHÔNG hỏi quy trình nội bộ phòng khám (HIS, BHYT, phòng cụ thể) và KHÔNG dùng giọng kiểm tra đánh đố gây áp lực quên tay nghề; thay vào đó hãy dùng tông giọng ấm áp, nhân văn, truyền cảm hứng gắn với chăm sóc người bệnh, sơ cứu ban đầu, giao tiếp thấu cảm (AIDET/Teach-Back), kết nối đồng nghiệp điều dưỡng và sự sẵn sàng từng bước tái hội nhập nghề."
-    : profile.hasMultiPositionShifts
-      ? "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Nhân sự này thường xuyên KIÊM NHIỀU VỊ TRÍ trong cùng 1 buổi -> bắt buộc có tình huống thực tế về xử lý ưu tiên/chống trùng giờ BHXH khi kiêm nhiệm, tinh thần chủ động hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT)."
-      : "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Lồng ghép tình huống thực tế về kiêm nhiều vị trí trong 1 buổi, tinh thần hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT).";
+    : isExternalSanPhu
+      ? "\n- LƯU Ý ĐỐI TƯỢNG NỮ HỘ SINH / ĐIỀU DƯỠNG SẢN - PHỤ KHOA NGOẠI TRÚ: Nhân sự xuất thân là Nữ hộ sinh và có trải nghiệm thực tế hằng ngày trong môi trường Sản - Phụ khoa. Toàn bộ tình huống chuyên môn PHẢI xoay quanh thực hành ngoại trú của điều dưỡng Sản - Phụ khoa (quản lý thai kỳ, khai thác PARA/LMP, nhận diện tiền sản giật/ra huyết âm đạo/thai máy yếu, phụ khám phụ khoa tôn trọng riêng tư, hỗ trợ lấy mẫu Pap smear/HPV/soi cổ tử cung, tư vấn OGTT 75g/nước tiểu giữa dòng/tiêm ngừa VAT/KHHGĐ/chăm sóc hậu sản – nuôi con bằng sữa mẹ, đo Monitoring sản khoa NST, KSNK mỏ vịt & phân loại chất thải y tế, xử trí cấp cứu sản phụ ban đầu & phản vệ TT 51/2017, giao tiếp thấu cảm với thai phụ/sản phụ). TUYỆT ĐỐI KHÔNG hỏi quy trình HIS/BHYT nội bộ phòng khám và KHÔNG giả định nhân sự đã nghỉ nghề lâu ngày."
+      : profile.hasMultiPositionShifts
+        ? "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Nhân sự này thường xuyên KIÊM NHIỀU VỊ TRÍ trong cùng 1 buổi -> bắt buộc có tình huống thực tế về xử lý ưu tiên/chống trùng giờ BHXH khi kiêm nhiệm, tinh thần chủ động hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT)."
+        : "\n- LƯU Ý KIÊM NHIỆM, HỖ TRỢ LIÊN PHÒNG & SỰ CỐ Y KHOA: Lồng ghép tình huống thực tế về kiêm nhiều vị trí trong 1 buổi, tinh thần hỗ trợ nhau giữa các phòng khi một phòng quá tải, VÀ quy trình xử lý/báo cáo khi phát hiện sự cố liên quan đến người bệnh/chuyên môn (TT 43/2018/TT-BYT).";
 
   const hotspotsBlock =
-    !isExternalGeneral && weeklyHotspots.length > 0
+    !isExternalNonInternal && weeklyHotspots.length > 0
       ? `\n- TÌNH HUỐNG THỰC TẾ PHÁT SINH TRONG TUẦN DO QUẢN LÝ GHI NHẬN (ƯU TIÊN CAO NHẤT — hãy sử dụng chính các dữ kiện thực tế này để chuyển hóa thành 2–4 câu hỏi ĐỜI THỰC, TỰ NHIÊN, GẦN GŨI với ngôn ngữ và nhịp làm việc hằng ngày tại phòng khám, ẩn danh hoàn toàn cá nhân/phòng cụ thể, TUYỆT ĐỐI tránh viết rập khuôn hay lý thuyết sách vở):\n${weeklyHotspots.map((h) => `  * ${h}`).join("\n")}`
       : "";
   const quarterlyGoalBlock = isExternalGeneral
     ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Khơi lại tình yêu nghề điều dưỡng, giữ ấm bản sắc chăm sóc người bệnh, xóa bỏ tâm lý e ngại 'lâu không làm lâm sàng sợ quên tay nghề' và đánh giá/nuôi dưỡng khả năng từng bước quay lại đúng lĩnh vực điều dưỡng đã được đào tạo trong tương lai."
-    : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
+    : isExternalSanPhu
+      ? "\n- MỤC TIÊU NHÓM NỮ HỘ SINH / ĐIỀU DƯỠNG SẢN - PHỤ KHOA NGOẠI TRÚ: Củng cố và nâng tầm năng lực thực hành ngoại trú Sản - Phụ khoa theo chuẩn Bộ Y tế (QĐ 4128/QĐ-BYT), sắc bén trong sàng lọc sớm nguy cơ thai kỳ – phụ khoa, tinh tế trong giao tiếp tôn trọng riêng tư và bảo đảm chuẩn KSNK/an toàn người bệnh."
+      : "\n- MỤC TIÊU ƯU TIÊN 3 THÁNG TỚI: (1) Xử lý than phiền khách hàng & nâng chuẩn giao tiếp Tiếp nhận/các đơn vị; (2) Đào tạo chéo mạnh để điều dưỡng sẵn sàng kiêm nhiệm/thay thế linh hoạt khi có phép đột xuất; (3) Chuyên sâu phòng khám chuyên khoa có thủ thuật (TMH, RHM, Ngoại/Thay băng, Phụ khoa, Da liễu) và Cận lâm sàng (Siêu âm, ECG, Nội soi TMH).";
   const legacyOrientationList =
     profile.orientationTargets && profile.orientationTargets.length > 0
       ? profile.orientationTargets
@@ -876,24 +882,24 @@ export async function generatePersonalizedSurveyQuestions(
   );
 
   const adaptabilityBlock =
-    !isExternalGeneral && adaptabilityList.length > 0
+    !isExternalNonInternal && adaptabilityList.length > 0
       ? `\n- MẢNG ĐÁNH GIÁ ĐA VỊ TRÍ (TÍNH THÍCH ỨNG) DO CHỦ DỰ ÁN CHỈ ĐỊNH: ${adaptabilityList
           .map((t) => `"${t.positionName}" (mức khởi điểm Bậc ${t.bennerLevel ?? 1.5}/5)`)
           .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxAdaptability} tình huống thực tế (xoay xở khi tăng cường/kiêm nhiệm đột xuất, chuyển đổi bối cảnh nhanh, phối hợp liên phòng, xử lý khi chưa quen nhịp) để đánh giá TÍNH THÍCH ỨNG của nhân sự với các vị trí này.`
       : "";
   const sustainabilityBlock =
-    !isExternalGeneral && sustainabilityList.length > 0
+    !isExternalNonInternal && sustainabilityList.length > 0
       ? `\n- MẢNG CHUYÊN SÂU (KHẢ NĂNG BỀN VỮNG TRONG TƯƠNG LAI) DO CHỦ DỰ ÁN CHỈ ĐỊNH: ${sustainabilityList
           .map((t) => `"${t.positionName}" (mốc hiện tại Bậc ${t.bennerLevel ?? profile.currentBennerLevel ?? 2.5}/5)`)
           .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxSustainability} tình huống thực chiến có chiều sâu (làm chủ chuyên môn phức tạp, duy trì ổn định dưới áp lực kéo dài/chống kiệt sức, chủ động chuẩn hóa quy trình/cải tiến PDCA, kèm cặp đồng nghiệp mới và gắn bó dài hạn) để đánh giá KHẢ NĂNG BỀN VỮNG với các vị trí này trong tương lai.`
       : "";
   const crossTrainBlock = `${adaptabilityBlock}${sustainabilityBlock}`;
   const cskhFocusBlock =
-    !isExternalGeneral && profile.cskhFocus
+    !isExternalNonInternal && profile.cskhFocus
       ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
       : "";
   const bhytFocusBlock =
-    !isExternalGeneral && profile.bhytFocus
+    !isExternalNonInternal && profile.bhytFocus
       ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT theo góc nhìn chuyên môn (QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
       : "";
   const currentLevelBlock = `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ TẠI VỊ TRÍ CHÍNH: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`;
@@ -913,7 +919,12 @@ export async function generatePersonalizedSurveyQuestions(
 - Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
 - Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${antiRepeatBlock}`
-    : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
+    : isExternalSanPhu
+      ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGOẠI TRÚ ĐIỀU DƯỠNG SẢN - PHỤ KHOA / NỮ HỘ SINH bằng tiếng Việt cho nữ hộ sinh có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa:
+- Chuyên môn chính: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
+- Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${antiRepeatBlock}`
+      : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
 - Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;

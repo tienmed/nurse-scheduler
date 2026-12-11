@@ -112,7 +112,7 @@ export const KH2009_2026_COMPETENCY_TEMPLATES: FallbackScenarioTemplate[] = [
     key: "kh2009-mt-no-public-blame",
     domainCode: "C2",
     defaultScope: "adjacent",
-    excludeGroups: ["dieu_duong_tong_quat"],
+    excludeGroups: ["dieu_duong_tong_quat", "san_phu"],
     targetTier: 2,
     scenario:
       "Khi tiếp nhận một lượt người bệnh chuyển từ khu vực khác sang {position}, bạn nhận ra một thông tin hướng dẫn trước đó chưa khớp khiến người bệnh phải đi lại thêm một đoạn và tỏ ra không vui.",
