@@ -25,7 +25,11 @@ $ownerPayload = [ordered]@{
   updatedAt     = (Get-Date).ToString("dd/MM/yyyy, HH:mm:ss")
   note          = "Toan bo 11 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
 } | ConvertTo-Json -Depth 2
-Set-Content -Path $ownerConfigPath -Value $ownerPayload -Encoding UTF8
+[System.IO.File]::WriteAllText(
+  $ownerConfigPath,
+  $ownerPayload + "`n",
+  (New-Object System.Text.UTF8Encoding($false))
+)
 
 try {
   & attrib -U +P "$envLocalPath" | Out-Null

@@ -188,7 +188,8 @@ function main() {
   const ownerConfigPath = path.join(__dirname, "cron-host-owner.json");
   if (!passthroughArgs.includes("--force-host") && fs.existsSync(ownerConfigPath)) {
     try {
-      const ownerCfg = JSON.parse(fs.readFileSync(ownerConfigPath, "utf8"));
+      const rawOwnerText = fs.readFileSync(ownerConfigPath, "utf8").replace(/^\uFEFF/, "");
+      const ownerCfg = JSON.parse(rawOwnerText);
       const ownerHost = String(ownerCfg?.ownerHostname || "").trim();
       const currentHost = os.hostname().trim();
       if (ownerHost && currentHost.toUpperCase() !== ownerHost.toUpperCase()) {
