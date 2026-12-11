@@ -9,8 +9,11 @@ import type {
   ExpertPanelActivityLogEntry,
   IndependentExpertModel,
   PositionScope,
+  QuestionCviAudit,
+  QuestionExpertCviScore,
   RedTeamAuditResult,
   StrategicQuestionKind,
+  SurveyCviSummary,
 } from "@/lib/types";
 import {
   assertBlindingClean,
@@ -20,6 +23,7 @@ import {
   extractJsonArraySafe,
   extractJsonObjectSafe,
   formatVnDateTime,
+  INDEPENDENT_6_EXPERT_PANEL,
   NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
   PHASE1_EXPERTS,
   PHASE2_RED_TEAM_EXPERT,
@@ -32,6 +36,7 @@ import {
   CAREER_TRACK_META,
   COMPETENCY_DOMAIN_CODES,
   COMPETENCY_DOMAINS,
+  computeSurveyCviSummary,
   getWeeklyStrategicQuestionKind,
   isStrategicQuestion,
   POSITION_GROUP_CORE_FOCUS,
@@ -40,6 +45,7 @@ import {
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
+  buildCrossPositionBorrowCandidates,
   buildFallbackQuestions,
   buildFallbackStrategicQuestion,
   normalizeScenarioFingerprint,
@@ -55,13 +61,17 @@ import { computeOrientationQuestionBudgets } from "@/lib/competency-orientation"
  * - Khi AI nội viện gián đoạn: tự động fallback sang bộ mẫu chuẩn hóa y khoa.
  */
 
-import { callLocalTier1Gateway } from "@/lib/local-tier1-ai-gateway";
+import {
+  callLocalTier1Gateway,
+  type LocalTier1AiTransport,
+} from "@/lib/local-tier1-ai-gateway";
 
 async function callLocalTier1AI(
   systemPrompt: string,
   userPrompt: string,
   model: "qwen3" | "qwen25" | "gemma4" = "qwen3",
   timeoutMs = 25000,
+  transport?: LocalTier1AiTransport,
 ): Promise<string | null> {
   const result = await callLocalTier1Gateway({
     systemPrompt,
@@ -72,6 +82,7 @@ async function callLocalTier1AI(
     maxTokens: 4096,
     timeoutMs,
     fallbackTimeoutMs: 18000,
+    transport,
   });
   return result?.text ?? null;
 }
@@ -182,6 +193,7 @@ export async function generateStrategicQuestionWithAI(
   forcedKind?: StrategicQuestionKind,
   managerNote?: string,
   fallbackVariantOffset = 0,
+  transport?: LocalTier1AiTransport,
 ): Promise<CompetencyQuestion> {
   const kind = forcedKind || getWeeklyStrategicQuestionKind(weekKey);
   const posLabel = profile.isExternal
@@ -224,7 +236,7 @@ Trả về JSON Array gồm đúng 1 phần tử:
   ]
 }`;
 
-  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "qwen3", 18000);
+  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "qwen3", 18000, transport);
   const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
   const item = parsedArr?.[0] as Record<string, unknown> | undefined;
 
@@ -345,319 +357,362 @@ function insertStrategicQuestionNaturally(
  * Loại bỏ các tình huống AI sinh ra vi phạm ranh giới vị trí, mặt bằng hoặc không khả thi ở ngoại trú
  * trước khi trình người quản lý duyệt; các slot bị loại sẽ tự động được bù bằng ngân hàng chuẩn hóa.
  */
-async function auditAndFilterRealisticQuestions(
-  candidates: CompetencyQuestion[],
+export interface QuestionBatchCviResult {
+  auditedQuestions: CompetencyQuestion[];
+  passedQuestions: CompetencyQuestion[];
+  failedQuestions: CompetencyQuestion[];
+  panelRespondedSufficiently: boolean;
+  respondedExperts: number;
+  avgICvi: number | null;
+  blindingVerified: boolean;
+}
+
+/**
+ * Lớp 1 (Rule cứng 0ms): Kiểm tra ranh giới vị trí, mặt bằng phòng khám ngoại trú & chống trùng xuyên tuần.
+ */
+function passesHardOutpatientBoundaryRules(
+  q: CompetencyQuestion,
   profile: StaffPositionMatrix,
-  previousScenarios: string[] = [],
-  weekKey?: string,
-): Promise<CompetencyQuestion[]> {
-  if (candidates.length === 0) return [];
-  const seenFingerprints = new Set(previousScenarios.map(normalizeScenarioFingerprint));
+  seenFingerprints: Set<string>,
+): boolean {
+  if (seenFingerprints.has(normalizeScenarioFingerprint(q.scenario))) {
+    return false;
+  }
+  const text = `${q.positionName} ${q.scenario} ${q.sourceRef}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
 
-  // Lớp 1: Bộ lọc bất biến cứng theo ranh giới vị trí, mặt bằng ngoại trú & chống trùng lặp xuyên tuần
-  const rulePassed = candidates.filter((q) => {
-    if (seenFingerprints.has(normalizeScenarioFingerprint(q.scenario))) {
-      return false;
-    }
-    const text = `${q.positionName} ${q.scenario} ${q.sourceRef}`
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d");
+  if (
+    text.includes("chuyen phieu thu cong") ||
+    text.includes("ban giao ho so giua") ||
+    text.includes("phong kham do sinh hieu") ||
+    text.includes("khu vuc di ung") ||
+    (text.includes("kham suc khoe") && (text.includes("tt 32") || text.includes("thong tu 32")))
+  ) {
+    return false;
+  }
 
+  if (profile.primaryGroup === "khnv") {
     if (
-      text.includes("chuyen phieu thu cong") ||
-      text.includes("ban giao ho so giua") ||
-      text.includes("phong kham do sinh hieu") ||
-      text.includes("khu vuc di ung") ||
-      (text.includes("kham suc khoe") && (text.includes("tt 32") || text.includes("thong tu 32")))
+      text.includes("tu van thuoc") ||
+      text.includes("ke don") ||
+      text.includes("quanh khnv") ||
+      text.includes("van khach") ||
+      text.includes("huyet ap 95") ||
+      text.includes("sau tiem")
     ) {
       return false;
     }
+  }
 
-    if (profile.primaryGroup === "khnv") {
-      if (
-        text.includes("tu van thuoc") ||
-        text.includes("ke don") ||
-        text.includes("quanh khnv") ||
-        text.includes("van khach") ||
-        text.includes("huyet ap 95") ||
-        text.includes("sau tiem")
-      ) {
-        return false;
-      }
+  if (profile.primaryGroup === "sinh_hieu") {
+    if (
+      text.includes("lay mau") ||
+      text.includes("lam thu thuat") ||
+      text.includes("di ung - mien dich")
+    ) {
+      return false;
     }
+  }
 
-    if (profile.primaryGroup === "sinh_hieu") {
-      if (
-        text.includes("lay mau") ||
-        text.includes("lam thu thuat") ||
-        text.includes("di ung - mien dich")
-      ) {
-        return false;
-      }
+  if (profile.primaryGroup === "tiep_nhan") {
+    if (
+      text.includes("ke don") ||
+      text.includes("gio uong thuoc") ||
+      (text.includes("do sinh hieu") && text.includes("ngay ke ben")) ||
+      (text.includes("cap cuu") && text.includes("don sang"))
+    ) {
+      return false;
     }
+  }
 
-    if (profile.primaryGroup === "tiep_nhan") {
-      if (
-        text.includes("ke don") ||
-        text.includes("gio uong thuoc") ||
-        (text.includes("do sinh hieu") && text.includes("ngay ke ben")) ||
-        (text.includes("cap cuu") && text.includes("don sang"))
-      ) {
-        return false;
-      }
+  if (
+    profile.primaryGroup === "sieu_am" ||
+    profile.primaryGroup === "ecg" ||
+    profile.primaryGroup === "noi_soi_tmh"
+  ) {
+    if (text.includes("van lam nhu thang truoc")) {
+      return false;
     }
+  }
 
-    if (profile.primaryGroup === "sieu_am" || profile.primaryGroup === "ecg" || profile.primaryGroup === "noi_soi_tmh") {
-      if (text.includes("van lam nhu thang truoc")) {
-        return false;
-      }
-    }
+  return true;
+}
 
-    return true;
-  });
+interface SingleExpertBatchScore {
+  expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number];
+  modelUsed: "qwen3" | "gemma4";
+  scores: Array<1 | 2 | 3 | 4>;
+  notes: string[];
+  redTeamFlags: string[];
+}
 
-  if (rulePassed.length === 0) return [];
+/**
+ * [QWEN3] Hội đồng 6 Chuyên gia Độc lập Ngoại viện (Mù hoàn toàn đề án) chấm I-CVI từng câu hỏi.
+ * - Chạy song song cả 6/6 chuyên gia (5 chuyên gia chuyên môn + Chuyên gia #6 Red-Team cùng chấm thang 1..4).
+ * - Mù đề án 100%: chỉ gửi dữ kiện mặt bằng vật lý trung tính, thân câu hỏi và 5 phương án đã xáo trộn
+ *   (tuyệt đối KHÔNG truyền bennerLevel, sourceRef đề án/Tập san, projectDirection, hotspots, tên/email nhân sự).
+ * - Chuẩn Lynn (1986) / Polit & Beck (2006): câu đạt chuẩn khi đủ >= 5/6 chuyên gia phản hồi (3/3 lõi),
+ *   I-CVI >= 0.83 (tối thiểu 5/6 chuyên gia chấm >= 3) VÀ cả 3 chuyên gia lõi đều chấm >= 3.
+ */
+export async function evaluateQuestionsWith6ExpertCvi(
+  candidates: CompetencyQuestion[],
+  profile: StaffPositionMatrix,
+  options?: {
+    previousScenarios?: string[];
+    weekKey?: string;
+    applyHardRules?: boolean;
+    transport?: LocalTier1AiTransport;
+    skipActivityLog?: boolean;
+  },
+): Promise<QuestionBatchCviResult> {
+  if (candidates.length === 0) {
+    return {
+      auditedQuestions: [],
+      passedQuestions: [],
+      failedQuestions: [],
+      panelRespondedSufficiently: true,
+      respondedExperts: 0,
+      avgICvi: null,
+      blindingVerified: true,
+    };
+  }
 
-  // Lớp 2: Hội đồng 6 Chuyên gia Độc lập Ngoại viện (2 Pha, đa mô hình qwen3/gemma4, mù mục tiêu dự án)
-  const effectiveWeekKey = weekKey || new Date().toISOString().slice(0, 10);
-  const subjectCode = `Q-BATCH-${createBlindSubjectCode(profile.staffId || profile.primaryPositionName, "HS")}`;
+  const seenFingerprints = new Set(
+    (options?.previousScenarios || []).map(normalizeScenarioFingerprint),
+  );
+  const applyHardRules = options?.applyHardRules ?? true;
+  const rulePassed = applyHardRules
+    ? candidates.filter((q) => passesHardOutpatientBoundaryRules(q, profile, seenFingerprints))
+    : [...candidates];
+
+  if (rulePassed.length === 0) {
+    return {
+      auditedQuestions: [],
+      passedQuestions: [],
+      failedQuestions: [],
+      panelRespondedSufficiently: true,
+      respondedExperts: 0,
+      avgICvi: null,
+      blindingVerified: true,
+    };
+  }
+
+  const effectiveWeekKey = options?.weekKey || new Date().toISOString().slice(0, 10);
+  const subjectCode = `Q-CVI-${createBlindSubjectCode(profile.staffId || profile.primaryPositionName, "HS")}`;
   const now = new Date();
+  const auditedAt = now.toISOString();
 
-  try {
-    const listText = rulePassed
-      .map(
-        (q, idx) =>
-          `[${idx}] (${q.positionName}): ${q.scenario}\n` +
-          q.options.map((o, oi) => `   (${oi + 1}) ${o.text}`).join("\n"),
-      )
-      .join("\n\n");
+  // Chia lô tối đa 14 câu/lô và chạy song song các lô để LLM trả JSON đủ phần tử, tránh cắt cụt
+  const CHUNK_SIZE = 14;
+  const chunks: CompetencyQuestion[][] = [];
+  for (let i = 0; i < rulePassed.length; i += CHUNK_SIZE) {
+    chunks.push(rulePassed.slice(i, i + CHUNK_SIZE));
+  }
 
-    const rawAuditUser = [
-      NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
-      "",
-      `Nhóm vị trí đang thẩm định (ẩn danh nhân sự): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
-      `Danh sách ${rulePassed.length} tình huống SJT cần chấm điểm độc lập (chỉ số [0..${rulePassed.length - 1}]):`,
-      listText,
-      "",
-      `Yêu cầu định dạng Evidence-First: Với mỗi câu [0..${rulePassed.length - 1}], hãy ghi ngắn bằng chứng/rủi ro trước rồi chấm điểm nguyên từ 1 đến 4 (1=Không đạt, 2=Cần sửa nhiều, 3=Đạt, 4=Rất phù hợp).`,
-      `Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${rulePassed.length} phần tử theo đúng thứ tự: [{"index": 0, "evidence": "nhận định ngắn", "score": 1|2|3|4}, ...]. Không viết thêm lời dẫn.`,
-    ].join("\n");
+  const modelsUsed = { qwen3: 0, gemma4: 0 };
+  let allBlindingClean = true;
+  let allChunksPanelValid = true;
+  let minRespondedAcrossChunks = 6;
+  let redTeamFlaggedCount = 0;
+  let cviSum = 0;
+  let cviCount = 0;
 
-    const sharedAuditUser = sanitizeBlindedText(rawAuditUser, [profile.staffName || ""]);
-    const blindingCheck = assertBlindingClean(sharedAuditUser, [profile.staffName || ""]);
-
-    const modelsUsed = { qwen3: 0, gemma4: 0 };
-
-    // Pha 1: 5 chuyên gia chuyên môn chấm mù song song (qwen3 / gemma4 theo cấu hình riêng)
-    const phase1Calls = await Promise.all(
-      PHASE1_EXPERTS.map(async (expert) => {
-        const sysPrompt = buildEvidenceFirstSystemPrompt(
-          expert,
-          `NHIỆM VỤ KHÂU 1 (THẨM ĐỊNH CÂU HỎI SJT NGOẠI TRÚ):
-Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi theo đúng chuyên môn của bạn (1=Loại ngay, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).
-Chỉ trả về JSON Array gồm đúng ${rulePassed.length} phần tử dạng [{"index": 0, "evidence": "bằng chứng/rủi ro ngắn", "score": 1|2|3|4}].`,
-        );
-        const res = await callLocalTier1IndependentModel(
-          sysPrompt,
-          sharedAuditUser,
-          expert.preferredModel,
-          expert.temperature,
-          14000,
-        );
-        if (!res) return null;
-        const arr = extractJsonArraySafe(res.text);
-        if (!Array.isArray(arr) || arr.length !== rulePassed.length) return null;
-        const nums = arr.map((v) => {
-          if (typeof v === "number") return v;
-          if (typeof v === "object" && v !== null && "score" in v) {
-            return Number((v as { score: unknown }).score);
-          }
-          return Number(v);
-        });
-        if (nums.some((n) => !Number.isFinite(n) || n < 1 || n > 4)) return null;
-        const notes = arr.map((v) =>
-          typeof v === "object" && v !== null && "evidence" in v
-            ? String((v as { evidence?: unknown }).evidence || "").trim().slice(0, 140)
-            : "",
-        );
-        return {
-          expert,
-          modelUsed: res.modelUsed,
-          scores: nums,
-          notes,
-        };
-      }),
-    );
-
-    const validPhase1 = phase1Calls.filter(
-      (x): x is NonNullable<typeof x> => x !== null,
-    );
-    for (const item of validPhase1) {
-      modelsUsed[item.modelUsed] += 1;
-    }
-
-    // Nếu AI Local không đủ >= 3/5 chuyên gia Pha 1 phản hồi -> ghi log pending_independent_review (không giả lập duyệt AI)
-    if (validPhase1.length < 3) {
-      const pendingLog: ExpertPanelActivityLogEntry = {
-        id: `qaudit-${effectiveWeekKey}-${Date.now()}`,
-        weekKey: effectiveWeekKey,
-        stage: "question_audit",
-        timestamp: now.toISOString(),
-        timestampVn: formatVnDateTime(now),
-        subjectCode,
-        status: "pending_independent_review",
-        respondedExperts: validPhase1.length,
-        totalExperts: 6,
-        phase1Responded: validPhase1.length,
-        phase2Responded: 0,
-        modelsUsed,
-        blindingVerified: blindingCheck.clean,
-        questionsEvaluated: rulePassed.length,
-        questionsApproved: rulePassed.length,
-        questionsRejected: 0,
-        questionsRedTeamFlagged: 0,
-        dissentExcerpt: `Chưa đủ tối thiểu 3/5 chuyên gia Pha 1 phản hồi (${validPhase1.length}/5); giữ tập qua Lớp 1 cứng ở trạng thái chờ thẩm định độc lập.`,
-      };
-      try {
-        await appendExpertPanelActivityLog(pendingLog);
-      } catch {
-        // fail-safe
-      }
-      return rulePassed;
-    }
-
-    // Tính I-CVI trên các chuyên gia Pha 1 phản hồi
-    const approvedIndices: number[] = [];
-    const approvedQuestions: CompetencyQuestion[] = [];
-    let cviSum = 0;
-
-    for (let qIdx = 0; qIdx < rulePassed.length; qIdx++) {
-      let agree = 0;
-      let coreAllApproved = true;
-      for (const item of validPhase1) {
-        const sc = item.scores[qIdx];
-        if (sc >= 3) {
-          agree++;
-        } else if (item.expert.isCore) {
-          coreAllApproved = false;
-        }
-      }
-      const iCvi = agree / validPhase1.length;
-      cviSum += iCvi;
-      if (coreAllApproved && iCvi >= 0.8) {
-        approvedIndices.push(qIdx);
-        approvedQuestions.push({ ...rulePassed[qIdx] });
-      }
-    }
-
-    const avgICvi =
-      rulePassed.length > 0 ? Math.round((cviSum / rulePassed.length) * 100) / 100 : 0;
-
-    // Pha 2: Chuyên gia #6 Red-Team kiểm tra cueing/thiên kiến trên các câu đã qua Pha 1
-    let phase2Responded = 0;
-    let redTeamSeverity: "none" | "low" | "medium" | "high" = "none";
-    let groupthinkDetected = false;
-    let biasFlags: string[] = [];
-    let dissentExcerpt = "";
-    let redTeamFlaggedCount = 0;
-
-    if (approvedQuestions.length > 0) {
-      const approvedText = approvedQuestions
+  const auditedChunks = await Promise.all(
+    chunks.map(async (chunk): Promise<CompetencyQuestion[]> => {
+      // Chỉ gửi thân tình huống + câu hỏi + 5 lựa chọn đã xáo trộn (KHÔNG gửi bennerLevel, sourceRef đề án, tên nhân sự)
+      const listText = chunk
         .map(
           (q, idx) =>
             `[${idx}] (${q.positionName}): ${q.scenario}\n` +
+            `   Câu hỏi: ${q.prompt}\n` +
             q.options.map((o, oi) => `   (${oi + 1}) ${o.text}`).join("\n"),
         )
         .join("\n\n");
 
-      const phase1SummaryText = approvedIndices
-        .map((origIdx, newIdx) => {
-          const scoreList = validPhase1
-            .map((p) => `${p.expert.expertId}=${p.scores[origIdx]}`)
-            .join(", ");
-          return `Câu [${newIdx}]: ${scoreList}`;
-        })
-        .join("\n");
-
-      const rtSys = buildEvidenceFirstSystemPrompt(
-        PHASE2_RED_TEAM_EXPERT,
-        `NHIỆM VỤ PHA 2 KHÂU 1 (KIỂM TOÁN CUEING & THIÊN KIẾN CÂU HỎI):
-Soi kỹ các câu hỏi đã qua Pha 1 để phát hiện: lộ manh mối đáp án (cueing), thiên kiến xã hội/phán xét, phương án dài lệch bất thường, hoặc đồng thuận giả.
-KHÔNG tự xóa câu hỏi, chỉ gắn cờ cảnh báo cho câu có vấn đề để quản lý rà soát.
-Trả về DUY NHẤT 1 JSON Object:
-{
-  "flaggedQuestions": [{"index": 0, "reason": "lý do ngắn gọn"}],
-  "biasFlags": ["cờ thiên kiến tổng thể nếu có"],
-  "severity": "none"|"low"|"medium"|"high",
-  "groupthinkDetected": true|false,
-  "dissentSummary": "1-2 câu tóm lược kiểm toán phản biện"
-}`,
-      );
-
-      const rtUser = [
-        `=== ${approvedQuestions.length} CÂU HỎI ĐÃ QUA PHA 1 ===`,
-        approvedText.slice(0, 6500),
+      const rawAuditUser = [
+        NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
         "",
-        "=== ĐIỂM TÓM TẮT PHA 1 ===",
-        phase1SummaryText,
+        `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
+        `Danh sách ${chunk.length} câu hỏi tình huống SJT cần chấm điểm độc lập (chỉ số [0..${chunk.length - 1}]):`,
+        listText,
+        "",
+        `Yêu cầu định dạng Evidence-First: Với mỗi câu [0..${chunk.length - 1}], hãy nêu ngắn bằng chứng/rủi ro trước rồi chấm điểm nguyên từ 1 đến 4 (1=Không phù hợp/Loại, 2=Cần chỉnh sửa nhiều, 3=Phù hợp/Đạt chuẩn, 4=Rất phù hợp/Chuẩn mực).`,
+        `Không biết và không phục vụ bất kỳ đề án hay kỳ vọng nội bộ nào; chấm hoàn toàn độc lập theo chuẩn chuyên môn của bạn.`,
       ].join("\n");
 
-      const rtRes = await callLocalTier1IndependentModel(
-        rtSys,
-        rtUser,
-        PHASE2_RED_TEAM_EXPERT.preferredModel,
-        PHASE2_RED_TEAM_EXPERT.temperature,
-        14000,
+      const sharedAuditUser = sanitizeBlindedText(rawAuditUser, [
+        profile.staffName || "",
+        profile.staffId || "",
+      ]);
+      const blindingCheck = assertBlindingClean(sharedAuditUser, [
+        profile.staffName || "",
+      ]);
+      if (!blindingCheck.clean) {
+        allBlindingClean = false;
+      }
+
+      // Chạy song song toàn bộ 6/6 chuyên gia độc lập trong 1 pha
+      const expertCalls = await Promise.all(
+        INDEPENDENT_6_EXPERT_PANEL.map(
+          async (expert): Promise<SingleExpertBatchScore | null> => {
+            const isRedTeam = expert.expertId === "independent_red_team";
+            const formatInstruction = isRedTeam
+              ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (SJT NGOẠI TRÚ):
+Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
+Nếu câu có dấu hiệu cueing/thiên kiến/lệch độ dài, ghi ngắn cảnh báo vào trường "redTeamFlag" (để chuỗi rỗng "" nếu không có).
+Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần tử theo thứ tự: [{"index": 0, "evidence": "bằng chứng ngắn", "score": 1|2|3|4, "redTeamFlag": ""}]. Không viết thêm lời dẫn.`
+              : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CÂU HỎI SJT NGOẠI TRÚ:
+Chấm điểm nghiêm khắc thang 1..4 cho từng câu hỏi theo đúng chuyên môn độc lập của bạn (1=Loại ngay, 2=Chưa đạt, 3=Đạt chuẩn, 4=Chuẩn mực).
+Chỉ trả về DUY NHẤT 1 JSON Array gồm đúng ${chunk.length} phần tử theo thứ tự: [{"index": 0, "evidence": "bằng chứng/rủi ro ngắn", "score": 1|2|3|4}]. Không viết thêm lời dẫn.`;
+
+            const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
+            const res = await callLocalTier1IndependentModel(
+              sysPrompt,
+              sharedAuditUser,
+              expert.preferredModel,
+              expert.temperature,
+              15000,
+              options?.transport,
+            );
+            if (!res) return null;
+            const arr = extractJsonArraySafe(res.text);
+            if (!Array.isArray(arr) || arr.length !== chunk.length) return null;
+
+            const scores: Array<1 | 2 | 3 | 4> = [];
+            const notes: string[] = [];
+            const redTeamFlags: string[] = [];
+
+            for (const v of arr) {
+              const rawScore =
+                typeof v === "number"
+                  ? v
+                  : typeof v === "object" && v !== null && "score" in v
+                    ? Number((v as { score: unknown }).score)
+                    : Number(v);
+              const rounded = Math.round(rawScore);
+              if (!Number.isFinite(rounded) || rounded < 1 || rounded > 4) {
+                return null;
+              }
+              scores.push(rounded as 1 | 2 | 3 | 4);
+              notes.push(
+                typeof v === "object" && v !== null && "evidence" in v
+                  ? String((v as { evidence?: unknown }).evidence || "")
+                      .trim()
+                      .slice(0, 160)
+                  : "",
+              );
+              redTeamFlags.push(
+                isRedTeam && typeof v === "object" && v !== null && "redTeamFlag" in v
+                  ? String((v as { redTeamFlag?: unknown }).redTeamFlag || "")
+                      .trim()
+                      .slice(0, 220)
+                  : "",
+              );
+            }
+
+            return {
+              expert,
+              modelUsed: res.modelUsed,
+              scores,
+              notes,
+              redTeamFlags,
+            };
+          },
+        ),
       );
 
-      if (rtRes) {
-        const parsedRt = extractJsonObjectSafe(rtRes.text);
-        if (parsedRt) {
-          phase2Responded = 1;
-          modelsUsed[rtRes.modelUsed] += 1;
-
-          if (Array.isArray(parsedRt.flaggedQuestions)) {
-            for (const item of parsedRt.flaggedQuestions) {
-              if (!item || typeof item !== "object") continue;
-              const idx = Number((item as { index?: unknown }).index);
-              const reason = String((item as { reason?: unknown }).reason || "").trim();
-              if (
-                Number.isInteger(idx) &&
-                idx >= 0 &&
-                idx < approvedQuestions.length &&
-                reason.length > 3
-              ) {
-                approvedQuestions[idx].redTeamFlag = reason.slice(0, 220);
-                redTeamFlaggedCount += 1;
-              }
-            }
-          }
-
-          biasFlags = Array.isArray(parsedRt.biasFlags)
-            ? parsedRt.biasFlags.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 6)
-            : [];
-          groupthinkDetected = Boolean(parsedRt.groupthinkDetected);
-          const rawSev = String(parsedRt.severity || "").toLowerCase();
-          redTeamSeverity =
-            rawSev === "high" || rawSev === "medium" || rawSev === "low" || rawSev === "none"
-              ? rawSev
-              : redTeamFlaggedCount > 0 || biasFlags.length > 0
-                ? "medium"
-                : "none";
-          dissentExcerpt =
-            typeof parsedRt.dissentSummary === "string"
-              ? parsedRt.dissentSummary.trim().slice(0, 280)
-              : "";
-        }
+      const validExperts = expertCalls.filter(
+        (x): x is SingleExpertBatchScore => x !== null,
+      );
+      for (const item of validExperts) {
+        modelsUsed[item.modelUsed] += 1;
       }
-    }
 
-    const logStatus: ExpertPanelActivityLogEntry["status"] =
-      redTeamSeverity === "high"
+      const respondedCount = validExperts.length;
+      if (respondedCount < minRespondedAcrossChunks) {
+        minRespondedAcrossChunks = respondedCount;
+      }
+      const coreRespondedCount = validExperts.filter((e) => e.expert.isCore).length;
+      const chunkPanelValid = respondedCount >= 5 && coreRespondedCount === 3;
+      if (!chunkPanelValid) {
+        allChunksPanelValid = false;
+      }
+
+      return chunk.map((q, qIdx) => {
+        const expertScores: QuestionExpertCviScore[] = validExperts.map((item) => ({
+          expertId: item.expert.expertId,
+          expertName: item.expert.expertName,
+          isCore: item.expert.isCore,
+          modelUsed: item.modelUsed,
+          score: item.scores[qIdx],
+          evidence: item.notes[qIdx] || "",
+        }));
+
+        let agreeCount = 0;
+        let coreAllApproved = coreRespondedCount === 3;
+        let rtFlag = "";
+
+        for (const item of validExperts) {
+          const sc = item.scores[qIdx];
+          if (sc >= 3) {
+            agreeCount++;
+          } else if (item.expert.isCore) {
+            coreAllApproved = false;
+          }
+          if (item.expert.expertId === "independent_red_team" && item.redTeamFlags[qIdx]) {
+            rtFlag = item.redTeamFlags[qIdx];
+          }
+        }
+
+        const iCvi =
+          respondedCount > 0 ? Math.round((agreeCount / respondedCount) * 100) / 100 : 0;
+        const passed = chunkPanelValid && coreAllApproved && iCvi >= 0.83;
+
+        if (chunkPanelValid) {
+          cviSum += iCvi;
+          cviCount++;
+        }
+        if (rtFlag) {
+          redTeamFlaggedCount++;
+        }
+
+        const cviAudit: QuestionCviAudit = {
+          iCvi,
+          passed,
+          approvedExperts: agreeCount,
+          totalResponded: respondedCount,
+          coreAllApproved,
+          status: !chunkPanelValid ? "pending_review" : passed ? "passed" : "failed",
+          borrowedFromGroup: q.cviAudit?.borrowedFromGroup,
+          borrowedFromPositionName: q.cviAudit?.borrowedFromPositionName,
+          expertScores,
+          auditedAt,
+        };
+
+        return {
+          ...q,
+          redTeamFlag: rtFlag || undefined,
+          cviAudit,
+        };
+      });
+    }),
+  );
+
+  const auditedQuestions = auditedChunks.flat();
+  const passedQuestions = auditedQuestions.filter((q) => q.cviAudit?.passed === true);
+  const failedQuestions = auditedQuestions.filter((q) => q.cviAudit?.passed !== true);
+  const avgICvi = cviCount > 0 ? Math.round((cviSum / cviCount) * 100) / 100 : null;
+  const respondedExperts = chunks.length > 0 ? minRespondedAcrossChunks : 0;
+
+  if (!options?.skipActivityLog) {
+    const logStatus: ExpertPanelActivityLogEntry["status"] = !allChunksPanelValid
+      ? "pending_independent_review"
+      : passedQuestions.length / Math.max(1, auditedQuestions.length) <= 0.8
         ? "needs_revision"
-        : redTeamFlaggedCount > 0 || biasFlags.length > 0 || groupthinkDetected
+        : redTeamFlaggedCount > 0
           ? "approved_with_dissent"
           : "approved";
 
@@ -665,29 +720,32 @@ Trả về DUY NHẤT 1 JSON Object:
       id: `qaudit-${effectiveWeekKey}-${Date.now()}`,
       weekKey: effectiveWeekKey,
       stage: "question_audit",
-      timestamp: now.toISOString(),
+      timestamp: auditedAt,
       timestampVn: formatVnDateTime(now),
       subjectCode,
       status: logStatus,
-      respondedExperts: validPhase1.length + phase2Responded,
+      respondedExperts,
       totalExperts: 6,
-      phase1Responded: validPhase1.length,
-      phase2Responded,
+      phase1Responded: Math.min(5, respondedExperts),
+      phase2Responded: respondedExperts >= 6 ? 1 : 0,
       modelsUsed,
-      blindingVerified: blindingCheck.clean,
+      blindingVerified: allBlindingClean,
       cviScore: avgICvi,
-      questionsEvaluated: rulePassed.length,
-      questionsApproved: approvedQuestions.length,
-      questionsRejected: Math.max(0, rulePassed.length - approvedQuestions.length),
+      questionsEvaluated: auditedQuestions.length,
+      questionsApproved: passedQuestions.length,
+      questionsRejected: failedQuestions.length,
       questionsRedTeamFlagged: redTeamFlaggedCount,
-      redTeamSeverity,
-      groupthinkDetected,
-      biasFlags,
-      dissentExcerpt:
-        dissentExcerpt ||
-        (redTeamFlaggedCount > 0
-          ? `Red-Team gắn cờ ${redTeamFlaggedCount}/${approvedQuestions.length} câu cần rà soát cueing/thiên kiến.`
-          : undefined),
+      redTeamSeverity:
+        redTeamFlaggedCount >= 4
+          ? "high"
+          : redTeamFlaggedCount >= 2
+            ? "medium"
+            : redTeamFlaggedCount === 1
+              ? "low"
+              : "none",
+      dissentExcerpt: !allChunksPanelValid
+        ? `Chưa đủ tối thiểu 5/6 chuyên gia (và 3/3 lõi) phản hồi (${respondedExperts}/6); bộ câu hỏi giữ ở trạng thái chờ thẩm định CVI.`
+        : `Đã chấm I-CVI độc lập 6 chuyên gia cho ${auditedQuestions.length} câu: ${passedQuestions.length} đạt (>=0.83), ${failedQuestions.length} chưa đạt.`,
     };
 
     try {
@@ -695,12 +753,33 @@ Trả về DUY NHẤT 1 JSON Object:
     } catch {
       // fail-safe
     }
-
-    return approvedQuestions;
-  } catch {
-    // Nếu AI giám sát gặp lỗi mạng/timeout đột xuất, giữ tập đã qua Lớp 1 cứng
-    return rulePassed;
   }
+
+  return {
+    auditedQuestions,
+    passedQuestions,
+    failedQuestions,
+    panelRespondedSufficiently: allChunksPanelValid,
+    respondedExperts,
+    avgICvi,
+    blindingVerified: allBlindingClean,
+  };
+}
+
+/**
+ * Tương thích ngược nội bộ: chỉ trả về các câu đã đạt chuẩn I-CVI >= 0.83.
+ */
+async function auditAndFilterRealisticQuestions(
+  candidates: CompetencyQuestion[],
+  profile: StaffPositionMatrix,
+  previousScenarios: string[] = [],
+  weekKey?: string,
+): Promise<CompetencyQuestion[]> {
+  const res = await evaluateQuestionsWith6ExpertCvi(candidates, profile, {
+    previousScenarios,
+    weekKey,
+  });
+  return res.passedQuestions;
 }
 
 /**
@@ -715,8 +794,15 @@ export async function generatePersonalizedSurveyQuestions(
   options?: {
     previousScenarios?: string[];
     projectDirection?: { endGoal: string; phaseFocus: string };
+    transport?: LocalTier1AiTransport;
+    skipActivityLog?: boolean;
   },
-): Promise<{ questions: CompetencyQuestion[]; generatedBy: string }> {
+): Promise<{
+  questions: CompetencyQuestion[];
+  generatedBy: string;
+  recommendedStatus: "ready" | "pending_cvi";
+  cviSummary: SurveyCviSummary;
+}> {
   const previousScenarios = options?.previousScenarios || [];
   const projectDirection = options?.projectDirection;
   const magazineDigest = getLatestMagazineDigest();
@@ -882,9 +968,9 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
 
   // Chạy song song 2 lượt AI Tầng 1 Local (8 + 8 = 16 câu mới/tuần, 0đ) + 1 câu chiến lược
   const [aiRaw1, aiRaw2, strategicQuestion] = await Promise.all([
-    callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 28000),
-    callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 28000),
-    generateStrategicQuestionWithAI(profile, weekKey),
+    callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 26000, options?.transport),
+    callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 26000, options?.transport),
+    generateStrategicQuestionWithAI(profile, weekKey, undefined, undefined, 0, options?.transport),
   ]);
   const parsedArr1 = aiRaw1 ? extractJsonArray(aiRaw1) : null;
   const parsedArr2 = aiRaw2 ? extractJsonArray(aiRaw2) : null;
@@ -894,35 +980,156 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   const rawAi2 = parsedArr2
     ? validateAndNormalizeAIQuestions(parsedArr2, weekKey, profile.staffId, rawAi1.length)
     : [];
-  // Khử trùng lặp nội bộ giữa 2 batch trước khi đưa qua Hội đồng 6 Chuyên gia
-  const batchSeen = new Set<string>();
-  const rawAiQuestions = [...rawAi1, ...rawAi2].filter((q) => {
-    const fp = normalizeScenarioFingerprint(q.scenario);
-    if (!fp || batchSeen.has(fp)) return false;
-    batchSeen.add(fp);
-    return true;
-  });
-  const aiQuestions = await auditAndFilterRealisticQuestions(
-    rawAiQuestions,
-    profile,
+
+  // Khử trùng lặp nội bộ toàn bộ ứng viên Vòng 1 (AI mới sinh + Ngân hàng chuẩn hóa + Câu chiến lược)
+  // Đảm bảo 100% câu hỏi (kể cả ngân hàng chuẩn hóa & câu chiến lược) đều đi qua 6 chuyên gia chấm I-CVI
+  const usedFingerprints = new Set<string>(
+    previousScenarios.map(normalizeScenarioFingerprint),
+  );
+  const dedupePush = (list: CompetencyQuestion[], target: CompetencyQuestion[]) => {
+    for (const q of list) {
+      const fp = normalizeScenarioFingerprint(q.scenario);
+      if (!fp || usedFingerprints.has(fp)) continue;
+      usedFingerprints.add(fp);
+      target.push(q);
+    }
+  };
+
+  const round1BaseCandidates: CompetencyQuestion[] = [];
+  dedupePush([...rawAi1, ...rawAi2], round1BaseCandidates);
+  const aiCandidateCount = round1BaseCandidates.length;
+  // Bổ sung ngân hàng chuẩn hóa cùng vị trí để luôn có đủ dư ứng viên (~28 câu) đưa qua 6 chuyên gia
+  dedupePush(fallbackPool, round1BaseCandidates);
+
+  const round1ToAudit = [...round1BaseCandidates.slice(0, Math.max(plan.totalQuestions + 4, 28)), strategicQuestion];
+  const round1Audit = await evaluateQuestionsWith6ExpertCvi(round1ToAudit, profile, {
     previousScenarios,
     weekKey,
+    applyHardRules: true,
+    transport: options?.transport,
+    skipActivityLog: options?.skipActivityLog,
+  });
+
+  // Tách riêng câu chiến lược đã chấm CVI và nhóm câu năng lực 6 miền
+  const auditedStrategic =
+    round1Audit.auditedQuestions.find((q) => isStrategicQuestion(q)) || strategicQuestion;
+  const allAuditedBase: CompetencyQuestion[] = round1Audit.auditedQuestions.filter(
+    (q) => !isStrategicQuestion(q),
+  );
+  const passedBase: CompetencyQuestion[] = allAuditedBase.filter(
+    (q) => q.cviAudit?.passed === true,
   );
 
-  if (aiQuestions.length === 0) {
-    const withStrategic = insertStrategicQuestionNaturally(
-      fallbackPool.slice(0, plan.totalQuestions),
-      strategicQuestion,
-      weekKey,
-      profile.staffId,
+  let aiReplenishedCount = 0;
+  let borrowedPassedCount = 0;
+
+  // Vòng 2 (Tự sinh bù): Nếu số câu năng lực đạt CVI < plan.totalQuestions và hội đồng 6 chuyên gia đang phản hồi đủ
+  if (
+    round1Audit.panelRespondedSufficiently &&
+    passedBase.length < plan.totalQuestions
+  ) {
+    const deficit = plan.totalQuestions - passedBase.length;
+    const neededDomains = COMPETENCY_DOMAIN_CODES.filter((d) => {
+      const currentInDomain = passedBase.filter((q) => q.domainCode === d).length;
+      return currentInDomain < (plan.countsByDomain[d] || 0);
+    });
+    const replenishDomains =
+      neededDomains.length > 0 ? neededDomains : (["P1", "C1", "P2", "C2"] as CompetencyDomainCode[]);
+
+    const round2Candidates: CompetencyQuestion[] = [];
+
+    // 2a. Rút thêm các câu còn lại từ fallbackPool chưa chấm ở Vòng 1
+    const alreadyAuditedFps = new Set(
+      allAuditedBase.map((q) => normalizeScenarioFingerprint(q.scenario)),
     );
-    return {
-      questions: withStrategic,
-      generatedBy: "fallback-standard-bank",
-    };
+    for (const fb of fallbackPool) {
+      const fp = normalizeScenarioFingerprint(fb.scenario);
+      if (fp && !alreadyAuditedFps.has(fp)) {
+        alreadyAuditedFps.add(fp);
+        round2Candidates.push(fb);
+      }
+    }
+
+    // 2b. Gọi 1 lượt AI sinh bù nhanh đúng số câu thiếu (+2 dự phòng)
+    const aiReplenishCount = Math.min(8, deficit + 2);
+    const replenishPrompt = `${userPrompt}
+- CẦN SINH BÙ ${aiReplenishCount} TÌNH HUỐNG MỚI HOÀN TOÀN (tập trung các miền: ${replenishDomains.join(", ")}) để đảm bảo đạt chuẩn I-CVI cao: rõ ràng bối cảnh ngoại trú, đúng ranh giới vị trí, 5 lựa chọn cân bằng độ dài (~22-30 từ), tuyệt đối không lộ đáp án đúng nhất.
+Trả về JSON Array gồm đúng ${aiReplenishCount} phần tử chuẩn cấu trúc.`;
+
+    const aiReplenishRaw = await callLocalTier1AI(
+      systemPrompt,
+      replenishPrompt,
+      "qwen3",
+      18000,
+      options?.transport,
+    );
+    const parsedReplenish = aiReplenishRaw ? extractJsonArray(aiReplenishRaw) : null;
+    const normalizedReplenish = parsedReplenish
+      ? validateAndNormalizeAIQuestions(parsedReplenish, weekKey, profile.staffId, 100)
+      : [];
+    for (const q of normalizedReplenish) {
+      const fp = normalizeScenarioFingerprint(q.scenario);
+      if (fp && !alreadyAuditedFps.has(fp)) {
+        alreadyAuditedFps.add(fp);
+        round2Candidates.push(q);
+      }
+    }
+
+    if (round2Candidates.length > 0) {
+      const round2Audit = await evaluateQuestionsWith6ExpertCvi(round2Candidates, profile, {
+        previousScenarios,
+        weekKey,
+        applyHardRules: true,
+        transport: options?.transport,
+        skipActivityLog: options?.skipActivityLog,
+      });
+      allAuditedBase.push(...round2Audit.auditedQuestions);
+      for (const q of round2Audit.passedQuestions) {
+        passedBase.push(q);
+        aiReplenishedCount++;
+      }
+    }
   }
 
-  // Ghép các câu AI mới sinh với phần còn lại của bộ chuẩn hóa để đủ đúng plan.totalQuestions (24 câu)
+  // Vòng 3 (Vay mượn qua lại giữa các vị trí liên quan): Nếu vẫn < plan.totalQuestions
+  if (
+    round1Audit.panelRespondedSufficiently &&
+    passedBase.length < plan.totalQuestions
+  ) {
+    const deficit = plan.totalQuestions - passedBase.length;
+    const neededDomains = COMPETENCY_DOMAIN_CODES.filter((d) => {
+      const currentInDomain = passedBase.filter((q) => q.domainCode === d).length;
+      return currentInDomain < (plan.countsByDomain[d] || 0);
+    });
+    const excludeScenarios = [
+      ...previousScenarios,
+      ...allAuditedBase.map((q) => q.scenario),
+    ];
+    const borrowCandidates = buildCrossPositionBorrowCandidates(
+      profile,
+      weekKey,
+      excludeScenarios,
+      Math.max(deficit + 4, 12),
+      neededDomains,
+    );
+
+    if (borrowCandidates.length > 0) {
+      const round3Audit = await evaluateQuestionsWith6ExpertCvi(borrowCandidates, profile, {
+        previousScenarios,
+        weekKey,
+        applyHardRules: true,
+        transport: options?.transport,
+        skipActivityLog: options?.skipActivityLog,
+      });
+      allAuditedBase.push(...round3Audit.auditedQuestions);
+      for (const q of round3Audit.passedQuestions) {
+        passedBase.push(q);
+        borrowedPassedCount++;
+      }
+    }
+  }
+
+  // Lắp ghép đủ đúng plan.totalQuestions (24 câu năng lực) ưu tiên câu ĐẠT I-CVI cao nhất và cân bằng 6 miền
   const usedCountByDomain: Record<CompetencyDomainCode, number> = {
     C1: 0,
     C2: 0,
@@ -932,40 +1139,201 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
     P3: 0,
   };
   const merged: CompetencyQuestion[] = [];
+  const mergedFps = new Set<string>();
 
-  for (const q of aiQuestions) {
+  const sortByCviDesc = (a: CompetencyQuestion, b: CompetencyQuestion) => {
+    const aPassed = a.cviAudit?.passed ? 1 : 0;
+    const bPassed = b.cviAudit?.passed ? 1 : 0;
+    if (aPassed !== bPassed) return bPassed - aPassed;
+    const aBorrow = a.cviAudit?.borrowedFromGroup ? 1 : 0;
+    const bBorrow = b.cviAudit?.borrowedFromGroup ? 1 : 0;
+    if (aBorrow !== bBorrow) return aBorrow - bBorrow;
+    return (b.cviAudit?.iCvi ?? 0) - (a.cviAudit?.iCvi ?? 0);
+  };
+
+  const sortedPool = [...allAuditedBase].sort(sortByCviDesc);
+
+  // Ưu tiên 1: Chọn câu đạt CVI khớp hạn mức từng miền
+  for (const q of sortedPool) {
     if (merged.length >= plan.totalQuestions) break;
+    if (!q.cviAudit?.passed) continue;
+    const fp = normalizeScenarioFingerprint(q.scenario);
+    if (mergedFps.has(fp)) continue;
+    if (usedCountByDomain[q.domainCode] < (plan.countsByDomain[q.domainCode] || 0)) {
+      usedCountByDomain[q.domainCode]++;
+      mergedFps.add(fp);
+      merged.push(q);
+    }
+  }
+
+  // Ưu tiên 2: Chọn tiếp mọi câu đạt CVI còn lại (kể cả câu vay mượn đã đạt CVI) để đủ số câu
+  for (const q of sortedPool) {
+    if (merged.length >= plan.totalQuestions) break;
+    if (!q.cviAudit?.passed) continue;
+    const fp = normalizeScenarioFingerprint(q.scenario);
+    if (mergedFps.has(fp)) continue;
     usedCountByDomain[q.domainCode]++;
+    mergedFps.add(fp);
     merged.push(q);
   }
 
-  for (const fb of fallbackPool) {
+  // Ưu tiên 3 (giữ đủ số khung câu để Quản lý rà soát/chấm lại nếu hội đồng tạm gián đoạn): bù từ tập đã chấm
+  for (const q of sortedPool) {
     if (merged.length >= plan.totalQuestions) break;
-    const targetForDomain = plan.countsByDomain[fb.domainCode] || 0;
-    if (usedCountByDomain[fb.domainCode] < targetForDomain) {
-      usedCountByDomain[fb.domainCode]++;
-      merged.push(fb);
-    }
+    const fp = normalizeScenarioFingerprint(q.scenario);
+    if (mergedFps.has(fp)) continue;
+    mergedFps.add(fp);
+    merged.push(q);
   }
 
-  // Nếu vẫn còn thiếu do AI phân bổ lệch miền, bù từ fallbackPool
+  // Ưu tiên 4 (phòng vệ cuối): nếu vẫn thiếu số câu, lấy từ fallbackPool chưa có trong merged (đánh dấu pending_review)
   for (const fb of fallbackPool) {
     if (merged.length >= plan.totalQuestions) break;
-    if (!merged.some((m) => m.scenario === fb.scenario)) {
-      merged.push(fb);
-    }
+    const fp = normalizeScenarioFingerprint(fb.scenario);
+    if (mergedFps.has(fp)) continue;
+    mergedFps.add(fp);
+    merged.push({
+      ...fb,
+      cviAudit: {
+        iCvi: 0,
+        passed: false,
+        approvedExperts: 0,
+        totalResponded: 0,
+        coreAllApproved: false,
+        status: "pending_review",
+        expertScores: [],
+        auditedAt: new Date().toISOString(),
+      },
+    });
   }
 
   const reindexed = insertStrategicQuestionNaturally(
     merged.slice(0, plan.totalQuestions),
-    strategicQuestion,
+    auditedStrategic,
     weekKey,
     profile.staffId,
   );
 
+  const cviSummary = computeSurveyCviSummary(reindexed);
+  const recommendedStatus: "ready" | "pending_cvi" =
+    reindexed.length >= plan.totalQuestions && cviSummary.meetsOfficialThreshold
+      ? "ready"
+      : "pending_cvi";
+
+  const passPct = Math.round(cviSummary.passRate * 100);
+  const borrowNote = borrowedPassedCount > 0 ? `, vay mượn ${borrowedPassedCount}` : "";
+  const replenishNote = aiReplenishedCount > 0 ? `, bù ${aiReplenishedCount}` : "";
+  const generatedBy =
+    aiCandidateCount > 0
+      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${replenishNote}${borrowNote})`
+      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${borrowNote})`;
+
   return {
     questions: reindexed,
-    generatedBy: `qwen-local-hybrid (${aiQuestions.length} AI + ${reindexed.length - aiQuestions.length} chuẩn hóa)`,
+    generatedBy,
+    recommendedStatus,
+    cviSummary,
+  };
+}
+
+/**
+ * [QWEN3] Chấm lại I-CVI 6 chuyên gia & tự sinh bù/vay mượn cho bộ câu hỏi đang chờ thẩm định (pending_cvi).
+ * Giữ nguyên các câu đã đạt I-CVI >= 0.83 để tiết kiệm thời gian và giữ ổn định.
+ */
+export async function auditAndReplenishExistingSurvey(
+  existingQuestions: CompetencyQuestion[],
+  profile: StaffPositionMatrix,
+  plan: AdaptiveSurveyPlan,
+  weekKey: string,
+  options?: {
+    previousScenarios?: string[];
+    transport?: LocalTier1AiTransport;
+    skipActivityLog?: boolean;
+  },
+): Promise<{
+  questions: CompetencyQuestion[];
+  generatedBy: string;
+  recommendedStatus: "ready" | "pending_cvi";
+  cviSummary: SurveyCviSummary;
+}> {
+  const alreadyPassed = existingQuestions.filter((q) => q.cviAudit?.passed === true);
+  const needsAudit = existingQuestions.filter((q) => q.cviAudit?.passed !== true);
+
+  let newlyAudited: CompetencyQuestion[] = [];
+  let panelOk = true;
+  if (needsAudit.length > 0) {
+    const res = await evaluateQuestionsWith6ExpertCvi(needsAudit, profile, {
+      previousScenarios: options?.previousScenarios,
+      weekKey,
+      applyHardRules: false,
+      transport: options?.transport,
+      skipActivityLog: options?.skipActivityLog,
+    });
+    newlyAudited = res.auditedQuestions;
+    panelOk = res.panelRespondedSufficiently;
+  }
+
+  const combinedPassed = [
+    ...alreadyPassed,
+    ...newlyAudited.filter((q) => q.cviAudit?.passed === true),
+  ];
+  const combinedFailed = newlyAudited.filter((q) => q.cviAudit?.passed !== true);
+
+  const targetTotal = Math.max(existingQuestions.length, plan.totalQuestions);
+
+  // Nếu vẫn chưa đủ câu đạt CVI và hội đồng phản hồi tốt -> vay mượn từ vị trí liên quan + chấm CVI
+  if (panelOk && combinedPassed.length < targetTotal) {
+    const deficit = targetTotal - combinedPassed.length;
+    const excludeScenarios = [
+      ...(options?.previousScenarios || []),
+      ...existingQuestions.map((q) => q.scenario),
+    ];
+    const borrowCandidates = buildCrossPositionBorrowCandidates(
+      profile,
+      weekKey,
+      excludeScenarios,
+      Math.max(deficit + 4, 12),
+    );
+    if (borrowCandidates.length > 0) {
+      const borrowAudit = await evaluateQuestionsWith6ExpertCvi(borrowCandidates, profile, {
+        previousScenarios: options?.previousScenarios,
+        weekKey,
+        applyHardRules: true,
+        transport: options?.transport,
+        skipActivityLog: options?.skipActivityLog,
+      });
+      combinedPassed.push(...borrowAudit.passedQuestions);
+    }
+  }
+
+  const finalList: CompetencyQuestion[] = [];
+  const seen = new Set<string>();
+  for (const q of [...combinedPassed, ...combinedFailed]) {
+    if (finalList.length >= targetTotal) break;
+    const fp = normalizeScenarioFingerprint(q.scenario);
+    if (seen.has(fp)) continue;
+    seen.add(fp);
+    finalList.push(q);
+  }
+
+  const reindexed = finalList.map((q, idx) => ({
+    ...q,
+    id: `q-${weekKey}-${idx + 1}`,
+    index: idx,
+  }));
+
+  const cviSummary = computeSurveyCviSummary(reindexed);
+  const recommendedStatus: "ready" | "pending_cvi" =
+    reindexed.length >= plan.totalQuestions && cviSummary.meetsOfficialThreshold
+      ? "ready"
+      : "pending_cvi";
+
+  const passPct = Math.round(cviSummary.passRate * 100);
+  return {
+    questions: reindexed,
+    generatedBy: `6-expert-cvi-reaudit (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%)`,
+    recommendedStatus,
+    cviSummary,
   };
 }
 
@@ -1035,16 +1403,21 @@ Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode, p
     : [];
 
   if (normalized.length > 0) {
-    return {
+    const candidate: CompetencyQuestion = {
       ...normalized[0],
       id: currentQuestion.id,
       index: currentQuestion.index,
       flagged: false,
       flagReason: undefined,
     };
+    const audited = await evaluateQuestionsWith6ExpertCvi([candidate], profile, {
+      weekKey,
+      applyHardRules: false,
+    });
+    return audited.auditedQuestions[0] || candidate;
   }
 
-  // Fallback nếu AI nội viện bận: đổi sang mẫu khác trong ngân hàng dự phòng
+  // Fallback nếu AI nội viện bận: đổi sang mẫu khác trong ngân hàng dự phòng và chấm 6 chuyên gia CVI
   const fallback = buildFallbackQuestions(
     profile,
     {
@@ -1060,13 +1433,18 @@ Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode, p
       (q) => q.domainCode === currentQuestion.domainCode && q.scenario !== currentQuestion.scenario,
     ) || currentQuestion;
 
-  return {
+  const altCandidate: CompetencyQuestion = {
     ...alt,
     id: currentQuestion.id,
     index: currentQuestion.index,
     flagged: false,
     flagReason: undefined,
   };
+  const auditedAlt = await evaluateQuestionsWith6ExpertCvi([altCandidate], profile, {
+    weekKey,
+    applyHardRules: false,
+  });
+  return auditedAlt.auditedQuestions[0] || altCandidate;
 }
 
 export interface ExpertEvaluationOpinion {

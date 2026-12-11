@@ -200,7 +200,12 @@ export type BennerLevel = 1 | 2 | 3 | 4 | 5;
 
 export type PositionScope = "primary" | "adjacent" | "support";
 
-export type CompetencySurveyStatus = "ready" | "in_progress" | "completed" | "flagged";
+export type CompetencySurveyStatus =
+  | "ready"
+  | "pending_cvi"
+  | "in_progress"
+  | "completed"
+  | "flagged";
 
 export type CareerTrackCode =
   | "clinical_specialist"
@@ -226,6 +231,44 @@ export interface PublicCompetencyOption {
   text: string;
 }
 
+export interface QuestionExpertCviScore {
+  expertId: string;
+  expertName: string;
+  isCore: boolean;
+  modelUsed: IndependentExpertModel;
+  score: 1 | 2 | 3 | 4;
+  evidence: string;
+}
+
+export interface QuestionCviAudit {
+  /** Điểm I-CVI (0..1, làm tròn 2 chữ số, VD 0.83 = 5/6, 1.00 = 6/6) */
+  iCvi: number;
+  /** Đạt chuẩn khi iCvi >= 0.83 && coreAllApproved && totalResponded >= 5 */
+  passed: boolean;
+  approvedExperts: number;
+  totalResponded: number;
+  coreAllApproved: boolean;
+  status: "passed" | "failed" | "pending_review";
+  /** Nếu câu hỏi được vay mượn từ vị trí liên quan để đủ số lượng đạt CVI */
+  borrowedFromGroup?: string;
+  borrowedFromPositionName?: string;
+  expertScores: QuestionExpertCviScore[];
+  auditedAt: string;
+}
+
+export interface SurveyCviSummary {
+  totalQuestions: number;
+  passedCount: number;
+  failedCount: number;
+  pendingCount: number;
+  borrowedCount: number;
+  /** Tỉ lệ câu đạt I-CVI >= 0.83 (0..1, VD 0.92 = 92%) */
+  passRate: number;
+  avgICvi: number | null;
+  /** Đạt ngưỡng áp chính thức (> 80% số câu đạt I-CVI >= 0.83) */
+  meetsOfficialThreshold: boolean;
+}
+
 export interface CompetencyQuestion {
   id: string;
   index: number;
@@ -241,6 +284,7 @@ export interface CompetencyQuestion {
   flagged?: boolean;
   flagReason?: string;
   redTeamFlag?: string;
+  cviAudit?: QuestionCviAudit;
 }
 
 export interface PublicCompetencyQuestion {

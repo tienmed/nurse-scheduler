@@ -7,6 +7,7 @@ import {
   aggregateTeamStrategicOverview,
   COMPETENCY_DOMAIN_CODES,
   computeRadarCoverageFromResponses,
+  computeSurveyCviSummary,
   isWeekendSurveyWindowOpen,
   resolveExternalNurseProfile,
   resolveStaffPositionMatrix,
@@ -381,6 +382,9 @@ export async function GET(request: Request) {
         totalNurses: nursingStaff.length,
         participatedCount: completedReports.length,
         pregeneratedCount: staffReports.filter((r) => r.currentSurvey).length,
+        pendingCviCount: staffReports.filter(
+          (r) => r.currentSurvey?.status === "pending_cvi",
+        ).length,
         participationSummary,
         teamRadar: completedReports.length > 0 ? teamRadar : null,
         teamPrevRadar: prevCount > 0 ? teamPrevRadar : null,
@@ -616,13 +620,24 @@ export async function POST(request: Request) {
 
       const updatedQuestions = [...survey.questions];
       updatedQuestions[qIdx] = newQuestion;
+      const cviSummary = computeSurveyCviSummary(updatedQuestions);
+      const nextStatus =
+        survey.status === "pending_cvi" && cviSummary.meetsOfficialThreshold
+          ? "ready"
+          : survey.status;
       const updatedSurvey = {
         ...survey,
         questions: updatedQuestions,
+        status: nextStatus,
         updatedAt: new Date().toISOString(),
       };
       await saveCompetencySurvey(updatedSurvey);
-      return NextResponse.json({ ok: true, question: newQuestion });
+      return NextResponse.json({
+        ok: true,
+        question: newQuestion,
+        surveyStatus: nextStatus,
+        cviSummary,
+      });
     }
 
     return NextResponse.json({ ok: false, error: "Hành động không hợp lệ." }, { status: 400 });

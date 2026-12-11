@@ -2686,6 +2686,152 @@ export function buildFallbackQuestions(
   return questions;
 }
 
+/**
+ * [QWEN3] Bảng vay mượn an toàn giữa các nhóm vị trí khi vòng thẩm định I-CVI chưa đủ câu.
+ * Tuân thủ nghiêm ranh giới nghiệp vụ ngoại trú:
+ * - KHNV chỉ vay tình huống quản trị/BHYT/KSK/an toàn hệ thống (không vay lâm sàng trực tiếp).
+ * - Đo sinh hiệu không vay thủ thuật/lấy máu hay Dị ứng - Miễn dịch.
+ * - Tiếp nhận không vay đo sinh hiệu/tư vấn thuốc/cấp cứu.
+ * - Điều dưỡng Tổng quát ngoài PK chỉ giữ phạm vi ngoài PK nhân văn, không vay HIS/BHYT nội bộ.
+ */
+export const SAFE_BORROW_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = {
+  phong_kham: ["thu_thuat", "noi_soi_tmh", "sieu_am", "cap_cuu", "sinh_hieu", "ksk"],
+  thu_thuat: ["phong_kham", "noi_soi_tmh", "cap_cuu", "sinh_hieu", "sieu_am"],
+  sinh_hieu: ["cap_cuu", "ecg", "sieu_am", "ksk", "phong_kham"],
+  tiep_nhan: ["ksk", "khnv"],
+  sieu_am: ["ecg", "noi_soi_tmh", "sinh_hieu", "phong_kham", "ksk"],
+  ecg: ["sinh_hieu", "sieu_am", "cap_cuu", "phong_kham"],
+  noi_soi_tmh: ["phong_kham", "thu_thuat", "sieu_am", "sinh_hieu"],
+  cap_cuu: ["sinh_hieu", "thu_thuat", "phong_kham", "ecg"],
+  ksk: ["tiep_nhan", "sinh_hieu", "phong_kham", "sieu_am"],
+  khnv: ["tiep_nhan", "ksk"],
+  dieu_duong_tong_quat: ["dieu_duong_tong_quat"],
+};
+
+const POSITION_GROUP_DISPLAY_NAME: Record<PositionGroupKey, string> = {
+  tiep_nhan: "Khu Tiếp nhận",
+  sinh_hieu: "Khu Đo sinh hiệu",
+  phong_kham: "Phòng khám chuyên khoa",
+  thu_thuat: "Phòng Thủ thuật / RHM",
+  sieu_am: "Phòng Siêu âm",
+  ecg: "Phòng Đo ECG",
+  noi_soi_tmh: "Phòng Nội soi TMH",
+  cap_cuu: "Phòng Cấp cứu",
+  ksk: "Khám sức khỏe định kỳ",
+  khnv: "Phòng KHNV",
+  dieu_duong_tong_quat: "Điều dưỡng Tổng quát (Ngoài PK)",
+};
+
+/**
+ * [QWEN3] Vay mượn câu hỏi ứng viên từ các vị trí lân cận/tương thích (chưa từng dùng)
+ * để đưa qua Hội đồng 6 Chuyên gia chấm I-CVI nhằm đảm bảo bộ đề luôn đủ số câu.
+ */
+export function buildCrossPositionBorrowCandidates(
+  profile: StaffPositionMatrix,
+  weekKey: string,
+  excludeScenarios: string[] = [],
+  maxCount = 16,
+  preferredDomains?: CompetencyDomainCode[],
+): CompetencyQuestion[] {
+  const seenFingerprints = new Set(excludeScenarios.map(normalizeScenarioFingerprint));
+  const combinedTemplates = [
+    ...COMPETENCY_FALLBACK_TEMPLATES,
+    ...EXPANDED_POSITION_TEMPLATES,
+    ...ICN_2026_COMPETENCY_TEMPLATES,
+    ...TT46_2026_COMPETENCY_TEMPLATES,
+    ...KH2009_2026_COMPETENCY_TEMPLATES,
+  ];
+  const borrowGroups = SAFE_BORROW_GROUPS[profile.primaryGroup] || [];
+  const preferredDomainSet = new Set(preferredDomains || []);
+
+  const candidates: Array<{
+    tpl: FallbackScenarioTemplate;
+    sourceGroup: PositionGroupKey;
+    priority: number;
+  }> = [];
+  const pickedKeys = new Set<string>();
+
+  for (let gIdx = 0; gIdx < borrowGroups.length; gIdx++) {
+    const sourceGroup = borrowGroups[gIdx];
+    for (const tpl of combinedTemplates) {
+      if (pickedKeys.has(tpl.key)) continue;
+      // Tuyệt đối tôn trọng excludeGroups của vị trí đích (profile.primaryGroup)
+      if (tpl.excludeGroups && tpl.excludeGroups.includes(profile.primaryGroup)) continue;
+      if (tpl.excludeGroups && tpl.excludeGroups.includes(sourceGroup)) continue;
+      // Chọn các mẫu hợp lệ cho sourceGroup (hoặc tổng quát)
+      if (tpl.onlyGroups && !tpl.onlyGroups.includes(sourceGroup)) continue;
+
+      const sourceGroupLabel = POSITION_GROUP_DISPLAY_NAME[sourceGroup];
+      const syntheticProfile: StaffPositionMatrix = {
+        ...profile,
+        primaryPositionName: sourceGroupLabel,
+        primaryGroup: sourceGroup,
+      };
+      const adjacentName = profile.adjacentPositionNames[0] || "Phòng khám chuyên khoa";
+      const hydrated = hydrateText(tpl.scenario, syntheticProfile, adjacentName);
+      const fp = normalizeScenarioFingerprint(hydrated);
+      if (!fp || seenFingerprints.has(fp)) continue;
+
+      pickedKeys.add(tpl.key);
+      const domainBoost = preferredDomainSet.has(tpl.domainCode) ? 0 : 10;
+      candidates.push({
+        tpl,
+        sourceGroup,
+        priority: domainBoost + gIdx,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => a.priority - b.priority);
+  const selected = candidates.slice(0, maxCount);
+
+  return selected.map(({ tpl, sourceGroup }, idx) => {
+    const sourceGroupLabel = POSITION_GROUP_DISPLAY_NAME[sourceGroup];
+    const syntheticProfile: StaffPositionMatrix = {
+      ...profile,
+      primaryPositionName: sourceGroupLabel,
+      primaryGroup: sourceGroup,
+    };
+    const adjacentName =
+      profile.adjacentPositionNames[idx % Math.max(1, profile.adjacentPositionNames.length)] ||
+      "Phòng khám chuyên khoa";
+    const scenario = hydrateText(tpl.scenario, syntheticProfile, adjacentName);
+    const rawOptions: CompetencyOption[] = ([1, 2, 3, 4, 5] as BennerLevel[]).map((lvl) => ({
+      id: `q-borrow-${idx + 1}-opt-${lvl}`,
+      text: tpl.levels[lvl],
+      bennerLevel: lvl,
+    }));
+    const shuffled = shuffleOptionsDeterministic(
+      rawOptions,
+      `${weekKey}-${profile.staffId}-borrow-${tpl.key}-${idx}`,
+    );
+
+    return {
+      id: `q-${weekKey}-borrow-${idx + 1}`,
+      index: idx,
+      domainCode: tpl.domainCode,
+      positionScope: "adjacent",
+      positionName: sourceGroupLabel,
+      scenario,
+      prompt: tpl.prompt,
+      sourceRef: tpl.sourceRef,
+      options: shuffled,
+      cviAudit: {
+        iCvi: 0,
+        passed: false,
+        approvedExperts: 0,
+        totalResponded: 0,
+        coreAllApproved: false,
+        status: "pending_review",
+        borrowedFromGroup: sourceGroup,
+        borrowedFromPositionName: sourceGroupLabel,
+        expertScores: [],
+        auditedAt: "",
+      },
+    };
+  });
+}
+
 interface CareerOrientationTemplate {
   key: string;
   topic: string;

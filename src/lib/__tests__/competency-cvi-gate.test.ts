@@ -1,0 +1,229 @@
+import { describe, expect, it } from "vitest";
+import {
+  evaluateQuestionsWith6ExpertCvi,
+  generatePersonalizedSurveyQuestions,
+} from "@/lib/competency-ai";
+import {
+  buildCrossPositionBorrowCandidates,
+  buildFallbackQuestions,
+} from "@/lib/competency-fallback-bank";
+import {
+  computeAdaptivePlan,
+  computeSurveyCviSummary,
+  stripBennerLevels,
+  type StaffPositionMatrix,
+} from "@/lib/competency-framework";
+import { createFakeLocalTier1Transport } from "@/lib/local-tier1-ai-gateway";
+
+function createSampleProfile(
+  overrides: Partial<StaffPositionMatrix> = {},
+): StaffPositionMatrix {
+  return {
+    staffId: "staff-test-01",
+    staffName: "Nguyễn Thị Lan Anh",
+    primaryPositionId: "pos-noi-1",
+    primaryPositionName: "Phòng khám Nội tổng quát",
+    primaryGroup: "phong_kham",
+    primaryHours: 160,
+    anchorBennerLevel: 3,
+    adjacentPositionIds: ["pos-ngoai-1"],
+    adjacentPositionNames: ["Phòng khám Ngoại", "Phòng khám Sản - Phụ"],
+    supportPositionNames: ["Hỗ trợ liên khu vực"],
+    accumulatedHours: { "pos-noi-1": 160 },
+    totalHours: 160,
+    hasMultiPositionShifts: true,
+    bhytFocus: true,
+    cskhFocus: true,
+    ...overrides,
+  };
+}
+
+describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
+  it("blinds project goals, staff identity, and Benner levels in prompts sent to all 6 experts", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const sampleQuestions = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
+    const capturedPrompts: string[] = [];
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      capturedPrompts.push(`${req.systemPrompt}\n${req.userPrompt}`);
+      return JSON.stringify(
+        sampleQuestions.map((_, index) => ({
+          index,
+          evidence: "Tình huống sát thực hành ngoại trú và cân bằng phương án.",
+          score: 4,
+          redTeamFlag: "",
+        })),
+      );
+    });
+
+    const result = await evaluateQuestionsWith6ExpertCvi(sampleQuestions, profile, {
+      weekKey: "2026-12-07",
+      transport,
+      skipActivityLog: true,
+    });
+
+    expect(capturedPrompts.length).toBe(6);
+    expect(result.blindingVerified).toBe(true);
+    expect(result.panelRespondedSufficiently).toBe(true);
+    expect(result.respondedExperts).toBe(6);
+
+    for (const prompt of capturedPrompts) {
+      expect(prompt).not.toContain("Nguyễn Thị Lan Anh");
+      expect(prompt).not.toContain("staff-test-01");
+      expect(prompt).not.toContain("bennerLevel");
+      expect(prompt).not.toContain("endGoal");
+      expect(prompt).not.toContain("phaseFocus");
+    }
+
+    for (const q of result.auditedQuestions) {
+      expect(q.cviAudit?.passed).toBe(true);
+      expect(q.cviAudit?.iCvi).toBe(1);
+      expect(q.cviAudit?.expertScores).toHaveLength(6);
+    }
+  });
+
+  it("enforces I-CVI >= 0.83 AND all 3 core experts >= 3 strictly", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const sampleQuestions = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 4);
+
+    // Câu 0: 6/6 đạt (1.00) -> PASS
+    // Câu 1: 5/6 đạt, 3/3 lõi đạt, liên ngành #4 chấm 2 (0.83) -> PASS
+    // Câu 2: 5/6 đạt, NHƯNG chuyên gia lõi #2 (Pháp lý) chấm 2 (0.83) -> FAIL
+    // Câu 3: 4/6 đạt (0.67) -> FAIL
+    const transport = createFakeLocalTier1Transport((req) => {
+      const sys = req.systemPrompt;
+      const isLegalCore = sys.includes("Pháp lý Y tế");
+      const isQaNonCore = sys.includes("IPSG/JCI");
+      const isRedTeam = sys.includes("Red-Team");
+
+      const scores = [
+        4,
+        isQaNonCore ? 2 : 4,
+        isLegalCore ? 2 : 4,
+        isQaNonCore || isRedTeam ? 2 : 3,
+      ];
+      return JSON.stringify(
+        scores.map((score, index) => ({
+          index,
+          evidence: `Đánh giá độc lập mức ${score}/4`,
+          score,
+          redTeamFlag: isRedTeam && index === 3 ? "Phương án 5 hơi dài hơn các phương án khác" : "",
+        })),
+      );
+    });
+
+    const result = await evaluateQuestionsWith6ExpertCvi(sampleQuestions, profile, {
+      weekKey: "2026-12-07",
+      transport,
+      skipActivityLog: true,
+    });
+
+    expect(result.auditedQuestions[0].cviAudit?.passed).toBe(true);
+    expect(result.auditedQuestions[0].cviAudit?.iCvi).toBe(1);
+
+    expect(result.auditedQuestions[1].cviAudit?.passed).toBe(true);
+    expect(result.auditedQuestions[1].cviAudit?.iCvi).toBe(0.83);
+
+    expect(result.auditedQuestions[2].cviAudit?.passed).toBe(false);
+    expect(result.auditedQuestions[2].cviAudit?.coreAllApproved).toBe(false);
+
+    expect(result.auditedQuestions[3].cviAudit?.passed).toBe(false);
+    expect(result.auditedQuestions[3].cviAudit?.iCvi).toBe(0.67);
+    expect(result.auditedQuestions[3].redTeamFlag).toContain("Phương án 5");
+  });
+
+  it("borrows cross-position candidates safely without violating KHNV or Sinh Hieu boundaries", () => {
+    const khnvProfile = createSampleProfile({
+      primaryPositionName: "Phòng KHNV",
+      primaryGroup: "khnv",
+    });
+    const khnvBorrows = buildCrossPositionBorrowCandidates(khnvProfile, "2026-12-07", [], 10);
+    expect(khnvBorrows.length).toBeGreaterThan(0);
+    for (const q of khnvBorrows) {
+      expect(q.cviAudit?.borrowedFromGroup).toBeTruthy();
+      expect(q.cviAudit?.borrowedFromPositionName).toBeTruthy();
+      const lower = q.scenario.toLowerCase();
+      expect(lower).not.toContain("tư vấn thuốc");
+      expect(lower).not.toContain("kê đơn");
+    }
+
+    const sinhHieuProfile = createSampleProfile({
+      primaryPositionName: "Khu Đo sinh hiệu",
+      primaryGroup: "sinh_hieu",
+    });
+    const shBorrows = buildCrossPositionBorrowCandidates(sinhHieuProfile, "2026-12-07", [], 10);
+    expect(shBorrows.length).toBeGreaterThan(0);
+    for (const q of shBorrows) {
+      const lower = q.scenario.toLowerCase();
+      expect(lower).not.toContain("làm thủ thuật");
+      expect(lower).not.toContain("dị ứng - miễn dịch");
+    }
+  });
+
+  it("replenishes and borrows cross-position questions to achieve >80% I-CVI and full 25 questions", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    let auditCallCount = 0;
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      // Nếu là lệnh sinh câu hỏi AI -> trả null để test nhánh fallback + vay mượn hoàn toàn qua 6 chuyên gia
+      if (!req.userPrompt.includes("Danh sách") || !req.userPrompt.includes("chỉ số [0..")) {
+        return null;
+      }
+      const match = req.userPrompt.match(/Danh sách (\d+) câu hỏi/);
+      const count = match ? Number(match[1]) : 1;
+      auditCallCount++;
+
+      // Ở 2 lô đầu (12 lượt gọi chuyên gia đầu tiên), đánh rớt một nửa câu để kích hoạt vòng vay mượn
+      const isFirstRound = auditCallCount <= 12;
+      return JSON.stringify(
+        Array.from({ length: count }, (_, index) => ({
+          index,
+          evidence: "Đánh giá độc lập",
+          score: isFirstRound && index % 2 === 1 ? 2 : 4,
+          redTeamFlag: "",
+        })),
+      );
+    });
+
+    const generated = await generatePersonalizedSurveyQuestions(profile, plan, "2026-12-07", [], {
+      previousScenarios: [],
+      transport,
+      skipActivityLog: true,
+    });
+
+    expect(generated.questions.length).toBe(25);
+    expect(generated.cviSummary.meetsOfficialThreshold).toBe(true);
+    expect(generated.cviSummary.passRate).toBeGreaterThan(0.8);
+    expect(generated.recommendedStatus).toBe("ready");
+    expect(generated.cviSummary.borrowedCount).toBeGreaterThan(0);
+
+    // Strip phải ẩn hoàn toàn cviAudit và redTeamFlag khỏi payload Điều dưỡng
+    const publicQuestions = stripBennerLevels(generated.questions);
+    for (const pq of publicQuestions) {
+      expect("cviAudit" in pq).toBe(false);
+      expect("redTeamFlag" in pq).toBe(false);
+    }
+  });
+
+  it("blocks official release (pending_cvi) when fewer than 5 experts respond", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+
+    // Giả lập cụm AI nội viện mất kết nối / không phản hồi
+    const offlineTransport = createFakeLocalTier1Transport(() => null);
+
+    const generated = await generatePersonalizedSurveyQuestions(profile, plan, "2026-12-07", [], {
+      previousScenarios: [],
+      transport: offlineTransport,
+      skipActivityLog: true,
+    });
+
+    expect(generated.questions.length).toBe(25);
+    expect(generated.recommendedStatus).toBe("pending_cvi");
+    expect(generated.cviSummary.meetsOfficialThreshold).toBe(false);
+    expect(computeSurveyCviSummary(generated.questions).passedCount).toBe(0);
+  });
+});

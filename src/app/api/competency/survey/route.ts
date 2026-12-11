@@ -340,15 +340,17 @@ export async function GET(request: Request) {
         totalHours: profile.totalHours,
         isExternal: currentParticipant.isExternal,
       },
-      survey: survey
-        ? {
-            id: survey.id,
-            weekKey: survey.weekKey,
-            status: survey.status,
-            totalQuestions: survey.questions.length,
-            questions: stripBennerLevels(survey.questions),
-          }
-        : null,
+      survey:
+        survey && survey.status !== "pending_cvi"
+          ? {
+              id: survey.id,
+              weekKey: survey.weekKey,
+              status: survey.status,
+              totalQuestions: survey.questions.length,
+              questions: stripBennerLevels(survey.questions),
+            }
+          : null,
+      surveyPendingReview: survey?.status === "pending_cvi",
       savedAnswers: tokenPayload?.mode === "trial" ? {} : savedAnswers,
       accessMode: tokenPayload?.mode || "official",
       consentGroup: tokenPayload?.consentGroup || "accepted",
@@ -565,6 +567,16 @@ export async function POST(request: Request) {
     );
     if (!survey) {
       return NextResponse.json({ ok: false, error: "Không tìm thấy phiên khảo sát." }, { status: 404 });
+    }
+    if (survey.status === "pending_cvi") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Bộ câu hỏi tuần này đang được Hội đồng 6 Chuyên gia kiểm định I-CVI, chưa mở áp dụng chính thức.",
+        },
+        { status: 409 },
+      );
     }
 
     if (action === "save_answer") {

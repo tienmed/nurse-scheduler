@@ -13,6 +13,7 @@ import type {
   StaffMember,
   StaffStrategicProfile,
   StrategicQuestionKind,
+  SurveyCviSummary,
   TeamStrategicOverview,
   WeeklyAssignment,
 } from "@/lib/types";
@@ -1318,4 +1319,53 @@ export function computeRadarFromResponses(
   fallbackRadar?: CompetencyRadarScores | null,
 ): CompetencyRadarScores {
   return computeRadarCoverageFromResponses(responses, fallbackRadar).radar;
+}
+
+/**
+ * [QWEN3] Tổng hợp chỉ số I-CVI của một bộ câu hỏi khảo sát tuần.
+ * Ngưỡng áp chính thức: tối thiểu > 80% số câu đạt I-CVI >= 0.83 (passRate > 0.8).
+ */
+export function computeSurveyCviSummary(
+  questions: CompetencyQuestion[],
+): SurveyCviSummary {
+  const totalQuestions = questions.length;
+  let passedCount = 0;
+  let failedCount = 0;
+  let pendingCount = 0;
+  let borrowedCount = 0;
+  let cviSum = 0;
+  let cviEvaluatedCount = 0;
+
+  for (const q of questions) {
+    const audit = q.cviAudit;
+    if (audit?.borrowedFromGroup) {
+      borrowedCount++;
+    }
+    if (!audit || audit.status === "pending_review") {
+      pendingCount++;
+      continue;
+    }
+    cviSum += audit.iCvi;
+    cviEvaluatedCount++;
+    if (audit.passed && audit.status === "passed") {
+      passedCount++;
+    } else {
+      failedCount++;
+    }
+  }
+
+  const passRate = totalQuestions > 0 ? Math.round((passedCount / totalQuestions) * 1000) / 1000 : 0;
+  const avgICvi =
+    cviEvaluatedCount > 0 ? Math.round((cviSum / cviEvaluatedCount) * 100) / 100 : null;
+
+  return {
+    totalQuestions,
+    passedCount,
+    failedCount,
+    pendingCount,
+    borrowedCount,
+    passRate,
+    avgICvi,
+    meetsOfficialThreshold: totalQuestions > 0 && passRate > 0.8,
+  };
 }

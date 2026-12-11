@@ -168,6 +168,7 @@ import {
   extractJsonArraySafe,
   extractJsonObjectSafe,
   stripThinkTags,
+  type LocalTier1AiTransport,
 } from "@/lib/local-tier1-ai-gateway";
 
 export { extractJsonArraySafe, extractJsonObjectSafe, stripThinkTags };
@@ -182,6 +183,7 @@ export async function callLocalTier1IndependentModel(
   preferredModel: "qwen3" | "gemma4",
   temperature: number,
   timeoutMs = 16000,
+  transport?: LocalTier1AiTransport,
 ): Promise<{ text: string; modelUsed: "qwen3" | "gemma4" } | null> {
   const fallbackModel: "qwen3" | "gemma4" =
     preferredModel === "qwen3" ? "gemma4" : "qwen3";
@@ -194,6 +196,7 @@ export async function callLocalTier1IndependentModel(
     maxTokens: 2048,
     timeoutMs,
     fallbackTimeoutMs: Math.min(timeoutMs, 14000),
+    transport,
   });
 }
 
@@ -215,7 +218,7 @@ function escapeRegExp(value: string): string {
 }
 
 const INTERNAL_BIAS_KEYS_PATTERN =
-  /\b(endGoal|phaseFocus|cskhFocus|bhytFocus)\b/gi;
+  /\b(endGoal|phaseFocus|cskhFocus|bhytFocus|projectDirection|weeklyHotspots)\b|đề án phát triển|mục tiêu cuối dự án|trọng tâm giai đoạn|chủ dự án|tập san điều dưỡng/gi;
 
 const ANCHOR_EXAMPLE_PATTERN =
   /\[\s*4\s*,\s*4\s*,\s*4(?:\s*,\s*4)*\s*\]|ví dụ\s*:\s*\[\s*4/gi;
@@ -282,9 +285,23 @@ export function assertBlindingClean(
     { key: "phaseFocus", label: "trường trọng tâm nội bộ phaseFocus" },
     { key: "cskhFocus", label: "cờ định hướng nội bộ cskhFocus" },
     { key: "bhytFocus", label: "cờ định hướng nội bộ bhytFocus" },
+    { key: "projectDirection", label: "trường định hướng đề án projectDirection" },
+    { key: "weeklyHotspots", label: "dữ liệu hotspots nội bộ weeklyHotspots" },
   ];
   for (const item of forbiddenKeywords) {
     if (new RegExp(`\\b${item.key}\\b`, "i").test(raw)) {
+      violations.push(`Chứa ${item.label}`);
+    }
+  }
+
+  const forbiddenProjectPhrases = [
+    { pattern: /mục tiêu cuối dự án/i, label: "cụm từ 'mục tiêu cuối dự án'" },
+    { pattern: /trọng tâm giai đoạn/i, label: "cụm từ 'trọng tâm giai đoạn'" },
+    { pattern: /chủ dự án/i, label: "cụm từ 'chủ dự án'" },
+    { pattern: /đề án phát triển/i, label: "cụm từ 'đề án phát triển'" },
+  ];
+  for (const item of forbiddenProjectPhrases) {
+    if (item.pattern.test(raw)) {
       violations.push(`Chứa ${item.label}`);
     }
   }

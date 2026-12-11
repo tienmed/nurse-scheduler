@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
 import { checkCompetencyManagerAccess } from "@/lib/session";
-import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import {
+  computeAdaptivePlan,
+  computeCurrentBennerLevel,
+  computeSurveyCviSummary,
+  isWeekendSurveyWindowOpen,
+} from "@/lib/competency-framework";
+import {
+  getStaffPreviousScenarios,
   loadCompetencySnapshot,
   saveCompetencySurvey,
 } from "@/lib/competency-store";
+import { auditAndReplenishExistingSurvey } from "@/lib/competency-ai";
 import {
   assembleWeeklySurveyForParticipant,
   listWeeklySurveyParticipants,
@@ -52,6 +59,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({} as Record<string, unknown>));
     const targetStaffId = typeof body.staffId === "string" ? body.staffId : null;
     const force = Boolean(body.force);
+    const auditOnly = Boolean(body.auditOnly);
 
     const windowInfo = isWeekendSurveyWindowOpen();
     const weekKey = typeof body.weekKey === "string" && body.weekKey ? body.weekKey : windowInfo.weekKey;
@@ -73,20 +81,77 @@ export async function POST(request: Request) {
     const results: Array<{
       staffId: string;
       staffName: string;
-      status: "created" | "skipped_exists";
+      status: "created" | "audited" | "skipped_exists" | "kept_existing_cvi_failed";
+      surveyStatus?: string;
       generatedBy?: string;
+      cviPassedCount?: number;
+      totalQuestions?: number;
+      cviPassRate?: number;
+      borrowedCount?: number;
     }> = [];
 
     for (const participant of targetParticipants) {
       const existing = store.surveys.find(
         (s) => s.staffId === participant.id && s.weekKey === weekKey,
       );
+
+      // Nhánh 1: Chấm lại CVI / sinh bù cho bộ đề đã có (auditOnly hoặc bộ đang pending_cvi khi bấm Sinh sẵn)
+      if (existing && (auditOnly || (!force && existing.status === "pending_cvi"))) {
+        const historySummaries = store.summaries.filter((sm) => sm.staffId === participant.id);
+        participant.profile.currentBennerLevel = computeCurrentBennerLevel(
+          historySummaries,
+          participant.profile.anchorBennerLevel,
+        );
+        const plan = computeAdaptivePlan(historySummaries, 24);
+        const previousScenarios = getStaffPreviousScenarios(
+          store.surveys,
+          participant.id,
+          weekKey,
+        );
+        const reaudited = await auditAndReplenishExistingSurvey(
+          existing.questions,
+          participant.profile,
+          plan,
+          weekKey,
+          { previousScenarios },
+        );
+        const updatedSurvey = {
+          ...existing,
+          questions: reaudited.questions,
+          generatedBy: reaudited.generatedBy,
+          status:
+            existing.status === "in_progress" || existing.status === "completed"
+              ? existing.status
+              : reaudited.recommendedStatus,
+          updatedAt: new Date().toISOString(),
+        };
+        await saveCompetencySurvey(updatedSurvey);
+        results.push({
+          staffId: participant.id,
+          staffName: participant.name,
+          status: "audited",
+          surveyStatus: updatedSurvey.status,
+          generatedBy: updatedSurvey.generatedBy,
+          cviPassedCount: reaudited.cviSummary.passedCount,
+          totalQuestions: reaudited.cviSummary.totalQuestions,
+          cviPassRate: reaudited.cviSummary.passRate,
+          borrowedCount: reaudited.cviSummary.borrowedCount,
+        });
+        continue;
+      }
+
       if (existing && !force) {
+        const summary = computeSurveyCviSummary(existing.questions);
         results.push({
           staffId: participant.id,
           staffName: participant.name,
           status: "skipped_exists",
+          surveyStatus: existing.status,
           generatedBy: existing.generatedBy,
+          cviPassedCount: summary.passedCount,
+          totalQuestions: summary.totalQuestions,
+          cviPassRate: summary.passRate,
+          borrowedCount: summary.borrowedCount,
         });
         continue;
       }
@@ -101,12 +166,39 @@ export async function POST(request: Request) {
         projectDirection,
       });
 
+      const summary = computeSurveyCviSummary(survey.questions);
+
+      // Bảo toàn đề cũ nếu nhân sự đang làm dở/hoàn tất mà bộ mới bị pending_cvi (tránh hỏng dữ liệu)
+      if (
+        existing &&
+        (existing.status === "in_progress" || existing.status === "completed") &&
+        survey.status === "pending_cvi"
+      ) {
+        results.push({
+          staffId: participant.id,
+          staffName: participant.name,
+          status: "kept_existing_cvi_failed",
+          surveyStatus: existing.status,
+          generatedBy: survey.generatedBy,
+          cviPassedCount: summary.passedCount,
+          totalQuestions: summary.totalQuestions,
+          cviPassRate: summary.passRate,
+          borrowedCount: summary.borrowedCount,
+        });
+        continue;
+      }
+
       await saveCompetencySurvey(survey);
       results.push({
         staffId: participant.id,
         staffName: participant.name,
         status: "created",
+        surveyStatus: survey.status,
         generatedBy: survey.generatedBy,
+        cviPassedCount: summary.passedCount,
+        totalQuestions: summary.totalQuestions,
+        cviPassRate: summary.passRate,
+        borrowedCount: summary.borrowedCount,
       });
     }
 
@@ -114,7 +206,10 @@ export async function POST(request: Request) {
       ok: true,
       weekKey,
       totalProcessed: results.length,
-      createdCount: results.filter((r) => r.status === "created").length,
+      createdCount: results.filter((r) => r.status === "created" || r.status === "audited").length,
+      readyCount: results.filter((r) => r.surveyStatus === "ready").length,
+      pendingCviCount: results.filter((r) => r.surveyStatus === "pending_cvi").length,
+      keptExistingCount: results.filter((r) => r.status === "kept_existing_cvi_failed").length,
       results,
     });
   } catch (error) {

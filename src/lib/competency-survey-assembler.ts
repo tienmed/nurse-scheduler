@@ -50,7 +50,11 @@ export type WeeklySurveyQuestionGenerator = (
     previousScenarios: string[];
     projectDirection: ProjectOwnerDirection;
   },
-) => Promise<{ questions: CompetencyQuestion[]; generatedBy: string }>;
+) => Promise<{
+  questions: CompetencyQuestion[];
+  generatedBy: string;
+  recommendedStatus?: "ready" | "pending_cvi";
+}>;
 
 function mapOrientationTargetItems(
   items: Array<{ positionId: string; positionName: string }> | undefined,
@@ -226,7 +230,7 @@ export async function assembleWeeklySurveyForParticipant(
   const plan = computeAdaptivePlan(historySummaries, input.questionCount ?? 24);
   const generator = input.generator ?? generatePersonalizedSurveyQuestions;
 
-  const { questions, generatedBy } = await generator(
+  const { questions, generatedBy, recommendedStatus } = await generator(
     profile,
     plan,
     weekKey,
@@ -249,7 +253,7 @@ export async function assembleWeeklySurveyForParticipant(
     accumulatedHours: profile.accumulatedHours,
     focusDomains: plan.weakDomains,
     questions,
-    status: "ready",
+    status: recommendedStatus ?? "ready",
     generatedBy,
     createdAt: existingSurvey?.createdAt || nowIso,
     updatedAt: nowIso,
