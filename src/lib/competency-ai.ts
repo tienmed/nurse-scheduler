@@ -612,8 +612,33 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
       };
     };
 
-    // Chạy song song 6/6 chuyên gia độc lập cho 1 câu hỏi (~1.2k ký tự, rất nhẹ cho GPU nội viện)
-    const expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpert));
+    const runOneExpertWithRetry = async (
+      expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number],
+    ) => {
+      const first = await runOneExpert(expert);
+      if (first || options?.transport?.kind === "fake") return first;
+      await new Promise((r) => setTimeout(r, 800));
+      return runOneExpert(expert);
+    };
+
+    // Ghép cặp 1 chuyên gia qwen3 + 1 chuyên gia gemma4 chạy tuần tự từng cặp (concurrency = 1 mỗi server GPU)
+    // để triệt tiêu hoàn toàn nghẽn hàng đợi trên máy chủ nội viện và bảo đảm 6/6 chuyên gia phản hồi ổn định.
+    let expertCalls: Array<Awaited<ReturnType<typeof runOneExpert>>>;
+    if (options?.transport?.kind === "fake") {
+      expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpert));
+    } else {
+      const qwenExperts = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel === "qwen3");
+      const gemmaExperts = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel !== "qwen3");
+      const pairCount = Math.max(qwenExperts.length, gemmaExperts.length);
+      expertCalls = [];
+      for (let pi = 0; pi < pairCount; pi++) {
+        const pair = [qwenExperts[pi], gemmaExperts[pi]].filter(
+          (e): e is (typeof INDEPENDENT_6_EXPERT_PANEL)[number] => Boolean(e),
+        );
+        const pairRes = await Promise.all(pair.map(runOneExpertWithRetry));
+        expertCalls.push(...pairRes);
+      }
+    }
 
     const validExperts = expertCalls.filter(
       (x): x is NonNullable<typeof x> => x !== null,
