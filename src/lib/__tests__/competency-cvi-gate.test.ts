@@ -5,6 +5,7 @@ import {
   extractExpertFeedbackNotes,
   generatePersonalizedSurveyQuestions,
   rewriteFailedQuestionFromExpertNotes,
+  rewriteQuestionForRedTeamBias,
   SJT_CRAFTING_BEST_PRACTICES,
 } from "@/lib/competency-ai";
 import {
@@ -16,6 +17,8 @@ import {
   computeSurveyCviSummary,
   EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
   isQuestionCviPassed,
+  isQuestionRedTeamBlocked,
+  resolveQuestionRedTeamSeverity,
   stripBennerLevels,
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
@@ -787,5 +790,203 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(res.cviSummary.passedCount).toBe(EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT);
     expect(res.cviSummary.meetsOfficialThreshold).toBe(true);
     expect(res.recommendedStatus).toBe("ready");
+  });
+
+  it("blocks CVI when Expert #6 scores <= 2 or returns blocking severity, while keeping advisory warnings passed", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const sampleQuestions = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
+
+    // Câu 0: 5 CG Pha 1 chấm 4, #6 chấm 2 (blocking) -> I-CVI 0.83 NHƯNG redTeamBlocked = true -> FAIL
+    // Câu 1: 5 CG Pha 1 chấm 4, #6 chấm 3 với redTeamSeverity = "blocking" -> FAIL
+    // Câu 2: 5 CG Pha 1 chấm 4, #6 chấm 3 với redTeamSeverity = "advisory" + flag nhẹ -> PASS (có lưu ý #6)
+    const transport = createFakeLocalTier1Transport((req) => {
+      const isRedTeam = req.systemPrompt.includes("Red-Team");
+      const qIdx = sampleQuestions.findIndex((q) => req.userPrompt.includes(q.scenario));
+      if (!isRedTeam) {
+        return JSON.stringify({
+          evidence: "Phù hợp thực hành ngoại trú.",
+          score: 4,
+        });
+      }
+      if (qIdx === 0) {
+        return JSON.stringify({
+          evidence: "Phương án B5 dài gấp đôi B1, lộ manh mối đáp án rõ rệt.",
+          score: 2,
+          redTeamFlag: "Cueing lộ đáp án rõ ở phương án B5.",
+          redTeamSeverity: "blocking",
+        });
+      }
+      if (qIdx === 1) {
+        return JSON.stringify({
+          evidence: "Diễn đạt thiên lệch mạnh về 1 phương án.",
+          score: 3,
+          redTeamFlag: "Thiên kiến dẫn dắt nghiêm trọng cần viết lại.",
+          redTeamSeverity: "blocking",
+        });
+      }
+      return JSON.stringify({
+        evidence: "Cân bằng tốt, chỉ nên rút gọn nhẹ 1 phương án cho đồng đều.",
+        score: 3,
+        redTeamFlag: "Phương án B4 hơi dài hơn nhẹ khoảng 5 từ.",
+        redTeamSeverity: "advisory",
+      });
+    });
+
+    const result = await evaluateQuestionsWith6ExpertCvi(sampleQuestions, profile, {
+      weekKey: "2026-12-07",
+      transport,
+      skipActivityLog: true,
+    });
+
+    const [q0, q1, q2] = result.auditedQuestions;
+    expect(q0.cviAudit?.iCvi).toBe(0.83);
+    expect(q0.cviAudit?.redTeamSeverity).toBe("blocking");
+    expect(q0.cviAudit?.redTeamBlocked).toBe(true);
+    expect(q0.cviAudit?.passed).toBe(false);
+    expect(q0.cviAudit?.status).toBe("failed");
+
+    expect(q1.cviAudit?.redTeamSeverity).toBe("blocking");
+    expect(q1.cviAudit?.redTeamBlocked).toBe(true);
+    expect(q1.cviAudit?.passed).toBe(false);
+
+    expect(q2.cviAudit?.redTeamSeverity).toBe("advisory");
+    expect(q2.cviAudit?.redTeamBlocked).toBe(false);
+    expect(q2.cviAudit?.passed).toBe(true);
+    expect(q2.cviAudit?.redTeamResolution).toBe("open");
+
+    const summary = computeSurveyCviSummary(result.auditedQuestions);
+    expect(summary.passedCount).toBe(1);
+    expect(summary.failedCount).toBe(2);
+    expect(summary.redTeamBlockedCount).toBe(2);
+    expect(summary.redTeamAdvisoryCount).toBe(1);
+  });
+
+  it("infers legacy Expert #6 severity safely when redTeamSeverity is missing on older Sheets data", () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const [base0, base1] = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 2);
+    const now = new Date().toISOString();
+
+    const legacyBlocked = {
+      ...base0,
+      redTeamFlag: "Cueing lộ đáp án",
+      cviAudit: {
+        iCvi: 0.83,
+        passed: true,
+        approvedExperts: 5,
+        totalResponded: 6,
+        coreAllApproved: true,
+        status: "passed" as const,
+        expertScores: [
+          {
+            expertId: "independent_red_team",
+            expertName: "Red-Team",
+            isCore: false,
+            modelUsed: "gemma4" as const,
+            score: 2 as const,
+            evidence: "Lộ đáp án rõ",
+          },
+        ],
+        auditedAt: now,
+      },
+    };
+    const legacyAdvisory = {
+      ...base1,
+      redTeamFlag: "Góp ý rút gọn nhẹ 1 phương án",
+      cviAudit: {
+        iCvi: 1,
+        passed: true,
+        approvedExperts: 6,
+        totalResponded: 6,
+        coreAllApproved: true,
+        status: "passed" as const,
+        expertScores: [
+          {
+            expertId: "independent_red_team",
+            expertName: "Red-Team",
+            isCore: false,
+            modelUsed: "gemma4" as const,
+            score: 3 as const,
+            evidence: "Ổn, góp ý nhẹ",
+          },
+        ],
+        auditedAt: now,
+      },
+    };
+
+    expect(resolveQuestionRedTeamSeverity(legacyBlocked)).toBe("blocking");
+    expect(isQuestionRedTeamBlocked(legacyBlocked)).toBe(true);
+    expect(resolveQuestionRedTeamSeverity(legacyAdvisory)).toBe("advisory");
+    expect(isQuestionRedTeamBlocked(legacyAdvisory)).toBe(false);
+  });
+
+  it("rewrites an advisory Red-Team question preserving core scenario and marks it rewritten_cleared", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const base = buildFallbackQuestions(profile, plan, "2026-12-07")[0];
+    const advisoryQuestion = {
+      ...base,
+      redTeamFlag: "Phương án B5 hơi dài hơn các phương án khác.",
+      cviAudit: {
+        iCvi: 1,
+        passed: true,
+        approvedExperts: 6,
+        totalResponded: 6,
+        coreAllApproved: true,
+        status: "passed" as const,
+        redTeamSeverity: "advisory" as const,
+        redTeamBlocked: false,
+        redTeamResolution: "open" as const,
+        expertScores: [
+          {
+            expertId: "independent_red_team",
+            expertName: "Red-Team",
+            isCore: false,
+            modelUsed: "gemma4" as const,
+            score: 3 as const,
+            evidence: "Hơi lệch độ dài phương án B5.",
+          },
+        ],
+        auditedAt: new Date().toISOString(),
+      },
+    };
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.systemPrompt.includes("VIẾT LẠI câu chữ")) {
+        return JSON.stringify([
+          {
+            domainCode: base.domainCode,
+            positionScope: base.positionScope,
+            positionName: base.positionName,
+            scenario: base.scenario,
+            prompt: base.prompt,
+            sourceRef: base.sourceRef,
+            options: base.options.map((o) => ({
+              bennerLevel: o.bennerLevel,
+              text: `${o.text.slice(0, 95)} (đã cân chỉnh đều độ dài).`,
+            })),
+          },
+        ]);
+      }
+      return JSON.stringify({
+        evidence: "Cân bằng độ dài và không còn dấu hiệu cueing.",
+        score: 4,
+        redTeamFlag: "",
+        redTeamSeverity: "none",
+      });
+    });
+
+    const res = await rewriteQuestionForRedTeamBias(advisoryQuestion, profile, "2026-12-07", {
+      transport,
+      maxRewriteAttempts: 1,
+      skipActivityLog: true,
+    });
+
+    expect(res.cleared).toBe(true);
+    expect(res.question.cviAudit?.passed).toBe(true);
+    expect(res.question.cviAudit?.redTeamSeverity).toBe("none");
+    expect(res.question.cviAudit?.redTeamResolution).toBe("rewritten_cleared");
+    expect(res.question.redTeamFlag).toBeUndefined();
   });
 });

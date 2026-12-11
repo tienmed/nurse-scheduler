@@ -173,9 +173,13 @@ function serializeSurveyQuestionsPayload(
           totalResponded: q.cviAudit.totalResponded,
           coreAllApproved: q.cviAudit.coreAllApproved,
           status: q.cviAudit.status,
+          redTeamSeverity: q.cviAudit.redTeamSeverity,
+          redTeamBlocked: q.cviAudit.redTeamBlocked || undefined,
+          redTeamResolution: q.cviAudit.redTeamResolution,
           borrowedFromGroup: q.cviAudit.borrowedFromGroup,
           borrowedFromPositionName: q.cviAudit.borrowedFromPositionName?.slice(0, 35),
           manualReviewRequired: q.cviAudit.manualReviewRequired || undefined,
+          manualDecision: q.cviAudit.manualDecision,
           expertScores: [],
           auditedAt: q.cviAudit.auditedAt ? q.cviAudit.auditedAt.slice(0, 10) : "",
         }

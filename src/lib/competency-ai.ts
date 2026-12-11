@@ -12,6 +12,7 @@ import type {
   QuestionCviAudit,
   QuestionExpertCviScore,
   RedTeamAuditResult,
+  RedTeamQuestionSeverity,
   StrategicQuestionKind,
   SurveyCviSummary,
 } from "@/lib/types";
@@ -39,8 +40,10 @@ import {
   computeSurveyCviSummary,
   getWeeklyStrategicQuestionKind,
   isQuestionCviPassed,
+  isQuestionRedTeamBlocked,
   isStrategicQuestion,
   POSITION_GROUP_CORE_FOCUS,
+  resolveQuestionRedTeamSeverity,
   shuffleOptionsDeterministic,
   type AdaptiveSurveyPlan,
   type StaffPositionMatrix,
@@ -560,13 +563,18 @@ export async function evaluateQuestionsWith6ExpertCvi(
       score: 1 | 2 | 3 | 4;
       note: string;
       redTeamFlag: string;
+      redTeamSeverity: RedTeamQuestionSeverity;
     } | null> => {
       const isRedTeam = expert.expertId === "independent_red_team";
       const formatInstruction = isRedTeam
         ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (1 CÂU SJT NGOẠI TRÚ):
 Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án (cueing), cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
-Nếu câu có dấu hiệu cueing/thiên kiến/lệch độ dài, ghi ngắn cảnh báo vào "redTeamFlag" (để "" nếu không có).
-Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng <=35 từ","score":1|2|3|4,"redTeamFlag":""}. Không viết thêm lời dẫn.`
+Phân loại "redTeamSeverity" theo 3 mức rõ ràng:
+- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có cueing lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), dẫn dắt lộ liễu hoặc sai phạm vi/mặt bằng nghiêm trọng.
+- "advisory" (lưu ý nhẹ, không chặn CVI): khi điểm 3..4 nhưng có góp ý tinh chỉnh nhẹ câu chữ/cân bằng phương án.
+- "none": không phát hiện thiên kiến (để "redTeamFlag": "").
+Nếu có cảnh báo ("blocking" hoặc "advisory"), ghi ngắn gọn lý do vào "redTeamFlag".
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng <=35 từ","score":1|2|3|4,"redTeamFlag":"","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
         : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT NGOẠI TRÚ:
 Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (mức độ sát thực tế lâm sàng, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu sai thực tế/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro <=35 từ","score":1|2|3|4}. Không viết thêm lời dẫn.`;
@@ -598,6 +606,24 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
         return null;
       }
 
+      const rawRtFlag = isRedTeam
+        ? String(record.redTeamFlag || "")
+            .trim()
+            .slice(0, 220)
+        : "";
+      const rawRtSeverity = isRedTeam
+        ? String(record.redTeamSeverity || "")
+            .trim()
+            .toLowerCase()
+        : "none";
+      const parsedRtSeverity: RedTeamQuestionSeverity = !isRedTeam
+        ? "none"
+        : rounded <= 2 || rawRtSeverity === "blocking"
+          ? "blocking"
+          : rawRtSeverity === "advisory" || Boolean(rawRtFlag)
+            ? "advisory"
+            : "none";
+
       return {
         expert,
         modelUsed: res.modelUsed,
@@ -605,11 +631,8 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
         note: String(record.evidence || "")
           .trim()
           .slice(0, 220),
-        redTeamFlag: isRedTeam
-          ? String(record.redTeamFlag || "")
-              .trim()
-              .slice(0, 220)
-          : "",
+        redTeamFlag: rawRtFlag,
+        redTeamSeverity: parsedRtSeverity,
       };
     };
 
@@ -670,6 +693,7 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
     let agreeCount = 0;
     let coreAllApproved = coreRespondedCount === 3;
     let rtFlag = "";
+    let rtSeverity: RedTeamQuestionSeverity = "none";
 
     for (const item of validExperts) {
       if (item.score >= 3) {
@@ -677,20 +701,28 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
       } else if (item.expert.isCore) {
         coreAllApproved = false;
       }
-      if (item.expert.expertId === "independent_red_team" && item.redTeamFlag) {
-        rtFlag = item.redTeamFlag;
+      if (item.expert.expertId === "independent_red_team") {
+        rtSeverity = item.redTeamSeverity;
+        if (item.redTeamFlag) {
+          rtFlag = item.redTeamFlag;
+        } else if (rtSeverity === "blocking") {
+          rtFlag =
+            item.note ||
+            "Chuyên gia #6 chấm <= 2/4 do phát hiện dấu hiệu thiên kiến hoặc lộ manh mối đáp án (cueing).";
+        }
       }
     }
 
     const iCvi =
       respondedCount > 0 ? Math.round((agreeCount / respondedCount) * 100) / 100 : 0;
-    const passed = questionPanelValid && coreAllApproved && iCvi >= 0.83;
+    const redTeamBlocked = rtSeverity === "blocking";
+    const passed = questionPanelValid && coreAllApproved && iCvi >= 0.83 && !redTeamBlocked;
 
     if (questionPanelValid) {
       cviSum += iCvi;
       cviCount++;
     }
-    if (rtFlag) {
+    if (rtFlag || rtSeverity !== "none") {
       redTeamFlaggedCount++;
     }
 
@@ -701,6 +733,9 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
       totalResponded: respondedCount,
       coreAllApproved,
       status: !questionPanelValid ? "pending_review" : passed ? "passed" : "failed",
+      redTeamSeverity: rtSeverity,
+      redTeamBlocked,
+      redTeamResolution: rtSeverity === "none" ? undefined : "open",
       borrowedFromGroup: q.cviAudit?.borrowedFromGroup,
       borrowedFromPositionName: q.cviAudit?.borrowedFromPositionName,
       expertScores,
@@ -842,6 +877,11 @@ function isBetterCviAudit(
   if (!bestAudit) return true;
   if (candAudit.passed && !bestAudit.passed) return true;
   if (!candAudit.passed && bestAudit.passed) return false;
+  const severityRank = (s: RedTeamQuestionSeverity) =>
+    s === "none" ? 2 : s === "advisory" ? 1 : 0;
+  const candRtRank = severityRank(resolveQuestionRedTeamSeverity(candidate));
+  const bestRtRank = severityRank(resolveQuestionRedTeamSeverity(currentBest));
+  if (candRtRank !== bestRtRank) return candRtRank > bestRtRank;
   if (candAudit.coreAllApproved && !bestAudit.coreAllApproved) return true;
   if (!candAudit.coreAllApproved && bestAudit.coreAllApproved) return false;
   if (candAudit.iCvi !== bestAudit.iCvi) return candAudit.iCvi > bestAudit.iCvi;
@@ -849,7 +889,7 @@ function isBetterCviAudit(
 }
 
 /**
- * [QWEN3] Tự động viết lại 1 câu hỏi chưa đạt I-CVI (GIỮ NGUYÊN tình huống lõi)
+ * [QWEN3] Tự động viết lại 1 câu hỏi chưa đạt I-CVI hoặc bị cảnh báo thiên kiến #6 (GIỮ NGUYÊN tình huống lõi)
  * dựa trên kinh nghiệm soạn thảo SJT chuẩn hóa + ghi chú độc lập của 6 chuyên gia,
  * sau đó đưa chấm mù lại qua Hội đồng 6 chuyên gia (tối đa maxRewriteAttempts vòng).
  */
@@ -862,6 +902,10 @@ export async function rewriteFailedQuestionFromExpertNotes(
     maxRewriteAttempts?: number;
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
+    /** Cho phép viết lại cả câu đã passed nhưng mang lưu ý nhẹ/cảnh báo từ Chuyên gia #6 */
+    allowRedTeamAdvisory?: boolean;
+    /** Ghi chú bổ sung của Quản lý (nếu kích hoạt tay từ Dashboard) */
+    managerNote?: string;
     onRewriteAttempt?: (
       rewrittenQuestion: CompetencyQuestion,
       attempt: number,
@@ -874,11 +918,17 @@ export async function rewriteFailedQuestionFromExpertNotes(
   attemptsUsed: number;
   needsManualDecision: boolean;
 }> {
+  const rtSeverity = resolveQuestionRedTeamSeverity(failedQuestion);
+  const canRewriteRedTeam =
+    options?.allowRedTeamAdvisory === true && rtSeverity !== "none";
+  const isBlockedLegacy = isQuestionRedTeamBlocked(failedQuestion);
   if (
     isStrategicQuestion(failedQuestion) ||
-    failedQuestion.cviAudit?.passed === true ||
-    failedQuestion.cviAudit?.manualDecision === "accepted" ||
-    failedQuestion.cviAudit?.status !== "failed"
+    (!canRewriteRedTeam &&
+      !isBlockedLegacy &&
+      (failedQuestion.cviAudit?.passed === true ||
+        failedQuestion.cviAudit?.manualDecision === "accepted" ||
+        failedQuestion.cviAudit?.status !== "failed"))
   ) {
     return {
       question: failedQuestion,
@@ -906,6 +956,9 @@ export async function rewriteFailedQuestionFromExpertNotes(
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     attemptsUsed = attempt;
     const feedbackNotes = extractExpertFeedbackNotes(workingQuestion);
+    if (options?.managerNote && options.managerNote.trim()) {
+      feedbackNotes.unshift(`[Yêu cầu bổ sung của Quản lý]: ${options.managerNote.trim()}`);
+    }
     const notesBlock =
       feedbackNotes.length > 0
         ? feedbackNotes.map((n, idx) => `  ${idx + 1}. ${n}`).join("\n")
@@ -1017,10 +1070,17 @@ export async function rewriteFailedQuestionFromExpertNotes(
       lastNotesSummary = notesSummary;
     }
 
+    const candRtSeverity = resolveQuestionRedTeamSeverity(auditedCandidate);
+    const clearedRedTeam =
+      rtSeverity !== "none" && candRtSeverity === "none" && auditedCandidate.cviAudit.passed;
     const enrichedCandidate: CompetencyQuestion = {
       ...auditedCandidate,
       cviAudit: {
         ...auditedCandidate.cviAudit,
+        redTeamResolution: clearedRedTeam
+          ? "rewritten_cleared"
+          : auditedCandidate.cviAudit.redTeamResolution,
+        redTeamResolvedAt: clearedRedTeam ? new Date().toISOString() : undefined,
         borrowedFromGroup:
           failedQuestion.cviAudit?.borrowedFromGroup ??
           auditedCandidate.cviAudit.borrowedFromGroup,
@@ -1044,7 +1104,10 @@ export async function rewriteFailedQuestionFromExpertNotes(
       improved = true;
     }
 
-    if (bestQuestion.cviAudit?.passed === true) {
+    if (
+      bestQuestion.cviAudit?.passed === true &&
+      (!canRewriteRedTeam || resolveQuestionRedTeamSeverity(bestQuestion) === "none")
+    ) {
       break;
     }
     if (!reaudit.panelRespondedSufficiently) {
@@ -1083,6 +1146,46 @@ export async function rewriteFailedQuestionFromExpertNotes(
     improved,
     attemptsUsed,
     needsManualDecision,
+  };
+}
+
+/**
+ * [QWEN3] Tinh chỉnh 1 câu hỏi theo cảnh báo thiên kiến của Chuyên gia #6 (advisory hoặc blocking),
+ * giữ nguyên tình huống lõi, gỡ cueing/lệch độ dài và chấm mù lại qua Hội đồng 6 chuyên gia.
+ */
+export async function rewriteQuestionForRedTeamBias(
+  question: CompetencyQuestion,
+  profile: StaffPositionMatrix,
+  weekKey: string,
+  options?: {
+    previousScenarios?: string[];
+    maxRewriteAttempts?: number;
+    managerNote?: string;
+    transport?: LocalTier1AiTransport;
+    skipActivityLog?: boolean;
+  },
+): Promise<{
+  question: CompetencyQuestion;
+  cleared: boolean;
+  improved: boolean;
+  attemptsUsed: number;
+}> {
+  const result = await rewriteFailedQuestionFromExpertNotes(question, profile, weekKey, {
+    previousScenarios: options?.previousScenarios,
+    maxRewriteAttempts: options?.maxRewriteAttempts ?? 1,
+    managerNote: options?.managerNote,
+    transport: options?.transport,
+    skipActivityLog: options?.skipActivityLog ?? true,
+    allowRedTeamAdvisory: true,
+  });
+  const cleared =
+    result.question.cviAudit?.passed === true &&
+    resolveQuestionRedTeamSeverity(result.question) === "none";
+  return {
+    question: result.question,
+    cleared,
+    improved: result.improved,
+    attemptsUsed: result.attemptsUsed,
   };
 }
 
@@ -1642,9 +1745,13 @@ export async function auditAndReplenishExistingSurvey(
   remainingWorkCount: number;
   replenishedCount: number;
 }> {
-  const alreadyPassed = existingQuestions.filter((q) => isQuestionCviPassed(q));
+  const alreadyPassed = existingQuestions.filter(
+    (q) => isQuestionCviPassed(q) && !isQuestionRedTeamBlocked(q),
+  );
   const alreadyFailed = existingQuestions.filter(
-    (q) => q.cviAudit?.status === "failed" && !isQuestionCviPassed(q),
+    (q) =>
+      (q.cviAudit?.status === "failed" && !isQuestionCviPassed(q)) ||
+      isQuestionRedTeamBlocked(q),
   );
   const isIncremental =
     typeof options?.maxQuestionsPerCall === "number" && options.maxQuestionsPerCall > 0;

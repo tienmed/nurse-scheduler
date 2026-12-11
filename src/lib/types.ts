@@ -240,15 +240,26 @@ export interface QuestionExpertCviScore {
   evidence: string;
 }
 
+export type RedTeamQuestionSeverity = "none" | "advisory" | "blocking";
+export type RedTeamResolution = "open" | "acknowledged" | "rewritten_cleared";
+
 export interface QuestionCviAudit {
   /** Điểm I-CVI (0..1, làm tròn 2 chữ số, VD 0.83 = 5/6, 1.00 = 6/6) */
   iCvi: number;
-  /** Đạt chuẩn khi iCvi >= 0.83 && coreAllApproved && totalResponded >= 5 */
+  /** Đạt chuẩn khi iCvi >= 0.83 && coreAllApproved && totalResponded >= 5 && !redTeamBlocked */
   passed: boolean;
   approvedExperts: number;
   totalResponded: number;
   coreAllApproved: boolean;
   status: "passed" | "failed" | "pending_review";
+  /** Phân tầng cảnh báo từ Chuyên gia #6 (Red-Team): none | advisory (lưu ý nhẹ) | blocking (nghiêm trọng, chặn CVI) */
+  redTeamSeverity?: RedTeamQuestionSeverity;
+  /** True khi Chuyên gia #6 chấm <= 2 hoặc đánh severity = "blocking" -> chặn đạt chuẩn CVI */
+  redTeamBlocked?: boolean;
+  /** Trạng thái xử lý cảnh báo #6 của Quản lý / hệ thống tự viết lại */
+  redTeamResolution?: RedTeamResolution;
+  redTeamResolvedAt?: string;
+  redTeamResolutionNote?: string;
   /** Nếu câu hỏi được vay mượn từ vị trí liên quan để đủ số lượng đạt CVI */
   borrowedFromGroup?: string;
   borrowedFromPositionName?: string;
@@ -278,6 +289,10 @@ export interface SurveyCviSummary {
   manualReviewCount?: number;
   /** Số câu đã được Quản lý chấp nhận thủ công */
   manualAcceptedCount?: number;
+  /** Số câu bị Chuyên gia #6 chặn CVI (thiên kiến nghiêm trọng chưa xử lý/duyệt) */
+  redTeamBlockedCount?: number;
+  /** Số câu Đạt CVI nhưng có lưu ý nhẹ từ Chuyên gia #6 chưa bấm xử lý */
+  redTeamAdvisoryCount?: number;
   /** Tỉ lệ câu đạt I-CVI >= 0.83 (0..1, VD 0.92 = 92%) */
   passRate: number;
   avgICvi: number | null;

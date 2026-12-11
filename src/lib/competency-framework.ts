@@ -10,6 +10,7 @@ import type {
   ExternalSubscriber,
   Position,
   PublicCompetencyQuestion,
+  RedTeamQuestionSeverity,
   StaffMember,
   StaffStrategicProfile,
   StrategicQuestionKind,
@@ -1392,16 +1393,60 @@ export function computeRadarFromResponses(
 export const EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT = 25;
 
 /**
+ * [QWEN3] Suy luận mức độ cảnh báo thiên kiến của Chuyên gia #6 (Red-Team)
+ * với khả năng tương thích ngược 100% cho dữ liệu CVI cũ trên Google Sheets:
+ * - "blocking": #6 chấm <= 2 HOẶC redTeamSeverity === "blocking" HOẶC redTeamBlocked === true.
+ * - "advisory": #6 chấm >= 3 nhưng có cờ redTeamFlag (hoặc redTeamSeverity === "advisory").
+ * - "none": không có cảnh báo thiên kiến.
+ */
+export function resolveQuestionRedTeamSeverity(
+  q: Pick<CompetencyQuestion, "cviAudit" | "redTeamFlag">,
+): RedTeamQuestionSeverity {
+  const audit = q.cviAudit;
+  const rtExpert = audit?.expertScores?.find(
+    (es) => es.expertId === "independent_red_team",
+  );
+  if (
+    audit?.redTeamBlocked === true ||
+    audit?.redTeamSeverity === "blocking" ||
+    (rtExpert && rtExpert.score <= 2)
+  ) {
+    return "blocking";
+  }
+  if (
+    audit?.redTeamSeverity === "advisory" ||
+    Boolean(q.redTeamFlag && q.redTeamFlag.trim())
+  ) {
+    return "advisory";
+  }
+  return "none";
+}
+
+/**
+ * True khi câu hỏi đang bị chặn CVI do thiên kiến nghiêm trọng từ Chuyên gia #6
+ * và chưa được Quản lý chấp nhận thủ công.
+ */
+export function isQuestionRedTeamBlocked(
+  q: Pick<CompetencyQuestion, "cviAudit" | "redTeamFlag">,
+): boolean {
+  const audit = q.cviAudit;
+  if (audit?.manualDecision === "accepted") return false;
+  if (audit?.redTeamResolution === "rewritten_cleared") return false;
+  return resolveQuestionRedTeamSeverity(q) === "blocking";
+}
+
+/**
  * Một câu hỏi được xem là ĐẠT CVI khi:
- * - Hội đồng 6 chuyên gia chấm đạt (`passed === true && status === "passed"`), HOẶC
+ * - Hội đồng 6 chuyên gia chấm đạt (`passed === true && status === "passed"` và không bị `redTeamBlocked`), HOẶC
  * - Câu chưa đạt CVI nhưng đã được Quản lý duyệt thủ công (`manualDecision === "accepted"`).
  */
 export function isQuestionCviPassed(
-  q: Pick<CompetencyQuestion, "cviAudit">,
+  q: Pick<CompetencyQuestion, "cviAudit" | "redTeamFlag">,
 ): boolean {
   const audit = q.cviAudit;
   if (!audit) return false;
   if (audit.manualDecision === "accepted") return true;
+  if (audit.redTeamBlocked === true) return false;
   return audit.passed === true && audit.status === "passed";
 }
 
@@ -1422,6 +1467,8 @@ export function computeSurveyCviSummary(
   let rewrittenCount = 0;
   let manualReviewCount = 0;
   let manualAcceptedCount = 0;
+  let redTeamBlockedCount = 0;
+  let redTeamAdvisoryCount = 0;
   let cviSum = 0;
   let cviEvaluatedCount = 0;
 
@@ -1432,6 +1479,16 @@ export function computeSurveyCviSummary(
     }
     if ((audit?.rewriteCount ?? 0) > 0) {
       rewrittenCount++;
+    }
+    const rtSeverity = resolveQuestionRedTeamSeverity(q);
+    const isRtResolved =
+      audit?.manualDecision === "accepted" ||
+      audit?.redTeamResolution === "acknowledged" ||
+      audit?.redTeamResolution === "rewritten_cleared";
+    if (rtSeverity === "blocking" && !isRtResolved) {
+      redTeamBlockedCount++;
+    } else if (rtSeverity === "advisory" && !isRtResolved) {
+      redTeamAdvisoryCount++;
     }
     if (audit?.manualDecision === "accepted") {
       manualAcceptedCount++;
@@ -1469,6 +1526,8 @@ export function computeSurveyCviSummary(
     rewrittenCount,
     manualReviewCount,
     manualAcceptedCount,
+    redTeamBlockedCount,
+    redTeamAdvisoryCount,
     passRate,
     avgICvi,
     meetsOfficialThreshold: totalQuestions > 0 && passRate > 0.8,

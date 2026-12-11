@@ -78,6 +78,7 @@ async function main() {
     computeSurveyCviSummary,
     EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
     isQuestionCviPassed,
+    isQuestionRedTeamBlocked,
     isWeekendSurveyWindowOpen,
   } = await import("../src/lib/competency-framework.ts");
   const {
@@ -118,10 +119,10 @@ async function main() {
     if (isFailedOnly) {
       const pendingFailedCount = existing.questions.filter(
         (q) =>
-          q.cviAudit?.status === "failed" &&
-          !isQuestionCviPassed(q) &&
-          q.cviAudit.manualDecision !== "rejected" &&
-          !(q.cviAudit.manualReviewRequired && (q.cviAudit.rewriteCount ?? 0) >= maxRewriteAttempts),
+          ((q.cviAudit?.status === "failed" && !isQuestionCviPassed(q)) ||
+            isQuestionRedTeamBlocked(q)) &&
+          q.cviAudit?.manualDecision !== "rejected" &&
+          !(q.cviAudit?.manualReviewRequired && (q.cviAudit.rewriteCount ?? 0) >= maxRewriteAttempts),
       ).length;
       if (pendingFailedCount === 0) {
         console.log(

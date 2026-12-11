@@ -12,6 +12,7 @@ import {
   isWeekendSurveyWindowOpen,
   isExternalWithoutInternalBhyt,
   resolveExternalNurseProfile,
+  resolveQuestionRedTeamSeverity,
   resolveStaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
@@ -29,6 +30,7 @@ import {
 import {
   consultStaffOrientationWithExpertPanel,
   regenerateSingleQuestionWithAI,
+  rewriteQuestionForRedTeamBias,
 } from "@/lib/competency-ai";
 import {
   computeStaffParticipation,
@@ -665,6 +667,20 @@ export async function POST(request: Request) {
           totalResponded: prevAudit?.totalResponded ?? 0,
           coreAllApproved: prevAudit?.coreAllApproved ?? false,
           status: "passed",
+          redTeamSeverity: prevAudit?.redTeamSeverity,
+          redTeamBlocked: false,
+          redTeamResolution:
+            prevAudit?.redTeamSeverity && prevAudit.redTeamSeverity !== "none"
+              ? "acknowledged"
+              : prevAudit?.redTeamResolution,
+          redTeamResolvedAt:
+            prevAudit?.redTeamSeverity && prevAudit.redTeamSeverity !== "none"
+              ? nowIso
+              : prevAudit?.redTeamResolvedAt,
+          redTeamResolutionNote:
+            prevAudit?.redTeamSeverity && prevAudit.redTeamSeverity !== "none"
+              ? note || "Quản lý chấp nhận thủ công sau cảnh báo thiên kiến #6."
+              : prevAudit?.redTeamResolutionNote,
           borrowedFromGroup: prevAudit?.borrowedFromGroup,
           borrowedFromPositionName: prevAudit?.borrowedFromPositionName,
           rewriteCount: prevAudit?.rewriteCount,
@@ -734,6 +750,112 @@ export async function POST(request: Request) {
         ok: true,
         removedIndex: questionIndex,
         totalQuestions: remainingQuestions.length,
+        surveyStatus: nextStatus,
+        cviSummary,
+      });
+    }
+
+    if (action === "acknowledge_red_team_flag") {
+      if (survey.status === "in_progress" || survey.status === "completed") {
+        return NextResponse.json(
+          { ok: false, error: "Bộ khảo sát đang làm hoặc đã hoàn tất, không thể chỉnh sửa." },
+          { status: 409 },
+        );
+      }
+      const targetQ = survey.questions[qIdx];
+      const rtSeverity = resolveQuestionRedTeamSeverity(targetQ);
+      if (rtSeverity === "blocking" && targetQ.cviAudit?.manualDecision !== "accepted") {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Cảnh báo thiên kiến #6 ở mức Nghiêm trọng (chặn CVI). Vui lòng bấm 'Tinh chỉnh gỡ thiên kiến (#6)', hoặc dùng nút 'Duyệt (tính CVI đạt)' / 'Loại bỏ' bên dưới.",
+          },
+          { status: 400 },
+        );
+      }
+      const nowIso = new Date().toISOString();
+      const prevAudit = targetQ.cviAudit;
+      const updatedQuestions = [...survey.questions];
+      updatedQuestions[qIdx] = {
+        ...targetQ,
+        cviAudit: prevAudit
+          ? {
+              ...prevAudit,
+              redTeamSeverity: prevAudit.redTeamSeverity ?? rtSeverity,
+              redTeamResolution: "acknowledged",
+              redTeamResolvedAt: nowIso,
+              redTeamResolutionNote:
+                note || "Quản lý đã xem xét phản biện nhẹ từ Chuyên gia #6 và chấp nhận giữ nguyên.",
+            }
+          : undefined,
+      };
+      const cviSummary = computeSurveyCviSummary(updatedQuestions);
+      const updatedSurvey = {
+        ...survey,
+        questions: updatedQuestions,
+        updatedAt: nowIso,
+      };
+      await saveCompetencySurvey(updatedSurvey);
+      return NextResponse.json({
+        ok: true,
+        question: updatedQuestions[qIdx],
+        surveyStatus: survey.status,
+        cviSummary,
+      });
+    }
+
+    if (action === "rewrite_red_team_question") {
+      if (survey.status === "in_progress" || survey.status === "completed") {
+        return NextResponse.json(
+          { ok: false, error: "Bộ khảo sát đang làm hoặc đã hoàn tất, không thể chỉnh sửa." },
+          { status: 409 },
+        );
+      }
+      const member = appData.staff.find((s) => s.id === survey.staffId);
+      const extMember = !member
+        ? (appData.externalSubscribers || []).find((e) => e.id === survey.staffId)
+        : null;
+      if (!member && !extMember) {
+        return NextResponse.json({ ok: false, error: "Không tìm thấy hồ sơ nhân sự." }, { status: 404 });
+      }
+      const profile = member
+        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
+        : resolveExternalNurseProfile(extMember!);
+
+      const rewriteRes = await rewriteQuestionForRedTeamBias(
+        survey.questions[qIdx],
+        profile,
+        survey.weekKey,
+        {
+          managerNote: note || undefined,
+          maxRewriteAttempts: 1,
+          skipActivityLog: true,
+        },
+      );
+
+      const updatedQuestions = [...survey.questions];
+      updatedQuestions[qIdx] = rewriteRes.question;
+      const cviSummary = computeSurveyCviSummary(updatedQuestions);
+      const nextStatus =
+        survey.status === "pending_cvi" &&
+        cviSummary.pendingCount === 0 &&
+        updatedQuestions.length >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT &&
+        cviSummary.meetsOfficialThreshold
+          ? "ready"
+          : survey.status;
+      const updatedSurvey = {
+        ...survey,
+        questions: updatedQuestions,
+        status: nextStatus,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveCompetencySurvey(updatedSurvey);
+      return NextResponse.json({
+        ok: true,
+        question: rewriteRes.question,
+        cleared: rewriteRes.cleared,
+        improved: rewriteRes.improved,
         surveyStatus: nextStatus,
         cviSummary,
       });

@@ -33,6 +33,7 @@ import {
   computeSurveyCviSummary,
   EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
   isQuestionCviPassed,
+  resolveQuestionRedTeamSeverity,
 } from "@/lib/competency-framework";
 import {
   formatVnDateTime,
@@ -831,6 +832,47 @@ export function ManagerCompetencyDashboard() {
       await loadAdminData();
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Lỗi xử lý quyết định thủ công.");
+    } finally {
+      setBusyQuestionKey(null);
+    }
+  }
+
+  async function handleRedTeamAction(
+    surveyId: string,
+    questionIndex: number,
+    action: "acknowledge_red_team_flag" | "rewrite_red_team_question",
+  ) {
+    const noteKey = `${surveyId}-${questionIndex}`;
+    const note = (questionNotes[noteKey] || "").trim();
+    const key = `${noteKey}-${action}`;
+    try {
+      setBusyQuestionKey(key);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          surveyId,
+          questionIndex,
+          note: note || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể xử lý cảnh báo Chuyên gia #6.");
+      }
+      if (action === "acknowledge_red_team_flag") {
+        setToast(`Đã ghi nhận phản biện #6 và chấp nhận giữ nguyên câu #${questionIndex + 1}.`);
+      } else {
+        setToast(
+          json.cleared
+            ? `Đã tinh chỉnh câu #${questionIndex + 1} theo góp ý #6 và chấm lại 6 CG — sạch cảnh báo thiên kiến.`
+            : `Đã tinh chỉnh câu #${questionIndex + 1} theo góp ý #6 và cập nhật kết quả chấm lại 6 CG.`,
+        );
+      }
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Lỗi xử lý cảnh báo Chuyên gia #6.");
     } finally {
       setBusyQuestionKey(null);
     }
@@ -2511,9 +2553,8 @@ export function ManagerCompetencyDashboard() {
                 const cviSummary = computeSurveyCviSummary(activeStaff.currentSurvey.questions);
                 const cviPct = Math.round(cviSummary.passRate * 100);
                 const isPendingCvi = activeStaff.currentSurvey.status === "pending_cvi";
-                const flaggedCount = activeStaff.currentSurvey.questions.filter(
-                  (item) => Boolean(item.redTeamFlag && item.redTeamFlag.trim()),
-                ).length;
+                const rtBlockedCount = cviSummary.redTeamBlockedCount ?? 0;
+                const rtAdvisoryCount = cviSummary.redTeamAdvisoryCount ?? 0;
 
                 return (
                   <div className="space-y-2">
@@ -2596,10 +2637,16 @@ export function ManagerCompetencyDashboard() {
                           .map((d) => COMPETENCY_DOMAINS[d].shortLabel)
                           .join(", ")}
                       </span>
-                      {flaggedCount > 0 && (
+                      {rtBlockedCount > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 border border-rose-300 px-2.5 py-1 font-bold text-rose-900">
+                          <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                          {rtBlockedCount} câu bị #6 chặn CVI (thiên kiến nghiêm trọng)
+                        </span>
+                      )}
+                      {rtAdvisoryCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-300 px-2.5 py-1 font-bold text-orange-900">
                           <AlertTriangle className="h-3.5 w-3.5 text-orange-600" />
-                          {flaggedCount} câu có cờ thiên kiến Red-Team (#6)
+                          {rtAdvisoryCount} câu có lưu ý nhẹ #6 (không chặn phát hành)
                         </span>
                       )}
                     </div>
@@ -2616,14 +2663,31 @@ export function ManagerCompetencyDashboard() {
                   const hasRedTeamFlag = Boolean(q.redTeamFlag && q.redTeamFlag.trim());
                   const cvi = q.cviAudit;
                   const isCviPassed = isQuestionCviPassed(q);
+                  const rtSeverity = resolveQuestionRedTeamSeverity(q);
+                  const rtResolution = cvi?.redTeamResolution;
+                  const isSurveyEditable =
+                    activeStaff.currentSurvey!.status !== "in_progress" &&
+                    activeStaff.currentSurvey!.status !== "completed";
+                  const isRtBlockingActive =
+                    rtSeverity === "blocking" &&
+                    cvi?.manualDecision !== "accepted" &&
+                    rtResolution !== "rewritten_cleared";
+                  const isRtAdvisoryOpen =
+                    rtSeverity === "advisory" &&
+                    rtResolution !== "acknowledged" &&
+                    rtResolution !== "rewritten_cleared";
+                  const isRtAcknowledged = rtResolution === "acknowledged";
+                  const isRtCleared = rtResolution === "rewritten_cleared";
+                  const rtRewriteKey = `${noteKey}-rewrite_red_team_question`;
+                  const rtAckKey = `${noteKey}-acknowledge_red_team_flag`;
                   const isCviExpanded = Boolean(expandedCviQuestions[q.id]);
                   return (
                     <div
                       key={q.id}
                       className={`rounded-2xl border p-4 space-y-2.5 ${
-                        cvi && !isCviPassed
+                        (cvi && !isCviPassed) || isRtBlockingActive
                           ? "border-rose-300 bg-rose-50/30"
-                          : hasRedTeamFlag
+                          : isRtAdvisoryOpen
                             ? "border-orange-300 bg-orange-50/40"
                             : "border-slate-200/80 bg-white/90"
                       }`}
@@ -2690,10 +2754,26 @@ export function ManagerCompetencyDashboard() {
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
                             {q.positionName}
                           </span>
-                          {hasRedTeamFlag && (
+                          {isRtBlockingActive && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 border border-rose-300 px-2 py-0.5 font-bold text-rose-900">
+                              <AlertTriangle className="h-3 w-3 text-rose-600" />
+                              Bị #6 chặn CVI (Nghiêm trọng)
+                            </span>
+                          )}
+                          {!isRtBlockingActive && isRtAdvisoryOpen && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-300 px-2 py-0.5 font-bold text-orange-900">
                               <AlertTriangle className="h-3 w-3 text-orange-600" />
-                              Cờ Red-Team (#6)
+                              {isCviPassed ? "Đạt (có lưu ý #6)" : "Lưu ý nhẹ #6"}
+                            </span>
+                          )}
+                          {isRtCleared && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 border border-teal-300 px-2 py-0.5 font-semibold text-teal-900">
+                              Đã gỡ thiên kiến #6
+                            </span>
+                          )}
+                          {!isRtBlockingActive && !isRtAdvisoryOpen && isRtAcknowledged && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-300 px-2 py-0.5 font-semibold text-slate-700">
+                              Đã ghi nhận lưu ý #6
                             </span>
                           )}
                         </div>
@@ -2761,15 +2841,123 @@ export function ManagerCompetencyDashboard() {
                         </div>
                       )}
 
-                      {hasRedTeamFlag && (
-                        <div className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-xs text-orange-950 flex items-start gap-2">
-                          <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
+                      {isRtBlockingActive && (
+                        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs text-rose-950 space-y-2">
+                          <div className="flex items-start gap-2">
+                            <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                            <div className="min-w-0 flex-1">
+                              <span className="font-bold">
+                                Chặn CVI — Thiên kiến nghiêm trọng từ Chuyên gia #6 (Red-Team):{" "}
+                              </span>
+                              <span>
+                                {q.redTeamFlag ||
+                                  "Chuyên gia #6 chấm <= 2/4 do nghi ngại cueing/thiên kiến đo lường."}
+                              </span>
+                            </div>
+                          </div>
+                          {isSurveyEditable && (
+                            <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                              <button
+                                type="button"
+                                disabled={Boolean(busyQuestionKey)}
+                                onClick={() =>
+                                  handleRedTeamAction(
+                                    activeStaff.currentSurvey!.id,
+                                    q.index,
+                                    "rewrite_red_team_question",
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                              >
+                                {busyQuestionKey === rtRewriteKey ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-3 w-3" />
+                                )}
+                                Tinh chỉnh gỡ thiên kiến (#6)
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {!isRtBlockingActive && isRtAdvisoryOpen && (
+                        <div className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2.5 text-xs text-orange-950 space-y-2">
+                          <div className="flex items-start gap-2">
+                            <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
+                            <div className="min-w-0 flex-1">
+                              <span className="font-bold">
+                                Lưu ý nhẹ từ Chuyên gia #6 (Red-Team — không chặn phát hành):{" "}
+                              </span>
+                              <span>{q.redTeamFlag}</span>
+                            </div>
+                          </div>
+                          {isSurveyEditable && (
+                            <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                              <button
+                                type="button"
+                                disabled={Boolean(busyQuestionKey)}
+                                onClick={() =>
+                                  handleRedTeamAction(
+                                    activeStaff.currentSurvey!.id,
+                                    q.index,
+                                    "rewrite_red_team_question",
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-orange-700 disabled:opacity-50"
+                              >
+                                {busyQuestionKey === rtRewriteKey ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-3 w-3" />
+                                )}
+                                Tinh chỉnh theo #6
+                              </button>
+                              <button
+                                type="button"
+                                disabled={Boolean(busyQuestionKey)}
+                                onClick={() =>
+                                  handleRedTeamAction(
+                                    activeStaff.currentSurvey!.id,
+                                    q.index,
+                                    "acknowledge_red_team_flag",
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-[11px] font-bold text-orange-900 hover:bg-orange-100/70 disabled:opacity-50"
+                              >
+                                {busyQuestionKey === rtAckKey ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="h-3 w-3 text-teal-600" />
+                                )}
+                                Chấp nhận giữ nguyên
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {!isRtBlockingActive && !isRtAdvisoryOpen && isRtAcknowledged && hasRedTeamFlag && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 flex items-start gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-bold">
-                              Cảnh báo thiên kiến từ Chuyên gia #6 (Red-Team):{" "}
+                            <span className="font-semibold text-slate-800">
+                              Đã ghi nhận phản biện #6 (Chấp nhận giữ nguyên):{" "}
                             </span>
                             <span>{q.redTeamFlag}</span>
+                            {cvi?.redTeamResolutionNote && (
+                              <span className="text-slate-500"> — {cvi.redTeamResolutionNote}</span>
+                            )}
                           </div>
+                        </div>
+                      )}
+
+                      {isRtCleared && (
+                        <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-[11px] text-teal-900 flex items-start gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
+                          <span>
+                            Đã tinh chỉnh câu chữ theo phản biện Chuyên gia #6 và chấm mù lại — sạch cảnh báo thiên kiến.
+                          </span>
                         </div>
                       )}
 
@@ -2796,13 +2984,11 @@ export function ManagerCompetencyDashboard() {
                           ))}
                       </div>
 
-                      {/* Quyết định thủ công khi câu chưa đạt CVI (đặc biệt sau 3 lần viết lại không qua) */}
+                      {/* Quyết định thủ công khi câu chưa đạt CVI hoặc bị #6 chặn nghiêm trọng */}
                       {cvi &&
-                        !cvi.passed &&
-                        cvi.status === "failed" &&
+                        ((!cvi.passed && cvi.status === "failed") || isRtBlockingActive) &&
                         cvi.manualDecision !== "accepted" &&
-                        activeStaff.currentSurvey!.status !== "in_progress" &&
-                        activeStaff.currentSurvey!.status !== "completed" && (
+                        isSurveyEditable && (
                           <div className="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2.5 space-y-2 text-xs">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="font-semibold text-rose-950">
