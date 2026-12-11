@@ -505,9 +505,9 @@ export async function evaluateQuestionsWith6ExpertCvi(
   const now = new Date();
   const auditedAt = now.toISOString();
 
-  // Chia lô tối đa 8 câu/lô và chạy tuần tự từng lô (mỗi lô chạy song song 6 chuyên gia)
-  // để tránh dồn 12-18 request lớn cùng lúc làm nghẽn GPU nội viện và tránh cắt cụt JSON đầu ra
-  const CHUNK_SIZE = 8;
+  // Chia lô tối đa 9 câu/lô (25 câu = đúng 3 lô: 9+9+7) và chạy tuần tự từng lô (mỗi lô song song 6 chuyên gia)
+  // để tránh nghẽn GPU nội viện, tránh cắt cụt JSON và giữ tổng thời gian nằm gọn trong 60s của Vercel
+  const CHUNK_SIZE = 9;
   const chunks: CompetencyQuestion[][] = [];
   for (let i = 0; i < rulePassed.length; i += CHUNK_SIZE) {
     chunks.push(rulePassed.slice(i, i + CHUNK_SIZE));

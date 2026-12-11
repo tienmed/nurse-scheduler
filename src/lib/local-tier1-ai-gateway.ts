@@ -99,18 +99,29 @@ export function createHttpLocalTier1Transport(): LocalTier1AiTransport {
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (token) headers.Authorization = `Bearer ${token}`;
 
+        const isQwenThinkingModel = req.model === "qwen3";
+        const systemContent =
+          isQwenThinkingModel && !req.systemPrompt.includes("/no_think")
+            ? `${req.systemPrompt}\n/no_think`
+            : req.systemPrompt;
+
+        const payload: Record<string, unknown> = {
+          model: resolveLocalTier1ModelId(req.model),
+          messages: [
+            { role: "system", content: systemContent },
+            { role: "user", content: req.userPrompt },
+          ],
+          max_tokens: req.maxTokens,
+          temperature: req.temperature,
+        };
+        if (isQwenThinkingModel) {
+          payload.chat_template_kwargs = { enable_thinking: false };
+        }
+
         const res = await fetch(resolveLocalTier1Endpoint(req.model), {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            model: resolveLocalTier1ModelId(req.model),
-            messages: [
-              { role: "system", content: req.systemPrompt },
-              { role: "user", content: req.userPrompt },
-            ],
-            max_tokens: req.maxTokens,
-            temperature: req.temperature,
-          }),
+          body: JSON.stringify(payload),
           signal: controller.signal,
         });
 
