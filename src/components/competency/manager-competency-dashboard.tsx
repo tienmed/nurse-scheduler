@@ -461,12 +461,14 @@ export function ManagerCompetencyDashboard() {
         cviPassRate?: number;
         borrowedCount?: number;
         replenishedCount?: number;
+        discardedCount?: number;
         remainingUnauditedCount?: number;
         remainingWorkCount?: number;
       } | null = null;
 
       const maxRounds = auditOnly ? 20 : 1;
       let totalReplenished = 0;
+      let totalDiscarded = 0;
       for (let round = 0; round < maxRounds; round++) {
         const res = await fetch("/api/competency/pregenerate", {
           method: "POST",
@@ -484,10 +486,11 @@ export function ManagerCompetencyDashboard() {
         }
         item = Array.isArray(json.results) ? json.results[0] : null;
         totalReplenished += item?.replenishedCount ?? 0;
+        totalDiscarded += item?.discardedCount ?? 0;
         const remainingWork = item?.remainingWorkCount ?? item?.remainingUnauditedCount ?? 0;
         if (auditOnly && remainingWork > 0) {
           setToast(
-            `Đang chấm lại CVI & cấp bù cho ${staffName}: đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT} câu (còn ${remainingWork} đầu việc)...`,
+            `Đang chấm CVI, loại câu rớt & cấp bù cho ${staffName}: đạt ${item?.cviPassedCount ?? 0}/${item?.totalQuestions ?? EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT} câu (còn ${remainingWork} đầu việc)...`,
           );
           continue;
         }
@@ -497,6 +500,7 @@ export function ManagerCompetencyDashboard() {
       const pct =
         typeof item?.cviPassRate === "number" ? Math.round(item.cviPassRate * 100) : null;
       const extraNotes = [
+        totalDiscarded > 0 ? `loại ${totalDiscarded} câu rớt 3 vòng` : "",
         totalReplenished > 0 ? `cấp bù ${totalReplenished} câu mới` : "",
         item?.borrowedCount ? `vay mượn ${item.borrowedCount} câu` : "",
       ]
@@ -2993,8 +2997,8 @@ export function ManagerCompetencyDashboard() {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="font-semibold text-rose-950">
                                 {cvi.manualReviewRequired
-                                  ? "Đã tự viết lại 3 lần & chấm CVI độc lập lại nhưng vẫn chưa đạt — Cần Quản lý quyết định thủ công:"
-                                  : "Câu hỏi chưa đạt I-CVI — Quản lý có thể quyết định thủ công:"}
+                                  ? "Câu cũ chưa đạt sau 3 lần viết lại (bấm Chấm lại CVI để tự động loại bỏ & cấp bù câu mới, hoặc chọn thao tác tay):"
+                                  : "Câu hỏi chưa đạt I-CVI — Bấm Chấm lại CVI để tự sửa tối đa 3 vòng / cấp bù, hoặc can thiệp tay:"}
                               </div>
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <button

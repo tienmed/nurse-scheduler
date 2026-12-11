@@ -96,6 +96,8 @@ export async function POST(request: Request) {
       cviPassRate?: number;
       borrowedCount?: number;
       replenishedCount?: number;
+      discardedCount?: number;
+      replenishRoundsUsed?: number;
       remainingUnauditedCount?: number;
       remainingWorkCount?: number;
     }> = [];
@@ -115,6 +117,8 @@ export async function POST(request: Request) {
           (existing.status === "pending_cvi" ||
             !existingCviSummary?.meetsOfficialThreshold ||
             (existingCviSummary?.failedCount ?? 0) > 0 ||
+            (existingCviSummary?.manualReviewCount ?? 0) > 0 ||
+            (existingCviSummary?.passedCount ?? 0) < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT ||
             existing.questions.length < EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT),
       );
 
@@ -181,6 +185,8 @@ export async function POST(request: Request) {
           cviPassRate: reaudited.cviSummary.passRate,
           borrowedCount: reaudited.cviSummary.borrowedCount,
           replenishedCount: reaudited.replenishedCount,
+          discardedCount: reaudited.discardedCount,
+          replenishRoundsUsed: reaudited.replenishRoundsUsed,
           remainingUnauditedCount: reaudited.remainingUnauditedCount,
           remainingWorkCount: reaudited.remainingWorkCount,
         });

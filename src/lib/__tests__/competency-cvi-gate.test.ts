@@ -169,9 +169,36 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
   });
 
   it("replenishes and borrows cross-position questions to achieve >80% I-CVI and full 25 questions", async () => {
-    const profile = createSampleProfile();
+    const profile = createSampleProfile({
+      primaryGroup: "khnv",
+      primaryPositionId: "pos-khnv-1",
+      primaryPositionName: "Phòng KHNV",
+    });
     const plan = computeAdaptivePlan([], 24);
     let auditCallCount = 0;
+
+    // Giả lập nhân sự đã làm qua nhiều tuần nên kho vị trí chính chỉ còn đúng 18 câu nguyên bản chưa dùng -> buộc hệ thống rút sang nguồn vay mượn cross-position
+    const allPrimaryScenarios: string[] = [];
+    for (let w = 0; w < 6; w++) {
+      const batch = buildFallbackQuestions(
+        profile,
+        plan,
+        `2026-10-0${w + 1}`,
+        allPrimaryScenarios,
+      ).filter((q) => !q.scenario.includes("[Tình huống nâng cao"));
+      if (batch.length === 0) break;
+      for (const q of batch) {
+        if (!allPrimaryScenarios.includes(q.scenario)) {
+          allPrimaryScenarios.push(q.scenario);
+        }
+      }
+    }
+    const previousScenarios = allPrimaryScenarios.slice(18);
+    const borrowScenarios = new Set(
+      buildCrossPositionBorrowCandidates(profile, "2026-12-07", previousScenarios, 30).map(
+        (q) => q.scenario,
+      ),
+    );
 
     const transport = createFakeLocalTier1Transport((req) => {
       // Nếu là lệnh sinh câu hỏi AI -> trả null để test nhánh fallback + vay mượn hoàn toàn qua 6 chuyên gia
@@ -180,9 +207,16 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
       }
       auditCallCount++;
 
-      // Ở 10 câu đầu (60 lượt gọi chuyên gia đầu tiên), đánh rớt 5 câu chẵn để kích hoạt vòng vay mượn
+      // Đánh rớt 6 câu chẵn đầu ở Vòng 1 (không đánh rớt câu vay mượn) để kích hoạt vòng cấp bù & vay mượn cross-position
+      let isBorrowed = false;
+      for (const s of borrowScenarios) {
+        if (req.userPrompt.includes(s)) {
+          isBorrowed = true;
+          break;
+        }
+      }
       const questionOrdinal = Math.floor((auditCallCount - 1) / 6);
-      const shouldFail = questionOrdinal < 10 && questionOrdinal % 2 === 1;
+      const shouldFail = !isBorrowed && questionOrdinal < 12 && questionOrdinal % 2 === 1;
       return JSON.stringify({
         evidence: "Đánh giá độc lập từng câu",
         score: shouldFail ? 2 : 4,
@@ -191,9 +225,10 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     });
 
     const generated = await generatePersonalizedSurveyQuestions(profile, plan, "2026-12-07", [], {
-      previousScenarios: [],
+      previousScenarios,
       transport,
       skipActivityLog: true,
+      autoRewriteFailed: false,
     });
 
     expect(generated.questions.length).toBe(25);
@@ -486,17 +521,18 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(rewriteCalls).toBe(3);
     expect(cviEvalCalls).toBe(18); // 3 vòng × 6 chuyên gia độc lập
     expect(result.attemptsUsed).toBe(3);
-    expect(result.needsManualDecision).toBe(true);
+    expect(result.exhaustedFailed).toBe(true);
+    expect(result.needsManualDecision).toBe(false);
     expect(result.question.cviAudit?.passed).toBe(false);
     expect(result.question.cviAudit?.rewriteCount).toBe(3);
-    expect(result.question.cviAudit?.manualReviewRequired).toBe(true);
-    expect(result.question.cviAudit?.manualDecision).toBe("pending");
+    expect(result.question.cviAudit?.manualReviewRequired).toBe(false);
+    expect(result.question.cviAudit?.manualDecision).toBeUndefined();
     expect(result.question.cviAudit?.rewrittenFromNotes).toBeTruthy();
 
-    // Kiểm tra computeSurveyCviSummary đếm đúng manualReviewCount và manualAcceptedCount
-    const summaryPending = computeSurveyCviSummary([result.question]);
-    expect(summaryPending.manualReviewCount).toBe(1);
-    expect(summaryPending.passedCount).toBe(0);
+    // Kiểm tra computeSurveyCviSummary vẫn tương thích ngược với manualAcceptedCount khi quản lý duyệt tay
+    const summaryFailed = computeSurveyCviSummary([result.question]);
+    expect(summaryFailed.manualReviewCount).toBe(0);
+    expect(summaryFailed.passedCount).toBe(0);
 
     const acceptedQuestion = {
       ...result.question,
@@ -514,7 +550,7 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(summaryAccepted.passedCount).toBe(1);
   });
 
-  it("supports rewriteFailedOnly mode without touching passed questions or borrowing over manual-review items", async () => {
+  it("discards questions failing after 3 rewrites in rewriteFailedOnly mode and replenishes with CVI-audited replacements", async () => {
     const profile = createSampleProfile();
     const plan = computeAdaptivePlan([], 24);
     const baseQuestions = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
@@ -600,10 +636,12 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
         ]);
       }
 
-      const willPass = req.userPrompt.includes("[PASS_AFTER_RW]");
+      const isStillFail =
+        req.userPrompt.includes("[STILL_FAIL]") ||
+        req.userPrompt.includes(baseQuestions[2].scenario);
       return JSON.stringify({
-        evidence: willPass ? "Đạt chuẩn CVI." : "Chưa đạt chuẩn CVI.",
-        score: willPass ? 4 : 2,
+        evidence: isStillFail ? "Chưa đạt chuẩn CVI." : "Đạt chuẩn CVI.",
+        score: isStillFail ? 2 : 4,
         redTeamFlag: "",
       });
     });
@@ -612,6 +650,7 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
       transport,
       skipActivityLog: true,
       rewriteFailedOnly: true,
+      targetTotalQuestions: 3,
       maxRewriteAttempts: 3,
     });
 
@@ -619,13 +658,14 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(res.questions[0].scenario).toBe(baseQuestions[0].scenario);
     expect(res.questions[1].cviAudit?.passed).toBe(true);
     expect(res.questions[1].cviAudit?.rewriteCount).toBe(1);
-    expect(res.questions[2].cviAudit?.passed).toBe(false);
-    expect(res.questions[2].cviAudit?.rewriteCount).toBe(3);
-    expect(res.questions[2].cviAudit?.manualReviewRequired).toBe(true);
-    expect(res.questions[2].cviAudit?.manualDecision).toBe("pending");
-    expect(res.cviSummary.passedCount).toBe(2);
-    expect(res.cviSummary.manualReviewCount).toBe(1);
-    expect(res.cviSummary.borrowedCount).toBe(0);
+    // Câu #3 rớt sau 3 lần viết lại phải bị loại bỏ hoàn toàn và được thay bằng câu cấp bù đạt CVI
+    expect(res.questions.some((q) => q.scenario.includes(baseQuestions[2].scenario))).toBe(false);
+    expect(res.discardedCount).toBeGreaterThanOrEqual(1);
+    expect(res.replenishedCount).toBeGreaterThanOrEqual(1);
+    expect(res.cviSummary.passedCount).toBe(3);
+    expect(res.cviSummary.failedCount).toBe(0);
+    expect(res.cviSummary.manualReviewCount).toBe(0);
+    expect(res.recommendedStatus).toBe("ready");
   });
 
   it("treats manually approved failed-CVI questions as passed and preserves them during re-audit", async () => {
@@ -988,5 +1028,313 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(res.question.cviAudit?.redTeamSeverity).toBe("none");
     expect(res.question.cviAudit?.redTeamResolution).toBe("rewritten_cleared");
     expect(res.question.redTeamFlag).toBeUndefined();
+  });
+
+  it("rewrites failed replenishment candidates up to 3 times and loops to round 2 until full quota passes CVI", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const allFallbacks = buildFallbackQuestions(profile, plan, "2026-12-07");
+    const now = new Date().toISOString();
+
+    // 23 câu đã đạt + 1 câu đã rớt 3 lần (cũ đang manualReviewRequired) -> phải loại câu này và cấp bù cho đủ 24 câu năng lực
+    const existing = [
+      ...allFallbacks.slice(0, 23).map((q) => ({
+        ...q,
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      })),
+      {
+        ...allFallbacks[23],
+        cviAudit: {
+          iCvi: 0.5,
+          passed: false,
+          approvedExperts: 3,
+          totalResponded: 6,
+          coreAllApproved: false,
+          status: "failed" as const,
+          rewriteCount: 3,
+          manualReviewRequired: true,
+          manualDecision: "pending" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+    ];
+
+    let rewriteCounter = 0;
+    let nonRewriteCviCalls = 0;
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        rewriteCounter++;
+        return JSON.stringify([
+          {
+            domainCode: "P1",
+            positionScope: "primary",
+            positionName: profile.primaryPositionName,
+            scenario: `Tình huống cấp bù đang tinh chỉnh lần ${rewriteCounter} [RW_FAIL] tại phòng khám ngoại trú.`,
+            prompt: "Bạn xử trí thế nào?",
+            sourceRef: "TT 46/2026/TT-BYT",
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án tinh chỉnh cấp bù bậc ${lvl} cân bằng độ dài, giọng điệu trung lập chuyên nghiệp tại phòng khám ngoại trú.`,
+            })),
+          },
+        ]);
+      }
+      if (req.userPrompt.includes("Tạo") && req.userPrompt.includes("cấp bù")) {
+        const isRound1 = req.userPrompt.includes("đợt #1");
+        return JSON.stringify([
+          {
+            domainCode: "P1",
+            positionScope: "primary",
+            positionName: profile.primaryPositionName,
+            scenario: isRound1
+              ? "Tình huống cấp bù đợt 1 [ALWAYS_FAIL_ROUND1] phát sinh tại phòng khám ngoại trú."
+              : "Tình huống cấp bù đợt 2 [PASS_ROUND2] phát sinh tại phòng khám ngoại trú chuẩn mực.",
+            prompt: "Bạn xử trí thế nào?",
+            sourceRef: "TT 46/2026/TT-BYT",
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án cấp bù bậc ${lvl} cân bằng độ dài, giọng điệu trung lập chuyên nghiệp tại phòng khám ngoại trú.`,
+            })),
+          },
+        ]);
+      }
+
+      // Chấm CVI: 4 câu cấp bù đầu tiên của đợt 1 (4 × 6 = 24 lượt chấm CVI) + toàn bộ các lần viết lại [RW_FAIL] đều rớt -> buộc loại bỏ và chạy sang đợt 2
+      const isRewriteEval = req.userPrompt.includes("[RW_FAIL]");
+      if (!isRewriteEval) {
+        nonRewriteCviCalls++;
+      }
+      const isRound1Failure =
+        isRewriteEval ||
+        req.userPrompt.includes("[ALWAYS_FAIL_ROUND1]") ||
+        nonRewriteCviCalls <= 24;
+
+      return JSON.stringify({
+        evidence: isRound1Failure ? "Chưa đạt chuẩn CVI ở đợt 1." : "Đạt chuẩn CVI ở đợt 2.",
+        score: isRound1Failure ? 2 : 4,
+        redTeamFlag: "",
+      });
+    });
+
+    const res = await auditAndReplenishExistingSurvey(existing, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+      targetTotalQuestions: 24,
+      maxRewriteAttempts: 3,
+      maxReplenishRounds: 5,
+    });
+
+    expect(res.questions).toHaveLength(24);
+    expect(res.questions.some((q) => q.scenario === allFallbacks[23].scenario)).toBe(false);
+    expect(res.discardedCount).toBeGreaterThanOrEqual(2); // câu cũ + các câu cấp bù rớt 3 lần ở đợt 1
+    expect(res.replenishRoundsUsed).toBeGreaterThanOrEqual(2);
+    expect(res.replenishedCount).toBeGreaterThanOrEqual(1);
+    expect(res.cviSummary.passedCount).toBe(24);
+    expect(res.cviSummary.failedCount).toBe(0);
+    expect(res.recommendedStatus).toBe("ready");
+  });
+
+  it("discards Expert #6 blocking questions after 3 failed rewrites while keeping advisory questions passed", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const base = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
+    const now = new Date().toISOString();
+
+    const existing = [
+      // Câu 0: advisory (#6 = 3) -> vẫn giữ là Đạt (có lưu ý #6)
+      {
+        ...base[0],
+        redTeamFlag: "Phương án B5 hơi dài hơn nhẹ 4 từ.",
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          redTeamSeverity: "advisory" as const,
+          redTeamBlocked: false,
+          redTeamResolution: "open" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+      // Câu 1: blocking (#6 = 2) chưa sửa lần nào -> sẽ sửa 3 lần, nếu vẫn blocking thì loại bỏ & cấp bù
+      {
+        ...base[1],
+        redTeamFlag: "Lộ đáp án nghiêm trọng ở phương án B5.",
+        cviAudit: {
+          iCvi: 0.83,
+          passed: false,
+          approvedExperts: 5,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "failed" as const,
+          redTeamSeverity: "blocking" as const,
+          redTeamBlocked: true,
+          redTeamResolution: "open" as const,
+          expertScores: [
+            {
+              expertId: "independent_red_team",
+              expertName: "Chuyên gia Red-Team",
+              isCore: false,
+              modelUsed: "gemma4" as const,
+              score: 2 as const,
+              evidence: "Lộ manh mối đáp án nghiêm trọng.",
+            },
+          ],
+          auditedAt: now,
+        },
+      },
+      // Câu 2: Đạt chuẩn
+      {
+        ...base[2],
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+    ];
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        return JSON.stringify([
+          {
+            domainCode: base[1].domainCode,
+            positionScope: base[1].positionScope,
+            positionName: base[1].positionName,
+            scenario: `${base[1].scenario} [STILL_RT_BLOCKING]`,
+            prompt: base[1].prompt,
+            sourceRef: base[1].sourceRef,
+            options: [1, 2, 3, 4, 5].map((lvl) => ({
+              bennerLevel: lvl,
+              text: `Phương án viết lại bậc ${lvl} vẫn còn thiên kiến nhẹ tại phòng khám ngoại trú.`,
+            })),
+          },
+        ]);
+      }
+
+      const isBlockedScenario =
+        req.userPrompt.includes("[STILL_RT_BLOCKING]") ||
+        req.userPrompt.includes(base[1].scenario);
+      const isRedTeam = req.systemPrompt.includes("Red-Team");
+      if (isBlockedScenario && isRedTeam) {
+        return JSON.stringify({
+          evidence: "Vẫn còn thiên kiến dẫn dắt nghiêm trọng.",
+          score: 2,
+          redTeamFlag: "Thiên kiến blocking chưa gỡ được.",
+          redTeamSeverity: "blocking",
+        });
+      }
+      return JSON.stringify({
+        evidence: "Đạt chuẩn CVI hoàn toàn.",
+        score: 4,
+        redTeamFlag: "",
+        redTeamSeverity: "none",
+      });
+    });
+
+    const res = await auditAndReplenishExistingSurvey(existing, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+      targetTotalQuestions: 3,
+      maxRewriteAttempts: 3,
+      maxReplenishRounds: 5,
+    });
+
+    expect(res.questions).toHaveLength(3);
+    // Câu advisory vẫn được giữ nguyên
+    expect(res.questions.some((q) => q.scenario === base[0].scenario)).toBe(true);
+    // Câu blocking sau 3 lần không gỡ được phải bị loại bỏ và thay thế bằng câu cấp bù đạt chuẩn
+    expect(res.questions.some((q) => q.scenario.includes(base[1].scenario))).toBe(false);
+    expect(res.discardedCount).toBeGreaterThanOrEqual(1);
+    expect(res.replenishedCount).toBeGreaterThanOrEqual(1);
+    expect(res.cviSummary.passedCount).toBe(3);
+    expect(res.cviSummary.redTeamBlockedCount).toBe(0);
+    expect(res.cviSummary.redTeamAdvisoryCount).toBe(1);
+    expect(res.recommendedStatus).toBe("ready");
+  });
+
+  it("respects maxReplenishRounds safety cap without infinite loops when all replacements fail CVI", async () => {
+    const profile = createSampleProfile();
+    const plan = computeAdaptivePlan([], 24);
+    const base = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 3);
+    const now = new Date().toISOString();
+
+    const existing = [
+      ...base.slice(0, 2).map((q) => ({
+        ...q,
+        cviAudit: {
+          iCvi: 1,
+          passed: true,
+          approvedExperts: 6,
+          totalResponded: 6,
+          coreAllApproved: true,
+          status: "passed" as const,
+          expertScores: [],
+          auditedAt: now,
+        },
+      })),
+      {
+        ...base[2],
+        cviAudit: {
+          iCvi: 0.5,
+          passed: false,
+          approvedExperts: 3,
+          totalResponded: 6,
+          coreAllApproved: false,
+          status: "failed" as const,
+          rewriteCount: 3,
+          expertScores: [],
+          auditedAt: now,
+        },
+      },
+    ];
+
+    const transport = createFakeLocalTier1Transport((req) => {
+      if (req.userPrompt.includes("THÔNG TIN CÂU HỎI CẦN VIẾT LẠI")) {
+        return null;
+      }
+      if (req.userPrompt.includes("Tạo") && req.userPrompt.includes("cấp bù")) {
+        return null;
+      }
+      // Mọi câu cấp bù đều rớt CVI (nhưng panel vẫn phản hồi 6/6)
+      return JSON.stringify({
+        evidence: "Không đạt chuẩn CVI.",
+        score: 2,
+        redTeamFlag: "",
+      });
+    });
+
+    const res = await auditAndReplenishExistingSurvey(existing, profile, plan, "2026-12-07", {
+      transport,
+      skipActivityLog: true,
+      targetTotalQuestions: 3,
+      maxRewriteAttempts: 1,
+      maxReplenishRounds: 3,
+      autoRewriteFailed: false,
+    });
+
+    expect(res.replenishRoundsUsed).toBeLessThanOrEqual(3);
+    expect(res.discardedCount).toBeGreaterThanOrEqual(1);
+    // Không được nhồi lại câu đã bị loại
+    expect(res.questions.some((q) => q.scenario === base[2].scenario)).toBe(false);
+    expect(res.recommendedStatus).toBe("pending_cvi");
   });
 });
