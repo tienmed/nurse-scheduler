@@ -154,7 +154,34 @@ function serializeSurveyQuestionsPayload(
       },
     };
   });
-  return JSON.stringify({ primaryPositionName, questions: summaryOnly });
+  const compact2 = JSON.stringify({ primaryPositionName, questions: summaryOnly });
+  if (compact2.length <= MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+    return compact2;
+  }
+
+  // Bước 3: bộ đề 25 câu có văn bản dài (>48k ký tự kể cả khi đã lược expertScores)
+  // -> rút gọn metadata phụ (sourceRef, auditedAt, redTeamFlag, rewrittenFromNotes) nhưng giữ 100% câu hỏi, 5 phương án và chỉ số I-CVI
+  const ultraCompact = summaryOnly.map((q) => ({
+    ...q,
+    sourceRef: q.sourceRef ? q.sourceRef.slice(0, 55) : q.sourceRef,
+    redTeamFlag: q.redTeamFlag ? q.redTeamFlag.slice(0, 60) : undefined,
+    cviAudit: q.cviAudit
+      ? {
+          iCvi: q.cviAudit.iCvi,
+          passed: q.cviAudit.passed,
+          approvedExperts: q.cviAudit.approvedExperts,
+          totalResponded: q.cviAudit.totalResponded,
+          coreAllApproved: q.cviAudit.coreAllApproved,
+          status: q.cviAudit.status,
+          borrowedFromGroup: q.cviAudit.borrowedFromGroup,
+          borrowedFromPositionName: q.cviAudit.borrowedFromPositionName?.slice(0, 35),
+          manualReviewRequired: q.cviAudit.manualReviewRequired || undefined,
+          expertScores: [],
+          auditedAt: q.cviAudit.auditedAt ? q.cviAudit.auditedAt.slice(0, 10) : "",
+        }
+      : undefined,
+  }));
+  return JSON.stringify({ primaryPositionName, questions: ultraCompact });
 }
 
 export function serializeSurveyRow(s: CompetencySurvey): string[] {
