@@ -68,6 +68,7 @@ async function main() {
   const onlyStaffId = args.find((a) => a.startsWith("--only="))?.slice("--only=".length).trim() || null;
   const isDryRun = args.includes("--dry-run");
   const isFailedOnly = args.includes("--failed-only");
+  const isForceFullEvidence = args.includes("--force-full-evidence");
   const maxRewritesArg = args.find((a) => a.startsWith("--max-rewrites="))?.slice("--max-rewrites=".length).trim();
   const maxRewriteAttempts = Math.max(1, Math.min(3, Number(maxRewritesArg) || 3));
   const maxReplenishArg = args.find((a) => a.startsWith("--max-replenish-rounds="))?.slice("--max-replenish-rounds=".length).trim();
@@ -96,7 +97,7 @@ async function main() {
   const weekKey = weekArg || windowInfo.weekKey;
 
   console.log(
-    `[${formatVnNow()}] Bắt đầu kiểm toán I-CVI 6 chuyên gia ${isFailedOnly ? "CHẾ ĐỘ SỬA 3 VÒNG -> LOẠI BỎ -> CẤP BÙ ĐỦ SỐ CÂU (--failed-only)" : "TỪNG CÂU MỘT + TỰ ĐỘNG LOẠI BỎ & CẤP BÙ"} (tối đa ${maxRewriteAttempts} vòng sửa, ${maxReplenishRounds} đợt cấp bù) — Tuần ${weekKey}`,
+    `[${formatVnNow()}] Bắt đầu kiểm toán I-CVI 6 chuyên gia ${isForceFullEvidence ? "CHẾ ĐỘ GHI ĐÈ PHẢN HỒI ĐẦY ĐỦ LÀM TÀI LIỆU MINH CHỨNG (--force-full-evidence)" : isFailedOnly ? "CHẾ ĐỘ SỬA 3 VÒNG -> LOẠI BỎ -> CẤP BÙ ĐỦ SỐ CÂU (--failed-only)" : "TỪNG CÂU MỘT + TỰ ĐỘNG LOẠI BỎ & CẤP BÙ"} (tối đa ${maxRewriteAttempts} vòng sửa, ${maxReplenishRounds} đợt cấp bù) — Tuần ${weekKey}`,
   );
 
   const [appData, snapshot] = await Promise.all([
@@ -122,6 +123,28 @@ async function main() {
     const openAdvisoryCount = existing.questions.filter((q) =>
       isQuestionRedTeamAdvisoryOpen(q, 2),
     ).length;
+    const truncatedEvidenceCount = existing.questions.filter((q) => {
+      const scores = q.cviAudit?.expertScores || [];
+      if (scores.length < 6) return true;
+      return scores.some(
+        (es) => !es.expertName?.trim() || (es.evidence || "").trim().length < 55,
+      );
+    }).length;
+    if (isForceFullEvidence) {
+      if (truncatedEvidenceCount === 0 && summary.failedCount === 0 && summary.pendingCount === 0) {
+        console.log(
+          `  [OK]   ${participant.name}: đã có đủ phản hồi đầy đủ của 6 chuyên gia (${summary.passedCount}/${summary.totalQuestions})`,
+        );
+        continue;
+      }
+      queue.push({
+        participant,
+        existing,
+        summary,
+        pendingFailedCount: truncatedEvidenceCount + summary.failedCount + summary.pendingCount,
+      });
+      continue;
+    }
     if (isFailedOnly) {
       const needsFixOrReplenish =
         existing.questions.some(
@@ -212,7 +235,8 @@ async function main() {
           maxRewriteAttempts,
           maxReplenishRounds,
           targetTotalQuestions: EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
-          rewriteFailedOnly: isFailedOnly,
+          rewriteFailedOnly: isFailedOnly && !isForceFullEvidence,
+          forceReauditTruncated: isForceFullEvidence,
           allowBorrowReplenish: true,
           allowAiReplenish: true,
           onQuestionAudited: (q, idx, total) => {

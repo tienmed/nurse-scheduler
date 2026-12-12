@@ -13,8 +13,10 @@ import {
   Compass,
   Eye,
   EyeOff,
+  FileDown,
   History,
   Loader2,
+  Printer,
   RefreshCw,
   Scale,
   Send,
@@ -42,6 +44,12 @@ import {
   type StaffParticipationProgress,
   type TeamParticipationSummary,
 } from "@/lib/competency-participation";
+import {
+  downloadCviEvidenceWord,
+  printCviEvidencePdf,
+  resolveExpertDisplayName,
+  resolveExpertDisplayRole,
+} from "@/lib/cvi-evidence-export";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -1146,6 +1154,32 @@ export function ManagerCompetencyDashboard() {
               {forceRegenProgress?.mode === "force"
                 ? `Sinh lại & CVI ${forceRegenProgress.current}/${forceRegenProgress.total}: ${forceRegenProgress.currentName}`
                 : "Sinh lại toàn bộ (ghi đè đề cũ)"}
+            </button>
+
+            <button
+              type="button"
+              disabled={staffReports.every((r) => !r.currentSurvey)}
+              title="Tải Biên bản Minh chứng Thẩm định 6 Chuyên gia cho toàn bộ bộ câu hỏi trong tuần đang xem (mở trực tiếp bằng Microsoft Word)"
+              onClick={() => {
+                const items = staffReports
+                  .filter((r) => Boolean(r.currentSurvey))
+                  .map((r) => ({
+                    staffName: r.staffName,
+                    primaryPositionName: r.primaryPositionName,
+                    survey: r.currentSurvey!,
+                  }));
+                if (items.length === 0) return;
+                downloadCviEvidenceWord({
+                  weekKey: activeWeekKey || "hien-tai",
+                  scopeTitle: `Toàn bộ ${items.length} nhân sự tuần khảo sát`,
+                  items,
+                  fileNameSuffix: "ca_tuan",
+                });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              Xuất minh chứng CVI tuần (Word)
             </button>
 
             <button
@@ -2533,21 +2567,70 @@ export function ManagerCompetencyDashboard() {
                 ))}
               </select>
               {activeStaff && (
-                <button
-                  type="button"
-                  disabled={regeneratingStaffId === activeStaff.staffId || pregenerating}
-                  onClick={() =>
-                    handleRegenerateStaffSurvey(activeStaff.staffId, activeStaff.staffName)
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50"
-                >
-                  {regeneratingStaffId === activeStaff.staffId ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" />
+                <>
+                  {activeStaff.currentSurvey && (
+                    <>
+                      <button
+                        type="button"
+                        title="Tải Biên bản Minh chứng Thẩm định 6 Chuyên gia đầy đủ (file Word .doc)"
+                        onClick={() =>
+                          downloadCviEvidenceWord({
+                            weekKey: activeStaff.currentSurvey!.weekKey || activeWeekKey || "hien-tai",
+                            scopeTitle: `${activeStaff.staffName} (${activeStaff.primaryPositionName})`,
+                            items: [
+                              {
+                                staffName: activeStaff.staffName,
+                                primaryPositionName: activeStaff.primaryPositionName,
+                                survey: activeStaff.currentSurvey!,
+                              },
+                            ],
+                            fileNameSuffix: activeStaff.staffName,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                      >
+                        <FileDown className="h-3.5 w-3.5" />
+                        Xuất minh chứng (Word)
+                      </button>
+                      <button
+                        type="button"
+                        title="Mở bản xem trước khổ A4 để In hoặc Lưu PDF làm phụ lục minh chứng"
+                        onClick={() =>
+                          printCviEvidencePdf({
+                            weekKey: activeStaff.currentSurvey!.weekKey || activeWeekKey || "hien-tai",
+                            scopeTitle: `${activeStaff.staffName} (${activeStaff.primaryPositionName})`,
+                            items: [
+                              {
+                                staffName: activeStaff.staffName,
+                                primaryPositionName: activeStaff.primaryPositionName,
+                                survey: activeStaff.currentSurvey!,
+                              },
+                            ],
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        In / Lưu PDF
+                      </button>
+                    </>
                   )}
-                  Sinh lại bộ câu hỏi người này
-                </button>
+                  <button
+                    type="button"
+                    disabled={regeneratingStaffId === activeStaff.staffId || pregenerating}
+                    onClick={() =>
+                      handleRegenerateStaffSurvey(activeStaff.staffId, activeStaff.staffName)
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+                  >
+                    {regeneratingStaffId === activeStaff.staffId ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    Sinh lại bộ câu hỏi người này
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -2802,48 +2885,66 @@ export function ManagerCompetencyDashboard() {
                       </div>
 
                       {isCviExpanded && cvi && cvi.expertScores.length > 0 && (
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-2.5 space-y-1.5 text-[11px]">
-                          <div className="font-semibold text-slate-700">
-                            Kết quả chấm mù hoàn toàn đề án của Hội đồng 6 Chuyên gia Độc lập:
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-3 space-y-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="font-semibold text-slate-800">
+                              Kết quả chấm mù hoàn toàn đề án của Hội đồng 6 Chuyên gia Độc lập:
+                            </div>
+                            {cvi.expertScores.some((es) => (es.evidence || "").trim().length < 40) && (
+                              <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                                Bản ghi cũ bị rút gọn — bấm Chấm lại CVI để lấy nhận xét đầy đủ
+                              </span>
+                            )}
                           </div>
                           {cvi.rewrittenFromNotes && (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-amber-950">
+                            <div className="rounded-lg border border-amber-200 bg-amber-50/90 px-3 py-2 text-amber-950 whitespace-pre-wrap leading-relaxed">
                               <span className="font-semibold">
                                 Đã tự động tinh chỉnh câu chữ ({cvi.rewriteCount ?? 1} lần, giữ nguyên tình huống) theo góp ý chuyên gia:{" "}
                               </span>
-                              <span>{cvi.rewrittenFromNotes}</span>
+                              <span>{formatRedTeamFlagVietnamese(cvi.rewrittenFromNotes)}</span>
                             </div>
                           )}
-                          <div className="grid grid-cols-1 gap-1">
-                            {cvi.expertScores.map((es) => (
-                              <div
-                                key={es.expertId}
-                                className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 border border-slate-100"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <span className="font-semibold text-slate-800">
-                                    {es.expertName}
-                                  </span>{" "}
-                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                                    {es.isCore ? "Lõi" : "Liên ngành"} • {es.modelUsed}
-                                  </span>
-                                  {es.evidence && (
-                                    <p className="text-slate-600 mt-0.5">
-                                      {formatRedTeamFlagVietnamese(es.evidence)}
-                                    </p>
-                                  )}
-                                </div>
-                                <span
-                                  className={`shrink-0 rounded-full px-2 py-0.5 font-mono font-bold ${
-                                    es.score >= 3
-                                      ? "bg-emerald-100 text-emerald-800"
-                                      : "bg-rose-100 text-rose-800"
-                                  }`}
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {cvi.expertScores.map((es) => {
+                              const displayName = resolveExpertDisplayName(es.expertId, es.expertName);
+                              const displayRole = resolveExpertDisplayRole(es.expertId);
+                              return (
+                                <div
+                                  key={es.expertId}
+                                  className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-white px-3 py-2 border border-slate-100"
                                 >
-                                  {es.score}/4
-                                </span>
-                              </div>
-                            ))}
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-semibold text-slate-900">
+                                        {displayName}
+                                      </span>
+                                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                        {es.isCore ? "Lõi" : "Liên ngành"} • {es.modelUsed}
+                                      </span>
+                                    </div>
+                                    {displayRole && (
+                                      <div className="text-[11px] text-slate-500">
+                                        {displayRole}
+                                      </div>
+                                    )}
+                                    {es.evidence && (
+                                      <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
+                                        {formatRedTeamFlagVietnamese(es.evidence)}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <span
+                                    className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono font-bold text-[11px] ${
+                                      es.score >= 3
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : "bg-rose-100 text-rose-800"
+                                    }`}
+                                  >
+                                    {es.score}/4
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       )}

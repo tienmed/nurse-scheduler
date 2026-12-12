@@ -14,6 +14,7 @@ import {
   type SheetTabSpec,
   type SheetTransportAdapter,
 } from "@/lib/sheet-transport";
+import { INDEPENDENT_6_EXPERT_PANEL } from "@/lib/independent-expert-panel";
 import type {
   BennerLevel,
   CompetencyDomainCode,
@@ -24,6 +25,7 @@ import type {
   CompetencySurvey,
   CompetencySurveyStatus,
   PositionScope,
+  QuestionCviAudit,
 } from "@/lib/types";
 
 export const COMPETENCY_SHEET_TABS: readonly SheetTabSpec[] = [
@@ -34,6 +36,12 @@ export const COMPETENCY_SHEET_TABS: readonly SheetTabSpec[] = [
 
 export const EXPERT_PANEL_AUDIT_LOG_PREFIX = "expert-panel-log-";
 export const EXPERT_PANEL_AUDIT_LOG_STAFF_ID = "__expert_panel_audit_log__";
+export const CVI_AUDIT_MARKER_PREFIX = "cvi-audit-";
+export const CVI_AUDIT_MARKER_STAFF_ID = "__cvi_audit_archive__";
+
+const EXPERT_NAME_BY_ID: Record<string, string> = Object.fromEntries(
+  INDEPENDENT_6_EXPERT_PANEL.map((e) => [e.expertId, e.expertName]),
+);
 
 const MARKER_SURVEY_ID_PREFIXES = [
   "hotspots-",
@@ -45,6 +53,7 @@ const MARKER_SURVEY_ID_PREFIXES = [
   "weekly-eval-team-",
   "push-subscriptions-global",
   "vtyt-room-",
+  CVI_AUDIT_MARKER_PREFIX,
 ] as const;
 
 export interface RawCompetencyTables {
@@ -104,6 +113,158 @@ export function isRealCompetencySummaryRow(sm: CompetencySummary): boolean {
 }
 
 const MAX_SURVEY_QUESTIONS_CELL_CHARS = 48000;
+const MAX_CVI_AUDIT_CHUNK_CHARS = 42000;
+
+interface CviAuditArchiveEntry {
+  questionId: string;
+  questionIndex: number;
+  redTeamFlag?: string;
+  cviAudit: QuestionCviAudit;
+}
+
+interface CviAuditArchiveChunkPayload {
+  surveyId: string;
+  chunkIndex: number;
+  totalChunks: number;
+  entries: CviAuditArchiveEntry[];
+}
+
+function restoreExpertNamesOnAudit(audit: QuestionCviAudit | undefined): QuestionCviAudit | undefined {
+  if (!audit) return audit;
+  if (!Array.isArray(audit.expertScores) || audit.expertScores.length === 0) return audit;
+  let changed = false;
+  const restored = audit.expertScores.map((es) => {
+    if (es.expertName && es.expertName.trim().length > 0) return es;
+    const fallbackName = EXPERT_NAME_BY_ID[es.expertId];
+    if (!fallbackName) return es;
+    changed = true;
+    return { ...es, expertName: fallbackName };
+  });
+  return changed ? { ...audit, expertScores: restored } : audit;
+}
+
+function restoreExpertNamesOnSurvey(survey: CompetencySurvey): CompetencySurvey {
+  if (!isRealCompetencySurveyRow(survey) || !Array.isArray(survey.questions)) {
+    return survey;
+  }
+  let changed = false;
+  const nextQuestions = survey.questions.map((q) => {
+    const nextAudit = restoreExpertNamesOnAudit(q.cviAudit);
+    if (nextAudit !== q.cviAudit) {
+      changed = true;
+      return { ...q, cviAudit: nextAudit };
+    }
+    return q;
+  });
+  return changed ? { ...survey, questions: nextQuestions } : survey;
+}
+
+function buildCviAuditArchiveChunks(
+  survey: CompetencySurvey,
+): CviAuditArchiveChunkPayload[] {
+  const entries: CviAuditArchiveEntry[] = [];
+  for (const q of survey.questions || []) {
+    if (!q.cviAudit) continue;
+    entries.push({
+      questionId: q.id,
+      questionIndex: q.index,
+      redTeamFlag: q.redTeamFlag,
+      cviAudit: restoreExpertNamesOnAudit(q.cviAudit) || q.cviAudit,
+    });
+  }
+  if (entries.length === 0) return [];
+
+  const groups: CviAuditArchiveEntry[][] = [];
+  let currentGroup: CviAuditArchiveEntry[] = [];
+  // Ước lượng overhead bọc ngoài của marker payload
+  const baseOverhead = 220;
+
+  for (const entry of entries) {
+    const candidate = [...currentGroup, entry];
+    const candidateLen = JSON.stringify(candidate).length + baseOverhead;
+    if (currentGroup.length > 0 && candidateLen > MAX_CVI_AUDIT_CHUNK_CHARS) {
+      groups.push(currentGroup);
+      currentGroup = [entry];
+    } else {
+      currentGroup = candidate;
+    }
+  }
+  if (currentGroup.length > 0) {
+    groups.push(currentGroup);
+  }
+
+  const totalChunks = groups.length;
+  return groups.map((groupEntries, idx) => ({
+    surveyId: survey.id,
+    chunkIndex: idx + 1,
+    totalChunks,
+    entries: groupEntries,
+  }));
+}
+
+function hydrateSurveysWithCviAuditArchives(
+  surveys: CompetencySurvey[],
+): CompetencySurvey[] {
+  const chunksBySurveyId = new Map<string, CviAuditArchiveChunkPayload[]>();
+
+  for (const row of surveys) {
+    if (!row.id?.startsWith(CVI_AUDIT_MARKER_PREFIX)) continue;
+    const raw = row.questions as unknown;
+    const payload = (
+      Array.isArray(raw) && raw.length > 0 ? raw[0] : null
+    ) as CviAuditArchiveChunkPayload | null;
+    if (!payload || typeof payload !== "object" || !payload.surveyId || !Array.isArray(payload.entries)) {
+      continue;
+    }
+    const list = chunksBySurveyId.get(payload.surveyId) || [];
+    list.push(payload);
+    chunksBySurveyId.set(payload.surveyId, list);
+  }
+
+  return surveys.map((survey) => {
+    if (!isRealCompetencySurveyRow(survey)) return survey;
+    const chunks = chunksBySurveyId.get(survey.id);
+    if (!chunks || chunks.length === 0) {
+      return restoreExpertNamesOnSurvey(survey);
+    }
+
+    const sortedChunks = [...chunks].sort((a, b) => a.chunkIndex - b.chunkIndex);
+    const p1 = sortedChunks.find((c) => c.chunkIndex === 1) || sortedChunks[0];
+    const expectedTotal = p1?.totalChunks || sortedChunks.length;
+    const activeChunks = sortedChunks.filter(
+      (c) => c.chunkIndex >= 1 && c.chunkIndex <= expectedTotal,
+    );
+
+    const byQuestionId = new Map<string, CviAuditArchiveEntry>();
+    const byQuestionIndex = new Map<number, CviAuditArchiveEntry>();
+    for (const chunk of activeChunks) {
+      for (const entry of chunk.entries) {
+        if (entry.questionId) byQuestionId.set(entry.questionId, entry);
+        if (typeof entry.questionIndex === "number") {
+          byQuestionIndex.set(entry.questionIndex, entry);
+        }
+      }
+    }
+
+    const hydratedQuestions = (survey.questions || []).map((q) => {
+      const archived = byQuestionId.get(q.id) || byQuestionIndex.get(q.index);
+      if (!archived) {
+        const restored = restoreExpertNamesOnAudit(q.cviAudit);
+        return restored !== q.cviAudit ? { ...q, cviAudit: restored } : q;
+      }
+      return {
+        ...q,
+        redTeamFlag: archived.redTeamFlag ?? q.redTeamFlag,
+        cviAudit: restoreExpertNamesOnAudit(archived.cviAudit) || archived.cviAudit,
+      };
+    });
+
+    return {
+      ...survey,
+      questions: hydratedQuestions,
+    };
+  });
+}
 
 function serializeSurveyQuestionsPayload(
   primaryPositionName: string,
@@ -185,7 +346,39 @@ function serializeSurveyQuestionsPayload(
         }
       : undefined,
   }));
-  return JSON.stringify({ primaryPositionName, questions: ultraCompact });
+  const compact3 = JSON.stringify({ primaryPositionName, questions: ultraCompact });
+  if (compact3.length <= MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+    return compact3;
+  }
+
+  // Bước 4: bộ đề 25 câu cực dài (>48k ký tự kể cả sau bước 3)
+  // -> lược bỏ các trường lặp lại/phụ trợ có thể khôi phục khi đọc (positionName trùng primary, sourceRef dài, auditedAt, redTeamFlag)
+  // nhưng giữ nguyên 100% scenario, prompt, 5 phương án và toàn bộ chỉ số I-CVI.
+  const maxCompact = ultraCompact.map((q) => ({
+    ...q,
+    positionName: q.positionName === primaryPositionName ? "" : q.positionName,
+    sourceRef: q.sourceRef ? q.sourceRef.slice(0, 28) : "",
+    redTeamFlag: undefined,
+    cviAudit: q.cviAudit
+      ? {
+          iCvi: q.cviAudit.iCvi,
+          passed: q.cviAudit.passed,
+          approvedExperts: q.cviAudit.approvedExperts,
+          totalResponded: q.cviAudit.totalResponded,
+          coreAllApproved: q.cviAudit.coreAllApproved,
+          status: q.cviAudit.status,
+          redTeamSeverity: q.cviAudit.redTeamSeverity,
+          redTeamBlocked: q.cviAudit.redTeamBlocked || undefined,
+          redTeamResolution: q.cviAudit.redTeamResolution,
+          borrowedFromGroup: q.cviAudit.borrowedFromGroup,
+          manualReviewRequired: q.cviAudit.manualReviewRequired || undefined,
+          manualDecision: q.cviAudit.manualDecision,
+          expertScores: [],
+          auditedAt: "",
+        }
+      : undefined,
+  }));
+  return JSON.stringify({ primaryPositionName, questions: maxCompact });
 }
 
 export function serializeSurveyRow(s: CompetencySurvey): string[] {
@@ -212,10 +405,13 @@ export function parseSurveyRow(row: readonly string[]): CompetencySurvey | null 
   const qPayload = safeJsonParse<
     CompetencyQuestion[] | { primaryPositionName?: string; questions?: CompetencyQuestion[] }
   >(row[8], []);
-  const questions = Array.isArray(qPayload) ? qPayload : qPayload.questions || [];
+  const rawQuestions = Array.isArray(qPayload) ? qPayload : qPayload.questions || [];
   const primaryPositionName = Array.isArray(qPayload)
     ? row[4] || "Phòng khám ngoại trú"
     : qPayload.primaryPositionName || row[4] || "Phòng khám ngoại trú";
+  const questions = rawQuestions.map((q) =>
+    q.positionName ? q : { ...q, positionName: primaryPositionName },
+  );
 
   return {
     id,
@@ -400,7 +596,11 @@ export function createSheetDocumentStore(
     async loadRawTables(): Promise<RawCompetencyTables> {
       const transport = resolveTransport();
       if (!transport) {
-        return dedupeRawTables(readLocalJsonStore(localFilePath));
+        const localDeduped = dedupeRawTables(readLocalJsonStore(localFilePath));
+        return {
+          ...localDeduped,
+          surveys: hydrateSurveysWithCviAuditArchives(localDeduped.surveys),
+        };
       }
 
       try {
@@ -421,20 +621,29 @@ export function createSheetDocumentStore(
           .map((r) => parseSummaryRow(r))
           .filter((x): x is CompetencySummary => Boolean(x));
 
-        return dedupeRawTables({ surveys, responses, summaries });
+        const deduped = dedupeRawTables({ surveys, responses, summaries });
+        return {
+          ...deduped,
+          surveys: hydrateSurveysWithCviAuditArchives(deduped.surveys),
+        };
       } catch (err) {
         if (transport.kind === "memory") throw err;
         console.warn("⚠️ [SheetDocumentStore] Lỗi đọc Google Sheets, dùng local store:", err);
-        return dedupeRawTables(readLocalJsonStore(localFilePath));
+        const fallbackDeduped = dedupeRawTables(readLocalJsonStore(localFilePath));
+        return {
+          ...fallbackDeduped,
+          surveys: hydrateSurveysWithCviAuditArchives(fallbackDeduped.surveys),
+        };
       }
     },
 
     async saveSurveyRow(survey: CompetencySurvey): Promise<void> {
+      const normalizedSurvey = restoreExpertNamesOnSurvey(survey);
       if (localFilePath) {
         const local = readLocalJsonStore(localFilePath);
-        const idx = local.surveys.findIndex((s) => s.id === survey.id);
-        if (idx >= 0) local.surveys[idx] = survey;
-        else local.surveys.push(survey);
+        const idx = local.surveys.findIndex((s) => s.id === normalizedSurvey.id);
+        if (idx >= 0) local.surveys[idx] = normalizedSurvey;
+        else local.surveys.push(normalizedSurvey);
         writeLocalJsonStore(localFilePath, local);
       }
 
@@ -442,12 +651,52 @@ export function createSheetDocumentStore(
       if (!transport) return;
 
       await transport.ensureTabs(COMPETENCY_SHEET_TABS);
+      const serializedMainRow = serializeSurveyRow(normalizedSurvey);
       await transport.upsertRowById(
         SHEET_NAMES.competencySurveys,
         SHEET_HEADERS.competencySurveys.length,
-        survey.id,
-        serializeSurveyRow(survey),
+        normalizedSurvey.id,
+        serializedMainRow,
       );
+
+      // Nếu khảo sát thật có cviAudit và payload đầy đủ vượt ngưỡng ô 48.000 ký tự của Google Sheets,
+      // tách toàn bộ hồ sơ thẩm định 6 chuyên gia nguyên văn (không cắt chữ) sang Marker-Row chia chunk.
+      if (isRealCompetencySurveyRow(normalizedSurvey)) {
+        const fullLen = JSON.stringify({
+          primaryPositionName: normalizedSurvey.primaryPositionName,
+          questions: normalizedSurvey.questions || [],
+        }).length;
+        const hasAnyAudit = (normalizedSurvey.questions || []).some((q) => Boolean(q.cviAudit));
+        if (hasAnyAudit && fullLen > MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+          const chunks = buildCviAuditArchiveChunks(normalizedSurvey);
+          const nowIso = normalizedSurvey.updatedAt || new Date().toISOString();
+          for (const chunk of chunks) {
+            const chunkId = `${CVI_AUDIT_MARKER_PREFIX}${normalizedSurvey.id}-p${chunk.chunkIndex}`;
+            const markerSurvey: CompetencySurvey = {
+              id: chunkId,
+              weekKey: normalizedSurvey.weekKey,
+              staffId: CVI_AUDIT_MARKER_STAFF_ID,
+              staffName: `Lưu trữ Minh chứng CVI (${normalizedSurvey.staffName})`,
+              primaryPositionId: normalizedSurvey.primaryPositionId,
+              primaryPositionName: normalizedSurvey.primaryPositionName,
+              adjacentPositionIds: [],
+              accumulatedHours: {},
+              focusDomains: [],
+              questions: [chunk] as unknown as CompetencyQuestion[],
+              status: "ready",
+              generatedBy: `cvi-audit-archive:${chunk.chunkIndex}/${chunk.totalChunks}`,
+              createdAt: normalizedSurvey.createdAt || nowIso,
+              updatedAt: nowIso,
+            };
+            await transport.upsertRowById(
+              SHEET_NAMES.competencySurveys,
+              SHEET_HEADERS.competencySurveys.length,
+              chunkId,
+              serializeSurveyRow(markerSurvey),
+            );
+          }
+        }
+      }
     },
 
     async saveResponseRow(response: CompetencyResponse): Promise<void> {

@@ -542,7 +542,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
       `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
       questionText,
       "",
-      `Yêu cầu định dạng Evidence-First: Nêu ngắn gọn bằng chứng chuyên môn/rủi ro (<=35 từ) trước rồi chấm điểm nguyên từ 1 đến 4 (1=Không phù hợp/Loại, 2=Cần chỉnh sửa nhiều, 3=Phù hợp/Đạt chuẩn, 4=Rất phù hợp/Chuẩn mực).`,
+      `Yêu cầu định dạng Evidence-First (phục vụ lưu trữ tài liệu minh chứng thẩm định độc lập): Trình bày đầy đủ, rõ ràng bằng chứng chuyên môn/rủi ro (2-4 câu tiếng Việt mạch lạc, khoảng 45-120 từ: trích dẫn cụ thể chi tiết từ tình huống hoặc các phương án, đối chiếu căn cứ chuyên môn/pháp lý/an toàn người bệnh/đo lường thuộc chuyên ngành của bạn, và giải thích rõ lý do đạt chuẩn hoặc cần chỉnh sửa) rồi chấm điểm nguyên từ 1 đến 4 (1=Không phù hợp/Loại, 2=Cần chỉnh sửa nhiều, 3=Phù hợp/Đạt chuẩn, 4=Rất phù hợp/Chuẩn mực).`,
       `Không biết và không phục vụ bất kỳ đề án hay kỳ vọng nội bộ nào; chấm hoàn toàn độc lập theo chuẩn chuyên môn của bạn.`,
     ].join("\n");
 
@@ -576,14 +576,15 @@ Phân loại "redTeamSeverity" theo 3 mức rõ ràng:
 - "advisory" (lưu ý nhẹ, không chặn CVI): khi điểm 3..4 nhưng có góp ý tinh chỉnh nhẹ câu chữ/cân bằng phương án.
 - "none": không phát hiện thiên kiến (để "redTeamFlag": "").
 QUY ĐỊNH NGÔN NGỮ BẮT BUỘC:
-- Cả "evidence" và "redTeamFlag" BẮT BUỘC viết 100% bằng TIẾNG VIỆT rõ ràng, đầy đủ, dễ hiểu cho điều dưỡng và quản lý phòng khám.
-- Nếu có cảnh báo ("blocking" hoặc "advisory"), "redTeamFlag" phải giải thích cụ thể (1-2 câu tiếng Việt, khoảng 15-45 từ): nêu rõ Phương án số mấy (ví dụ "Phương án 3 và 4"), mắc lỗi gì (độ dài chênh lệch, dùng thuật ngữ nổi bật dễ đoán đáp án, văn phong dẫn dắt...) và vì sao cần lưu ý/tinh chỉnh.
+- Cả "evidence" và "redTeamFlag" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc, đủ chiều sâu để lưu trữ làm tài liệu minh chứng thẩm định đề án.
+- Trường "evidence" viết 2-4 câu tiếng Việt (khoảng 45-120 từ): nhận xét cụ thể về tính công bằng đo lường, sự cân bằng độ dài/văn phong giữa 5 phương án, mức độ sát thực tế và căn cứ cho điểm số 1..4.
+- Nếu có cảnh báo ("blocking" hoặc "advisory"), "redTeamFlag" phải giải thích chi tiết (2-3 câu tiếng Việt, khoảng 30-100 từ): nêu rõ Phương án số mấy (ví dụ "Phương án 3 và 4"), mắc lỗi gì (độ dài chênh lệch, dùng thuật ngữ nổi bật dễ đoán đáp án, văn phong dẫn dắt...) và đề xuất hướng tinh chỉnh cụ thể.
 - TUYỆT ĐỐI CẤM viết tiếng Anh hoặc viết tắt kiểu "Unbalanced length", "technical cueing", "Option 3/4".
-Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng bằng tiếng Việt <=45 từ","score":1|2|3|4,"redTeamFlag":"giải thích rõ bằng tiếng Việt nếu có cảnh báo, rỗng nếu không","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4,"redTeamFlag":"giải thích chi tiết bằng tiếng Việt nếu có cảnh báo, rỗng nếu không","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
         : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT NGOẠI TRÚ:
 Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (mức độ sát thực tế lâm sàng, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu sai thực tế/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
-Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT rõ ràng, dễ hiểu (không viết tiếng Anh).
-Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro bằng tiếng Việt <=45 từ","score":1|2|3|4}. Không viết thêm lời dẫn.`;
+Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc (2-4 câu, khoảng 45-120 từ, phục vụ lưu trữ làm tài liệu minh chứng thẩm định độc lập): nêu rõ điểm đạt/chưa đạt từ tình huống và 5 phương án, đối chiếu căn cứ chuyên môn/pháp lý/quy chuẩn thuộc chuyên ngành của bạn, và giải thích vì sao chấm mức điểm đó.
+Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
       const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
       const res = await callLocalTier1IndependentModel(
@@ -615,7 +616,7 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
       const rawRtFlag = isRedTeam
         ? formatRedTeamFlagVietnamese(String(record.redTeamFlag || ""))
             .trim()
-            .slice(0, 400)
+            .slice(0, 1200)
         : "";
       const rawRtSeverity = isRedTeam
         ? String(record.redTeamSeverity || "")
@@ -636,7 +637,7 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"bằng chứng/rủi ro 
         score: rounded as 1 | 2 | 3 | 4,
         note: formatRedTeamFlagVietnamese(String(record.evidence || ""))
           .trim()
-          .slice(0, 400),
+          .slice(0, 1200),
         redTeamFlag: rawRtFlag,
         redTeamSeverity: parsedRtSeverity,
       };
@@ -1211,10 +1212,10 @@ export async function rewriteFailedQuestionFromExpertNotes(
 
     const totalRewriteCount = initialRewriteCount + attempt;
     const notesSummary = feedbackNotes
-      .slice(0, 3)
-      .map((n) => n.replace(/^\[[^\]]+\]:\s*/, ""))
+      .map((n) => n.trim())
+      .filter(Boolean)
       .join(" | ")
-      .slice(0, 160);
+      .slice(0, 2000);
     if (notesSummary) {
       lastNotesSummary = notesSummary;
     }
@@ -1270,10 +1271,10 @@ export async function rewriteFailedQuestionFromExpertNotes(
 
   if (!passedAfterRewrites && bestQuestion.cviAudit) {
     const finalExpertNotes = extractExpertFeedbackNotes(bestQuestion)
-      .slice(0, 3)
-      .map((n) => n.replace(/^\[[^\]]+\]:\s*/, ""))
+      .map((n) => n.trim())
+      .filter(Boolean)
       .join(" | ")
-      .slice(0, 160);
+      .slice(0, 2000);
     bestQuestion = {
       ...bestQuestion,
       cviAudit: {
@@ -2117,6 +2118,8 @@ export async function auditAndReplenishExistingSurvey(
     maxReplenishRounds?: number;
     /** Chỉ xử lý các câu đang rớt CVI (viết lại tối đa 3 lần -> loại bỏ nếu vẫn rớt -> tự động cấp bù & chấm CVI đến khi đủ định mức), không chấm lại câu pending_review */
     rewriteFailedOnly?: boolean;
+    /** Bắt buộc chấm lại 6 chuyên gia cho cả các câu đã passed nhưng bị cắt ngắn/thiếu phản hồi minh chứng (dùng khi nâng cấp kho minh chứng) */
+    forceReauditTruncated?: boolean;
     /** Bật/tắt bước cấp bù câu mới từ ngân hàng / AI / vị trí liên quan (mặc định true) */
     allowBorrowReplenish?: boolean;
     /** Bật/tắt sinh câu khảo sát mới bằng AI Tầng 1 khi ngân hàng vị trí chính chưa đủ câu đạt CVI (mặc định true) */
@@ -2148,8 +2151,19 @@ export async function auditAndReplenishExistingSurvey(
   replenishRoundsUsed: number;
   advisoryRefinedCount?: number;
 }> {
+  const forceReauditTruncated = options?.forceReauditTruncated === true;
+  const isTruncatedAudit = (q: CompetencyQuestion): boolean => {
+    const scores = q.cviAudit?.expertScores || [];
+    if (scores.length < 6) return true;
+    return scores.some(
+      (es) => !es.expertName?.trim() || (es.evidence || "").trim().length < 55,
+    );
+  };
   const alreadyPassed = existingQuestions.filter(
-    (q) => isQuestionCviPassed(q) && !isQuestionRedTeamBlocked(q),
+    (q) =>
+      isQuestionCviPassed(q) &&
+      !isQuestionRedTeamBlocked(q) &&
+      (!forceReauditTruncated || !isTruncatedAudit(q)),
   );
   const isIncremental =
     typeof options?.maxQuestionsPerCall === "number" && options.maxQuestionsPerCall > 0;
@@ -2182,7 +2196,13 @@ export async function auditAndReplenishExistingSurvey(
   // (2) exhaustedFailedAll: câu đã qua >= rewriteAttempts lần sửa (hoặc chờ duyệt tay cũ / bị reject) -> TỰ ĐỘNG LOẠI BỎ
   // (3) retryableFailedAll: câu đang rớt CVI (kể cả #6 blocking) còn lượt viết lại (< rewriteAttempts)
   const pendingAuditAll = existingQuestions.filter(
-    (q) => !q.cviAudit || q.cviAudit.status === "pending_review",
+    (q) =>
+      !q.cviAudit ||
+      q.cviAudit.status === "pending_review" ||
+      (forceReauditTruncated &&
+        isQuestionCviPassed(q) &&
+        !isQuestionRedTeamBlocked(q) &&
+        isTruncatedAudit(q)),
   );
   const exhaustedFailedAll = existingQuestions.filter((q) =>
     isQuestionExhaustedFailed(q, rewriteAttempts),
