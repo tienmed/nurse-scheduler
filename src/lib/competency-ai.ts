@@ -40,6 +40,10 @@ import {
   sanitizeBlindedText,
 } from "@/lib/independent-expert-panel";
 import {
+  callShopAIKeyExpertModels,
+  resolveShopAIKeyRuntimeConfig,
+} from "@/lib/shopaikey-expert-gateway";
+import {
   annotateQuestionsWithPracticalLessons,
   selectActivePracticalLessonsForParticipant,
 } from "@/lib/competency-practical-lessons";
@@ -103,6 +107,35 @@ async function callLocalTier1AI(
     transport,
   });
   return result?.text ?? null;
+}
+
+/**
+ * [QWEN3] Helper sinh / viết lại câu hỏi Zero-PII:
+ * - Khi ShopAIKey bật (và không chạy fake transport trong unit test), ưu tiên gọi ShopAIKey
+ *   (claude-sonnet-4-6 -> gemini-3.5-flash -> gpt-4.1-mini) để đạt tốc độ ~2s và tỉ lệ vượt CVI cao ngay vòng 1.
+ * - Tự động fallback mượt về AI Tầng 1 Local (qwen3) nếu ShopAIKey không khả dụng hoặc hết quota.
+ */
+async function callShopAIKeyOrLocalQuestionAuthor(
+  systemPrompt: string,
+  userPrompt: string,
+  timeoutMs = 24000,
+  transport?: LocalTier1AiTransport,
+  maxTokens = 2800,
+): Promise<string | null> {
+  if (transport?.kind !== "fake" && resolveShopAIKeyRuntimeConfig().enabled) {
+    const shopRes = await callShopAIKeyExpertModels({
+      systemPrompt,
+      userPrompt,
+      models: ["claude-sonnet-4-6", "gemini-3.5-flash", "gpt-4.1-mini"],
+      temperature: 0.25,
+      maxTokens,
+      timeoutMs,
+    });
+    if (shopRes?.text) {
+      return shopRes.text;
+    }
+  }
+  return callLocalTier1AI(systemPrompt, userPrompt, "qwen3", timeoutMs, transport);
 }
 
 function getLatestMagazineDigest(): string {
@@ -266,7 +299,7 @@ Trả về JSON Array gồm đúng 1 phần tử:
   ]
 }`;
 
-  const aiRaw = await callLocalTier1AI(systemPrompt, userPrompt, "qwen3", 18000, transport);
+  const aiRaw = await callShopAIKeyOrLocalQuestionAuthor(systemPrompt, userPrompt, 20000, transport, 2000);
   const parsedArr = aiRaw ? extractJsonArray(aiRaw) : null;
   const item = parsedArr?.[0] as Record<string, unknown> | undefined;
 
@@ -687,11 +720,14 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
       return runOneExpert(expert);
     };
 
-    // Ghép cặp 1 chuyên gia qwen3 + 1 chuyên gia gemma4 chạy tuần tự từng cặp (concurrency = 1 mỗi server GPU)
-    // để triệt tiêu hoàn toàn nghẽn hàng đợi trên máy chủ nội viện và bảo đảm 6/6 chuyên gia phản hồi ổn định.
+    // Khi ShopAIKey bật, 5/6 chuyên gia chạy qua Cloud Router và chỉ có duy nhất Chuyên gia #4 gọi Local GPU
+    // -> bắn song song cả 6/6 chuyên gia cùng lúc (nhanh gấp 3x, 0% nghẽn GPU nội viện).
+    // Khi chạy thuần Local (ShopAIKey tắt), ghép cặp tuần tự (1 qwen3 + 1 gemma4) để tránh nghẽn GPU.
     let expertCalls: Array<Awaited<ReturnType<typeof runOneExpert>>>;
     if (options?.transport?.kind === "fake") {
       expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpert));
+    } else if (resolveShopAIKeyRuntimeConfig().enabled) {
+      expertCalls = await Promise.all(INDEPENDENT_6_EXPERT_PANEL.map(runOneExpertWithRetry));
     } else {
       const qwenExperts = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel === "qwen3");
       const gemmaExperts = INDEPENDENT_6_EXPERT_PANEL.filter((e) => e.preferredModel !== "qwen3");
@@ -1037,12 +1073,12 @@ async function generateReplenishCandidatesForDeficit(
       .filter(Boolean)
       .join("\n");
 
-    const aiRaw = await callLocalTier1AI(
+    const aiRaw = await callShopAIKeyOrLocalQuestionAuthor(
       aiSysPrompt,
       aiUserPrompt,
-      "qwen3",
-      20000,
+      24000,
       options?.transport,
+      3600,
     );
     const parsedAi = aiRaw ? extractJsonArray(aiRaw) : null;
     const normalizedAi = parsedAi
@@ -1189,12 +1225,12 @@ export async function rewriteFailedQuestionFromExpertNotes(
       .filter(Boolean)
       .join("\n");
 
-    const aiRaw = await callLocalTier1AI(
+    const aiRaw = await callShopAIKeyOrLocalQuestionAuthor(
       systemPrompt,
       userPrompt,
-      "qwen3",
-      22000,
+      24000,
       options?.transport,
+      2400,
     );
     if (!aiRaw) continue;
 
@@ -3265,6 +3301,12 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
         userPrompt: evalUserPrompt,
         blindingVerified: blindingCheck.clean,
         timeoutMs,
+        validateResponse: (text) => {
+          const p = extractJsonObjectSafe(text);
+          if (!p) return false;
+          const level = Number(p.assessedBennerLevel);
+          return Number.isFinite(level) && level >= 1 && level <= 5;
+        },
       });
       if (!res) return null;
       const parsed = extractJsonObjectSafe(res.text);

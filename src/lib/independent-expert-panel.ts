@@ -301,6 +301,7 @@ export async function callIndependentExpertModel(params: {
   maxTokens?: number;
   localTransport?: LocalTier1AiTransport;
   shopaikeyTransport?: ShopAIKeyExpertTransport;
+  validateResponse?: (text: string) => boolean;
 }): Promise<IndependentExpertCallResult | null> {
   const {
     expert,
@@ -312,6 +313,7 @@ export async function callIndependentExpertModel(params: {
     maxTokens = 1600,
     localTransport,
     shopaikeyTransport,
+    validateResponse,
   } = params;
 
   const isCloudAllowedStage =
@@ -350,7 +352,7 @@ export async function callIndependentExpertModel(params: {
       timeoutMs: Math.min(timeoutMs, Boolean(process.env.VERCEL) ? 18000 : 45000),
       transport: localTransport,
     });
-    if (localQwen) {
+    if (localQwen && (!validateResponse || validateResponse(localQwen.text))) {
       return { text: localQwen.text, modelUsed: localQwen.modelUsed, provider: "local_tier1" };
     }
 
@@ -362,6 +364,7 @@ export async function callIndependentExpertModel(params: {
       maxTokens,
       timeoutMs,
       transport: shopaikeyTransport,
+      validateResponse,
     });
     if (cloudFallback) {
       return {
@@ -393,6 +396,7 @@ export async function callIndependentExpertModel(params: {
     maxTokens,
     timeoutMs,
     transport: shopaikeyTransport,
+    validateResponse,
   });
   if (cloudRes) {
     return {

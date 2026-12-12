@@ -316,6 +316,7 @@ export async function callShopAIKeyExpertModels(options: {
   maxTokens?: number;
   timeoutMs?: number;
   transport?: ShopAIKeyExpertTransport;
+  validateResponse?: (text: string) => boolean;
 }): Promise<ShopAIKeyCompletionResponse | null> {
   const transport = options.transport ?? defaultHttpShopAIKeyTransport;
   const uniqueModels = Array.from(
@@ -339,8 +340,12 @@ export async function callShopAIKeyExpertModels(options: {
       stream: config.useStream,
     });
     if (res && res.text.trim().length > 0) {
+      const cleaned = stripThinkTags(res.text);
+      if (options.validateResponse && !options.validateResponse(cleaned)) {
+        continue;
+      }
       return {
-        text: stripThinkTags(res.text),
+        text: cleaned,
         modelUsed: res.modelUsed || model,
         provider: res.provider,
       };
