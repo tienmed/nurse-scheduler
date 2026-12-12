@@ -52,6 +52,7 @@ export type WeeklySurveyQuestionGenerator = (
     previousScenarios: string[];
     projectDirection: ProjectOwnerDirection;
     practicalLessons?: PracticalLessonItem[];
+    seenPracticalLessonIds?: string[];
   },
 ) => Promise<{
   questions: CompetencyQuestion[];
@@ -231,6 +232,14 @@ export async function assembleWeeklySurveyForParticipant(
     participant.id,
     weekKey,
   );
+  // [QWEN3] Thu thập các practicalLessonIds mà điều dưỡng này đã từng gặp ở các tuần trước để xoay vòng công bằng
+  const seenPracticalLessonIds = Array.from(
+    new Set(
+      allSurveys
+        .filter((s) => s.staffId === participant.id && s.weekKey !== weekKey)
+        .flatMap((s) => (s.questions || []).flatMap((q) => q.practicalLessonIds || [])),
+    ),
+  );
   const plan = computeAdaptivePlan(historySummaries, input.questionCount ?? 24);
   const generator = input.generator ?? generatePersonalizedSurveyQuestions;
 
@@ -238,11 +247,17 @@ export async function assembleWeeklySurveyForParticipant(
     profile,
     plan,
     weekKey,
-    participant.isExternal ? [] : weeklyHotspots,
+    // Toàn bộ tình huống thực tế đã hợp nhất vào Kho PDCA (`practicalLessons`), tránh nạp trùng với `weeklyHotspots`
+    input.practicalLessons && input.practicalLessons.length > 0
+      ? []
+      : participant.isExternal
+        ? []
+        : weeklyHotspots,
     {
       previousScenarios,
       projectDirection,
       practicalLessons: input.practicalLessons,
+      seenPracticalLessonIds,
     },
   );
 

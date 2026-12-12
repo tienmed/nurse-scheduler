@@ -88,6 +88,8 @@ export function PracticalLessonsPanel({
   const [newTitle, setNewTitle] = useState("");
   const [newFinding, setNewFinding] = useState("");
   const [newDirective, setNewDirective] = useState("");
+  const [quickSituationText, setQuickSituationText] = useState("");
+  const [quickSaving, setQuickSaving] = useState(false);
 
   const stats = useMemo(() => {
     const active = items.filter((i) => i.status === "active" || i.status === "pinned");
@@ -184,6 +186,41 @@ export function PracticalLessonsPanel({
       setErrorMsg(err instanceof Error ? err.message : "Lỗi cập nhật bài học.");
     } finally {
       setBusyItemId(null);
+    }
+  }
+
+  async function handleQuickAddSituation() {
+    const text = quickSituationText.trim();
+    if (!text) return;
+    setQuickSaving(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_practical_lesson",
+          weekKey: selectedWeekKey,
+          tier: "project",
+          title: text.slice(0, 120),
+          finding: text,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể bổ sung tình huống thực tế.");
+      }
+      if (json.practicalLessonsRegistry) {
+        onRegistryUpdated(json.practicalLessonsRegistry);
+      }
+      setQuickSituationText("");
+      onNotice?.(
+        "Đã bổ sung tình huống thực tế vào Kho PDCA (Ghim ưu tiên xuyên suốt & tự xoay vòng cho từng điều dưỡng).",
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Lỗi bổ sung tình huống thực tế.");
+    } finally {
+      setQuickSaving(false);
     }
   }
 
@@ -290,7 +327,7 @@ export function PracticalLessonsPanel({
           </div>
           <div>
             <p className="text-xs font-bold text-teal-950 flex flex-wrap items-center gap-2">
-              <span>Kinh nghiệm Thực tiễn từ 6 Chuyên gia (Vòng lặp PDCA điều chỉnh câu hỏi tuần sau)</span>
+              <span>Kho Kinh nghiệm &amp; Tình huống Thực tiễn 3 tầng PDCA (6 Chuyên gia + Tình huống phòng khám)</span>
               <span className="rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-semibold text-white">
                 {stats.activeCount} đang áp dụng
               </span>
@@ -301,8 +338,8 @@ export function PracticalLessonsPanel({
               )}
             </p>
             <p className="text-[11px] text-slate-600 mt-0.5">
-              Tự động rút từ đánh giá độc lập 6 chuyên gia + vùng xám bất đồng + phản biện báo cáo tuần
-              sau Thứ Hai 11:30 → Tự kích hoạt cho đợt sinh đề Thứ Sáu 16:45 (4–6 câu thực chiến/bộ, ẩn hoàn toàn với Điều dưỡng).
+              Hợp nhất tình huống thực tế do Admin/KHNV nạp (mặc định Ghim xuyên suốt, xoay vòng theo từng điều dưỡng)
+              và kinh nghiệm rút từ 6 chuyên gia → tự nạp vào đợt sinh đề Thứ Sáu 16:45 (ẩn hoàn toàn với Điều dưỡng).
             </p>
           </div>
         </div>
@@ -375,6 +412,37 @@ export function PracticalLessonsPanel({
             {errorMsg}
           </div>
         )}
+
+        {/* Ô nhập nhanh 1 dòng Tình huống thực tế phòng khám (mặc định Tầng 1 Toàn Đề án + Ghim ưu tiên xuyên suốt) */}
+        <div className="rounded-xl border border-teal-200/80 bg-white/90 p-2.5 space-y-1.5">
+          <p className="text-[11px] font-semibold text-teal-900">
+            Nhập nhanh tình huống thực tế phòng khám (mặc định Ghim xuyên suốt • Tầng 1 Toàn Đề án • tự xoay vòng)
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={quickSituationText}
+              onChange={(e) => setQuickSituationText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !quickSaving && quickSituationText.trim()) {
+                  e.preventDefault();
+                  void handleQuickAddSituation();
+                }
+              }}
+              placeholder="Ví dụ: Khách than phiền bàn Tiếp nhận trả lời điện thoại hơi vội khi hỏi lịch Âm ngữ trị liệu..."
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={quickSaving || !quickSituationText.trim()}
+              onClick={handleQuickAddSituation}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            >
+              {quickSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+              Bổ sung &amp; Ghim
+            </button>
+          </div>
+        </div>
 
         {/* Form thêm bài học thực tế từ Chủ dự án */}
         {showCreateForm && (

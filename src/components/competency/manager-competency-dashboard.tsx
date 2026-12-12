@@ -202,8 +202,6 @@ export function ManagerCompetencyDashboard() {
   const [expandedCviQuestions, setExpandedCviQuestions] = useState<Record<string, boolean>>({});
   const [busyQuestionKey, setBusyQuestionKey] = useState<string | null>(null);
   const [questionNotes, setQuestionNotes] = useState<Record<string, string>>({});
-  const [hotspots, setHotspots] = useState<string[]>([]);
-  const [newHotspotText, setNewHotspotText] = useState("");
   const [savingHotspots, setSavingHotspots] = useState(false);
   const [projectEndGoal, setProjectEndGoal] = useState("");
   const [projectPhaseFocus, setProjectPhaseFocus] = useState("");
@@ -459,7 +457,6 @@ export function ManagerCompetencyDashboard() {
       if (json.selectedWeekKey) {
         setSelectedWeekKey(json.selectedWeekKey);
       }
-      setHotspots(Array.isArray(json.weeklyHotspots) ? json.weeklyHotspots : []);
       if (json.projectDirection) {
         setProjectEndGoal(json.projectDirection.endGoal || "");
         setProjectPhaseFocus(json.projectDirection.phaseFocus || "");
@@ -942,26 +939,35 @@ export function ManagerCompetencyDashboard() {
     }
   }
 
-  async function handleSaveHotspots(nextList: string[]) {
+  async function handleAddFeedbackToPracticalLessons(text: string) {
+    const clean = text.trim();
+    if (!clean) return;
     try {
       setSavingHotspots(true);
       const res = await fetch("/api/competency/admin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "save_hotspots",
+          action: "create_practical_lesson",
           weekKey: data?.windowStatus.weekKey,
-          hotspots: nextList,
+          tier: "project",
+          title: clean.slice(0, 120),
+          finding: clean,
+          expertSourceLabel: "Hộp thư Góp ý Ẩn danh Điều dưỡng",
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Không thể lưu tư liệu thực tế.");
+        throw new Error(json.error || "Không thể đưa góp ý vào Kho Thực Tiễn PDCA.");
       }
-      setHotspots(json.hotspots || nextList);
-      setToast("Đã cập nhật Kho Tư Liệu Trường Hợp Thực Tế cho AI nội viện.");
+      if (json.practicalLessonsRegistry) {
+        setData((prev) =>
+          prev ? { ...prev, practicalLessonsRegistry: json.practicalLessonsRegistry } : prev,
+        );
+      }
+      setToast("Đã đưa góp ý vào Kho Kinh Nghiệm & Tình Huống Thực Tiễn PDCA (Ghim ưu tiên).");
     } catch (err) {
-      setToast(err instanceof Error ? err.message : "Lỗi lưu tư liệu thực tế.");
+      setToast(err instanceof Error ? err.message : "Lỗi đưa góp ý vào Kho Thực Tiễn PDCA.");
     } finally {
       setSavingHotspots(false);
     }
@@ -1834,68 +1840,6 @@ export function ManagerCompetencyDashboard() {
           onNotice={(msg) => setToast(msg)}
         />
 
-        {/* Kho Tư Liệu Trường Hợp Thực Tế cho AI Nội Viện */}
-        <div className="rounded-2xl border border-teal-100 bg-teal-50/40 p-3.5 sm:p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold text-teal-900">
-                Kho Tư Liệu Trường Hợp Thực Tế cho AI Nội Viện ({hotspots.length}/15)
-              </p>
-              <p className="text-[11px] text-slate-600">
-                Admin/KHNV bổ sung bất kỳ tình huống phát sinh thực tế nào (than phiền giao tiếp,
-                lỗi BHXH, ca quá tải...) để AI chuyển hóa thành tình huống ẩn danh vào tối Thứ 6.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              value={newHotspotText}
-              onChange={(e) => setNewHotspotText(e.target.value)}
-              placeholder="Ví dụ: Khách than phiền bàn Tiếp nhận trả lời điện thoại hơi vội khi hỏi lịch Âm ngữ trị liệu..."
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={savingHotspots || !newHotspotText.trim()}
-              onClick={async () => {
-                const next = [...hotspots, newHotspotText.trim()];
-                setNewHotspotText("");
-                await handleSaveHotspots(next);
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-            >
-              {savingHotspots ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              + Bổ sung tư liệu
-            </button>
-          </div>
-
-          {hotspots.length > 0 && (
-            <div className="space-y-1.5 pt-1">
-              {hotspots.map((item, idx) => (
-                <div
-                  key={`${idx}-${item.slice(0, 12)}`}
-                  className="flex items-start justify-between gap-2 rounded-xl bg-white/90 border border-slate-200/70 px-3 py-2 text-xs text-slate-700"
-                >
-                  <span className="leading-relaxed">
-                    <strong className="text-teal-700 mr-1.5">#{idx + 1}</strong>
-                    {item}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={savingHotspots}
-                    onClick={() => handleSaveHotspots(hotspots.filter((_, i) => i !== idx))}
-                    className="shrink-0 text-[11px] font-semibold text-rose-600 hover:underline"
-                  >
-                    Xóa
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* HỘP THƯ GÓP Ý ẨN DANH TUẦN NÀY */}
         {(data.anonymousFeedbacks?.length || 0) > 0 && (
           <div className="pt-3 border-t border-slate-200/70 space-y-2">
@@ -1912,14 +1856,10 @@ export function ManagerCompetencyDashboard() {
                   <button
                     type="button"
                     disabled={savingHotspots}
-                    onClick={() => {
-                      if (!hotspots.includes(fb.text)) {
-                        handleSaveHotspots([...hotspots, fb.text]);
-                      }
-                    }}
+                    onClick={() => handleAddFeedbackToPracticalLessons(fb.text)}
                     className="shrink-0 rounded-lg bg-white border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
                   >
-                    + Đưa vào tư liệu
+                    + Đưa vào Kho PDCA
                   </button>
                 </div>
               ))}

@@ -1538,6 +1538,7 @@ export async function generatePersonalizedSurveyQuestions(
     previousScenarios?: string[];
     projectDirection?: { endGoal: string; phaseFocus: string };
     practicalLessons?: PracticalLessonItem[];
+    seenPracticalLessonIds?: string[];
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
     autoRewriteFailed?: boolean;
@@ -1586,7 +1587,10 @@ export async function generatePersonalizedSurveyQuestions(
     options?.practicalLessons,
     profile,
     weekKey,
-    { isExternalNonInternal },
+    {
+      isExternalNonInternal,
+      seenLessonIds: options?.seenPracticalLessonIds,
+    },
   );
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusBlock = coreFocusList

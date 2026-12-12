@@ -121,6 +121,139 @@ function buildLessonId(
   return `${prefix}-${stableLessonHash(`${tier}|${scopeKey}|${normalizedTopic.slice(0, 64)}`)}`;
 }
 
+export interface CreateManualPracticalLessonInput {
+  weekKey: string;
+  title: string;
+  finding?: string;
+  questionAdjustmentDirective?: string;
+  tier?: PracticalLessonTier;
+  positionName?: string;
+  staffId?: string;
+  staffName?: string;
+  domainCodes?: CompetencyDomainCode[];
+  expertSourceLabel?: string;
+  nowIso?: string;
+}
+
+/**
+ * [QWEN3] Chuẩn hóa tạo 1 mục Tình huống / Kinh nghiệm thực tế nhập tay từ Admin/KHNV.
+ * Mặc định ở trạng thái `pinned` (Ghim ưu tiên xuyên suốt) và tự suy luận miền năng lực nếu chưa chọn.
+ */
+export function createManualPracticalLessonItem(
+  input: CreateManualPracticalLessonInput,
+): PracticalLessonItem {
+  const nowIso = input.nowIso || new Date().toISOString();
+  const tier: PracticalLessonTier = input.tier || "project";
+  const cleanTitle = cleanSnippet(input.title, 140);
+  const cleanFinding = cleanSnippet(input.finding || input.title, 400);
+  const cleanDirective = cleanSnippet(
+    input.questionAdjustmentDirective ||
+      `Chuyển hóa tình huống thực tế sau thành kịch bản xử trí đời thực, ẩn danh hoàn toàn cá nhân/phòng cụ thể: ${cleanFinding}`,
+    320,
+  );
+  const inferredDomains =
+    input.domainCodes && input.domainCodes.length > 0
+      ? input.domainCodes.slice(0, 3)
+      : inferDomainCodesFromText(`${cleanTitle} ${cleanFinding} ${cleanDirective}`);
+  const positionName = input.positionName?.trim() || undefined;
+  const positionGroup = positionName ? inferPositionGroupFromName(positionName) : undefined;
+  const scopeKey =
+    tier === "staff"
+      ? input.staffId || input.staffName || "staff"
+      : tier === "position_group"
+        ? positionGroup || positionName || "group"
+        : "project";
+  const normKey = normalizeVietnameseKey(cleanFinding || cleanTitle);
+
+  return {
+    id: `pl-man-${stableLessonHash(`${tier}|${scopeKey}|${normKey.slice(0, 80)}`)}`,
+    tier,
+    status: "pinned",
+    source: "owner_manual",
+    weekKey: input.weekKey,
+    lastReinforcedWeekKey: input.weekKey,
+    positionGroup,
+    positionName,
+    staffId: tier === "staff" ? input.staffId?.trim() || undefined : undefined,
+    staffName: tier === "staff" ? input.staffName?.trim() || undefined : undefined,
+    domainCodes: inferredDomains,
+    title: cleanTitle,
+    finding: cleanFinding,
+    questionAdjustmentDirective: cleanDirective,
+    evidenceCount: 1,
+    expertSources: [input.expertSourceLabel || "Admin/KHNV (Tình huống thực tế phòng khám)"],
+    ownerEdited: true,
+    appliedWeekKeys: [],
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * [QWEN3] Tự động di trú toàn bộ Kho Tư Liệu Trường Hợp Thực Tế (`hotspots-*`) từ tất cả các tuần cũ
+ * vào Kho Kinh Nghiệm & Tình Huống Thực Tiễn 3 tầng PDCA (Tầng 1 Toàn Đề án, `pinned`, tự khử trùng lặp).
+ * Bảo toàn 100% trạng thái nếu mục đã tồn tại (kể cả đã `resolved` hoặc `dismissed`).
+ */
+export function migrateLegacyHotspotsIntoRegistry(
+  registry: PracticalLessonsRegistry,
+  weeklyHotspotsByWeek: Record<string, string[]>,
+  nowIso = new Date().toISOString(),
+): { registry: PracticalLessonsRegistry; migratedCount: number } {
+  const weeks = Object.keys(weeklyHotspotsByWeek || {}).sort((a, b) => b.localeCompare(a));
+  if (weeks.length === 0) {
+    return { registry, migratedCount: 0 };
+  }
+
+  const existingIds = new Set<string>();
+  const existingKeys = new Set<string>();
+  for (const item of registry.items) {
+    existingIds.add(item.id);
+    const kTitle = normalizeVietnameseKey(item.title);
+    const kFinding = normalizeVietnameseKey(item.finding);
+    if (kTitle) existingKeys.add(kTitle);
+    if (kFinding) existingKeys.add(kFinding);
+  }
+
+  const migratedItems: PracticalLessonItem[] = [];
+  for (const wk of weeks) {
+    const list = weeklyHotspotsByWeek[wk] || [];
+    for (const rawText of list) {
+      const text = cleanSnippet(rawText, 380);
+      if (text.length < 6) continue;
+      const norm = normalizeVietnameseKey(text);
+      if (!norm || existingKeys.has(norm)) continue;
+
+      const candidate = createManualPracticalLessonItem({
+        weekKey: wk,
+        title: cleanSnippet(text, 120),
+        finding: text,
+        tier: "project",
+        expertSourceLabel: "Admin/KHNV (Tư liệu thực tế đã nạp)",
+        nowIso,
+      });
+
+      if (existingIds.has(candidate.id)) continue;
+      existingIds.add(candidate.id);
+      existingKeys.add(norm);
+      existingKeys.add(normalizeVietnameseKey(candidate.title));
+      migratedItems.push(candidate);
+    }
+  }
+
+  if (migratedItems.length === 0) {
+    return { registry, migratedCount: 0 };
+  }
+
+  return {
+    registry: {
+      ...registry,
+      items: [...registry.items, ...migratedItems],
+      updatedAt: registry.updatedAt || nowIso,
+    },
+    migratedCount: migratedItems.length,
+  };
+}
+
 export interface SynthesizePracticalLessonsInput {
   weekKey: string;
   individualEvaluations: IndividualExpertPanelReport[];
@@ -687,17 +820,34 @@ export interface SelectedPracticalLessonsContext {
 }
 
 /**
- * [QWEN3] Chọn tập Kinh nghiệm Thực tiễn đang hiệu lực cho 1 điều dưỡng khi sinh đề tuần `targetWeekKey`.
- * Chỉ lấy bài học `pinned` hoặc `active` trong cửa sổ 4 tuần gần nhất (<= 28 ngày) để chống loãng prompt.
+ * [QWEN3] Chọn tập Kinh nghiệm & Tình huống Thực tiễn đang hiệu lực cho 1 điều dưỡng khi sinh đề tuần `targetWeekKey`.
+ * - Bài học `pinned` (bao gồm tình huống thực tế nhập tay) áp dụng xuyên suốt nhiều tuần.
+ * - Bài học `active` áp dụng trong cửa sổ 4 tuần gần nhất (<= 28 ngày).
+ * - Xoay vòng thông minh theo từng điều dưỡng: ưu tiên tình huống điều dưỡng này CHƯA từng gặp
+ *   (`seenLessonIds`), sau đó ưu tiên mục ít tuần áp dụng nhất (`appliedWeekKeys.length`),
+ *   vẫn giới hạn tối đa 3–4 mục/tầng để prompt AI sắc nét không bị loãng.
  */
 export function selectActivePracticalLessonsForParticipant(
   allLessons: PracticalLessonItem[] | undefined | null,
   profile: Pick<StaffPositionMatrix, "staffId" | "primaryGroup" | "primaryPositionName">,
   targetWeekKey: string,
-  options?: { isExternalNonInternal?: boolean },
+  options?: {
+    isExternalNonInternal?: boolean;
+    seenLessonIds?: Iterable<string>;
+    maxProjectLessons?: number;
+    maxGroupLessons?: number;
+    maxStaffLessons?: number;
+  },
 ): SelectedPracticalLessonsContext {
   if (!Array.isArray(allLessons) || allLessons.length === 0) {
     return { lessons: [], promptBlock: "", cviCriteriaBlock: "", priorityDomains: [] };
+  }
+
+  const seenSet = new Set<string>();
+  if (options?.seenLessonIds) {
+    for (const id of options.seenLessonIds) {
+      if (id) seenSet.add(id);
+    }
   }
 
   const isEligible = (item: PracticalLessonItem): boolean => {
@@ -710,8 +860,16 @@ export function selectActivePracticalLessonsForParticipant(
   };
 
   const sortPriority = (a: PracticalLessonItem, b: PracticalLessonItem): number => {
+    // 1. Ưu tiên tình huống điều dưỡng này CHƯA từng gặp ở các tuần trước (xoay vòng công bằng)
+    const seenDiff = (seenSet.has(a.id) ? 1 : 0) - (seenSet.has(b.id) ? 1 : 0);
+    if (seenDiff !== 0) return seenDiff;
+    // 2. Ưu tiên tình huống có ít lượt áp dụng toàn viện nhất để mọi mục đều có cơ hội lên đề
+    const appliedDiff = (a.appliedWeekKeys?.length || 0) - (b.appliedWeekKeys?.length || 0);
+    if (appliedDiff !== 0) return appliedDiff;
+    // 3. Ưu tiên mục được Ghim ưu tiên
     const pinDiff = (b.status === "pinned" ? 1 : 0) - (a.status === "pinned" ? 1 : 0);
     if (pinDiff !== 0) return pinDiff;
+    // 4. Mới nhất & nhiều bằng chứng nhất
     const wkDiff = (b.lastReinforcedWeekKey || b.weekKey).localeCompare(
       a.lastReinforcedWeekKey || a.weekKey,
     );
@@ -720,11 +878,14 @@ export function selectActivePracticalLessonsForParticipant(
   };
 
   const eligible = allLessons.filter(isEligible);
+  const maxStaff = options?.maxStaffLessons ?? 3;
+  const maxGroup = options?.maxGroupLessons ?? 3;
+  const maxProject = options?.maxProjectLessons ?? 4;
 
   const staffLessons = eligible
     .filter((i) => i.tier === "staff" && i.staffId === profile.staffId)
     .sort(sortPriority)
-    .slice(0, 3);
+    .slice(0, maxStaff);
 
   const normalizedPosName = normalizeVietnameseKey(profile.primaryPositionName || "");
   const groupLessons = eligible
@@ -735,7 +896,7 @@ export function selectActivePracticalLessonsForParticipant(
       return false;
     })
     .sort(sortPriority)
-    .slice(0, 3);
+    .slice(0, maxGroup);
 
   // Điều dưỡng ngoài PK không lấy bài học nội bộ toàn phòng khám về HIS/BHYT
   const projectLessons = options?.isExternalNonInternal
@@ -743,7 +904,7 @@ export function selectActivePracticalLessonsForParticipant(
     : eligible
         .filter((i) => i.tier === "project")
         .sort(sortPriority)
-        .slice(0, 3);
+        .slice(0, maxProject);
 
   const selected = [...staffLessons, ...groupLessons, ...projectLessons];
   if (selected.length === 0) {

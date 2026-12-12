@@ -33,6 +33,7 @@ import {
   type RawCompetencyTables,
   type SheetDocumentStore,
 } from "@/lib/sheet-document-store";
+import { migrateLegacyHotspotsIntoRegistry } from "@/lib/competency-practical-lessons";
 import type {
   CompetencyResponse,
   CompetencySummary,
@@ -357,6 +358,14 @@ function buildSnapshotFromRaw(
   weeklyTeamReports.sort((a, b) => b.weekKey.localeCompare(a.weekKey));
   weeklyExternalTeamReports.sort((a, b) => b.weekKey.localeCompare(a.weekKey));
   expertPanelAuditLogs.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
+
+  // [QWEN3] Hợp nhất tự động toàn bộ Kho Tư Liệu Trường Hợp Thực Tế (`hotspots-*`) các tuần cũ
+  // vào Kho Kinh Nghiệm & Tình Huống Thực Tiễn 3 tầng PDCA (khử trùng lặp, bảo toàn trạng thái đã lưu).
+  const migratedPractical = migrateLegacyHotspotsIntoRegistry(
+    practicalLessonsRegistry,
+    weeklyHotspotsByWeek,
+  );
+  practicalLessonsRegistry = migratedPractical.registry;
 
   return {
     surveys,

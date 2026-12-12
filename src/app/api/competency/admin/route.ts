@@ -34,6 +34,7 @@ import {
 } from "@/lib/competency-store";
 import {
   buildPracticalLessonsPdcaExportMarkdown,
+  createManualPracticalLessonItem,
   synthesizePracticalLessonsFromExpertEvaluations,
 } from "@/lib/competency-practical-lessons";
 import {
@@ -564,12 +565,12 @@ export async function POST(request: Request) {
           ? body.tier
           : "project"
       ) as PracticalLessonTier;
-      const title = String(body?.title || "").trim().slice(0, 140);
-      const finding = String(body?.finding || title).trim().slice(0, 400);
-      const directive = String(body?.questionAdjustmentDirective || "").trim().slice(0, 320);
-      if (!title || !directive) {
+      const rawTitle = String(body?.title || body?.finding || "").trim();
+      const rawFinding = String(body?.finding || rawTitle).trim();
+      const rawDirective = String(body?.questionAdjustmentDirective || "").trim();
+      if (!rawTitle) {
         return NextResponse.json(
-          { ok: false, error: "Cần nhập tiêu đề và chỉ dẫn điều chỉnh câu hỏi." },
+          { ok: false, error: "Cần nhập nội dung tình huống hoặc tiêu đề kinh nghiệm thực tế." },
           { status: 400 },
         );
       }
@@ -577,33 +578,42 @@ export async function POST(request: Request) {
         ? (body.domainCodes.filter((d: unknown) =>
             COMPETENCY_DOMAIN_CODES.includes(d as CompetencyDomainCode),
           ) as CompetencyDomainCode[])
-        : (["C1"] as CompetencyDomainCode[]);
+        : undefined;
       const nowIso = new Date().toISOString();
-      const newItem: PracticalLessonItem = {
-        id: `pl-man-${Date.now().toString(36)}`,
-        tier,
-        status: "pinned",
-        source: "owner_manual",
+      const newItem = createManualPracticalLessonItem({
         weekKey,
-        lastReinforcedWeekKey: weekKey,
+        tier,
+        title: rawTitle,
+        finding: rawFinding,
+        questionAdjustmentDirective: rawDirective || undefined,
         positionName: typeof body?.positionName === "string" ? body.positionName.trim() || undefined : undefined,
         staffId: typeof body?.staffId === "string" ? body.staffId.trim() || undefined : undefined,
         staffName: typeof body?.staffName === "string" ? body.staffName.trim() || undefined : undefined,
-        domainCodes: domainCodes.length > 0 ? domainCodes : ["C1"],
-        title,
-        finding,
-        questionAdjustmentDirective: directive,
-        evidenceCount: 1,
-        expertSources: ["Chủ dự án (Quan sát trực tiếp)"],
-        ownerEdited: true,
-        appliedWeekKeys: [],
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      };
+        domainCodes: domainCodes && domainCodes.length > 0 ? domainCodes : undefined,
+        expertSourceLabel:
+          typeof body?.expertSourceLabel === "string" && body.expertSourceLabel.trim()
+            ? body.expertSourceLabel.trim().slice(0, 80)
+            : "Admin/KHNV (Tình huống thực tế phòng khám)",
+        nowIso,
+      });
       const registry = await getPracticalLessonsRegistry();
+      const existingIdx = registry.items.findIndex((i) => i.id === newItem.id);
+      const nextItems =
+        existingIdx >= 0
+          ? [
+              {
+                ...registry.items[existingIdx],
+                ...newItem,
+                appliedWeekKeys: registry.items[existingIdx].appliedWeekKeys || [],
+                status: "pinned" as const,
+                updatedAt: nowIso,
+              },
+              ...registry.items.filter((_, idx) => idx !== existingIdx),
+            ]
+          : [newItem, ...registry.items];
       const savedRegistry = await savePracticalLessonsRegistry({
         ...registry,
-        items: [newItem, ...registry.items],
+        items: nextItems,
       });
       return NextResponse.json({ ok: true, practicalLessonsRegistry: savedRegistry, item: newItem });
     }

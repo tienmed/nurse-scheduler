@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   annotateQuestionsWithPracticalLessons,
   buildPracticalLessonsPdcaExportMarkdown,
+  createManualPracticalLessonItem,
+  migrateLegacyHotspotsIntoRegistry,
   selectActivePracticalLessonsForParticipant,
   synthesizePracticalLessonsFromExpertEvaluations,
 } from "@/lib/competency-practical-lessons";
@@ -11,6 +13,7 @@ import {
   loadCompetencySnapshot,
   markPracticalLessonsAppliedForWeek,
   savePracticalLessonsRegistry,
+  saveWeeklyHotspots,
 } from "@/lib/competency-store";
 import { createSheetDocumentStore } from "@/lib/sheet-document-store";
 import { createMemorySheetTransport } from "@/lib/sheet-transport";
@@ -303,5 +306,83 @@ describe("competency-practical-lessons (Closed-Loop PDCA)", () => {
     const reloaded = await getPracticalLessonsRegistry(docStore);
     const updatedItem = reloaded.items.find((i) => i.id === firstId);
     expect(updatedItem?.appliedWeekKeys).toContain("2026-12-14");
+  });
+
+  it("tự động di trú toàn bộ hotspots-* các tuần cũ vào Kho PDCA (pinned, khử trùng lặp, giữ nguyên trạng thái đã xử lý)", async () => {
+    const transport = createMemorySheetTransport();
+    const docStore = createSheetDocumentStore({ transport });
+
+    await saveWeeklyHotspots(
+      "2026-11-30",
+      [
+        "Khách than phiền bàn Tiếp nhận trả lời điện thoại hơi vội khi hỏi lịch Âm ngữ trị liệu.",
+        "Giấy chứng nhận nghỉ việc hưởng BHXH bị sai ngày phải in lại nhiều lần.",
+      ],
+      docStore,
+    );
+    await saveWeeklyHotspots(
+      "2026-12-07",
+      [
+        "Khách than phiền bàn Tiếp nhận trả lời điện thoại hơi vội khi hỏi lịch Âm ngữ trị liệu.",
+        "Phòng Siêu âm quá tải đầu giờ sáng cần điều phối linh hoạt sang phòng lân cận.",
+      ],
+      docStore,
+    );
+
+    const snapshot = await loadCompetencySnapshot(docStore);
+    expect(snapshot.surveys).toHaveLength(0);
+    expect(snapshot.practicalLessons).toHaveLength(3);
+    expect(snapshot.practicalLessons.every((i) => i.status === "pinned")).toBe(true);
+    expect(snapshot.practicalLessons.every((i) => i.tier === "project")).toBe(true);
+    expect(snapshot.practicalLessons.every((i) => i.source === "owner_manual")).toBe(true);
+
+    // Nếu 1 mục đã được đánh dấu resolved thì lần migrate tiếp theo không được tạo lại
+    const resolvedRegistry = {
+      ...snapshot.practicalLessonsRegistry,
+      items: snapshot.practicalLessonsRegistry.items.map((item, idx) =>
+        idx === 0 ? { ...item, status: "resolved" as const } : item,
+      ),
+    };
+    const remigrated = migrateLegacyHotspotsIntoRegistry(
+      resolvedRegistry,
+      snapshot.weeklyHotspotsByWeek,
+    );
+    expect(remigrated.migratedCount).toBe(0);
+    expect(remigrated.registry.items.filter((i) => i.status === "resolved")).toHaveLength(1);
+  });
+
+  it("xoay vòng thông minh theo từng điều dưỡng: ưu tiên tình huống chưa từng gặp và ít lượt áp dụng nhất", () => {
+    const items = Array.from({ length: 6 }, (_, idx) =>
+      createManualPracticalLessonItem({
+        weekKey: `2026-11-${String(10 + idx).padStart(2, "0")}`,
+        title: `Tình huống thực tế số ${idx + 1} tại phòng khám ngoại trú`,
+        finding: `Mô tả chi tiết tình huống thực tế số ${idx + 1} về giao tiếp và an toàn người bệnh.`,
+      }),
+    );
+    // Giả lập 2 tình huống đầu đã áp dụng nhiều tuần và điều dưỡng staff-1 đã gặp
+    items[0].appliedWeekKeys = ["2026-11-16", "2026-11-23"];
+    items[1].appliedWeekKeys = ["2026-11-23"];
+
+    const ctx = selectActivePracticalLessonsForParticipant(
+      items,
+      {
+        staffId: "staff-1",
+        primaryGroup: "phong_kham",
+        primaryPositionName: "Phòng khám Nội",
+      },
+      "2026-12-14",
+      {
+        seenLessonIds: [items[0].id, items[1].id],
+        maxProjectLessons: 4,
+      },
+    );
+
+    const selectedIds = ctx.lessons.map((l) => l.id);
+    expect(selectedIds).toHaveLength(4);
+    // 4 tình huống chưa gặp (items[2..5]) phải được ưu tiên chọn thay vì items[0..1]
+    expect(selectedIds).not.toContain(items[0].id);
+    expect(selectedIds).not.toContain(items[1].id);
+    expect(selectedIds).toContain(items[2].id);
+    expect(selectedIds).toContain(items[5].id);
   });
 });
