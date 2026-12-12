@@ -71,6 +71,7 @@ async function main() {
   const isForceFullEvidence = args.includes("--force-full-evidence");
   const isEvidenceOnly = args.includes("--evidence-only");
   const isReverse = args.includes("--reverse");
+  const isSkipReady = args.includes("--skip-ready");
   const shardArg = args.find((a) => a.startsWith("--shard="))?.slice("--shard=".length).trim() || null;
   let shardIndex = 0;
   let shardTotal = 1;
@@ -199,13 +200,13 @@ async function main() {
       summary.meetsOfficialThreshold &&
       summary.failedCount === 0 &&
       summary.pendingCount === 0 &&
-      openAdvisoryCount === 0 &&
+      (isSkipReady || openAdvisoryCount === 0) &&
       (summary.manualReviewCount ?? 0) === 0 &&
       summary.passedCount >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT &&
       summary.totalQuestions >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT
     ) {
       console.log(
-        `  [OK]   ${participant.name}: đã đạt chuẩn (${summary.passedCount}/${summary.totalQuestions}, ${Math.round(summary.passRate * 100)}%)`,
+        `  [OK]   ${participant.name}: đã đạt chuẩn (${summary.passedCount}/${summary.totalQuestions}, ${Math.round(summary.passRate * 100)}%${isSkipReady && openAdvisoryCount > 0 ? `, bỏ qua ${openAdvisoryCount} lưu ý nhẹ` : ""})`,
       );
       continue;
     }
@@ -274,6 +275,30 @@ async function main() {
           },
         });
         const auditedById = new Map(evalRes.auditedQuestions.map((q) => [q.id, q]));
+        // Nếu có câu nào thiếu đủ 6/6 chuyên gia (do timeout thoáng qua), tự động chấm lại tối đa 2 lần để đạt 6/6 tuyệt đối
+        for (let retryRound = 1; retryRound <= 2; retryRound++) {
+          const incomplete = needsBackfill.filter((orig) => {
+            const cur = auditedById.get(orig.id);
+            return (cur?.cviAudit?.expertScores?.length || 0) < 6;
+          });
+          if (incomplete.length === 0) break;
+          console.log(
+            `    ↻ [Retry ${retryRound}/2] Bổ sung đủ 6/6 chuyên gia cho ${incomplete.length} câu còn thiếu...`,
+          );
+          const retryRes = await evaluateQuestionsWith6ExpertCvi(incomplete, participant.profile, {
+            previousScenarios,
+            weekKey,
+            applyHardRules: false,
+          });
+          for (const rq of retryRes.auditedQuestions) {
+            const prev = auditedById.get(rq.id);
+            const prevLen = prev?.cviAudit?.expertScores?.length || 0;
+            const newLen = rq.cviAudit?.expertScores?.length || 0;
+            if (newLen >= prevLen && newLen > 0) {
+              auditedById.set(rq.id, rq);
+            }
+          }
+        }
         const mergedQuestions = existing.questions.map((orig) => {
           const audited = auditedById.get(orig.id);
           if (!audited || !audited.cviAudit || (audited.cviAudit.expertScores || []).length === 0) {
