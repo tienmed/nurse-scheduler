@@ -753,6 +753,24 @@ export interface WeeklyOwnerEvaluationReport {
   nextWeekPriorities: string[];
   expertReview?: WeeklyReportExpertPanelReview;
   expertGovernanceSummary?: PeriodicExpertGovernanceReport["summary"];
+  cohortBreakdown?: {
+    internal: {
+      totalTargetStaff: number;
+      completedCount: number;
+      inProgressCount: number;
+      notStartedCount: number;
+      participationRate: number;
+      medianBennerLevel: number | null;
+    };
+    external: {
+      totalTargetStaff: number;
+      completedCount: number;
+      inProgressCount: number;
+      notStartedCount: number;
+      participationRate: number;
+      medianBennerLevel: number | null;
+    };
+  };
 }
 
 export interface WeeklyTeamDomainTrendItem {
