@@ -60,17 +60,10 @@ const TASKS = {
     extraEnv: {},
   },
   "survey-pregenerate": {
-    title: "Sinh sẵn bộ khảo sát năng lực (16:45 Thứ Sáu)",
+    title: "Sinh sẵn & dọn CVI 100% bộ khảo sát năng lực cuối tuần (16:45 Thứ Sáu — 100% Local)",
     script: "scripts/pregenerate-weekend-surveys.mjs",
-    useAlias: false,
-    args: ["--mode=pregenerate"],
-    extraEnv: {},
-  },
-  "survey-review-email": {
-    title: "Email nhắc duyệt khảo sát (17:00 Thứ Sáu)",
-    script: "scripts/pregenerate-weekend-surveys.mjs",
-    useAlias: false,
-    args: ["--mode=review-email"],
+    useAlias: true,
+    args: ["--concurrency=3"],
     extraEnv: {},
   },
   "survey-saturday-invite": {
@@ -88,7 +81,7 @@ const TASKS = {
     extraEnv: {},
   },
   "survey-weekly-eval": {
-    title: "Tổng hợp & Thẩm định 6 chuyên gia 2 bảng đánh giá tuần (11:30 Thứ Hai)",
+    title: "Tổng hợp & Thẩm định 6 chuyên gia 2 bảng đánh giá tuần + Tổ tư vấn 3 CG (00:15 Thứ Hai — 100% Local)",
     script: "scripts/run-survey-weekly-eval.mjs",
     useAlias: true,
     args: [],

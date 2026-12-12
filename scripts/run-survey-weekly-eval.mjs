@@ -9,12 +9,17 @@
  *   --skip-ai        Bỏ qua AI Local, dùng bộ kiểm toán deterministic
  *   --week=YYYY-MM-DD  Chỉ định tuần cần tổng hợp (mặc định: tuần khảo sát vừa kết thúc)
  */
-import {
-  generateAndSaveWeeklyEvaluationReports,
-  resolveCompletedSurveyWeekKey,
-} from "@/lib/competency-weekly-report";
+// [P0-OPS-22] Script chạy cục bộ luôn gọi ShopAIKey Smart Router (http://127.0.0.1:8787) & Local AI,
+// xóa cờ VERCEL từ `.env.local` (do `vercel env pull` tạo ra) trước khi nạp module để tránh ép nhầm chế độ Vercel.
+delete process.env.VERCEL;
+delete process.env.VERCEL_ENV;
 
 async function main() {
+  const {
+    generateAndSaveWeeklyEvaluationReports,
+    resolveCompletedSurveyWeekKey,
+  } = await import("@/lib/competency-weekly-report");
+
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const skipAI = args.includes("--skip-ai");
@@ -43,7 +48,11 @@ async function main() {
         generatedAtVn: result.ownerReport.generatedAtVn,
         participationRate: result.ownerReport.kpiOverview.participationRate,
         completedCount: result.ownerReport.kpiOverview.completedCount,
+        inProgressCount: result.ownerReport.kpiOverview.inProgressCount,
         totalTargetStaff: result.ownerReport.kpiOverview.totalTargetStaff,
+        cohortBreakdown: result.ownerReport.cohortBreakdown,
+        teamInternalHeadline: result.teamReport.participationHeadline,
+        teamExternalHeadline: result.teamExternalReport.participationHeadline,
         expertReview: review
           ? {
               cviScore: review.cviScore,

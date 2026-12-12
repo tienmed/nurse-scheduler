@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 /**
  * [QWEN3] POST /api/cron/survey-weekly-eval
- * Chạy tự động lúc 11:30 Thứ Hai hằng tuần (Windows Task Scheduler cục bộ):
+ * Chạy tự động lúc 00:15 Thứ Hai hằng tuần (Windows Task Scheduler cục bộ — 100% Local):
  * - Tổng hợp 2 bảng đánh giá tuần (1 Chủ dự án, 1 Tập thể ẩn danh 100%).
  * - Đi qua Tổ thẩm định 6 chuyên gia độc lập (chuẩn I-CVI >= 0.83, AI Tầng 1 Local 0đ).
  * - Chỉ lưu lên hệ thống để hiển thị Web (KHÔNG gửi email tự động).

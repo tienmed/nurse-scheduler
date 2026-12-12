@@ -35,15 +35,18 @@ import {
   type StaffOrientationConfig,
 } from "@/lib/competency-orientation";
 import {
+  assertBlindingClean,
   callLocalTier1IndependentModel,
   createBlindSubjectCode,
   sanitizeBlindedText,
 } from "@/lib/independent-expert-panel";
+import { callShopAIKeyExpertModels } from "@/lib/shopaikey-expert-gateway";
 
 interface OwnerAdvisoryExpertProfile {
   id: OwnerAdvisoryExpertOpinion["expertId"];
   role: string;
   preferredModel: "qwen3" | "gemma4";
+  shopaikeyFallbackModel: string;
   lens: string;
 }
 
@@ -52,18 +55,21 @@ export const OWNER_STRATEGIC_ADVISORY_PANEL: readonly OwnerAdvisoryExpertProfile
     id: "hr_planner",
     role: "Chuyên gia Quản trị Nhân lực & Quy hoạch Điều dưỡng Ngoại trú",
     preferredModel: "qwen3",
+    shopaikeyFallbackModel: "claude-haiku-5-5",
     lens: "Tập trung vào lộ trình quy hoạch nhân lực dài hạn, khả năng giữ nhịp bền vững tại từng vị trí phòng khám, và quyết định giữ hay cắt giảm vị trí không hiệu quả sau nhiều đợt khảo sát.",
   },
   {
     id: "career_aptitude_advisor",
     role: "Cố vấn Tố chất & Thích ứng Nghề nghiệp Điều dưỡng",
     preferredModel: "gemma4",
+    shopaikeyFallbackModel: "gemini-3.1-flash-lite",
     lens: "Tập trung đọc vị tố chất tiềm ẩn từ 6 miền năng lực (C1-C3, P1-P3) để phát hiện 1-2 vị trí mới chưa từng thử nhưng có độ khớp tố chất cao, đồng thời phân tích nguyên nhân vị trí đang ở mức Cam/Đỏ.",
   },
   {
     id: "clinic_strategy_director",
     role: "Giám đốc Điều hành & Chiến lược Vận hành Phòng khám",
     preferredModel: "qwen3",
+    shopaikeyFallbackModel: "gpt-4.1-mini",
     lens: "Cân đối giữa thế mạnh cá nhân của điều dưỡng và nhu cầu vận hành thực tế của phòng khám ngoại trú, đề xuất 1-2 vị trí mục tiêu lâu dài tối ưu nhất để Chủ dự án tập trung đầu tư.",
   },
 ] as const;
@@ -390,6 +396,7 @@ export async function runOwnerStrategicAdvisoryPanel(params: {
     .join("\n");
 
   const blindPrompt = sanitizeBlindedText(rawPrompt, [staffName]);
+  const blindingClean = assertBlindingClean(blindPrompt, [staffName]).clean;
 
   const expertResults = await Promise.all(
     OWNER_STRATEGIC_ADVISORY_PANEL.map(async (expert): Promise<OwnerAdvisoryExpertOpinion | null> => {
@@ -414,13 +421,37 @@ Trả về DUY NHẤT 1 JSON Object hợp lệ:
           blindPrompt,
           expert.preferredModel,
           0.25,
-          22000,
+          18000,
         );
-        if (!res?.text) return null;
-        const parsed = extractJsonObjectSafe(res.text);
-        if (!parsed) return null;
-        const summary = typeof parsed.summary === "string" ? parsed.summary.trim() : "";
-        if (summary.length < 15) return null;
+        let parsed = res?.text ? extractJsonObjectSafe(res.text) : null;
+        let summary =
+          parsed && typeof parsed.summary === "string" ? parsed.summary.trim() : "";
+
+        // Failover tự động sang ShopAIKey (Gói Pareto) khi AI nội viện lỗi/timeout hoặc JSON không hợp lệ và prompt đã sạch Zero-PII
+        if ((!parsed || summary.length < 15) && blindingClean) {
+          const cloudRes = await callShopAIKeyExpertModels({
+            systemPrompt,
+            userPrompt: blindPrompt,
+            models: [expert.shopaikeyFallbackModel, "gpt-4.1-mini"],
+            temperature: 0.25,
+            maxTokens: 1200,
+            timeoutMs: 20000,
+            validateResponse: (txt) => Boolean(extractJsonObjectSafe(txt)),
+          });
+          if (cloudRes?.text) {
+            const cloudParsed = extractJsonObjectSafe(cloudRes.text);
+            const cloudSummary =
+              cloudParsed && typeof cloudParsed.summary === "string"
+                ? cloudParsed.summary.trim()
+                : "";
+            if (cloudParsed && cloudSummary.length >= 15) {
+              parsed = cloudParsed;
+              summary = cloudSummary;
+            }
+          }
+        }
+
+        if (!parsed || summary.length < 15) return null;
         return {
           expertId: expert.id,
           expertRole: expert.role,

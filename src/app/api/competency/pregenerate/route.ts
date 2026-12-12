@@ -14,7 +14,7 @@ import {
   markPracticalLessonsAppliedForWeek,
   saveCompetencySurvey,
 } from "@/lib/competency-store";
-import { auditAndReplenishExistingSurvey } from "@/lib/competency-ai";
+import { auditAndReplenishExistingSurvey, warmCviCacheFromSurveys } from "@/lib/competency-ai";
 import {
   assembleWeeklySurveyForParticipant,
   listWeeklySurveyParticipants,
@@ -75,6 +75,7 @@ export async function POST(request: Request) {
       loadCompetencySnapshot(),
     ]);
     const store = snapshot;
+    warmCviCacheFromSurveys(store.surveys);
     const weeklyHotspots = snapshot.getWeeklyHotspots(weekKey);
     const crossTrainingTargets = snapshot.crossTrainingTargets;
     const projectDirection = snapshot.projectDirection;

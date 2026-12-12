@@ -1,4 +1,4 @@
-# [QWEN3] Cai dat toan bo 11 tac vu tu dong local NurseFlow vao Windows Task Scheduler
+# [QWEN3] Cai dat toan bo 12 tac vu tu dong local NurseFlow vao Windows Task Scheduler
 # - 100% duong dan dong ($PSScriptRoot), khong hardcode C:\Users\...
 # - 100% chay ngam qua wscript.exe //B //NoLogo (khong chop cua so console)
 # - Tu dong pin .env.local tren OneDrive tranh loi Cloud-Only (0x8007016A)
@@ -23,7 +23,7 @@ $ownerConfigPath = Join-Path $scriptDir "cron-host-owner.json"
 $ownerPayload = [ordered]@{
   ownerHostname = $env:COMPUTERNAME
   updatedAt     = (Get-Date).ToString("dd/MM/yyyy, HH:mm:ss")
-  note          = "Toan bo 11 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
+  note          = "Toan bo 12 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
 } | ConvertTo-Json -Depth 2
 [System.IO.File]::WriteAllText(
   $ownerConfigPath,
@@ -53,7 +53,7 @@ $settings = New-ScheduledTaskSettingsSet `
   -DontStopIfGoingOnBatteries `
   -StartWhenAvailable `
   -MultipleInstances IgnoreNew `
-  -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
+  -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 $settings.Priority = 4
 
 function Register-SilentTask {
@@ -103,11 +103,10 @@ $definitions = @(
   @{ Name = "NurseFlow_Monthly_Timesheet";           Key = "monthly-timesheet";      Type = "Monthly"; Time = "08:00";    Days = @();                                              Day = 1;  Desc = "NurseFlow: Xuat va gui email bang cham cong thang (08:00 ngay 1)" },
   @{ Name = "NurseFlow_Magazine_Broadcast_Day01";    Key = "magazine-broadcast";     Type = "Monthly"; Time = "11:00";    Days = @();                                              Day = 1;  Desc = "NurseFlow: Phat hanh Tap san Dieu duong (11:00 ngay 1)" },
   @{ Name = "NurseFlow_Magazine_Broadcast_Day15";    Key = "magazine-broadcast";     Type = "Monthly"; Time = "11:00";    Days = @();                                              Day = 15; Desc = "NurseFlow: Phat hanh Tap san Dieu duong (11:00 ngay 15)" },
-  @{ Name = "NurseFlow_Survey_Pregenerate_Fri1645";  Key = "survey-pregenerate";     Type = "Weekly";  Time = "16:45:00"; Days = @("Friday");                                      Day = 0;  Desc = "NurseFlow: Sinh san bo khao sat nang luc cuoi tuan (16:45 Thu Sau)" },
-  @{ Name = "NurseFlow_Survey_Review_Email_Fri1700"; Key = "survey-review-email";    Type = "Weekly";  Time = "17:00:00"; Days = @("Friday");                                      Day = 0;  Desc = "NurseFlow: Gui email nhac duyet khao sat (17:00 Thu Sau)" },
+  @{ Name = "NurseFlow_Survey_Pregenerate_Fri1645";  Key = "survey-pregenerate";     Type = "Weekly";  Time = "16:45:00"; Days = @("Friday");                                      Day = 0;  Desc = "NurseFlow: Sinh san & don CVI 100% bo khao sat cuoi tuan (16:45 Thu Sau - 100% Local)" },
   @{ Name = "NurseFlow_Survey_Saturday_Invite_0700"; Key = "survey-saturday-invite"; Type = "Weekly";  Time = "07:00:00"; Days = @("Saturday");                                    Day = 0;  Desc = "NurseFlow: Gui email moi lam khao sat cuoi tuan (07:00 Thu Bay)" },
   @{ Name = "NurseFlow_Survey_Sunday_Reminder_2000"; Key = "survey-sunday-push";     Type = "Weekly";  Time = "20:00:00"; Days = @("Sunday");                                      Day = 0;  Desc = "NurseFlow: PWA Web Push nhac khao sat chua hoan thanh (20:00 Chu Nhat, khong gui email)" },
-  @{ Name = "NurseFlow_Survey_Weekly_Eval_Mon1130";  Key = "survey-weekly-eval";     Type = "Weekly";  Time = "11:30:00"; Days = @("Monday");                                      Day = 0;  Desc = "NurseFlow: Tong hop & tham dinh 6 chuyen gia 2 bang danh gia tuan (11:30 Thu Hai)" },
+  @{ Name = "NurseFlow_Survey_Weekly_Eval_Mon0015";  Key = "survey-weekly-eval";     Type = "Weekly";  Time = "00:15:00"; Days = @("Monday");                                      Day = 0;  Desc = "NurseFlow: Tong hop & tham dinh 6 CG 2 bang danh gia tuan + To tu van 3 CG (00:15 Thu Hai - 100% Local)" },
   @{ Name = "NurseFlow_VTYT_HIS_Sync_1130";          Key = "vtyt-his-sync";          Type = "Weekly";  Time = "11:30:00"; Days = @("Monday","Tuesday","Wednesday","Thursday","Friday"); Day = 0; Desc = "NurseFlow: Dong bo VTYT tieu hao & ton tu truc tu HIS (11:30 T2-T6)" },
   @{ Name = "NurseFlow_VTYT_HIS_Sync_1630";          Key = "vtyt-his-sync";          Type = "Weekly";  Time = "16:30:00"; Days = @("Monday","Tuesday","Wednesday","Thursday","Friday"); Day = 0; Desc = "NurseFlow: Dong bo VTYT tieu hao & ton tu truc tu HIS (16:30 T2-T6)" }
 )

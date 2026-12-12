@@ -74,6 +74,17 @@ import {
 } from "@/lib/competency-fallback-bank";
 import { getActiveMagazineIssuesForCompetency } from "@/lib/magazine-data";
 import { computeOrientationQuestionBudgets } from "@/lib/competency-orientation";
+import {
+  buildQuestionCviCacheKey,
+  clearCviAuditCache,
+  getCachedQuestionCviAudit,
+  getCviCacheStats,
+  isCacheablePassedCviAudit,
+  setCachedQuestionCviAudit,
+  warmCviCacheFromSurveys,
+} from "@/lib/cvi-audit-cache";
+
+export { clearCviAuditCache, getCviCacheStats, warmCviCacheFromSurveys };
 
 /**
  * [QWEN3] Engine AI Nội Viện (Tầng 1 duy nhất: https://pnt.badt.vn)
@@ -530,6 +541,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
     practicalCriteriaBlock?: string;
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
+    bypassCviCache?: boolean;
     onQuestionAudited?: (
       auditedQuestion: CompetencyQuestion,
       index: number,
@@ -585,33 +597,74 @@ export async function evaluateQuestionsWith6ExpertCvi(
   let cviCount = 0;
 
   const auditedQuestions: CompetencyQuestion[] = [];
+  const shouldUseCviCache =
+    !options?.bypassCviCache && options?.transport?.kind !== "fake";
   for (let qIdx = 0; qIdx < rulePassed.length; qIdx++) {
     const q = rulePassed[qIdx];
+    const cacheKey = shouldUseCviCache
+      ? buildQuestionCviCacheKey(profile.primaryGroup, q)
+      : "";
+    const cachedAudit = cacheKey ? getCachedQuestionCviAudit(cacheKey) : null;
+    if (cachedAudit) {
+      const mergedAudit: QuestionCviAudit = {
+        ...cachedAudit,
+        borrowedFromGroup:
+          q.cviAudit?.borrowedFromGroup ?? cachedAudit.borrowedFromGroup,
+        borrowedFromPositionName:
+          q.cviAudit?.borrowedFromPositionName ??
+          cachedAudit.borrowedFromPositionName,
+        auditedAt,
+      };
+      cviSum += mergedAudit.iCvi;
+      cviCount++;
+      const auditedQuestion: CompetencyQuestion = {
+        ...q,
+        redTeamFlag: undefined,
+        cviAudit: mergedAudit,
+      };
+      auditedQuestions.push(auditedQuestion);
+      options?.onQuestionAudited?.(auditedQuestion, qIdx + 1, rulePassed.length);
+      continue;
+    }
+
     // Chỉ gửi thân tình huống + câu hỏi + 5 lựa chọn đã xáo trộn (KHÔNG gửi bennerLevel, sourceRef đề án, tên nhân sự)
     const questionText =
       `(${q.positionName}): ${q.scenario}\n` +
       `Câu hỏi: ${q.prompt}\n` +
       q.options.map((o, oi) => `(${oi + 1}) ${o.text}`).join("\n");
 
+    const isRhmExternal =
+      Boolean(profile.isExternal) &&
+      /răng hàm mặt|\brhm\b/i.test(profile.primaryPositionName || "");
+    const isExternalNonBhyt =
+      profile.primaryGroup === "dieu_duong_tong_quat" ||
+      profile.primaryGroup === "san_phu" ||
+      isRhmExternal;
     const externalScopeFact =
       profile.primaryGroup === "dieu_duong_tong_quat"
-        ? "Phạm vi đối tượng khách quan (nhóm dieu_duong_tong_quat — Ngoài PK): Nhân sự có bằng cấp điều dưỡng nhưng hiện KHÔNG làm việc lâm sàng trực tiếp trong phòng khám; tình huống SJT thuộc bối cảnh đời sống, cộng đồng, gia đình, sơ cứu ban đầu, giao tiếp chăm sóc sức khỏe và kết nối nghề điều dưỡng (KHÔNG áp dụng quy trình HIS/BHYT hay ca trực nội bộ phòng khám). Chấm điểm chất lượng câu hỏi SJT theo đúng phạm vi đối tượng này."
+        ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM (nhóm dieu_duong_tong_quat): Do đặc thù nhân sự hiện KHÔNG làm việc trong môi trường phòng khám nên sẽ KHÔNG có tình huống thực tiễn vận hành phòng khám (KHÔNG áp dụng mặt bằng phòng khám, ca trực, HIS hay BHYT nội bộ). Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy điều dưỡng, phân tích tình huống & đạo đức nghề nghiệp; (2) Năng lực thích ứng, xử lý tình huống mở và khả năng kết nối/chuyển đổi vai trò nghề; (3) Năng lực chuyên môn điều dưỡng nền tảng hoặc chuyên biệt (nếu có). TUYỆT ĐỐI KHÔNG trừ điểm hay đánh rớt vì câu hỏi không có bối cảnh vận hành phòng khám."
         : profile.primaryGroup === "san_phu"
-          ? "Phạm vi đối tượng khách quan (nhóm san_phu — Ngoài PK): Nữ hộ sinh / Điều dưỡng Sản - Phụ khoa ngoại trú (KHÔNG áp dụng quy trình HIS/BHYT nội bộ phòng khám); tình huống SJT xoay quanh thực hành ngoại trú Sản - Phụ khoa theo chuẩn chuyên môn Bộ Y tế."
-          : "";
+          ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO ĐIỀU DƯỠNG / NỮ HỘ SINH NGOÀI PHÒNG KHÁM (nhóm san_phu): Do đặc thù nhân sự làm việc ngoài phòng khám (KHÔNG áp dụng mặt bằng nội bộ phòng khám, HIS hay BHYT nội bộ), Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy lâm sàng điều dưỡng/hộ sinh; (2) Năng lực thích ứng & xử lý tình huống linh hoạt; (3) Năng lực chuyên môn chuyên biệt Sản - Phụ khoa theo chuẩn Bộ Y tế. TUYỆT ĐỐI KHÔNG trừ điểm vì không gắn quy trình/mặt bằng nội bộ phòng khám."
+          : isRhmExternal
+            ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO NHÓM ĐIỀU DƯỠNG RĂNG HÀM MẶT (RHM — Ngoài cụm PK đa khoa nội bộ): Do đặc thù nhân sự làm việc chuyên biệt tại Phòng khám RHM (không thuộc mặt bằng/ca trực đa khoa nội bộ), Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy điều dưỡng, phân tích tình huống & đạo đức nghề nghiệp; (2) Năng lực thích ứng & xử lý tình huống linh hoạt; (3) Năng lực chuyên môn chuyên biệt Răng Hàm Mặt (phụ khám/thủ thuật nha khoa, KSNK & tiệt khuẩn dụng cụ RHM, an toàn người bệnh, giao tiếp chăm sóc). TUYỆT ĐỐI KHÔNG trừ điểm vì không gắn mặt bằng hay tình huống vận hành phòng khám đa khoa nội bộ."
+            : "";
 
     const rawAuditUser = [
-      NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
+      isExternalNonBhyt ? "" : NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       externalScopeFact,
       options?.practicalCriteriaBlock || "",
       "",
-      `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
+      isExternalNonBhyt
+        ? `Nhóm đối tượng Điều dưỡng Ngoài PK cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`
+        : `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
       `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
       questionText,
       "",
       `Yêu cầu định dạng Evidence-First (phục vụ lưu trữ tài liệu minh chứng thẩm định độc lập): Trình bày đầy đủ, rõ ràng bằng chứng chuyên môn/rủi ro (2-4 câu tiếng Việt mạch lạc, khoảng 45-120 từ: trích dẫn cụ thể chi tiết từ tình huống hoặc các phương án, đối chiếu căn cứ chuyên môn/pháp lý/an toàn người bệnh/đo lường thuộc chuyên ngành của bạn, và giải thích rõ lý do đạt chuẩn hoặc cần chỉnh sửa) rồi chấm điểm nguyên từ 1 đến 4 (1=Không phù hợp/Loại, 2=Cần chỉnh sửa nhiều, 3=Phù hợp/Đạt chuẩn, 4=Rất phù hợp/Chuẩn mực).`,
       `Không biết và không phục vụ bất kỳ đề án hay kỳ vọng nội bộ nào; chấm hoàn toàn độc lập theo chuẩn chuyên môn của bạn.`,
-    ].join("\n");
+    ]
+      .filter((line, idx) => idx > 0 || line !== "")
+      .join("\n");
 
     const sharedAuditUser = sanitizeBlindedText(rawAuditUser, [
       profile.staffName || "",
@@ -635,21 +688,24 @@ export async function evaluateQuestionsWith6ExpertCvi(
       redTeamSeverity: RedTeamQuestionSeverity;
     } | null> => {
       const isRedTeam = expert.expertId === "independent_red_team";
+      const externalAuditCriterion = isExternalNonBhyt
+        ? "khả năng đánh giá TƯ DUY điều dưỡng, NĂNG LỰC THÍCH ỨNG và NĂNG LỰC CHUYÊN MÔN CHUYÊN BIỆT (nếu có) của điều dưỡng ngoài phòng khám (KHÔNG chấm dựa trên tình huống thực tiễn/mặt bằng vận hành phòng khám)"
+        : "mức độ sát thực tế lâm sàng ngoại trú, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án";
       const formatInstruction = isRedTeam
-        ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (1 CÂU SJT NGOẠI TRÚ):
-Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án, cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.
+        ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (1 CÂU SJT ${isExternalNonBhyt ? "ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM" : "NGOẠI TRÚ"}):
+Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án, cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.${isExternalNonBhyt ? " LƯU Ý: Đối tượng là điều dưỡng NGOÀI phòng khám (không làm tại PK) nên đánh giá trên tư duy, năng lực thích ứng và chuyên môn chuyên biệt (nếu có) — KHÔNG đánh rớt vì thiếu bối cảnh phòng khám." : ""}
 Phân loại "redTeamSeverity" theo 3 mức rõ ràng:
-- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có lỗi lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), dẫn dắt lộ liễu hoặc sai phạm vi/mặt bằng nghiêm trọng.
+- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có lỗi lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), dẫn dắt lộ liễu hoặc sai phạm vi chuyên môn nghiêm trọng.
 - "advisory" (lưu ý nhẹ, không chặn CVI): khi điểm 3..4 nhưng có góp ý tinh chỉnh nhẹ câu chữ/cân bằng phương án.
 - "none": không phát hiện thiên kiến (để "redTeamFlag": "").
 QUY ĐỊNH NGÔN NGỮ BẮT BUỘC:
 - Cả "evidence" và "redTeamFlag" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc, đủ chiều sâu để lưu trữ làm tài liệu minh chứng thẩm định đề án.
-- Trường "evidence" viết 2-4 câu tiếng Việt (khoảng 45-120 từ): nhận xét cụ thể về tính công bằng đo lường, sự cân bằng độ dài/văn phong giữa 5 phương án, mức độ sát thực tế và căn cứ cho điểm số 1..4.
+- Trường "evidence" viết 2-4 câu tiếng Việt (khoảng 45-120 từ): nhận xét cụ thể về tính công bằng đo lường, sự cân bằng độ dài/văn phong giữa 5 phương án, mức độ phù hợp với đối tượng và căn cứ cho điểm số 1..4.
 - Nếu có cảnh báo ("blocking" hoặc "advisory"), "redTeamFlag" phải giải thích chi tiết (2-3 câu tiếng Việt, khoảng 30-100 từ): nêu rõ Phương án số mấy (ví dụ "Phương án 3 và 4"), mắc lỗi gì (độ dài chênh lệch, dùng thuật ngữ nổi bật dễ đoán đáp án, văn phong dẫn dắt...) và đề xuất hướng tinh chỉnh cụ thể.
 - TUYỆT ĐỐI CẤM viết tiếng Anh hoặc viết tắt kiểu "Unbalanced length", "technical cueing", "Option 3/4".
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4,"redTeamFlag":"giải thích chi tiết bằng tiếng Việt nếu có cảnh báo, rỗng nếu không","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
-        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT NGOẠI TRÚ:
-Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (mức độ sát thực tế lâm sàng, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu sai thực tế/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
+        : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT ${isExternalNonBhyt ? "ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM" : "NGOẠI TRÚ"}:
+Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (${externalAuditCriterion} — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu không phù hợp/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
 Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc (2-4 câu, khoảng 45-120 từ, phục vụ lưu trữ làm tài liệu minh chứng thẩm định độc lập): nêu rõ điểm đạt/chưa đạt từ tình huống và 5 phương án, đối chiếu căn cứ chuyên môn/pháp lý/quy chuẩn thuộc chuyên ngành của bạn, và giải thích vì sao chấm mức điểm đó.
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
@@ -825,6 +881,9 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
       redTeamFlag: rtFlag || undefined,
       cviAudit,
     };
+    if (cacheKey && isCacheablePassedCviAudit(cviAudit)) {
+      setCachedQuestionCviAudit(cacheKey, cviAudit);
+    }
     auditedQuestions.push(auditedQuestion);
     options?.onQuestionAudited?.(auditedQuestion, qIdx + 1, rulePassed.length);
   }
@@ -1047,9 +1106,13 @@ async function generateReplenishCandidatesForDeficit(
         ? neededDomains
         : (["P1", "C1", "P2", "C2"] as CompetencyDomainCode[]);
     const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
+    const isRhmExternal =
+      Boolean(profile.isExternal) &&
+      /răng hàm mặt|\brhm\b/i.test(profile.primaryPositionName || "");
     const isExternalNonBhyt =
       profile.primaryGroup === "dieu_duong_tong_quat" ||
-      profile.primaryGroup === "san_phu";
+      profile.primaryGroup === "san_phu" ||
+      isRhmExternal;
     const aiSysPrompt = [
       "Bạn là chuyên gia đào tạo điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner.",
       `Chỉ trả về một JSON Array chứa ĐÚNG ${aiNeed} câu hỏi tình huống MỚI HOÀN TOÀN (đợt cấp bù #${roundIndex}).`,
@@ -1062,7 +1125,9 @@ async function generateReplenishCandidatesForDeficit(
       .filter(Boolean)
       .join(" ");
     const aiUserPrompt = [
-      NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
+      isExternalNonBhyt
+        ? "ĐẶC THÙ ĐỐI TƯỢNG ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM: Nhân sự hiện không làm việc tại phòng khám nên không có tình huống vận hành phòng khám. Thiết kế câu hỏi tập trung đánh giá: (1) Tư duy điều dưỡng & đạo đức nghề nghiệp, (2) Năng lực thích ứng xử lý tình huống mở, (3) Năng lực chuyên môn chuyên biệt (nếu có)."
+        : NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       "",
       `Tạo ${aiNeed} câu hỏi tình huống MỚI HOÀN TOÀN để cấp bù (đợt #${roundIndex}) cho điều dưỡng vị trí ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}, bậc Benner hiện tại ~${profile.currentBennerLevel ?? profile.anchorBennerLevel}).`,
       coreFocusList ? `Trọng tâm vị trí: ${coreFocusList.join("; ")}` : "",
@@ -1160,8 +1225,13 @@ export async function rewriteFailedQuestionFromExpertNotes(
   }
 
   const maxAttempts = Math.max(1, Math.min(3, Math.floor(options?.maxRewriteAttempts ?? 3)));
+  const isRhmExternal =
+    Boolean(profile.isExternal) &&
+    /răng hàm mặt|\brhm\b/i.test(profile.primaryPositionName || "");
   const isExternalNonBhyt =
-    profile.primaryGroup === "dieu_duong_tong_quat" || profile.primaryGroup === "san_phu";
+    profile.primaryGroup === "dieu_duong_tong_quat" ||
+    profile.primaryGroup === "san_phu" ||
+    isRhmExternal;
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusLine = coreFocusList
     ? `\n- Trọng tâm nghiệp vụ đặc thù của vị trí: ${coreFocusList.join("; ")}`
@@ -1203,13 +1273,15 @@ export async function rewriteFailedQuestionFromExpertNotes(
     ].join("\n");
 
     const userPrompt = [
-      NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
+      isExternalNonBhyt
+        ? "ĐẶC THÙ ĐỐI TƯỢNG ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM: Nhân sự hiện không làm việc tại phòng khám nên không có tình huống vận hành phòng khám; chỉ tập trung đánh giá TƯ DUY điều dưỡng, NĂNG LỰC THÍCH ỨNG và NĂNG LỰC CHUYÊN MÔN CHUYÊN BIỆT (nếu có). TUYỆT ĐỐI không đưa quy trình HIS/BHYT hay mặt bằng nội bộ phòng khám vào câu hỏi."
+        : NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       "",
       `THÔNG TIN CÂU HỎI CẦN VIẾT LẠI (Vòng tinh chỉnh ${attempt}/${maxAttempts}):`,
       `- Miền năng lực (giữ nguyên): ${workingQuestion.domainCode} (${COMPETENCY_DOMAINS[workingQuestion.domainCode].fullLabel})`,
       `- Vị trí áp dụng (giữ nguyên): ${workingQuestion.positionName} (phạm vi ${workingQuestion.positionScope}, nhóm chính ${profile.primaryGroup})${coreFocusLine}`,
       isExternalNonBhyt
-        ? "- LƯU Ý ĐẶC BIỆT: Nhân sự thuộc nhóm Ngoài PK — TUYỆT ĐỐI không đưa quy trình HIS/BHYT nội bộ phòng khám vào câu hỏi."
+        ? "- LƯU Ý ĐẶC BIỆT: Nhân sự thuộc nhóm Ngoài PK — giữ đúng trọng tâm đánh giá tư duy, năng lực thích ứng và chuyên môn chuyên biệt (nếu có), TUYỆT ĐỐI không đưa quy trình HIS/BHYT nội bộ phòng khám."
         : "",
       `- Tình huống gốc (BẮT BUỘC GIỮ NGUYÊN TÌNH HUỐNG LÕI NÀY, chỉ viết lại mạch lạc, sát thực tế và khắc phục lỗi):`,
       `  "${workingQuestion.scenario}"`,

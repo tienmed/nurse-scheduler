@@ -137,10 +137,10 @@ describe("ShopAIKey Expert Gateway & 4-Family Independent Panel Routing", () => 
     )!;
     const attemptedModels: string[] = [];
 
-    // Trường hợp 1: Model chủ lực lỗi -> Fallback Tầng 1 sang claude-haiku-5-5
+    // Trường hợp 1: Model chủ lực lỗi -> Fallback Tầng 1 sang gpt-4.1-mini (Gói Pareto)
     const shopFallback1 = createFakeShopAIKeyTransport((req) => {
       attemptedModels.push(req.model);
-      if (req.model === "claude-sonnet-4-6") return null;
+      if (req.model === "claude-haiku-5-5") return null;
       return {
         text: '{"score":4,"evidence":"OK"}',
         modelUsed: req.model,
@@ -159,8 +159,8 @@ describe("ShopAIKey Expert Gateway & 4-Family Independent Panel Routing", () => 
       shopaikeyTransport: shopFallback1,
     });
 
-    expect(attemptedModels).toEqual(["claude-sonnet-4-6", "claude-haiku-5-5"]);
-    expect(res1?.modelUsed).toBe("claude-haiku-5-5");
+    expect(attemptedModels).toEqual(["claude-haiku-5-5", "gpt-4.1-mini"]);
+    expect(res1?.modelUsed).toBe("gpt-4.1-mini");
     expect(res1?.provider).toBe("shopaikey_router");
 
     // Trường hợp 2: Cả 2 ShopAIKey lỗi -> Fallback Tầng 2 sang Local
@@ -227,11 +227,16 @@ describe("ShopAIKey Expert Gateway & 4-Family Independent Panel Routing", () => 
     const auditModels = INDEPENDENT_6_EXPERT_PANEL.map(
       (e) => e.shopaikeyModelByStage.question_audit,
     );
-    expect(auditModels).toContain("gemini-3.5-flash"); // Google
-    expect(auditModels).toContain("claude-sonnet-4-6"); // Anthropic
+    expect(auditModels).toContain("gemini-3.1-flash-lite"); // Google
+    expect(auditModels).toContain("claude-haiku-5-5"); // Anthropic
     expect(auditModels).toContain("gpt-4.1-mini"); // OpenAI
-    expect(auditModels).toContain("o3-mini"); // OpenAI Reasoning
+    expect(auditModels).toContain("gpt-5-nano"); // OpenAI Economy
     expect(auditModels).toContain("local_qwen3"); // Local Qwen
+
+    const evalModels = INDEPENDENT_6_EXPERT_PANEL.map(
+      (e) => e.shopaikeyModelByStage.individual_eval,
+    );
+    expect(evalModels).toContain("claude-sonnet-4-6"); // Red-Team #6 giữ độ sâu chốt chặn
 
     const usage = createEmptyModelsUsed();
     recordExpertModelUsage(usage, "gemini-3.5-flash");

@@ -6,6 +6,19 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-25] Gói Tối Ưu Pareto ShopAIKey + CVI Content-Hash Cache + 100% Local Cron (Bỏ 17:00 T6, T2 00:15)
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Chấm mù CVI từng câu (`1 câu × 6 chuyên gia`) với `gemini-3.5-flash` (thinking tokens tính output `$19.20/1M`) và `claude-sonnet-4-6` đốt `~140.000 đ/kỳ` (vượt ngân sách `100.000 đ/tháng` ngay trong 1 tuần), đồng thời các câu ngân hàng chuẩn bị chấm CVI lặp lại qua nhiều nhân sự.
+  - Kịch bản `pregenerate-weekend-surveys.mjs` cũ gọi HTTP lên Vercel `/api/competency/pregenerate` (bị trần timeout 60s), và `run-survey-weekly-eval.mjs` thiếu `delete process.env.VERCEL` khiến `.env.local` từ `vercel env pull` ép nhầm chế độ Vercel.
+- **Quy tắc bắt buộc:**
+  1. **Gói Tối ưu Pareto (`independent-expert-panel.ts`):** Giữ đủ 4 họ model độc lập (Google + Anthropic + OpenAI + Local Qwen4): `question_audit` dùng `#1 gemini-3.1-flash-lite`, `#2 claude-haiku-5-5`, `#3 gpt-4.1-mini`, `#4 local_qwen3`, `#5 gpt-5-nano`, `#6 gpt-4.1-mini`; `individual_eval` vẫn giữ `claude-sonnet-4-6` cho Red-Team `#6` để bảo toàn độ sâu chốt chặn (giảm ~74% chi phí CVI).
+  2. **CVI Content-Hash Cache (`src/lib/cvi-audit-cache.ts`):** Băm SHA-256 bất biến thứ tự 5 đáp án (`buildQuestionCviCacheKey`), chỉ lưu câu đạt chuẩn (`I-CVI >= 0.83`, không Red-Team flag, `>= 5` chuyên gia có `evidence >= 30` ký tự), pre-warm từ lịch sử `surveys` (`warmCviCacheFromSurveys`), tự động bypass trong unit test fake transport. Đưa tổng chi phí về `~18.000 – 25.000 đ/kỳ` (`< 100.000 đ/tháng` cho 4 kỳ).
+  3. **100% Local Cron & Song song hóa (`concurrency = 3` + Failover Zero-PII):** Tác vụ tự động chạy 100% cục bộ (`delete process.env.VERCEL`, không gọi HTTP lên Vercel; Vercel chỉ phục vụ thao tác thủ công trên Web). Đã bỏ hẳn `NurseFlow_Survey_Review_Email_Fri1700` (17:00 T6), chuyển `NurseFlow_Survey_Weekly_Eval_Mon0015` sang **00:15 Thứ Hai** (12 tác vụ, `ExecutionTimeLimit = 30` phút), song song 3 nhân sự kèm write-lock Google Sheets và failover ShopAIKey Pareto khi GPU nội viện offline/timeout ở Tổ tư vấn 3 CG & thẩm định báo cáo tuần.
+- **Phạm vi áp dụng:** [Competency Survey | Pareto Cost | CVI Cache | Local Cron 00:15 Mon]
+
+---
+
 ### [P0-OPS-24] Vòng Phản Hồi Kinh Nghiệm Thực Tiễn 6 Chuyên Gia 3 Tầng (Closed-Loop PDCA) Cho Bộ Câu Hỏi Tuần Sau
 - **Ngày ghi nhận:** 2026-12-12
 - **Bối cảnh & Nguyên nhân gốc rễ:**

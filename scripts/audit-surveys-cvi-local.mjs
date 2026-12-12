@@ -63,6 +63,9 @@ function formatVnNow() {
 
 async function main() {
   loadEnvFiles();
+  // Script chạy cục bộ luôn gọi ShopAIKey Smart Router (http://127.0.0.1:8787), tránh cờ VERCEL="1" từ `vercel env pull`
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
   const args = process.argv.slice(2);
   const weekArg = args.find((a) => a.startsWith("--week="))?.slice("--week=".length).trim();
   const onlyStaffId = args.find((a) => a.startsWith("--only="))?.slice("--only=".length).trim() || null;
@@ -86,6 +89,11 @@ async function main() {
   const maxRewriteAttempts = Math.max(1, Math.min(3, Number(maxRewritesArg) || 3));
   const maxReplenishArg = args.find((a) => a.startsWith("--max-replenish-rounds="))?.slice("--max-replenish-rounds=".length).trim();
   const maxReplenishRounds = Math.max(1, Math.min(10, Number(maxReplenishArg) || 5));
+  const concurrencyArg = args.find((a) => a.startsWith("--concurrency="))?.slice("--concurrency=".length).trim();
+  const parsedConcurrency = Number(concurrencyArg);
+  const concurrency = Number.isFinite(parsedConcurrency)
+    ? Math.max(1, Math.min(5, Math.floor(parsedConcurrency)))
+    : 3;
 
   const { getAppData } = await import("../src/lib/repository.ts");
   const {
@@ -220,10 +228,31 @@ async function main() {
     shardTotal > 1 ? queue.filter((_, idx) => idx % shardTotal === shardIndex) : queue;
 
   console.log(
-    `[${formatVnNow()}] Cần chấm CVI từng câu cho ${activeQueue.length}/${filteredParticipants.length} nhân sự${shardTotal > 1 ? ` (shard ${shardIndex}/${shardTotal})` : ""}${isReverse ? " (chạy ngược từ cuối lên)" : ""}.`,
+    `[${formatVnNow()}] Cần chấm CVI từng câu cho ${activeQueue.length}/${filteredParticipants.length} nhân sự (concurrency=${concurrency})${shardTotal > 1 ? ` (shard ${shardIndex}/${shardTotal})` : ""}${isReverse ? " (chạy ngược từ cuối lên)" : ""}.`,
   );
   if (isDryRun || activeQueue.length === 0) {
     return;
+  }
+
+  let cviCacheMod = null;
+  try {
+    cviCacheMod = await import("@/lib/cvi-audit-cache");
+    if (typeof cviCacheMod.warmCviCacheFromSurveys === "function") {
+      const warmRes = await cviCacheMod.warmCviCacheFromSurveys(snapshot.surveys);
+      const warmedCount =
+        typeof warmRes === "number"
+          ? warmRes
+          : typeof warmRes?.warmed === "number"
+            ? warmRes.warmed
+            : typeof warmRes?.count === "number"
+              ? warmRes.count
+              : JSON.stringify(warmRes ?? 0);
+      console.log(`[${formatVnNow()}] [CVI-Cache] Đã pre-warm ${warmedCount} câu hỏi từ lịch sử khảo sát.`);
+    }
+  } catch (cacheErr) {
+    console.warn(
+      `[${formatVnNow()}] [CVI-Cache] Bỏ qua pre-warm cache (${cacheErr instanceof Error ? cacheErr.message : String(cacheErr)}).`,
+    );
   }
 
   let readyCount = 0;
@@ -233,188 +262,214 @@ async function main() {
   let totalReplenished = 0;
   const staffReports = [];
 
-  for (let i = 0; i < activeQueue.length; i++) {
-    const { participant, existing, pendingFailedCount, readOnlyQuestions } = activeQueue[i];
-    const t0 = Date.now();
-    console.log(
-      `\n[${formatVnNow()}] (${i + 1}/${activeQueue.length}) ${readOnlyQuestions ? `Đang chấm bổ sung bảng 6 chuyên gia (giữ nguyên 100% câu hỏi/đáp án)` : isFailedOnly ? `Đang viết lại ${pendingFailedCount} câu chưa đạt CVI` : "Đang chấm từng câu"} cho ${participant.name} (${participant.profile.primaryPositionName})...`,
+  let sheetWriteChain = Promise.resolve();
+  const withSheetWriteLock = (fn) => {
+    const next = sheetWriteChain.then(fn, fn);
+    sheetWriteChain = next.then(
+      () => undefined,
+      () => undefined,
     );
+    return next;
+  };
 
-    try {
-      const historySummaries = snapshot.summaries.filter((sm) => sm.staffId === participant.id);
-      participant.profile.currentBennerLevel = computeCurrentBennerLevel(
-        historySummaries,
-        participant.profile.anchorBennerLevel,
-      );
-      const plan = computeAdaptivePlan(historySummaries, 24);
-      const previousScenarios = getStaffPreviousScenarios(
-        snapshot.surveys,
-        participant.id,
-        weekKey,
-      );
-
-      if (readOnlyQuestions) {
-        const needsBackfill = existing.questions.filter((q) => {
-          const scores = q.cviAudit?.expertScores || [];
-          if (scores.length < 6) return true;
-          return scores.some(
-            (es) => !es.expertName?.trim() || (es.evidence || "").trim().length < 55,
-          );
-        });
-        const evalRes = await evaluateQuestionsWith6ExpertCvi(needsBackfill, participant.profile, {
-          previousScenarios,
-          weekKey,
-          applyHardRules: false,
-          onQuestionAudited: (q, idx, total) => {
-            const cvi = q.cviAudit;
-            const flag = cvi?.passed ? "PASS" : "FAIL";
-            const scoreStr = cvi
-              ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
-              : "NO_CVI";
-            console.log(`    · [Evidence-Only] Câu ${idx}/${total}: ${flag} | ${scoreStr}`);
-          },
-        });
-        const auditedById = new Map(evalRes.auditedQuestions.map((q) => [q.id, q]));
-        // Nếu có câu nào thiếu đủ 6/6 chuyên gia (do timeout thoáng qua), tự động chấm lại tối đa 2 lần để đạt 6/6 tuyệt đối
-        for (let retryRound = 1; retryRound <= 2; retryRound++) {
-          const incomplete = needsBackfill.filter((orig) => {
-            const cur = auditedById.get(orig.id);
-            return (cur?.cviAudit?.expertScores?.length || 0) < 6;
-          });
-          if (incomplete.length === 0) break;
-          console.log(
-            `    ↻ [Retry ${retryRound}/2] Bổ sung đủ 6/6 chuyên gia cho ${incomplete.length} câu còn thiếu...`,
-          );
-          const retryRes = await evaluateQuestionsWith6ExpertCvi(incomplete, participant.profile, {
-            previousScenarios,
-            weekKey,
-            applyHardRules: false,
-          });
-          for (const rq of retryRes.auditedQuestions) {
-            const prev = auditedById.get(rq.id);
-            const prevLen = prev?.cviAudit?.expertScores?.length || 0;
-            const newLen = rq.cviAudit?.expertScores?.length || 0;
-            if (newLen >= prevLen && newLen > 0) {
-              auditedById.set(rq.id, rq);
-            }
-          }
-        }
-        const mergedQuestions = existing.questions.map((orig) => {
-          const audited = auditedById.get(orig.id);
-          if (!audited || !audited.cviAudit || (audited.cviAudit.expertScores || []).length === 0) {
-            return orig;
-          }
-          // Bảo toàn nguyên văn 100% nội dung câu hỏi, phương án và trạng thái, chỉ gắn bảng 6 chuyên gia
-          return {
-            ...orig,
-            cviAudit: {
-              ...audited.cviAudit,
-              rewriteCount: orig.cviAudit?.rewriteCount ?? audited.cviAudit.rewriteCount,
-              rewrittenFromNotes:
-                orig.cviAudit?.rewrittenFromNotes ?? audited.cviAudit.rewrittenFromNotes,
-              manualReviewRequired: orig.cviAudit?.manualReviewRequired,
-              manualDecision: orig.cviAudit?.manualDecision,
-            },
-          };
-        });
-        const mergedSummary = computeSurveyCviSummary(mergedQuestions);
-        const updatedSurvey = {
-          ...existing,
-          questions: mergedQuestions,
-          updatedAt: new Date().toISOString(),
-        };
-        await saveCompetencySurvey(updatedSurvey);
-        if (updatedSurvey.status === "ready" || updatedSurvey.status === "in_progress" || updatedSurvey.status === "completed") {
-          readyCount++;
-        } else {
-          pendingCviCount++;
-        }
-        const sec = ((Date.now() - t0) / 1000).toFixed(1);
+  let cursor = 0;
+  const workerCount = Math.max(1, Math.min(concurrency, activeQueue.length));
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (cursor < activeQueue.length) {
+        const i = cursor++;
+        const { participant, existing, pendingFailedCount, readOnlyQuestions } = activeQueue[i];
+        const t0 = Date.now();
         console.log(
-          `  ✅ [${i + 1}/${activeQueue.length}] ${participant.name} (${sec}s, giữ nguyên đề/trạng thái=${updatedSurvey.status}): đã bổ sung bảng 6 chuyên gia cho ${evalRes.auditedQuestions.length} câu | đạt ${mergedSummary.passedCount}/${mergedSummary.totalQuestions}`,
+          `\n[${formatVnNow()}] (${i + 1}/${activeQueue.length}) ${readOnlyQuestions ? `Đang chấm bổ sung bảng 6 chuyên gia (giữ nguyên 100% câu hỏi/đáp án)` : isFailedOnly ? `Đang viết lại ${pendingFailedCount} câu chưa đạt CVI` : "Đang chấm từng câu"} cho ${participant.name} (${participant.profile.primaryPositionName})...`,
         );
-        continue;
+
+        try {
+          const historySummaries = snapshot.summaries.filter((sm) => sm.staffId === participant.id);
+          participant.profile.currentBennerLevel = computeCurrentBennerLevel(
+            historySummaries,
+            participant.profile.anchorBennerLevel,
+          );
+          const plan = computeAdaptivePlan(historySummaries, 24);
+          const previousScenarios = getStaffPreviousScenarios(
+            snapshot.surveys,
+            participant.id,
+            weekKey,
+          );
+
+          if (readOnlyQuestions) {
+            const needsBackfill = existing.questions.filter((q) => {
+              const scores = q.cviAudit?.expertScores || [];
+              if (scores.length < 6) return true;
+              return scores.some(
+                (es) => !es.expertName?.trim() || (es.evidence || "").trim().length < 55,
+              );
+            });
+            const evalRes = await evaluateQuestionsWith6ExpertCvi(needsBackfill, participant.profile, {
+              previousScenarios,
+              weekKey,
+              applyHardRules: false,
+              onQuestionAudited: (q, idx, total) => {
+                const cvi = q.cviAudit;
+                const flag = cvi?.passed ? "PASS" : "FAIL";
+                const scoreStr = cvi
+                  ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
+                  : "NO_CVI";
+                console.log(`    · [Evidence-Only] Câu ${idx}/${total}: ${flag} | ${scoreStr}`);
+              },
+            });
+            const auditedById = new Map(evalRes.auditedQuestions.map((q) => [q.id, q]));
+            // Nếu có câu nào thiếu đủ 6/6 chuyên gia (do timeout thoáng qua), tự động chấm lại tối đa 2 lần để đạt 6/6 tuyệt đối
+            for (let retryRound = 1; retryRound <= 2; retryRound++) {
+              const incomplete = needsBackfill.filter((orig) => {
+                const cur = auditedById.get(orig.id);
+                return (cur?.cviAudit?.expertScores?.length || 0) < 6;
+              });
+              if (incomplete.length === 0) break;
+              console.log(
+                `    ↻ [Retry ${retryRound}/2] Bổ sung đủ 6/6 chuyên gia cho ${incomplete.length} câu còn thiếu...`,
+              );
+              const retryRes = await evaluateQuestionsWith6ExpertCvi(incomplete, participant.profile, {
+                previousScenarios,
+                weekKey,
+                applyHardRules: false,
+              });
+              for (const rq of retryRes.auditedQuestions) {
+                const prev = auditedById.get(rq.id);
+                const prevLen = prev?.cviAudit?.expertScores?.length || 0;
+                const newLen = rq.cviAudit?.expertScores?.length || 0;
+                if (newLen >= prevLen && newLen > 0) {
+                  auditedById.set(rq.id, rq);
+                }
+              }
+            }
+            const mergedQuestions = existing.questions.map((orig) => {
+              const audited = auditedById.get(orig.id);
+              if (!audited || !audited.cviAudit || (audited.cviAudit.expertScores || []).length === 0) {
+                return orig;
+              }
+              // Bảo toàn nguyên văn 100% nội dung câu hỏi, phương án và trạng thái, chỉ gắn bảng 6 chuyên gia
+              return {
+                ...orig,
+                cviAudit: {
+                  ...audited.cviAudit,
+                  rewriteCount: orig.cviAudit?.rewriteCount ?? audited.cviAudit.rewriteCount,
+                  rewrittenFromNotes:
+                    orig.cviAudit?.rewrittenFromNotes ?? audited.cviAudit.rewrittenFromNotes,
+                  manualReviewRequired: orig.cviAudit?.manualReviewRequired,
+                  manualDecision: orig.cviAudit?.manualDecision,
+                },
+              };
+            });
+            const mergedSummary = computeSurveyCviSummary(mergedQuestions);
+            const updatedSurvey = {
+              ...existing,
+              questions: mergedQuestions,
+              updatedAt: new Date().toISOString(),
+            };
+            await withSheetWriteLock(() => saveCompetencySurvey(updatedSurvey));
+            if (updatedSurvey.status === "ready" || updatedSurvey.status === "in_progress" || updatedSurvey.status === "completed") {
+              readyCount++;
+            } else {
+              pendingCviCount++;
+            }
+            const sec = ((Date.now() - t0) / 1000).toFixed(1);
+            console.log(
+              `  ✅ [${i + 1}/${activeQueue.length}] ${participant.name} (${sec}s, giữ nguyên đề/trạng thái=${updatedSurvey.status}): đã bổ sung bảng 6 chuyên gia cho ${evalRes.auditedQuestions.length} câu | đạt ${mergedSummary.passedCount}/${mergedSummary.totalQuestions}`,
+            );
+            continue;
+          }
+
+          const reaudited = await auditAndReplenishExistingSurvey(
+            existing.questions,
+            participant.profile,
+            plan,
+            weekKey,
+            {
+              previousScenarios,
+              maxRewriteAttempts,
+              maxReplenishRounds,
+              targetTotalQuestions: EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
+              rewriteFailedOnly: isFailedOnly && !isForceFullEvidence,
+              forceReauditTruncated: isForceFullEvidence,
+              allowBorrowReplenish: true,
+              allowAiReplenish: true,
+              onQuestionAudited: (q, idx, total) => {
+                const cvi = q.cviAudit;
+                const flag = cvi?.passed ? "PASS" : "FAIL";
+                const scoreStr = cvi
+                  ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
+                  : "NO_CVI";
+                console.log(`    · Câu ${idx}/${total}: ${flag} | ${scoreStr}`);
+              },
+              onQuestionRewritten: (q, attempt, maxAttempts) => {
+                const cvi = q.cviAudit;
+                const flag = cvi?.passed ? "PASS" : "FAIL";
+                const scoreStr = cvi
+                  ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
+                  : "NO_CVI";
+                console.log(
+                  `      ↻ Tự viết lại câu #${q.index + 1} (giữ tình huống, lần ${attempt}/${maxAttempts}): ${flag} | ${scoreStr}`,
+                );
+              },
+              onQuestionDiscarded: (q, reason) => {
+                console.log(
+                  `      ✕ Loại bỏ câu [${q.domainCode}] (${reason}) -> sẽ cấp bù câu mới & chấm CVI`,
+                );
+              },
+            },
+          );
+
+          const updatedSurvey = {
+            ...existing,
+            questions: reaudited.questions,
+            generatedBy: reaudited.generatedBy,
+            status: reaudited.recommendedStatus,
+            updatedAt: new Date().toISOString(),
+          };
+          await withSheetWriteLock(() => saveCompetencySurvey(updatedSurvey));
+
+          totalDiscarded += reaudited.discardedCount ?? 0;
+          totalReplenished += reaudited.replenishedCount ?? 0;
+          staffReports.push({
+            staffId: participant.id,
+            staffName: participant.name,
+            positionName: participant.profile.primaryPositionName,
+            status: updatedSurvey.status,
+            passedCount: reaudited.cviSummary.passedCount,
+            totalQuestions: reaudited.cviSummary.totalQuestions,
+            failedCount: reaudited.cviSummary.failedCount,
+            discardedCount: reaudited.discardedCount ?? 0,
+            replenishedCount: reaudited.replenishedCount ?? 0,
+            replenishRoundsUsed: reaudited.replenishRoundsUsed ?? 0,
+            borrowedCount: reaudited.cviSummary.borrowedCount,
+          });
+
+          const sec = ((Date.now() - t0) / 1000).toFixed(1);
+          const pct = Math.round(reaudited.cviSummary.passRate * 100);
+          if (updatedSurvey.status === "ready") readyCount++;
+          else pendingCviCount++;
+          console.log(
+            `  ✅ [${i + 1}/${activeQueue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | loại=${reaudited.discardedCount ?? 0} | cấp bù=${reaudited.replenishedCount ?? 0} (${reaudited.replenishRoundsUsed ?? 0} đợt) | vay mượn=${reaudited.cviSummary.borrowedCount}`,
+          );
+        } catch (err) {
+          failedCount++;
+          console.error(
+            `  ❌ [${i + 1}/${activeQueue.length}] Lỗi khi chấm ${participant.name}:`,
+            err instanceof Error ? err.message : String(err),
+          );
+        }
       }
+    }),
+  );
 
-      const reaudited = await auditAndReplenishExistingSurvey(
-        existing.questions,
-        participant.profile,
-        plan,
-        weekKey,
-        {
-          previousScenarios,
-          maxRewriteAttempts,
-          maxReplenishRounds,
-          targetTotalQuestions: EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT,
-          rewriteFailedOnly: isFailedOnly && !isForceFullEvidence,
-          forceReauditTruncated: isForceFullEvidence,
-          allowBorrowReplenish: true,
-          allowAiReplenish: true,
-          onQuestionAudited: (q, idx, total) => {
-            const cvi = q.cviAudit;
-            const flag = cvi?.passed ? "PASS" : "FAIL";
-            const scoreStr = cvi
-              ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
-              : "NO_CVI";
-            console.log(`    · Câu ${idx}/${total}: ${flag} | ${scoreStr}`);
-          },
-          onQuestionRewritten: (q, attempt, maxAttempts) => {
-            const cvi = q.cviAudit;
-            const flag = cvi?.passed ? "PASS" : "FAIL";
-            const scoreStr = cvi
-              ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
-              : "NO_CVI";
-            console.log(
-              `      ↻ Tự viết lại câu #${q.index + 1} (giữ tình huống, lần ${attempt}/${maxAttempts}): ${flag} | ${scoreStr}`,
-            );
-          },
-          onQuestionDiscarded: (q, reason) => {
-            console.log(
-              `      ✕ Loại bỏ câu [${q.domainCode}] (${reason}) -> sẽ cấp bù câu mới & chấm CVI`,
-            );
-          },
-        },
-      );
-
-      const updatedSurvey = {
-        ...existing,
-        questions: reaudited.questions,
-        generatedBy: reaudited.generatedBy,
-        status: reaudited.recommendedStatus,
-        updatedAt: new Date().toISOString(),
-      };
-      await saveCompetencySurvey(updatedSurvey);
-
-      totalDiscarded += reaudited.discardedCount ?? 0;
-      totalReplenished += reaudited.replenishedCount ?? 0;
-      staffReports.push({
-        staffId: participant.id,
-        staffName: participant.name,
-        positionName: participant.profile.primaryPositionName,
-        status: updatedSurvey.status,
-        passedCount: reaudited.cviSummary.passedCount,
-        totalQuestions: reaudited.cviSummary.totalQuestions,
-        failedCount: reaudited.cviSummary.failedCount,
-        discardedCount: reaudited.discardedCount ?? 0,
-        replenishedCount: reaudited.replenishedCount ?? 0,
-        replenishRoundsUsed: reaudited.replenishRoundsUsed ?? 0,
-        borrowedCount: reaudited.cviSummary.borrowedCount,
-      });
-
-      const sec = ((Date.now() - t0) / 1000).toFixed(1);
-      const pct = Math.round(reaudited.cviSummary.passRate * 100);
-      if (updatedSurvey.status === "ready") readyCount++;
-      else pendingCviCount++;
-      console.log(
-        `  ✅ [${i + 1}/${activeQueue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | loại=${reaudited.discardedCount ?? 0} | cấp bù=${reaudited.replenishedCount ?? 0} (${reaudited.replenishRoundsUsed ?? 0} đợt) | vay mượn=${reaudited.cviSummary.borrowedCount}`,
-      );
-    } catch (err) {
-      failedCount++;
-      console.error(
-        `  ❌ [${i + 1}/${activeQueue.length}] Lỗi khi chấm ${participant.name}:`,
-        err instanceof Error ? err.message : String(err),
-      );
+  try {
+    if (cviCacheMod && typeof cviCacheMod.getCviCacheStats === "function") {
+      const cacheStats = cviCacheMod.getCviCacheStats();
+      console.log(`[${formatVnNow()}] [CVI-Cache] Thống kê cuối phiên: ${JSON.stringify(cacheStats)}`);
     }
+  } catch {
+    // ignore cache stats error
   }
 
   const logDir = path.join(process.env.LOCALAPPDATA || WORKSPACE, "NurseScheduler", "logs");

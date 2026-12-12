@@ -516,7 +516,7 @@ export function ExpertGovernanceReportPanel({
             <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3">
               <p className="text-xs font-bold text-teal-800">1. Duyệt câu hỏi</p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Khi sinh bộ câu hỏi tuần (Thứ 6 lúc 16:45 hoặc sinh thủ công).
+                Khi sinh & dọn CVI 100% bộ câu hỏi tuần (Thứ 6 lúc 16:45 Local theo Gói Pareto + CVI Cache, hoặc sinh thủ công).
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3">
@@ -534,7 +534,7 @@ export function ExpertGovernanceReportPanel({
             <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3">
               <p className="text-xs font-bold text-teal-800">4. Thẩm định báo cáo tuần</p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Tự động 11:30 mỗi Thứ Hai hoặc khi Chủ dự án tổng hợp lại.
+                Tự động 00:15 mỗi Thứ Hai (100% Local) hoặc khi Chủ dự án tổng hợp lại.
               </p>
             </div>
           </div>

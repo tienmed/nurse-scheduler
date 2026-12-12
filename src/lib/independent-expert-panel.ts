@@ -66,8 +66,8 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     phase: 1,
     preferredModel: "qwen3",
     shopaikeyModelByStage: {
-      question_audit: "gemini-3.5-flash",
-      individual_eval: "gemini-3.5-flash",
+      question_audit: "gemini-3.1-flash-lite",
+      individual_eval: "gemini-3.1-flash-lite",
     },
     shopaikeyFallbackModel: "gpt-4.1-mini",
     temperature: 0.2,
@@ -84,10 +84,10 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     phase: 1,
     preferredModel: "gemma4",
     shopaikeyModelByStage: {
-      question_audit: "claude-sonnet-4-6",
-      individual_eval: "claude-sonnet-4-6",
+      question_audit: "claude-haiku-5-5",
+      individual_eval: "claude-haiku-5-5",
     },
-    shopaikeyFallbackModel: "claude-haiku-5-5",
+    shopaikeyFallbackModel: "gpt-4.1-mini",
     temperature: 0.15,
     focus:
       "Tuân thủ pháp lý y tế Việt Nam (TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, KH 2009/KH-BYT ngày 28/10/2026 & TT 07/2014/TT-BYT quy tắc ứng xử và văn hóa y tế, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
@@ -103,9 +103,9 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     preferredModel: "qwen3",
     shopaikeyModelByStage: {
       question_audit: "gpt-4.1-mini",
-      individual_eval: "o3-mini",
+      individual_eval: "gpt-4.1-mini",
     },
-    shopaikeyFallbackModel: "gemini-3.5-flash",
+    shopaikeyFallbackModel: "gemini-3.1-flash-lite",
     temperature: 0.2,
     focus:
       "Chất lượng trắc nghiệm tình huống SJT/MCQ (không cueing, cân bằng độ dài, không nhị nguyên đúng/sai thô thiển), phân tầng 5 bậc Patricia Benner chuẩn học thuật và kỷ luật thống kê (không suy diễn quá cỡ mẫu).",
@@ -138,7 +138,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     phase: 1,
     preferredModel: "qwen3",
     shopaikeyModelByStage: {
-      question_audit: "claude-haiku-5-5",
+      question_audit: "gpt-5-nano",
       individual_eval: "claude-haiku-5-5",
     },
     shopaikeyFallbackModel: "gemini-3.1-flash-lite",
@@ -156,10 +156,10 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     phase: 2,
     preferredModel: "gemma4",
     shopaikeyModelByStage: {
-      question_audit: "o3-mini",
+      question_audit: "gpt-4.1-mini",
       individual_eval: "claude-sonnet-4-6",
     },
-    shopaikeyFallbackModel: "gpt-4.1-mini",
+    shopaikeyFallbackModel: "o3-mini",
     temperature: 0.45,
     focus:
       "Kiểm toán ngược kết luận của 5 chuyên gia Pha 1 so với bằng chứng thô: phát hiện thiên kiến xác nhận (confirmation bias), đồng thuận giả (groupthink), halo effect, cueing, hoặc kết luận lạc quan vượt dữ liệu.",
@@ -338,7 +338,13 @@ export async function callIndependentExpertModel(params: {
       : null;
   }
 
-  const primaryChoice = expert.shopaikeyModelByStage[stage];
+  const shopaikeyAll6 = ["1", "true", "on"].includes(
+    (process.env.EXPERT_PANEL_SHOPAIKEY_ALL6 || "").trim().toLowerCase(),
+  );
+  const primaryChoice =
+    shopaikeyAll6 && expert.shopaikeyModelByStage[stage] === "local_qwen3"
+      ? expert.shopaikeyFallbackModel
+      : expert.shopaikeyModelByStage[stage];
 
   // 2. Mỏ neo nội viện (#4 patient_safety_qa_auditor): ưu tiên Local qwen3 (0đ) -> ShopAIKey fallback -> Local gemma4
   if (primaryChoice === "local_qwen3") {
