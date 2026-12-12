@@ -22,12 +22,12 @@ function makeValidAudit(overrides: Partial<QuestionCviAudit> = {}): QuestionCviA
     redTeamSeverity: "none",
     redTeamFlag: "",
     expertScores: [
-      { expertId: "clinical_outpatient_auditor", expertName: "CG1", score: 4, isCore: true, evidence: "Tình huống sát thực tế ngoại trú và đúng phạm vi điều dưỡng." },
-      { expertId: "healthcare_legal_auditor", expertName: "CG2", score: 4, isCore: true, evidence: "Tuân thủ đầy đủ TT 46/2026/TT-BYT và quy định an toàn người bệnh." },
-      { expertId: "psychometric_benner_scholar", expertName: "CG3", score: 4, isCore: true, evidence: "Năm phương án cân bằng độ dài, phân tầng Benner rõ ràng không cueing." },
-      { expertId: "patient_safety_qa_auditor", expertName: "CG4", score: 4, isCore: false, evidence: "Đảm bảo 6 mục tiêu IPSG và nguyên tắc không đổ lỗi theo TT 43/2018." },
-      { expertId: "org_psych_comm_specialist", expertName: "CG5", score: 4, isCore: false, evidence: "Ngôn ngữ nhân văn, thấu cảm, bảo đảm an toàn tâm lý cho điều dưỡng." },
-      { expertId: "independent_red_team", expertName: "CG6", score: 4, isCore: false, evidence: "Không phát hiện thiên kiến dẫn dắt hay chênh lệch độ dài phương án." },
+      { expertId: "clinical_outpatient_auditor", expertName: "CG1", modelUsed: "qwen3", score: 4, isCore: true, evidence: "Tình huống sát thực tế ngoại trú và đúng phạm vi điều dưỡng." },
+      { expertId: "healthcare_legal_auditor", expertName: "CG2", modelUsed: "qwen3", score: 4, isCore: true, evidence: "Tuân thủ đầy đủ TT 46/2026/TT-BYT và quy định an toàn người bệnh." },
+      { expertId: "psychometric_benner_scholar", expertName: "CG3", modelUsed: "qwen3", score: 4, isCore: true, evidence: "Năm phương án cân bằng độ dài, phân tầng Benner rõ ràng không cueing." },
+      { expertId: "patient_safety_qa_auditor", expertName: "CG4", modelUsed: "qwen3", score: 4, isCore: false, evidence: "Đảm bảo 6 mục tiêu IPSG và nguyên tắc không đổ lỗi theo TT 43/2018." },
+      { expertId: "org_psych_comm_specialist", expertName: "CG5", modelUsed: "qwen3", score: 4, isCore: false, evidence: "Ngôn ngữ nhân văn, thấu cảm, bảo đảm an toàn tâm lý cho điều dưỡng." },
+      { expertId: "independent_red_team", expertName: "CG6", modelUsed: "qwen3", score: 4, isCore: false, evidence: "Không phát hiện thiên kiến dẫn dắt hay chênh lệch độ dài phương án." },
     ],
     ...overrides,
   };
@@ -35,9 +35,12 @@ function makeValidAudit(overrides: Partial<QuestionCviAudit> = {}): QuestionCviA
 
 function makeQuestion(optionsTexts: string[], audit?: QuestionCviAudit): CompetencyQuestion {
   return {
+    id: "q-test-0",
     index: 0,
     domainCode: "P1",
+    positionScope: "primary",
     positionName: "Phòng khám Nội",
+    sourceRef: "SYT TP.HCM v2.0",
     scenario: "Người bệnh cao tuổi chờ khám lâu tại khu phòng khám Nội có dấu hiệu mệt mỏi.",
     prompt: "Bạn xử trí bước đầu như thế nào trong ca làm việc?",
     options: optionsTexts.map((text, idx) => ({

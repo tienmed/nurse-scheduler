@@ -3,19 +3,21 @@ import { Compass, HeartHandshake, HeartPulse, ShieldCheck } from "lucide-react";
 import { signIn } from "@/auth";
 import { resolveRequestActor } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
+import { buildOwnerPreviewParticipantList } from "@/lib/competency-owner-preview";
 import {
   CompetencyOtpLogoutButton,
   EmailOtpLoginCard,
 } from "@/components/competency/email-otp-login-card";
 import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
 import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
+import { OwnerParticipantViewBar } from "@/components/competency/owner-participant-view-bar";
 import { WeeklyTeamReportView } from "@/components/competency/weekly-team-report-view";
 import { MobileBottomNav } from "@/components/mobile-portal/mobile-bottom-nav";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
-  searchParams: Promise<{ view?: string; tab?: string; t?: string }>;
+  searchParams: Promise<{ view?: string; tab?: string; t?: string; as?: string; sim?: string }>;
 }
 
 /**
@@ -24,8 +26,10 @@ interface PageProps {
  * Hỗ trợ mở trực tiếp bằng đường dẫn mã hóa (?t=<token>) không cần đăng nhập Google.
  */
 export default async function CompetencyDevelopmentPage({ searchParams }: PageProps) {
-  const { view, tab, t } = await searchParams;
-  const { actor, oauthUser: user, otpSession, tokenPayload } = await resolveRequestActor({ token: t });
+  const { view, tab, t, as: asStaffParam, sim } = await searchParams;
+  const { actor, oauthUser: user, otpSession, tokenPayload, appData } = await resolveRequestActor({
+    token: t,
+  });
   const windowStatus = isWeekendSurveyWindowOpen();
 
   if (!actor) {
@@ -76,6 +80,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
 
   const isExternalOnly = actor.capabilities.isExternalOnly;
   const isManager = actor.capabilities.isManager;
+  const isProjectOwner = actor.capabilities.isProjectOwner;
 
   const activeView =
     view === "quan-ly" && isManager
@@ -83,8 +88,32 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
       : view === "tap-the" || tab === "tap-the"
         ? "tap-the"
         : "ca-nhan";
-  const tokenQuery = tokenPayload && t ? `&t=${encodeURIComponent(t)}` : "";
-  const tokenOnlyQuery = tokenPayload && t ? `?t=${encodeURIComponent(t)}` : "";
+
+  const previewParticipants =
+    isProjectOwner && appData ? buildOwnerPreviewParticipantList(appData) : [];
+  const selfIsParticipant = previewParticipants.some(
+    (p) => p.staffId === actor.staffId || (actor.email && p.email === actor.email),
+  );
+  const requestedPreviewStaffId =
+    isProjectOwner && asStaffParam
+      ? previewParticipants.find((p) => p.staffId === asStaffParam.trim())?.staffId || ""
+      : "";
+  const effectivePreviewStaffId = isProjectOwner
+    ? requestedPreviewStaffId || (!selfIsParticipant ? previewParticipants[0]?.staffId || "" : "")
+    : "";
+  const simulateOpen = Boolean(
+    isProjectOwner && effectivePreviewStaffId && (sim === "1" || sim === "true"),
+  );
+
+  const buildTabHref = (targetTab: "ca-nhan" | "tap-the") => {
+    const params = new URLSearchParams();
+    if (targetTab === "tap-the") params.set("tab", "tap-the");
+    if (tokenPayload && t) params.set("t", t);
+    if (isProjectOwner && effectivePreviewStaffId) params.set("as", effectivePreviewStaffId);
+    if (simulateOpen) params.set("sim", "1");
+    const qs = params.toString();
+    return qs ? `/phat-trien?${qs}` : "/phat-trien";
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50/60 via-slate-50 to-white pb-24 md:pb-12">
@@ -135,7 +164,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
         <div className="inline-flex flex-wrap rounded-2xl bg-white p-1 border border-slate-200/80 shadow-sm gap-1">
           <Link
-            href={`/phat-trien${tokenOnlyQuery}`}
+            href={buildTabHref("ca-nhan")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
               activeView === "ca-nhan"
                 ? "bg-teal-600 text-white shadow-sm"
@@ -146,7 +175,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
             Khảo sát của tôi
           </Link>
           <Link
-            href={`/phat-trien?tab=tap-the${tokenQuery}`}
+            href={buildTabHref("tap-the")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
               activeView === "tap-the"
                 ? "bg-teal-600 text-white shadow-sm"
@@ -171,12 +200,27 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
           )}
         </div>
 
+        {isProjectOwner && activeView !== "quan-ly" && previewParticipants.length > 0 && (
+          <OwnerParticipantViewBar
+            participants={previewParticipants}
+            selectedStaffId={effectivePreviewStaffId}
+            simulateOpen={simulateOpen}
+            realWindowIsOpen={windowStatus.isOpen}
+            activeView={activeView}
+            selfIsParticipant={selfIsParticipant}
+          />
+        )}
+
         {activeView === "quan-ly" ? (
-          <ManagerCompetencyDashboard />
+          <ManagerCompetencyDashboard isProjectOwner={isProjectOwner} />
         ) : activeView === "tap-the" ? (
           <WeeklyTeamReportView mode="public" accessToken={tokenPayload ? t : undefined} />
         ) : (
-          <MobileSurveyRunner accessToken={tokenPayload ? t : undefined} />
+          <MobileSurveyRunner
+            accessToken={tokenPayload ? t : undefined}
+            previewStaffId={effectivePreviewStaffId || undefined}
+            simulateOpen={simulateOpen}
+          />
         )}
       </main>
 
