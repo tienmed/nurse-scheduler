@@ -19,6 +19,7 @@ import type {
   PracticalLessonsRegistry,
   PracticalLessonsSynthesisSummary,
   PracticalLessonTier,
+  WeeklyDisagreementRemediationItem,
   WeeklyOwnerEvaluationReport,
 } from "@/lib/types";
 
@@ -252,6 +253,122 @@ export function migrateLegacyHotspotsIntoRegistry(
     },
     migratedCount: migratedItems.length,
   };
+}
+
+function anonymizeProjectWideText(text: string, staffNames: string[]): string {
+  let out = cleanSnippet(text, 340);
+  for (const rawName of staffNames) {
+    const name = rawName.trim();
+    if (name.length < 3) continue;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(escaped, "gi"), "nhân sự");
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * [QWEN3] Tổng hợp toàn bộ các điểm Hội đồng 6 Chuyên gia CHƯA đạt đồng thuận trong kỳ
+ * thành danh sách Gợi ý khắc phục Toàn Đề án (ẩn danh 100% cá nhân) để:
+ *  - Hiển thị ngay trên Bảng tổng hợp đánh giá khảo sát sáng Thứ 2
+ *  - Tự động nạp vào tầng `project` (Toàn Đề án) làm tham khảo khắc phục cho bộ sinh câu hỏi tuần tiếp theo
+ *    áp dụng cho toàn bộ dự án (không chỉ cá nhân được khảo sát).
+ */
+export function buildProjectWideDisagreementRemediations(
+  weekKey: string,
+  individualEvaluations: IndividualExpertPanelReport[],
+): WeeklyDisagreementRemediationItem[] {
+  const weekEvals = individualEvaluations.filter(
+    (ev) =>
+      ev.weekKey === weekKey &&
+      ev.disagreementSynthesis &&
+      (ev.consensusStatus === "not_reached" ||
+        (Array.isArray(ev.disagreementSynthesis.divergencePoints) &&
+          ev.disagreementSynthesis.divergencePoints.length > 0)),
+  );
+  if (weekEvals.length === 0) return [];
+
+  const allStaffNames = weekEvals
+    .map((ev) => ev.staffName || "")
+    .filter((n) => n.trim().length >= 3);
+
+  const grouped = new Map<
+    string,
+    {
+      topic: string;
+      positionGroups: Set<string>;
+      domainCodes: Set<CompetencyDomainCode>;
+      affectedCasesCount: number;
+      divergenceSummary: string;
+      remediationDirective: string;
+      expertSources: Set<string>;
+    }
+  >();
+
+  for (const ev of weekEvals) {
+    const synth = ev.disagreementSynthesis;
+    if (!synth) continue;
+    const rawPoints = [
+      ...(Array.isArray(synth.divergencePoints) ? synth.divergencePoints : []),
+      ...(Array.isArray(synth.ownerReviewChecklist) ? synth.ownerReviewChecklist : []),
+    ]
+      .map((p) => anonymizeProjectWideText(p, allStaffNames))
+      .filter((p) => isMeaningfulText(p));
+
+    const primaryPoint =
+      rawPoints[0] || anonymizeProjectWideText(synth.summary || "", allStaffNames);
+    if (!isMeaningfulText(primaryPoint)) continue;
+
+    const checklistHint = (synth.ownerReviewChecklist || [])
+      .map((c) => anonymizeProjectWideText(c, allStaffNames))
+      .find((c) => isMeaningfulText(c));
+
+    const topicKey = normalizeVietnameseKey(primaryPoint.slice(0, 64));
+    const existing = grouped.get(topicKey);
+    const domains = inferDomainCodesFromText(`${primaryPoint} ${checklistHint || ""}`);
+    const experts = (synth.outlierExperts || [])
+      .map((o) => o.expertName)
+      .filter(Boolean);
+
+    if (existing) {
+      existing.affectedCasesCount += 1;
+      if (ev.primaryPositionName) existing.positionGroups.add(ev.primaryPositionName);
+      for (const d of domains) existing.domainCodes.add(d);
+      for (const ex of experts) existing.expertSources.add(ex);
+    } else {
+      const directiveBase = checklistHint || primaryPoint;
+      grouped.set(topicKey, {
+        topic: cleanSnippet(primaryPoint, 110),
+        positionGroups: new Set(ev.primaryPositionName ? [ev.primaryPositionName] : []),
+        domainCodes: new Set(domains),
+        affectedCasesCount: 1,
+        divergenceSummary: cleanSnippet(
+          anonymizeProjectWideText(synth.summary || primaryPoint, allStaffNames),
+          280,
+        ),
+        remediationDirective: cleanSnippet(
+          `Khắc phục chung cho bộ câu hỏi toàn dự án kỳ tới: xây dựng tình huống đời thực tại phòng khám với 5 cách xử lý thực tế có ranh giới hành động rõ ràng (không viết lý thuyết chung chung hay tính năng phần mềm ảo) để làm rõ điểm bất đồng: ${directiveBase}`,
+          300,
+        ),
+        expertSources: new Set(
+          experts.length > 0 ? experts : ["Hội đồng 6 Chuyên gia Độc lập"],
+        ),
+      });
+    }
+  }
+
+  return Array.from(grouped.entries())
+    .sort((a, b) => b[1].affectedCasesCount - a[1].affectedCasesCount)
+    .slice(0, 6)
+    .map(([topicKey, entry]) => ({
+      id: buildLessonId("project", "disagreement", topicKey),
+      topic: entry.topic,
+      positionGroups: Array.from(entry.positionGroups).slice(0, 4),
+      domainCodes: Array.from(entry.domainCodes).slice(0, 3),
+      affectedCasesCount: entry.affectedCasesCount,
+      divergenceSummary: entry.divergenceSummary,
+      remediationDirective: entry.remediationDirective,
+      expertSources: Array.from(entry.expertSources).slice(0, 4),
+    }));
 }
 
 export interface SynthesizePracticalLessonsInput {
@@ -548,6 +665,25 @@ export function extractDeterministicPracticalLessons(
         evidenceCount: 2,
       });
     }
+  }
+
+  // Bổ sung bất đồng từ Hội đồng 6 Chuyên gia (chưa đạt đồng thuận ở các bài cá nhân) lên TẦNG 1 TOÀN ĐỀ ÁN
+  // để áp dụng khắc phục chung cho bộ câu hỏi toàn dự án (ẩn danh 100% cá nhân)
+  const projectWideDisagreements = buildProjectWideDisagreementRemediations(weekKey, weekEvals);
+  for (const item of projectWideDisagreements) {
+    const posTag =
+      item.positionGroups.length > 0 ? ` (${item.positionGroups.slice(0, 2).join(", ")})` : "";
+    projectTopics.push({
+      title: cleanSnippet(`Khắc phục bất đồng 6 CG toàn dự án${posTag}: ${item.topic}`, 115),
+      finding: cleanSnippet(
+        `Ghi nhận ${item.affectedCasesCount} bài có Hội đồng 6 Chuyên gia chưa đạt đồng thuận: ${item.divergenceSummary}`,
+        320,
+      ),
+      directive: item.remediationDirective,
+      source: "expert_disagreement",
+      experts: item.expertSources,
+      evidenceCount: Math.max(2, item.affectedCasesCount + 1),
+    });
   }
 
   // Nếu chưa có ownerReport, rút xu hướng toàn đề án trực tiếp từ nhóm miền lặp nhiều nhất ở weekEvals
@@ -866,9 +1002,13 @@ export function selectActivePracticalLessonsForParticipant(
     // 2. Ưu tiên tình huống có ít lượt áp dụng toàn viện nhất để mọi mục đều có cơ hội lên đề
     const appliedDiff = (a.appliedWeekKeys?.length || 0) - (b.appliedWeekKeys?.length || 0);
     if (appliedDiff !== 0) return appliedDiff;
-    // 3. Ưu tiên mục được Ghim ưu tiên
+    // 3. Ưu tiên mục được Ghim ưu tiên hoặc bất đồng 6 Chuyên gia toàn dự án
     const pinDiff = (b.status === "pinned" ? 1 : 0) - (a.status === "pinned" ? 1 : 0);
     if (pinDiff !== 0) return pinDiff;
+    const disagreementDiff =
+      (b.tier === "project" && b.source === "expert_disagreement" ? 1 : 0) -
+      (a.tier === "project" && a.source === "expert_disagreement" ? 1 : 0);
+    if (disagreementDiff !== 0) return disagreementDiff;
     // 4. Mới nhất & nhiều bằng chứng nhất
     const wkDiff = (b.lastReinforcedWeekKey || b.weekKey).localeCompare(
       a.lastReinforcedWeekKey || a.weekKey,
@@ -929,7 +1069,7 @@ export function selectActivePracticalLessonsForParticipant(
     }
   }
   if (projectLessons.length > 0) {
-    lines.push("  [Tầng Toàn Đề án — Kinh nghiệm thực tiễn từ Hội đồng 6 Chuyên gia]:");
+    lines.push("  [Tầng Toàn Đề án — Gợi ý khắc phục từ bất đồng & kinh nghiệm Hội đồng 6 Chuyên gia sáng Thứ 2 (áp dụng chung cho toàn dự án)]:");
     for (const l of projectLessons) {
       lines.push(
         `    * [${l.id}] (${l.domainCodes.join("/")}) ${l.questionAdjustmentDirective}`,

@@ -804,6 +804,56 @@ export function WeeklyOwnerReportView({ initialWeekKey }: { initialWeekKey?: str
             </div>
           </div>
 
+          {/* 5.5. Gợi ý khắc phục Toàn Đề án từ bất đồng Hội đồng 6 Chuyên gia (Sáng Thứ 2) */}
+          {ownerReport.projectWideDisagreementInsights &&
+            ownerReport.projectWideDisagreementInsights.length > 0 && (
+              <div className="glass-card rounded-3xl border border-rose-200/90 bg-gradient-to-br from-rose-50/60 via-white to-amber-50/40 p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-rose-950">
+                      Gợi ý khắc phục Toàn Đề án từ bất đồng Hội đồng 6 Chuyên gia ({ownerReport.projectWideDisagreementInsights.length} chủ đề)
+                    </h3>
+                    <p className="text-[11px] text-rose-800/90">
+                      Tự động tổng hợp sáng Thứ 2 (ẩn danh 100% cá nhân) và nạp làm tham khảo khắc phục cho bộ sinh câu hỏi tuần tiếp theo của toàn bộ dự án
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-bold text-rose-800 border border-rose-200">
+                    Áp dụng Toàn Đề án • Thực tế phòng khám
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {ownerReport.projectWideDisagreementInsights.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-2xl border border-rose-200/80 bg-white/90 p-3.5 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <p className="text-xs font-bold text-slate-900">{item.topic}</p>
+                        <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-200/70">
+                          {item.affectedCasesCount} ca phân kỳ
+                        </span>
+                      </div>
+                      {item.positionGroups.length > 0 && (
+                        <p className="text-[11px] text-slate-500">
+                          Vị trí liên quan: <span className="font-medium text-slate-700">{item.positionGroups.join(", ")}</span>
+                          {item.domainCodes.length > 0 && (
+                            <span className="ml-1.5 font-mono text-teal-700">
+                              [{item.domainCodes.join(", ")}]
+                            </span>
+                          )}
+                        </p>
+                      )}
+                      <p className="text-xs text-slate-700 leading-relaxed">{item.divergenceSummary}</p>
+                      <div className="rounded-xl bg-teal-50/80 border border-teal-200/70 px-2.5 py-2 text-[11px] text-teal-950">
+                        <span className="font-bold">Hướng khắc phục câu hỏi toàn dự án: </span>
+                        {item.remediationDirective}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
           {/* 6. Ưu tiên tuần tới & Góp ý ẩn danh */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="glass-card rounded-3xl p-5 space-y-2.5">

@@ -6,6 +6,18 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-26] Bất Đồng Hội Đồng 6 Chuyên Gia → Gợi Ý Khắc Phục Toàn Đề Án (Sáng Thứ 2) & Chuẩn 100% Thực Tế Phòng Khám
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Trước đây `disagreementSynthesis` từ Hội đồng 6 Chuyên gia chỉ đẩy vào tầng `staff` (cá nhân hóa), chưa được gom ẩn danh ở Báo cáo sáng Thứ 2 để khắc phục chung cho bộ sinh câu hỏi toàn dự án; đồng thời `246/376` câu ở 11/12 ngân hàng vị trí còn nêu tên mô hình lý thuyết (`AIDET`/`SBAR`/`Teach-Back`/`SYT v2.0`...) hoặc bịa tính năng phần mềm ảo (`màn hình cảm ứng`, `kiosk`, `gửi cảnh báo tự động tới quản trị HIS`, `VNeID/SMS tự động`...).
+- **Quy tắc bắt buộc:**
+  1. **Nâng cấp bất đồng 6 CG lên Toàn Đề án (`buildProjectWideDisagreementRemediations`):** Tổng hợp sáng Thứ 2 (`competency-weekly-report.ts` + `competency-practical-lessons.ts`) gom toàn bộ bất đồng (`consensusStatus === "not_reached"`) trong kỳ, ẩn danh 100% tên/mã cá nhân, gắn vào `ownerReport.projectWideDisagreementInsights` (hiển thị tại `WeeklyOwnerReportView`) và tự động đẩy vào tầng `project` (`source: "expert_disagreement"`, ưu tiên cao khi chọn bài học tuần tới) để áp dụng cho mọi điều dưỡng trong dự án.
+  2. **Chuẩn 100% thực tế phòng khám & Cổng chống lý thuyết/tính năng ảo (`detectTheoreticalOrFictionalOptionFlags`):** Thân tình huống và 5 phương án xử lý bắt buộc diễn đạt 100% bằng hành động đời thực tại phòng khám (gọi nội bộ, trao đổi trực tiếp bác sĩ/thu ngân/KHNV, giải thích bằng lời dễ hiểu, điều phối ghế chờ, kiểm tra HIS/sổ thực tế); cấm nêu tên mô hình lý thuyết/số hiệu Thông tư trong `scenario`/`prompt`/`options` (chỉ giữ ở `sourceRef`) và cấm bịa tính năng phần mềm ảo; đã chuẩn hóa sạch 376/376 câu ở 12/12 ngân hàng (`0` vi phạm).
+  3. **Batch biên tập ngân hàng qua ShopAIKey Smart Router (`127.0.0.1:8787`, `stream: true`):** Ưu tiên `gemini-2.5-flash` lên đầu (xử lý sạch 1 lượt, tránh `gpt-4.1-mini` bị abort 90s trên batch JSON dài).
+- **Phạm vi áp dụng:** [Competency Survey | Project-Wide Disagreement Remediation | Realistic Question Banks | `competency-practical-lessons.ts`, `competency-weekly-report.ts`, `competency-ai.ts`, `competency-banks/*.json`]
+
+---
+
 ### [P0-OPS-25] Gói Tối Ưu Pareto ShopAIKey + CVI Content-Hash Cache + 100% Local Cron (Bỏ 17:00 T6, T2 00:15)
 - **Ngày ghi nhận:** 2026-12-12
 - **Bối cảnh & Nguyên nhân gốc rễ:**

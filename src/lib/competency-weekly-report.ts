@@ -32,7 +32,10 @@ import {
   extractAutoSuggestedTargetItems,
   runOwnerStrategicAdvisoryPanel,
 } from "@/lib/competency-owner-advisory-panel";
-import { synthesizePracticalLessonsFromExpertEvaluations } from "@/lib/competency-practical-lessons";
+import {
+  buildProjectWideDisagreementRemediations,
+  synthesizePracticalLessonsFromExpertEvaluations,
+} from "@/lib/competency-practical-lessons";
 import { evaluateCompetencyWith6ExpertPanel } from "@/lib/competency-ai";
 import {
   assertBlindingClean,
@@ -625,7 +628,17 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
             : ""
         }`;
 
+  const projectWideDisagreementInsights = buildProjectWideDisagreementRemediations(
+    targetWeekKey,
+    Object.values(input.individualExpertEvaluations || {}),
+  );
+
   const nextWeekPriorities: string[] = [];
+  if (projectWideDisagreementInsights.length > 0) {
+    nextWeekPriorities.push(
+      `Áp dụng ${projectWideDisagreementInsights.length} gợi ý khắc phục từ các điểm chưa đạt đồng thuận của Hội đồng 6 Chuyên gia vào bộ sinh câu hỏi tuần tới cho toàn bộ dự án (ưu tiên tình huống & cách xử lý thực tế tại phòng khám).`,
+    );
+  }
   if (weakestTeamDomain) {
     nextWeekPriorities.push(
       `Ưu tiên lồng ghép tình huống thực chiến về "${COMPETENCY_DOMAINS[weakestTeamDomain].fullLabel}" vào bộ khảo sát và sinh hoạt chuyên môn tuần tới.`,
@@ -835,6 +848,7 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     anonymousFeedbacks: input.anonymousFeedbacks,
     executiveNarrative,
     nextWeekPriorities,
+    projectWideDisagreementInsights,
   };
 
   const teamReport: WeeklyTeamEvaluationReport = {

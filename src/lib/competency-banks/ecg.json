@@ -26,15 +26,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Trong lúc đo ECG cho bệnh nhân nữ 58 tuổi, bạn phát hiện sóng T đảo ngược sâu ở chuyển đạo V2–V4, kèm nhịp tim 112 lần/phút và huyết áp 92/58 mmHg. Bà kêu chóng mặt khi ngồi dậy.",
-    "prompt": "Hành động ưu tiên tiếp theo của bạn là gì?",
+    "scenario": "Khi đo ECG cho bệnh nhân nữ 58 tuổi, bạn phát hiện sóng T đảo ngược sâu ở V2–V4, nhịp tim 112 lần/phút, huyết áp 92/58 mmHg và bệnh nhân kêu chóng mặt khi ngồi dậy.",
+    "prompt": "Bạn sẽ ưu tiên xử lý tình huống này như thế nào để đảm bảo an toàn cho bệnh nhân?",
     "sourceRef": "QĐ 130 Điều 12; TT 20/2021 Mục III.2.b",
     "levels": {
-      "1": "Tiếp tục hoàn tất ECG, ghi chú bất thường rồi gọi bác sĩ sau khi in xong kết quả.",
-      "2": "Dừng đo ngay, giữ bệnh nhân nằm yên, đo lại huyết áp và nhịp tim, báo bác sĩ trực phòng đọc ECG khẩn cấp.",
-      "3": "Dừng đo, hỗ trợ bệnh nhân nằm đầu thấp, đo lại sinh hiệu 2 phút/lần, đồng thời thông báo khẩn cho bác sĩ và điều dưỡng cấp cứu.",
-      "4": "Dừng đo, khởi động quy trình SBAR gửi bác sĩ trực và điều dưỡng cấp cứu, đồng thời kích hoạt hệ thống báo động nguy kịch nội bộ.",
-      "5": "Dừng đo, triển khai đánh giá ABC ngay tại chỗ, truyền oxy 2L/phút nếu có, đồng thời gửi dữ liệu ECG thời gian thực qua hệ thống HIS tới bác sĩ tim mạch và cấp cứu."
+      "1": "Tiếp tục đo ECG đến hết, ghi chú bất thường rồi báo bác sĩ sau khi in kết quả xong.",
+      "2": "Dừng đo, giữ bệnh nhân nằm yên, đo lại huyết áp và nhịp tim, báo bác sĩ trực phòng ECG ngay.",
+      "3": "Dừng đo, hỗ trợ bệnh nhân nằm đầu thấp, đo sinh hiệu mỗi 2 phút, đồng thời thông báo khẩn cho bác sĩ và điều dưỡng cấp cứu.",
+      "4": "Dừng đo, chủ động báo cáo tình trạng bệnh nhân và kết quả ECG cho bác sĩ trực, phối hợp điều dưỡng cấp cứu chuẩn bị hỗ trợ kịp thời.",
+      "5": "Dừng đo, thực hiện đánh giá nhanh tình trạng bệnh nhân tại chỗ, hỗ trợ truyền oxy nếu có, phối hợp bác sĩ và điều dưỡng cấp cứu xử trí ngay và chia sẻ kinh nghiệm trong giao ban."
     }
   },
   {
@@ -45,15 +45,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Bệnh nhân nam 70 tuổi, mới nhập viện vì suy tim, được chỉ định đo ECG 12 chuyển đạo lúc 14:00. Khi đặt điện cực, ông ho nhiều, run tay, và vùng da ngực có vết loét nhỏ do nằm lâu.",
-    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo chất lượng ECG và an toàn vùng da?",
+    "scenario": "Bệnh nhân nam 70 tuổi bị suy tim mới nhập viện, khi đặt điện cực đo ECG 12 chuyển đạo, ông ho nhiều, run tay và vùng da ngực có vết loét nhỏ do nằm lâu.",
+    "prompt": "Bạn sẽ xử lý như thế nào để vừa đảm bảo chất lượng đo ECG vừa bảo vệ an toàn vùng da cho bệnh nhân?",
     "sourceRef": "TT 16/2018 Điều 11; NĐ 96/2023 Điều 22",
     "levels": {
-      "1": "Dùng điện cực tiêu chuẩn dán đè lên vết loét, cố gắng đo nhanh để tránh ho.",
-      "2": "Chọn vị trí thay thế gần vết loét, dùng điện cực có gel dịu da, đo trong nhịp thở đều của bệnh nhân.",
-      "3": "Làm sạch vùng da xung quanh vết loét bằng dung dịch sát khuẩn, dùng điện cực không gây kích ứng, ghi chú vị trí thay thế trên phiếu.",
-      "4": "Tư vấn bác sĩ về khả năng sử dụng điện cực dạng băng dán y tế chuyên biệt, ghi rõ lý do và vị trí thay thế vào hệ thống HIS theo QĐ 130.",
-      "5": "Kết hợp đánh giá tổn thương da theo thang điểm Braden, đề xuất kế hoạch chăm sóc da phối hợp với điều dưỡng lâm sàng và cập nhật vào hồ sơ điện tử theo tiêu chuẩn IPSG."
+      "1": "Dùng điện cực tiêu chuẩn dán trực tiếp lên vết loét, cố gắng đo nhanh để tránh kích thích ho.",
+      "2": "Chọn vị trí điện cực thay thế gần vết loét, dùng loại có gel dịu nhẹ, đo khi bệnh nhân thở đều.",
+      "3": "Lau sạch vùng da quanh vết loét bằng dung dịch sát khuẩn, dùng điện cực không gây kích ứng, ghi chú vị trí thay thế trên phiếu chỉ định.",
+      "4": "Thông báo cho bác sĩ về tình trạng da, đề xuất dùng điện cực dạng băng dán chuyên biệt, ghi rõ lý do và vị trí thay thế trong hồ sơ bệnh án.",
+      "5": "Đánh giá tổn thương da theo thang điểm phù hợp, phối hợp với điều dưỡng lâm sàng lên kế hoạch chăm sóc da, cập nhật thông tin vào hồ sơ và chia sẻ trong giao ban để cải thiện quy trình."
     }
   },
   {
@@ -64,15 +64,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Bệnh nhân nữ 45 tuổi, không triệu chứng, đến đo ECG định kỳ. Kết quả ghi được nhịp xoang 54 lần/phút, block nhĩ thất độ I (PR = 220ms), không rối loạn khác. Bà lo lắng hỏi: 'Liệu tôi có bị suy tim?'",
-    "prompt": "Bạn sẽ giao tiếp và xử lý như thế nào phù hợp với vai trò {position}?",
+    "scenario": "Bệnh nhân nữ 45 tuổi đến đo ECG định kỳ, kết quả cho thấy nhịp xoang 54 lần/phút, block nhĩ thất độ I (PR=220ms), không có rối loạn khác. Bệnh nhân lo lắng hỏi bạn liệu có bị suy tim không.",
+    "prompt": "Bạn sẽ giao tiếp và giải thích thế nào để giúp bệnh nhân hiểu rõ tình trạng của mình?",
     "sourceRef": "WHO AIDET; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.4",
     "levels": {
-      "1": "Nói ngắn gọn 'không sao', in kết quả và đưa bà đi luôn mà không giải thích thêm.",
-      "2": "Giải thích đơn giản block nhĩ thất độ I là chậm dẫn truyền, chưa nguy hiểm, khuyên tái khám theo lịch bác sĩ.",
-      "3": "Dùng ngôn ngữ dễ hiểu, so sánh với lưu lượng xe qua ngã tư, nhấn mạnh đây là tình trạng thường gặp, cần theo dõi định kỳ chứ không phải bệnh tim.",
-      "4": "Áp dụng mô hình AIDET: chào – giải thích lý do đo – mô tả kết quả – dự báo thời gian chờ bác sĩ – cảm ơn, đồng thời gửi bản tóm tắt bằng tiếng Việt dễ đọc.",
-      "5": "Kết hợp AIDET với đánh giá mức độ lo âu bằng thang điểm GAD-2, ghi nhận vào hồ sơ điện tử và đề xuất tư vấn tâm lý nếu cần, theo lộ trình chăm sóc toàn diện."
+      "1": "Nói ngắn gọn bệnh nhân không sao, in kết quả và đưa đi mà không giải thích thêm.",
+      "2": "Giải thích đơn giản block nhĩ thất độ I là chậm dẫn truyền tim, chưa nguy hiểm, khuyên bệnh nhân tái khám theo lịch bác sĩ.",
+      "3": "Dùng ngôn ngữ dễ hiểu, ví von như lưu lượng xe qua ngã tư, nhấn mạnh đây là tình trạng thường gặp, cần theo dõi định kỳ chứ không phải bệnh tim nguy hiểm.",
+      "4": "Chào hỏi lịch sự, giải thích lý do đo ECG, mô tả kết quả và dự báo thời gian chờ bác sĩ, đồng thời cảm ơn bệnh nhân đã hợp tác.",
+      "5": "Đánh giá mức độ lo lắng của bệnh nhân qua trao đổi, ghi nhận vào hồ sơ, đề xuất tư vấn thêm nếu cần và chia sẻ kinh nghiệm giao tiếp trong giao ban để nâng cao chất lượng chăm sóc."
     }
   },
   {
@@ -83,15 +83,15 @@
       "ecg"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân nam 68 tuổi, tăng huyết áp lâu năm, đến phòng ECG lúc 7h45 sáng để khám định kỳ. Khi đặt điện cực, bệnh nhân kêu tức ngực nhẹ, nhịp tim nhanh 112 lần/phút, da lạnh và vã mồ hôi. Máy hiển thị nhiễu cơ rõ ở chuyển đạo II và aVF.",
-    "prompt": "Bạn sẽ xử lý tình huống này như thế nào trong vai trò kỹ thuật viên ECG tại Phòng đo ECG (P1.8)?",
+    "scenario": "Bệnh nhân nam 68 tuổi tăng huyết áp lâu năm đến đo ECG định kỳ. Khi đặt điện cực, bệnh nhân kêu tức ngực nhẹ, nhịp tim nhanh 112 lần/phút, da lạnh vã mồ hôi. Máy hiển thị nhiễu cơ rõ ở chuyển đạo II và aVF.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn và chất lượng đo ECG?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 20/2021 điều 4.2 về phát hiện sớm dấu hiệu nguy kịch; QĐ 130 điều 12 về ghi chép thời gian thực",
     "levels": {
-      "1": "Ngừng đo ngay, báo bác sĩ nội khoa qua điện thoại và tiếp tục đo lại sau khi bệnh nhân ổn định hơn.",
-      "2": "Dừng đo, kiểm tra lại vị trí điện cực và yêu cầu bệnh nhân thở sâu để giảm nhiễu cơ trước khi đo lại.",
-      "3": "Dừng đo, đánh giá nhanh mạch – huyết áp – SpO2, báo ngay bác sĩ trực phòng ECG và kích hoạt quy trình báo khẩn cấp theo SBAR.",
-      "4": "Dừng đo, thực hiện đo sinh hiệu ngay tại chỗ, thông báo khẩn cấp cho bác sĩ đọc ECG ưu tiên và phối hợp với Phòng cấp cứu theo quy trình liên khoa.",
-      "5": "Dừng đo, ghi nhận đầy đủ dấu hiệu lâm sàng và thời điểm xuất hiện, báo khẩn cấp theo SBAR, đồng thời cập nhật hệ thống BHYT đúng giờ theo QĐ 130 và lưu hồ sơ sự cố theo IPSG."
+      "1": "Ngừng đo, báo bác sĩ nội khoa qua điện thoại và đo lại khi bệnh nhân ổn định hơn.",
+      "2": "Dừng đo, kiểm tra vị trí điện cực, yêu cầu bệnh nhân thở sâu để giảm nhiễu cơ rồi đo lại.",
+      "3": "Dừng đo, nhanh chóng kiểm tra mạch, huyết áp, SpO2, báo bác sĩ trực phòng ECG để được chỉ đạo xử trí tiếp.",
+      "4": "Dừng đo, thực hiện đo sinh hiệu ngay tại chỗ, thông báo khẩn cho bác sĩ đọc ECG ưu tiên và phối hợp với phòng cấp cứu nếu cần.",
+      "5": "Dừng đo, ghi nhận đầy đủ dấu hiệu lâm sàng và thời điểm, báo cáo kịp thời cho bác sĩ và điều dưỡng cấp cứu, đồng thời chia sẻ tình huống trong giao ban để nâng cao nhận thức nhóm."
     }
   },
   {
@@ -102,15 +102,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Trong ca trực sáng, bạn phát hiện máy ECG số 3 không còn hiển thị sóng R rõ ràng ở chuyển đạo V1–V2 dù đã kiểm tra lại điện cực, gel và tư thế bệnh nhân. Máy vẫn bật nguồn và có tín hiệu đèn báo nhưng kết quả đo không đạt tiêu chuẩn chẩn đoán.",
-    "prompt": "Bạn sẽ xử lý vấn đề kỹ thuật này như thế nào trong vai trò kỹ thuật viên ECG tại Phòng đo ECG (P1.8)?",
+    "scenario": "Trong ca trực sáng, máy ECG số 3 không hiển thị sóng R rõ ở V1–V2 dù đã kiểm tra điện cực, gel và tư thế bệnh nhân. Máy vẫn bật nguồn và có đèn báo hiệu.",
+    "prompt": "Bạn sẽ xử lý sự cố kỹ thuật này như thế nào để đảm bảo đo ECG chính xác và an toàn cho bệnh nhân?",
     "sourceRef": "NĐ 96/2023 điều 15 về hiệu chuẩn thiết bị y tế; TT 16/2018 điều 7 về kiểm soát nhiễm khuẩn điện cực; TT 18/2022 phụ lục 3 về bảo trì thiết bị ngoại trú",
     "levels": {
       "1": "Chuyển bệnh nhân sang máy khác và không báo cáo sự cố vì máy vẫn bật được.",
-      "2": "Thử lau sạch đầu dò và thay gel mới, sau đó đo lại trên cùng máy để kiểm tra.",
-      "3": "Ngưng sử dụng máy, gắn nhãn 'đang bảo trì', ghi nhật ký hỏng hóc và báo kỹ thuật viên y tế theo quy trình.",
-      "4": "Ngưng sử dụng máy, ghi nhật ký sự cố theo mẫu IPSG, báo ngay trưởng phòng và lập biên bản hiệu chuẩn khẩn cấp theo NĐ 96/2023.",
-      "5": "Ngưng sử dụng máy, ghi nhật ký chi tiết lỗi, báo trưởng phòng và kỹ thuật viên, đồng thời rà soát toàn bộ lịch hiệu chuẩn các máy ECG trong tháng theo biểu mẫu TT 18/2022."
+      "2": "Lau sạch đầu dò, thay gel mới rồi đo lại trên cùng máy để kiểm tra.",
+      "3": "Ngưng sử dụng máy, gắn nhãn 'đang bảo trì', ghi nhật ký hỏng hóc và báo kỹ thuật viên y tế theo quy trình phòng khám.",
+      "4": "Ngưng sử dụng máy, ghi nhật ký sự cố theo mẫu phòng khám, báo trưởng phòng và phối hợp kỹ thuật viên kiểm tra, bảo trì khẩn cấp.",
+      "5": "Ngưng sử dụng máy, ghi nhật ký chi tiết lỗi, báo trưởng phòng và kỹ thuật viên, rà soát lịch bảo trì toàn bộ máy ECG trong phòng để đảm bảo chất lượng đo."
     }
   },
   {
@@ -121,15 +121,15 @@
       "ecg"
     ],
     "targetTier": 4,
-    "scenario": "Trong đợt kiểm tra chất lượng nội bộ, đoàn kiểm tra phát hiện 3/12 hồ sơ ECG trong tuần không ghi đủ thời điểm bắt đầu – kết thúc đo theo QĐ 130, và 2 máy ECG chưa được hiệu chuẩn trong vòng 6 tháng dù đã hết hạn theo NĐ 96/2023. Hệ thống cảnh báo nhắc hiệu chuẩn chưa được kích hoạt.",
-    "prompt": "Với vai trò kỹ thuật viên ECG chủ chốt, bạn sẽ đề xuất giải pháp hệ thống nhằm ngăn tái diễn và nâng cao chất lượng vận hành?",
+    "scenario": "Trong tuần vừa qua, phòng ECG phát hiện một số hồ sơ ghi thiếu thời gian bắt đầu và kết thúc đo, đồng thời có 2 máy ECG đã quá hạn hiệu chuẩn hơn 6 tháng. Nhân viên chưa có kế hoạch kiểm tra định kỳ hiệu chuẩn thiết bị.",
+    "prompt": "Với vai trò kỹ thuật viên ECG chủ chốt, bạn sẽ xử lý thế nào để đảm bảo hồ sơ đo đầy đủ và thiết bị luôn được hiệu chuẩn đúng hạn?",
     "sourceRef": "NĐ 96/2023 điều 15; QĐ 130 điều 12; TT 16/2018 điều 9; IPSG 2023 tiêu chí 3.2 về cải tiến quy trình",
     "levels": {
-      "1": "Tự cập nhật lại đầy đủ thời gian đo cho 3 hồ sơ thiếu và ghi nhớ kiểm tra hiệu chuẩn định kỳ hơn.",
-      "2": "Đề nghị trưởng phòng nhắc nhở nhân viên ghi chép đầy đủ và lập lịch hiệu chuẩn lại cho 2 máy.",
-      "3": "Lập danh sách kiểm tra hàng tuần về thời gian ghi chép và hiệu chuẩn, gửi báo cáo định kỳ cho trưởng phòng.",
-      "4": "Đề xuất tích hợp cảnh báo tự động trên phần mềm quản lý ECG khi gần đến hạn hiệu chuẩn và thiếu thời gian đo trong hồ sơ.",
-      "5": "Thiết kế quy trình kiểm soát kép: cảnh báo hệ thống + kiểm tra chéo nhân sự, xây dựng checklist số hóa tích hợp QĐ 130 – NĐ 96/2023 – TT 16/2018 và đào tạo lại toàn bộ đội ngũ theo mô hình Benner."
+      "1": "Tự bổ sung đầy đủ thời gian đo cho các hồ sơ còn thiếu và ghi nhớ kiểm tra hiệu chuẩn thiết bị định kỳ.",
+      "2": "Báo cáo trưởng phòng nhắc nhở nhân viên ghi chép đầy đủ hồ sơ và đề nghị lập lịch hiệu chuẩn cho các máy quá hạn.",
+      "3": "Lập danh sách kiểm tra hàng tuần về hồ sơ ghi chép và hiệu chuẩn máy, gửi báo cáo định kỳ cho trưởng phòng để theo dõi.",
+      "4": "Chủ động phối hợp với bộ phận kỹ thuật để lên kế hoạch hiệu chuẩn thiết bị, đồng thời nhắc nhở đồng nghiệp kiểm tra kỹ hồ sơ trước khi lưu trữ.",
+      "5": "Thiết lập quy trình kiểm soát kép gồm kiểm tra hồ sơ và hiệu chuẩn thiết bị, tổ chức đào tạo nhắc lại quy trình ghi chép và bảo trì máy cho toàn bộ nhân viên phòng ECG."
     }
   },
   {
@@ -140,15 +140,15 @@
       "ecg"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân nam 68 tuổi, tăng huyết áp đang điều trị, đến phòng ECG lúc 7h45 sáng. Khi đặt điện cực, bệnh nhân hoảng hốt nói ngực tức nhẹ, nhịp tim nhanh rõ, da lạnh và vã mồ hôi. Máy hiển thị sóng T cao nhọn ở DII, DIII, aVF.",
-    "prompt": "Bạn sẽ xử lý tình huống này như thế nào trong vai trò kỹ thuật viên ECG?",
+    "scenario": "Một bệnh nhân nam 68 tuổi đến phòng ECG, khi đặt điện cực bệnh nhân xuất hiện khó chịu, nhịp tim nhanh, da lạnh và vã mồ hôi. Máy ECG hiển thị sóng T cao nhọn ở các chuyển đạo dưới.",
+    "prompt": "Bạn sẽ xử trí như thế nào để đảm bảo an toàn cho bệnh nhân và phối hợp kịp thời với bác sĩ?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, TT 20/2021, QĐ 130",
     "levels": {
-      "1": "Tiếp tục hoàn tất đo ECG đầy đủ 12 chuyển đạo, sau đó báo bác sĩ khi có thời gian rảnh vào buổi chiều.",
-      "2": "Dừng đo ngay, kiểm tra mạch – huyết áp – SpO2, gọi y tá phòng cấp cứu hỗ trợ đồng thời thông báo cho bác sĩ trực ECG.",
-      "3": "Dừng đo, kích hoạt quy trình báo động sớm theo SBAR, ghi chép thời điểm khởi phát triệu chứng và kết quả đo tạm thời trước khi ngừng.",
-      "4": "Ngừng đo, thực hiện đánh giá lâm sàng sơ bộ, kích hoạt hệ thống báo động khẩn cấp theo quy trình nội bộ, đồng thời chuẩn bị chuyển bệnh nhân sang khu vực hồi sức gần nhất.",
-      "5": "Ngừng đo, kích hoạt báo động khẩn cấp theo kịch bản rối loạn nhịp cấp tính, phối hợp với đội cấp cứu đa chuyên khoa để đảm bảo truyền thông tin liên tục và ghi nhận toàn bộ thời điểm can thiệp."
+      "1": "Tiếp tục đo ECG đầy đủ rồi báo bác sĩ khi có thời gian rảnh trong ngày.",
+      "2": "Dừng đo ngay, kiểm tra mạch, huyết áp và SpO2, đồng thời gọi y tá phòng cấp cứu hỗ trợ và báo bác sĩ trực ECG.",
+      "3": "Ngừng đo, ghi nhận triệu chứng và kết quả tạm thời, báo bác sĩ ngay để được hướng dẫn xử trí tiếp theo.",
+      "4": "Dừng đo, đánh giá nhanh tình trạng lâm sàng của bệnh nhân, thông báo khẩn cấp cho bác sĩ và chuẩn bị chuyển bệnh nhân sang khu vực hồi sức nếu cần.",
+      "5": "Ngừng đo, phối hợp chặt chẽ với đội cấp cứu đa chuyên khoa, truyền đạt đầy đủ thông tin tình trạng bệnh nhân và hỗ trợ vận chuyển an toàn đến khu vực điều trị."
     }
   },
   {
@@ -159,15 +159,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Giờ cao điểm 13h–14h, 12 bệnh nhân chờ đo ECG. Một bệnh nhân nữ 52 tuổi vừa được chuyển từ khoa Nội Tim mạch với yêu cầu đo ưu tiên do nghi ngờ thiếu máu cơ tim cấp. Máy ECG số 3 đang báo lỗi 'Lead Off' liên tục dù đã kiểm tra lại điện cực.",
-    "prompt": "Bạn cần đảm bảo đo đúng giờ BHYT và an toàn cho bệnh nhân ưu tiên trong điều kiện thiết bị bất ổn. Hành động tiếp theo là gì?",
+    "scenario": "Giờ cao điểm, bệnh nhân nữ 52 tuổi được ưu tiên đo ECG do nghi ngờ thiếu máu cơ tim cấp. Máy số 3 báo lỗi 'Lead Off' liên tục dù đã kiểm tra điện cực, gây chậm trễ đo cho bệnh nhân.",
+    "prompt": "Bạn sẽ xử lý thế nào để đảm bảo đo đúng giờ và an toàn cho bệnh nhân ưu tiên trong điều kiện thiết bị gặp sự cố?",
     "sourceRef": "QĐ 130, NĐ 96/2023, TT 16/2018",
     "levels": {
-      "1": "Cho bệnh nhân chờ thêm đến khi máy số 3 sửa xong, vì không thể dùng máy khác do chưa được hiệu chuẩn.",
-      "2": "Chuyển bệnh nhân sang máy số 1 đã hiệu chuẩn hôm qua, đo nhanh nhưng vẫn tuân thủ 12 chuyển đạo và ghi thời gian thực.",
-      "3": "Sử dụng máy số 1, kiểm tra nhanh điện cực và môi trường chống nhiễu, đo ECG đầy đủ, ghi thời gian bắt đầu – kết thúc chính xác theo QĐ 130.",
-      "4": "Kích hoạt quy trình sử dụng thiết bị dự phòng, kiểm tra nhật ký hiệu chuẩn và KSNK điện cực của máy số 1, đo và lưu thời gian thực từng bước.",
-      "5": "Phối hợp với kỹ thuật viên thiết bị y tế để xác minh nguyên nhân lỗi máy số 3, đồng thời triển khai kế hoạch dự phòng thiết bị theo hướng dẫn NĐ 96/2023 và cập nhật nhật ký vận hành."
+      "1": "Yêu cầu bệnh nhân chờ đến khi máy số 3 được sửa xong vì các máy khác chưa được hiệu chuẩn.",
+      "2": "Chuyển bệnh nhân sang máy số 1 đã được hiệu chuẩn gần đây, đo nhanh nhưng vẫn đảm bảo đủ 12 chuyển đạo và ghi thời gian chính xác.",
+      "3": "Kiểm tra kỹ điện cực và môi trường chống nhiễu trên máy số 1, đo đầy đủ và ghi lại thời gian bắt đầu – kết thúc đúng quy định.",
+      "4": "Thông báo ngay cho bộ phận kỹ thuật để kiểm tra máy số 3, sử dụng máy số 1 làm thiết bị dự phòng, đồng thời ghi chép nhật ký hiệu chuẩn và tình trạng thiết bị.",
+      "5": "Phối hợp với kỹ thuật viên thiết bị để xử lý triệt để lỗi máy số 3, đồng thời xây dựng kế hoạch dự phòng thiết bị và cập nhật quy trình vận hành cho phòng ECG."
     }
   },
   {
@@ -178,15 +178,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Bệnh nhân nữ 74 tuổi, đái tháo đường, đến đo ECG lần thứ ba trong tuần. Khi đặt điện cực V2–V3, bà kêu đau vùng ngực trái, mặt tái, thở gấp. Màn hình máy hiện nhịp nhanh thất 148 lần/phút, không sóng P, QRS rộng.",
-    "prompt": "Trong vai trò kỹ thuật viên ECG, bạn cần phản ứng như thế nào để đảm bảo an toàn người bệnh và tuân thủ quy trình báo cáo?",
+    "scenario": "Bệnh nhân nữ 74 tuổi, đái tháo đường, đến đo ECG lần thứ ba trong tuần. Khi đặt điện cực V2–V3, bệnh nhân đau ngực trái, mặt tái, thở nhanh. Máy hiển thị nhịp nhanh thất với các dấu hiệu bất thường.",
+    "prompt": "Bạn sẽ phản ứng như thế nào để đảm bảo an toàn cho bệnh nhân và thực hiện đúng quy trình báo cáo tại phòng ECG?",
     "sourceRef": "TT 20/2021, SYT TP.HCM v2.0 CV 3120/SYT-NVY, TT 43/2018",
     "levels": {
-      "1": "Ghi lại ECG rồi gọi bác sĩ sau khi hoàn tất đo cho 5 bệnh nhân còn lại trong danh sách.",
-      "2": "Dừng đo ngay, gọi bác sĩ trực ECG và y tá phòng cấp cứu, đồng thời giữ bệnh nhân nằm yên tại chỗ.",
-      "3": "Dừng đo, kích hoạt báo động theo quy trình SBAR nội bộ, ghi thời điểm xuất hiện rối loạn nhịp và các dấu hiệu kèm theo.",
-      "4": "Dừng đo, thực hiện đánh giá sơ bộ (mạch, huyết áp, ý thức), báo cáo khẩn cấp theo SBAR và phối hợp vận chuyển bệnh nhân tới khu vực giám sát liên tục.",
-      "5": "Dừng đo, khởi động quy trình xử trí rối loạn nhịp cấp tính theo phác đồ nội viện, đồng thời cập nhật dữ liệu vào hệ thống cảnh báo sớm tích hợp với phần mềm quản lý chất lượng."
+      "1": "Hoàn tất đo ECG rồi gọi bác sĩ sau khi xong các bệnh nhân khác trong danh sách.",
+      "2": "Dừng đo ngay, gọi bác sĩ trực ECG và y tá phòng cấp cứu, giữ bệnh nhân nằm yên tại chỗ để theo dõi.",
+      "3": "Ngừng đo, ghi lại thời điểm và dấu hiệu rối loạn nhịp, báo cáo nhanh cho bác sĩ để có hướng xử trí kịp thời.",
+      "4": "Đánh giá sơ bộ tình trạng bệnh nhân (mạch, huyết áp, ý thức), báo cáo khẩn cấp và phối hợp chuyển bệnh nhân đến khu vực giám sát liên tục.",
+      "5": "Kích hoạt quy trình xử trí rối loạn nhịp cấp tính, phối hợp chặt chẽ với bác sĩ và nhân viên y tế, đồng thời ghi nhận đầy đủ thông tin để theo dõi và cải tiến quy trình."
     }
   },
   {
@@ -197,15 +197,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Một bệnh nhân nam 45 tuổi, làm nghề lái xe tải, đến đo ECG định kỳ. Trong lúc đo, anh ta ngồi dậy đột ngột do nghe điện thoại, khiến dây điện cực bị kéo lỏng và tín hiệu ECG nhiễu nặng. Đồng thời, nhân viên bảo vệ thông báo có hai bệnh nhân cấp cứu đang chờ ở cửa phòng ECG.",
-    "prompt": "Làm thế nào để bạn xử lý đồng thời yêu cầu đo chuẩn, đảm bảo riêng tư vùng ngực, và đáp ứng nhu cầu cấp cứu kịp thời?",
+    "scenario": "Bệnh nhân nam 45 tuổi đang đo ECG định kỳ, đột ngột ngồi dậy nghe điện thoại khiến dây điện cực bị kéo lỏng, tín hiệu nhiễu nặng. Đồng thời có 2 bệnh nhân cấp cứu đang chờ ngoài cửa phòng ECG.",
+    "prompt": "Bạn sẽ xử lý thế nào để vừa đảm bảo đo ECG chính xác, vừa đáp ứng kịp thời nhu cầu cấp cứu và bảo đảm riêng tư cho bệnh nhân?",
     "sourceRef": "TT 16/2018, QĐ 130, TT 18/2022",
     "levels": {
-      "1": "Yêu cầu bệnh nhân ngồi lại, đo lại từ đầu mà không giải thích, bỏ qua việc kiểm tra lại KSNK điện cực.",
-      "2": "Xin lỗi bệnh nhân, kiểm tra lại vị trí điện cực và môi trường đo, đo lại ECG đầy đủ 12 chuyển đạo trong vòng 5 phút.",
-      "3": "Giải thích ngắn gọn về nguyên nhân nhiễu, kiểm tra lại kỹ thuật đặt điện cực và KSNK, đo lại đúng giải phẫu, ghi thời gian thực theo QĐ 130.",
-      "4": "Tạm dừng đo, phân công đồng nghiệp hỗ trợ bệnh nhân cấp cứu, đồng thời tự mình kiểm tra lại toàn bộ quy trình KSNK và đo lại ECG với sự đồng thuận rõ ràng về riêng tư.",
-      "5": "Đánh giá lại luồng bệnh nhân và phân bổ nguồn lực theo kịch bản đa nhiệm, cập nhật quy trình xử lý nhiễu và ưu tiên cấp cứu vào sổ tay hướng dẫn thực hành phòng ECG phiên bản nội bộ."
+      "1": "Yêu cầu bệnh nhân ngồi lại và đo lại mà không giải thích thêm, bỏ qua việc kiểm tra lại kỹ thuật điện cực.",
+      "2": "Xin lỗi bệnh nhân, kiểm tra lại vị trí điện cực và môi trường đo, đo lại ECG đầy đủ trong vòng 5 phút.",
+      "3": "Giải thích ngắn gọn nguyên nhân nhiễu, kiểm tra kỹ thuật đặt điện cực và vệ sinh sạch sẽ, đo lại đúng quy trình và ghi thời gian chính xác.",
+      "4": "Tạm dừng đo, phân công đồng nghiệp hỗ trợ tiếp nhận bệnh nhân cấp cứu, đồng thời tự kiểm tra lại toàn bộ quy trình và đo lại ECG với sự đồng thuận của bệnh nhân về riêng tư.",
+      "5": "Đánh giá lại luồng bệnh nhân và phân bổ nhân lực hợp lý, cập nhật quy trình xử lý nhiễu và ưu tiên cấp cứu vào hướng dẫn thực hành phòng ECG, chia sẻ kinh nghiệm trong giao ban."
     }
   },
   {
@@ -216,15 +216,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Trong ca trực, bạn phát hiện máy ECG số 2 đã quá hạn hiệu chuẩn 3 ngày (theo sổ nhật ký hiệu chuẩn). Hôm nay có 8 bệnh nhân BHYT yêu cầu đo ECG trong khung giờ 9h–10h. Một số bệnh nhân đã than phiền về thời gian chờ.",
-    "prompt": "Bạn sẽ hành động ra sao để đảm bảo tuân thủ pháp lý, chất lượng đo và quyền lợi người bệnh?",
+    "scenario": "Trong ca trực, bạn phát hiện máy ECG số 2 đã quá hạn hiệu chuẩn 3 ngày theo sổ nhật ký. Hôm nay có 8 bệnh nhân BHYT cần đo ECG trong khung giờ 9h–10h, một số bệnh nhân phàn nàn về thời gian chờ.",
+    "prompt": "Bạn sẽ xử lý thế nào để đảm bảo máy đo an toàn, chất lượng và quyền lợi người bệnh trong tình huống này?",
     "sourceRef": "NĐ 96/2023, QĐ 130, TT 51/2017",
     "levels": {
-      "1": "Tiếp tục sử dụng máy vì vẫn chạy tốt, không báo lỗi, và bệnh nhân không phàn nàn về kết quả.",
-      "2": "Dùng máy số 2 để đo nhanh cho bệnh nhân, sau đó báo kỹ thuật viên thiết bị vào cuối ca để hiệu chuẩn.",
-      "3": "Ngưng sử dụng máy số 2, chuyển sang máy số 1 đã hiệu chuẩn, ghi chú lý do tạm ngưng trong nhật ký vận hành và báo cáo trưởng phòng.",
-      "4": "Ngưng sử dụng máy số 2, kích hoạt quy trình thiết bị dự phòng, kiểm tra nhật ký hiệu chuẩn và KSNK của máy thay thế, đồng thời cập nhật thông tin vào hệ thống quản lý thiết bị.",
-      "5": "Đề xuất cải tiến quy trình nhắc hiệu chuẩn tự động qua phần mềm quản lý thiết bị, đồng thời xây dựng biểu mẫu cảnh báo sớm cho trưởng phòng dựa trên NĐ 96/2023 và tiêu chuẩn ISO 13485."
+      "1": "Tiếp tục dùng máy số 2 vì máy vẫn chạy, không báo lỗi, và chưa có phản ánh về kết quả từ bệnh nhân.",
+      "2": "Dùng máy số 2 để đo nhanh cho bệnh nhân, sau đó báo kỹ thuật viên kiểm tra hiệu chuẩn vào cuối ca làm việc.",
+      "3": "Ngưng sử dụng máy số 2, chuyển sang máy số 1 đã được hiệu chuẩn, ghi chú lý do tạm ngưng trong nhật ký vận hành và báo cáo trưởng phòng.",
+      "4": "Ngưng dùng máy số 2, kiểm tra nhật ký hiệu chuẩn và tình trạng máy thay thế, phối hợp với kỹ thuật viên để đảm bảo máy thay thế sẵn sàng, đồng thời thông báo kịp thời cho nhân viên phòng ECG và thu ngân về tình hình chờ bệnh nhân.",
+      "5": "Thực hiện đầy đủ việc ngưng sử dụng máy số 2, phối hợp kiểm tra máy thay thế, thông báo rõ tình trạng cho nhóm liên quan, đề xuất cập nhật quy trình nhắc nhở hiệu chuẩn định kỳ trong giao ban để tránh lặp lại sự cố."
     }
   },
   {
@@ -235,15 +235,15 @@
       "ecg"
     ],
     "targetTier": 4,
-    "scenario": "Trong 3 tháng gần đây, phòng ECG ghi nhận 7 ca nhiễu sóng nghiêm trọng do điện cực khô hoặc tiếp xúc kém, dẫn đến phải đo lại và chậm trễ BHYT. Bạn nhận thấy không có checklist kiểm tra điện cực trước mỗi ca đo và nhân viên mới chưa được đào tạo bài bản về KSNK theo TT 16/2018.",
-    "prompt": "Với vai trò kỹ thuật viên ECG có kinh nghiệm, bạn sẽ đề xuất giải pháp hệ thống nào để ngăn ngừa tái diễn và nâng cao chất lượng đo?",
+    "scenario": "Trong 3 tháng qua, phòng ECG ghi nhận 7 ca nhiễu sóng do điện cực khô hoặc tiếp xúc kém, gây đo lại và chậm trễ BHYT. Bạn nhận thấy chưa có checklist kiểm tra điện cực trước mỗi ca đo và nhân viên mới chưa được hướng dẫn kỹ về khử sinh nhiễm điện cực.",
+    "prompt": "Bạn sẽ đề xuất giải pháp thực tế nào để ngăn ngừa nhiễu sóng và nâng cao chất lượng đo ECG?",
     "sourceRef": "TT 16/2018, NĐ 96/2023, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
-      "1": "Nhắc nhở đồng nghiệp mỗi khi thấy điện cực khô, không cần ghi chép hay báo cáo vì đây là việc nhỏ.",
-      "2": "Tự in checklist kiểm tra điện cực và dán ở mỗi máy, nhắc đồng nghiệp sử dụng trước mỗi ca đo.",
-      "3": "Xây dựng checklist kiểm tra KSNK điện cực và tích hợp vào quy trình đo ECG, đào tạo lại nhóm nhân sự theo TT 16/2018 và ghi nhận vào sổ kiểm tra chất lượng.",
-      "4": "Thiết kế quy trình kiểm tra điện cực có chữ ký xác nhận, tích hợp vào hệ thống quản lý chất lượng phòng ECG và báo cáo định kỳ cho Ban QLCL bệnh viện.",
-      "5": "Đề xuất mô-đun đào tạo thực hành KSNK điện cực trên nền tảng e-learning nội bộ, tích hợp với hệ thống cảnh báo sớm thiết bị và đánh giá năng lực định kỳ theo chuẩn Benner & SYT TP.HCM v2.0."
+      "1": "Nhắc nhở đồng nghiệp khi thấy điện cực khô mà không ghi chép hay báo cáo sự việc.",
+      "2": "Tự in checklist kiểm tra điện cực và dán tại mỗi máy, nhắc nhở đồng nghiệp kiểm tra trước mỗi ca đo ECG.",
+      "3": "Xây dựng checklist kiểm tra khử sinh nhiễm điện cực, đào tạo lại nhân viên mới, ghi nhận kết quả kiểm tra vào sổ theo dõi chất lượng phòng ECG.",
+      "4": "Thiết lập quy trình kiểm tra điện cực có chữ ký xác nhận trước mỗi ca, phối hợp với quản lý để đánh giá định kỳ và báo cáo tình hình cho trưởng phòng trong các cuộc họp giao ban.",
+      "5": "Chủ động tổ chức buổi hướng dẫn thực hành khử sinh nhiễm điện cực cho toàn bộ nhân viên, đề xuất bổ sung checklist vào quy trình vận hành, đồng thời chia sẻ kinh nghiệm và báo cáo kết quả cải tiến trong giao ban phòng khám."
     }
   },
   {
@@ -254,15 +254,15 @@
       "ecg"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân nam 62 tuổi, có tiền sử tăng huyết áp và đái tháo đường, đến phòng đo ECG lúc 7h45 sáng để khám định kỳ. Khi gắn điện cực, bệnh nhân kêu tức ngực nhẹ vùng sau xương ức, nhịp tim nhanh 112 lần/phút, huyết áp 90/60 mmHg, da tái nhợt. Máy ECG chưa khởi động xong.",
-    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào tiếp theo?",
+    "scenario": "Bệnh nhân nam 62 tuổi có tiền sử tăng huyết áp và đái tháo đường đến đo ECG lúc 7h45. Khi gắn điện cực, bệnh nhân kêu tức ngực nhẹ, nhịp tim nhanh 112 lần/phút, huyết áp 90/60 mmHg, da tái nhợt. Máy ECG chưa khởi động xong.",
+    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào để đảm bảo an toàn và xử trí kịp thời cho bệnh nhân?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 20/2021 điều 8.2; QĐ 130 điều 4.1",
     "levels": {
-      "1": "Gắn nốt đủ 12 điện cực rồi mới kiểm tra dấu hiệu sinh tồn, vì quy trình yêu cầu hoàn tất đo trước khi đánh giá lâm sàng.",
-      "2": "Dừng gắn điện cực ngay, đo lại huyết áp và nhịp tim bằng máy đo sinh hiệu, đồng thời gọi y tá phòng cấp cứu hỗ trợ.",
-      "3": "Thông báo ngay cho bác sĩ trực phòng KHNV qua hệ thống nội bộ, đồng thời duy trì theo dõi mạch – HA liên tục trong khi chuẩn bị chuyển bệnh nhân.",
-      "4": "Kích hoạt quy trình báo động sớm (Early Warning Score), ghi chép đầy đủ thời điểm xuất hiện triệu chứng và hành động can thiệp vào phần mềm HIS theo QĐ 130.",
-      "5": "Kết hợp đánh giá lâm sàng sơ bộ với phân tích sóng ST trên ECG tạm thời 3 chuyển đạo, báo bác sĩ đọc ECG khẩn ngay tại chỗ và kích hoạt phối hợp đa khoa theo lộ trình cấp cứu tim mạch ngoại trú."
+      "1": "Hoàn tất gắn đủ 12 điện cực rồi mới kiểm tra dấu hiệu sinh tồn theo quy trình đo ECG.",
+      "2": "Dừng gắn điện cực, đo lại huyết áp và nhịp tim bằng máy đo sinh hiệu, đồng thời gọi y tá phòng cấp cứu hỗ trợ ngay.",
+      "3": "Thông báo ngay cho bác sĩ trực phòng khám, đồng thời theo dõi mạch và huyết áp liên tục trong khi chuẩn bị chuyển bệnh nhân nếu cần.",
+      "4": "Ghi chép đầy đủ thời điểm xuất hiện triệu chứng và các hành động can thiệp, phối hợp nhanh với bác sĩ để đánh giá và xử trí kịp thời tại chỗ.",
+      "5": "Kết hợp đánh giá lâm sàng sơ bộ với phân tích nhanh sóng ECG, báo bác sĩ đọc kết quả khẩn cấp, phối hợp đa khoa để xử lý cấp cứu nếu cần thiết."
     }
   },
   {
@@ -273,15 +273,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Lúc 10h15, bạn đang đo ECG cho bệnh nhân thứ 7 trong ca, phát hiện nhiễu cơ rõ ở chuyển đạo II và aVF. Bệnh nhân ngồi yên, không run, không nói chuyện. Điện cực đã lau da kỹ và dán chặt, nhưng tín hiệu vẫn dao động mạnh trên màn hình.",
-    "prompt": "Hành động phù hợp nhất để đảm bảo chất lượng bản ghi ECG là gì?",
+    "scenario": "Lúc 10h15, bạn đang đo ECG cho bệnh nhân thứ 7 trong ca, phát hiện nhiễu cơ rõ ở chuyển đạo II và aVF. Bệnh nhân ngồi yên, không run, không nói chuyện. Điện cực đã lau da kỹ và dán chặt nhưng tín hiệu vẫn dao động mạnh.",
+    "prompt": "Bạn sẽ xử lý thế nào để đảm bảo chất lượng bản ghi ECG trong tình huống này?",
     "sourceRef": "TT 16/2018 điều 12.3; NĐ 96/2023 điều 21.1; TT 18/2022 phụ lục IV",
     "levels": {
       "1": "Thay toàn bộ điện cực bằng loại khác mà không kiểm tra vị trí đặt hoặc nguồn nhiễu từ môi trường xung quanh.",
-      "2": "Kiểm tra lại vị trí đặt điện cực theo đúng giải phẫu, đảm bảo không có mồ hôi hoặc kem bôi da, đồng thời tắt thiết bị điện gần đó.",
-      "3": "Chuyển sang chế độ lọc nhiễu cơ trên máy ECG, đồng thời kiểm tra tiếp xúc điện cực bằng đồng hồ đo trở kháng nếu có sẵn.",
-      "4": "Ghi chú cụ thể về nhiễu trong phần nhận xét bản ECG, đề nghị bác sĩ đọc kết hợp lâm sàng và cân nhắc đo lại sau 15 phút nghỉ ngơi.",
-      "5": "Áp dụng quy trình xử lý nhiễu theo SOP Phòng ECG: kiểm tra dây nối – điện cực – da – môi trường – máy, lưu nhật ký hiệu chỉnh và cập nhật sổ bảo dưỡng định kỳ theo NĐ 96/2023."
+      "2": "Kiểm tra lại vị trí đặt điện cực theo đúng giải phẫu, đảm bảo da sạch, đồng thời tắt các thiết bị điện gần đó có thể gây nhiễu.",
+      "3": "Chuyển sang chế độ lọc nhiễu cơ trên máy ECG, kiểm tra tiếp xúc điện cực kỹ hơn và điều chỉnh nếu cần thiết.",
+      "4": "Ghi chú cụ thể về nhiễu trong phần nhận xét bản ECG, đề nghị bác sĩ đọc kết hợp lâm sàng và cân nhắc đo lại sau khi bệnh nhân nghỉ ngơi 15 phút.",
+      "5": "Thực hiện quy trình kiểm tra dây nối, điện cực, da, môi trường và máy, ghi nhận nhật ký hiệu chỉnh, phối hợp với kỹ thuật viên bảo trì để kiểm tra định kỳ thiết bị."
     }
   },
   {
@@ -292,15 +292,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Vào giờ cao điểm 13h30–14h00, 5 bệnh nhân cùng chờ đo ECG. Một bệnh nhân nam 74 tuổi, vừa được chuyển từ trạm y tế xã, có biểu hiện lú lẫn nhẹ, không nhớ tên thuốc đang dùng, huyết áp 82/50 mmHg, mạch 48 lần/phút, ECG hiển thị bloc nhĩ thất độ 2 Mobitz I. Máy ECG đang báo lỗi hiệu chuẩn tự động.",
-    "prompt": "Trong bối cảnh hạn chế nhân lực và thiết bị, bạn sẽ ưu tiên hành động nào để đảm bảo an toàn người bệnh và tuân thủ quy định?",
+    "scenario": "Giờ cao điểm 13h30–14h00, 5 bệnh nhân chờ đo ECG. Một bệnh nhân nam 74 tuổi vừa chuyển từ trạm y tế xã, biểu hiện lú lẫn nhẹ, không nhớ tên thuốc, huyết áp 82/50 mmHg, mạch 48 lần/phút, ECG hiển thị bloc nhĩ thất độ 2 Mobitz I. Máy ECG báo lỗi hiệu chuẩn tự động.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào để đảm bảo an toàn bệnh nhân và vận hành phòng khám hiệu quả?",
     "sourceRef": "TT 25/2026 điều 14.5; QĐ 130 điều 3.2; TT 51/2017 phụ lục III",
     "levels": {
       "1": "Cho bệnh nhân vào cuối danh sách chờ vì không có giấy giới thiệu chính quy, đợi hết ca mới xử lý.",
-      "2": "Dùng máy ECG dự phòng để đo nhanh 3 chuyển đạo, đồng thời gọi điều dưỡng cấp cứu hỗ trợ theo dõi mạch – HA liên tục.",
-      "3": "Kích hoạt quy trình xử lý bệnh nhân nguy cơ cao: báo bác sĩ trực KHNV, chuyển ngay sang khu vực theo dõi sát, ghi chép thời điểm phát hiện rối loạn nhịp theo QĐ 130.",
-      "4": "Kết hợp báo cáo nhanh qua SBAR với bác sĩ KHNV và điều dưỡng trưởng, đồng thời khởi động kiểm tra hiệu chuẩn máy theo quy trình NĐ 96/2023 và cập nhật nhật ký sự cố.",
-      "5": "Triển khai mô hình phân luồng đa tầng: phân biệt ưu tiên cấp cứu – định kỳ – theo dõi, cập nhật quy trình vận hành cao điểm vào SOP phòng ECG và đề xuất cải tiến lịch bảo trì định kỳ với Khoa KTTH."
+      "2": "Dùng máy ECG dự phòng đo nhanh 3 chuyển đạo, đồng thời gọi điều dưỡng cấp cứu hỗ trợ theo dõi mạch và huyết áp liên tục.",
+      "3": "Báo ngay cho bác sĩ trực phòng khám, chuyển bệnh nhân sang khu vực theo dõi sát, ghi chép thời điểm phát hiện rối loạn nhịp và triệu chứng.",
+      "4": "Trao đổi nhanh với bác sĩ và điều dưỡng trưởng để phối hợp xử lý, đồng thời kiểm tra và ghi nhận lỗi hiệu chuẩn máy trong nhật ký sự cố thiết bị.",
+      "5": "Phân luồng bệnh nhân theo mức độ ưu tiên, cập nhật quy trình vận hành giờ cao điểm, đề xuất lịch bảo trì định kỳ và nâng cấp thiết bị với khoa kỹ thuật tổng hợp."
     }
   },
   {
@@ -311,15 +311,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Bệnh nhân nam 49 tuổi, làm tài xế xe tải, đến đo ECG định kỳ theo yêu cầu công ty. Trong lúc đo, ông đột ngột kêu đau ngực trái bóp nghẹt, vã mồ hôi, buồn nôn. ECG hiện ST chênh lên 2mm ở DII, DIII, aVF. Máy ECG ghi chép tự động lúc 15h02, nhưng phần mềm HIS chưa cập nhật thời gian do mất mạng 3 phút.",
-    "prompt": "Bạn sẽ xử lý như thế nào để đáp ứng cả yêu cầu lâm sàng khẩn cấp và quy định ghi chép thời gian thực theo BHYT?",
+    "scenario": "Bệnh nhân nam 49 tuổi, tài xế xe tải, đến đo ECG định kỳ. Trong lúc đo, ông đột ngột kêu đau ngực trái, vã mồ hôi, buồn nôn. Máy ECG ghi nhận ST chênh lên 2mm ở DII, DIII, aVF. Tuy nhiên, hệ thống mạng bị mất kết nối 3 phút khiến việc nhập dữ liệu thời gian đo vào hệ thống bị gián đoạn.",
+    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo xử trí kịp thời tình trạng bệnh nhân và ghi chép chính xác thời gian đo ECG?",
     "sourceRef": "QĐ 130 điều 5.3; TT 20/2021 điều 11.2; NĐ 96/2023 điều 19.4",
     "levels": {
-      "1": "Chờ mạng kết nối lại rồi mới nhập thời gian đo vào hệ thống HIS, vì dữ liệu phải đồng bộ tuyệt đối.",
-      "2": "Ghi tay thời gian đo và phát hiện triệu chứng vào sổ nhật ký phòng ECG, sau đó nhập lại khi hệ thống ổn định.",
-      "3": "Nhập thời gian thực đo ECG và thời điểm xuất hiện triệu chứng vào HIS ngay khi có mạng, kèm ghi chú xác nhận bằng chữ ký số của người thực hiện.",
-      "4": "Áp dụng quy trình ghi chép kép: ghi tay đầy đủ theo mẫu QĐ 130 và nhập điện tử trong vòng 5 phút sau khi khôi phục mạng, đồng thời báo cáo sự cố mạng tới phòng CNTT.",
-      "5": "Thiết lập cơ chế đồng bộ thời gian offline: máy ECG ghi thời gian thực bằng đồng hồ nội bộ có hiệu chuẩn, tự đồng bộ lại khi kết nối, đồng thời cập nhật SOP ghi chép thời gian theo QĐ 130 vào hệ thống quản lý chất lượng phòng."
+      "1": "Chờ mạng kết nối lại rồi mới nhập thời gian đo vào hệ thống, không làm gì thêm trong lúc chờ.",
+      "2": "Ghi tay thời gian đo và triệu chứng vào sổ nhật ký phòng ECG, sau đó nhập lại dữ liệu khi mạng ổn định.",
+      "3": "Kịp thời báo bác sĩ về triệu chứng cấp cứu, ghi tay thời gian đo và nhập lại vào hệ thống ngay khi có mạng, đảm bảo đầy đủ thông tin.",
+      "4": "Báo cáo ngay tình trạng cấp cứu cho bác sĩ, ghi chép tay đầy đủ thời gian và triệu chứng, phối hợp với nhân viên CNTT để khôi phục mạng nhanh, nhập dữ liệu ngay khi có thể.",
+      "5": "Xử lý cấp cứu bệnh nhân tại chỗ, ghi chép chi tiết thời gian đo và triệu chứng bằng tay, phối hợp với CNTT kiểm tra thiết bị để tránh mất dữ liệu tương tự, đề xuất quy trình ghi chép dự phòng cho phòng ECG."
     }
   },
   {
@@ -330,15 +330,15 @@
       "ecg"
     ],
     "targetTier": 4,
-    "scenario": "Trong đợt kiểm tra nội bộ tháng 6, phát hiện 12% bản ECG ngoại trú bị sai vị trí điện cực V1–V2 do nhân viên mới chưa thành thạo giải phẫu ngực, dẫn đến sai sót đọc ECG và chậm trễ báo cáo bác sĩ. Đồng thời, 3 máy ECG có kết quả hiệu chuẩn vượt ngưỡng cho phép theo NĐ 96/2023.",
-    "prompt": "Với vai trò điều dưỡng trưởng phụ trách Phòng ECG, bạn sẽ triển khai giải pháp hệ thống nào để khắc phục bền vững?",
+    "scenario": "Trong kiểm tra nội bộ, phát hiện 12% bản ECG ngoại trú sai vị trí điện cực V1–V2 do nhân viên mới chưa thành thạo vị trí giải phẫu, gây sai sót đọc kết quả và chậm báo bác sĩ. Đồng thời, 3 máy ECG có kết quả hiệu chuẩn vượt ngưỡng cho phép.",
+    "prompt": "Với vai trò điều dưỡng trưởng phòng ECG, bạn sẽ triển khai giải pháp nào để khắc phục tình trạng này lâu dài?",
     "sourceRef": "NĐ 96/2023 điều 22.3; TT 16/2018 điều 9.1; SYT TP.HCM v2.0 CV 3120/SYT-NVY; Benner Novice-to-Expert",
     "levels": {
-      "1": "Phạt cảnh cáo cá nhân nhân viên sai sót và yêu cầu các kỹ thuật viên tự kiểm tra lại máy mỗi ngày trước ca làm.",
-      "2": "Tổ chức lại buổi tập huấn định kỳ về giải phẫu đặt điện cực và quy trình hiệu chuẩn, kèm kiểm tra viết sau đào tạo.",
-      "3": "Triển khai checklist kiểm tra vị trí điện cực và nhật ký hiệu chuẩn máy theo mẫu chuẩn BYT, giám sát bởi điều dưỡng trưởng hàng tuần.",
-      "4": "Xây dựng hệ thống giám sát chất lượng ECG: tích hợp cảnh báo vị trí điện cực qua AI trên phần mềm HIS và nhắc lịch hiệu chuẩn tự động theo NĐ 96/2023.",
-      "5": "Dẫn dắt nhóm cải tiến chất lượng phòng ECG theo mô hình PDSA, xây dựng bộ tiêu chí đánh giá năng lực thực hành (OSCE) cho vị trí {position}, đồng thời đề xuất đưa vào hệ thống đánh giá năng lực ngành theo TT 25/2026."
+      "1": "Yêu cầu nhân viên sai sót tự kiểm tra lại kỹ thuật đặt điện cực và máy trước khi làm việc.",
+      "2": "Tổ chức tập huấn lại về kỹ thuật đặt điện cực và quy trình hiệu chuẩn máy cho nhân viên mới, kèm kiểm tra thực hành sau đào tạo.",
+      "3": "Áp dụng checklist kiểm tra vị trí điện cực trước mỗi ca, ghi nhật ký hiệu chuẩn máy theo mẫu, giám sát định kỳ bởi điều dưỡng trưởng.",
+      "4": "Phối hợp với kỹ thuật viên bảo trì kiểm tra và hiệu chuẩn máy định kỳ, tổ chức đánh giá năng lực thực hành cho nhân viên mới, tăng cường giám sát quy trình đặt điện cực.",
+      "5": "Xây dựng chương trình đào tạo và đánh giá năng lực thường xuyên cho nhân viên phòng ECG, phối hợp phòng kỹ thuật duy trì lịch hiệu chuẩn máy nghiêm ngặt, đề xuất cải tiến quy trình làm việc để giảm sai sót."
     }
   },
   {
@@ -349,15 +349,15 @@
       "ecg"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân nam 62 tuổi, có tiền sử tăng huyết áp và đái tháo đường, đến Phòng đo ECG (P1.8) theo yêu cầu khám tim mạch. Khi chuẩn bị gắn điện cực, bệnh nhân than mệt nhẹ, vã mồ hôi lạnh, mạch nhanh 112 lần/phút, huyết áp 92/58 mmHg. Bạn vừa mới nhận ca trực và chưa quen thiết bị ECG mới lắp đặt.",
-    "prompt": "Bạn sẽ ưu tiên thực hiện hành động nào tiếp theo?",
+    "scenario": "Bệnh nhân nam 62 tuổi, tiền sử tăng huyết áp và đái tháo đường, đến phòng ECG. Khi chuẩn bị gắn điện cực, bệnh nhân than mệt, vã mồ hôi lạnh, mạch nhanh 112 lần/phút, huyết áp 92/58 mmHg. Bạn vừa nhận ca trực và chưa quen thiết bị ECG mới.",
+    "prompt": "Bạn sẽ ưu tiên hành động nào để đảm bảo an toàn cho bệnh nhân và quy trình đo ECG?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, QĐ 130/2023, TT 20/2021",
     "levels": {
-      "1": "Gắn nhanh điện cực, đo ECG ngay để kịp giờ BHYT, sau đó báo bác sĩ khi có kết quả.",
-      "2": "Dừng quy trình gắn điện cực, kiểm tra lại huyết áp và mạch tại chỗ, đồng thời gọi điều dưỡng trưởng hỗ trợ.",
-      "3": "Đặt bệnh nhân nằm nghỉ đầu thấp, đo lại huyết áp và mạch trong 2 phút, đồng thời thông báo ngay cho bác sĩ tim mạch trực.",
-      "4": "Ngưng đo ECG, khởi động quy trình cảnh báo sớm (SBAR) gửi bác sĩ tim mạch và điều dưỡng cấp cứu, đồng thời theo dõi liên tục mạch – HA – SpO2.",
-      "5": "Kích hoạt quy trình xử lý sốc tim: ngừng đo ECG, truyền O2 2L/phút qua canula, gọi đội cấp cứu nội viện, ghi chép thời điểm phát hiện và hành động vào hồ sơ điện tử theo QĐ 130."
+      "1": "Gắn điện cực nhanh để đo ECG kịp giờ, sau đó báo bác sĩ nếu có kết quả bất thường.",
+      "2": "Tạm dừng gắn điện cực, kiểm tra lại huyết áp và mạch, đồng thời gọi điều dưỡng trưởng hỗ trợ xử lý tình trạng bệnh nhân.",
+      "3": "Cho bệnh nhân nằm nghỉ đầu thấp, đo lại huyết áp và mạch trong 2 phút, đồng thời báo ngay bác sĩ tim mạch trực tại phòng khám.",
+      "4": "Ngưng đo ECG, theo dõi liên tục dấu hiệu sinh tồn, báo bác sĩ và điều dưỡng cấp cứu để phối hợp xử lý kịp thời tình trạng bệnh nhân.",
+      "5": "Dừng đo ECG, hỗ trợ bệnh nhân nằm an toàn, truyền oxy nếu cần, phối hợp với bác sĩ và đội cấp cứu nội viện xử trí nhanh, ghi chép đầy đủ diễn biến và thời gian vào hồ sơ."
     }
   },
   {
@@ -368,15 +368,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Trong ca trực, bạn phát hiện máy ECG Model X-200 hiển thị nhiễu sóng cơ liên tục trên các chuyển đạo chi, mặc dù bệnh nhân nằm yên và điện cực đã gắn đúng. Bạn kiểm tra dây nối và pin – tất cả bình thường. Đây là lần thứ ba trong tuần xảy ra hiện tượng tương tự.",
-    "prompt": "Bạn sẽ thực hiện bước kiểm tra và xử lý nào tiếp theo?",
+    "scenario": "Trong ca trực, máy ECG Model X-200 liên tục hiển thị nhiễu sóng cơ trên các chuyển đạo chi dù bệnh nhân nằm yên, điện cực gắn đúng, dây nối và pin kiểm tra bình thường. Đây là lần thứ ba trong tuần xảy ra hiện tượng tương tự.",
+    "prompt": "Bạn sẽ thực hiện bước kiểm tra và xử lý nào tiếp theo để đảm bảo kết quả đo chính xác?",
     "sourceRef": "NĐ 96/2023 về quản lý trang thiết bị y tế, TT 18/2022 về hiệu chuẩn thiết bị",
     "levels": {
-      "1": "Chuyển bệnh nhân sang máy khác để đo nhanh, bỏ qua việc kiểm tra nguyên nhân nhiễu.",
-      "2": "Kiểm tra lại tiếp xúc điện cực trên da bệnh nhân, làm sạch da bằng cồn 70%, gắn lại điện cực và đo lại.",
-      "3": "Kiểm tra nguồn điện ổ cắm, sử dụng bút thử điện, đổi sang ổ khác có tiếp đất tốt và đo lại toàn bộ chuỗi chuyển đạo.",
-      "4": "Ghi nhận sự cố vào sổ theo dõi thiết bị, thực hiện kiểm tra định kỳ theo bảng kiểm hiệu chuẩn hàng ngày, báo kỹ thuật viên bảo trì.",
-      "5": "Ghi đầy đủ sự cố vào hệ thống quản lý thiết bị (e-QMS), đề xuất lịch hiệu chuẩn ngoại vi cho máy ECG, cập nhật nhật ký bảo dưỡng theo NĐ 96/2023 và TT 18/2022."
+      "1": "Chuyển bệnh nhân sang máy ECG khác để đo nhanh, không kiểm tra thêm máy có vấn đề.",
+      "2": "Kiểm tra lại tiếp xúc điện cực trên da bệnh nhân, làm sạch da bằng cồn, gắn lại điện cực và đo lại.",
+      "3": "Kiểm tra nguồn điện, đổi sang ổ cắm khác có tiếp đất tốt, đo lại toàn bộ chuyển đạo để loại trừ nhiễu điện.",
+      "4": "Ghi nhận sự cố vào sổ theo dõi thiết bị, thực hiện kiểm tra hiệu chuẩn máy theo quy định, báo kỹ thuật viên bảo trì kiểm tra và sửa chữa.",
+      "5": "Ghi chép chi tiết sự cố vào nhật ký thiết bị, phối hợp với kỹ thuật viên lên kế hoạch kiểm tra và hiệu chuẩn định kỳ, đề xuất bảo trì hoặc thay thế máy nếu cần thiết."
     }
   },
   {
@@ -406,15 +406,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Vào giờ cao điểm chiều, 5 bệnh nhân chờ đo ECG cùng lúc. Một bệnh nhân nam 45 tuổi vừa được bác sĩ cấp cứu chuyển xuống từ khoa Hô hấp với chẩn đoán nghi nhồi máu cơ tim cấp, cần đo ECG trong vòng 10 phút. Đồng thời, hệ thống phần mềm BHYT báo trùng giờ với 2 ca trước đó do nhập sai mã dịch vụ.",
-    "prompt": "Bạn sẽ ưu tiên và điều phối công việc như thế nào để đáp ứng yêu cầu chuyên môn và tuân thủ quy định BHYT?",
+    "scenario": "Giờ cao điểm chiều, 5 bệnh nhân chờ đo ECG cùng lúc. Một bệnh nhân nam 45 tuổi từ khoa Hô hấp được chuyển xuống với chẩn đoán nghi ngờ nhồi máu cơ tim cấp, cần đo ECG trong vòng 10 phút. Hệ thống phần mềm BHYT báo trùng giờ với 2 ca trước do nhập sai mã dịch vụ.",
+    "prompt": "Bạn sẽ ưu tiên và điều phối công việc thế nào để đáp ứng yêu cầu chuyên môn và quy định BHYT?",
     "sourceRef": "QĐ 130/2023 về thanh toán BHYT, TT 25/2026 về quản lý dữ liệu khám chữa bệnh, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
-      "1": "Tiến hành đo ECG cho bệnh nhân cấp cứu ngay, sau đó sửa lại giờ đo trên phần mềm BHYT cho 2 ca trước.",
-      "2": "Đo ECG cho bệnh nhân cấp cứu trước, ghi chép thời gian thực bằng tay, nhờ kế toán kiểm tra lại mã dịch vụ sau.",
-      "3": "Ưu tiên đo ECG cho bệnh nhân cấp cứu trong vòng 8 phút, đồng thời báo điều dưỡng trưởng để điều chỉnh lịch đo và xác minh trùng giờ với phòng KHTC.",
-      "4": "Kích hoạt quy trình ưu tiên khẩn cấp: đo ECG ngay, ghi thời gian bắt đầu/kết thúc bằng đồng hồ phòng, gửi thông tin SBAR cho bác sĩ cấp cứu và KHTC để xử lý trùng giờ theo QĐ 130.",
-      "5": "Vận hành cơ chế 'đo – ghi – xác minh song song': đo ECG khẩn, ghi thời gian thực bằng đồng hồ chuẩn, đồng thời khởi tạo yêu cầu điều chỉnh dữ liệu BHYT qua hệ thống e-KCB với mã xác nhận khẩn cấp theo TT 25/2026."
+      "1": "Tiến hành đo ECG cho bệnh nhân cấp cứu ngay, sau đó sửa lại giờ đo trên phần mềm cho các ca trước.",
+      "2": "Ưu tiên đo ECG cho bệnh nhân cấp cứu, ghi chép thời gian đo bằng tay, nhờ kế toán kiểm tra và điều chỉnh mã dịch vụ sau.",
+      "3": "Điều phối đo ECG cho bệnh nhân cấp cứu trong vòng 8 phút, báo điều dưỡng trưởng để điều chỉnh lịch và phối hợp xác minh trùng giờ với phòng KHTC.",
+      "4": "Ưu tiên đo ECG ngay cho bệnh nhân cấp cứu, ghi lại thời gian bắt đầu và kết thúc bằng đồng hồ phòng, thông báo kịp thời cho bác sĩ và phòng KHTC để phối hợp xử lý trùng giờ dữ liệu BHYT.",
+      "5": "Tổ chức đo ECG khẩn cho bệnh nhân, ghi chép thời gian chính xác, phối hợp đồng bộ với phòng KHTC và kế toán để điều chỉnh dữ liệu BHYT, đề xuất cải tiến quy trình nhập liệu tránh trùng giờ."
     }
   },
   {
@@ -425,15 +425,15 @@
       "ecg"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân nam 62 tuổi, có tiền sử tăng huyết áp, đến phòng đo ECG (P1.8) lúc 7h45 sáng để khám tim mạch định kỳ. Khi chuẩn bị dán điện cực, bệnh nhân kêu tức ngực nhẹ và vã mồ hôi lạnh. Bạn vừa hoàn thành khóa đào tạo cơ bản về nhận diện dấu hiệu nguy kịch.",
-    "prompt": "Bạn sẽ thực hiện bước tiếp theo nào phù hợp nhất?",
+    "scenario": "Bệnh nhân nam 62 tuổi có tiền sử tăng huyết áp đến phòng ECG để khám tim mạch định kỳ. Khi bạn chuẩn bị dán điện cực, bệnh nhân đột ngột kêu tức ngực nhẹ và vã mồ hôi lạnh.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn cho bệnh nhân?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, TT 20/2021",
     "levels": {
-      "1": "Tiếp tục dán điện cực và đo ECG như kế hoạch, vì bệnh nhân chỉ than tức ngực nhẹ và chưa có chỉ định khẩn cấp.",
-      "2": "Dừng quy trình, hỏi thêm về tính chất cơn đau và đo nhanh HA – nhịp – SpO2, sau đó báo điều dưỡng trưởng để xem xét.",
-      "3": "Ngừng đo ngay, đặt bệnh nhân nằm nghỉ, đo sinh hiệu liên tục, gọi bác sĩ tim mạch trực ca và thông báo tình trạng qua SBAR.",
-      "4": "Ngưng đo, khởi động quy trình báo động đỏ nội bộ, đồng thời phối hợp với Phòng cấp cứu chuyển bệnh nhân sang buồng theo dõi cấp tính trong vòng 2 phút.",
-      "5": "Dừng đo, kích hoạt hệ thống báo động khẩn cấp đa khoa, ghi chép đầy đủ thời điểm xuất hiện triệu chứng và hành động can thiệp theo mẫu QĐ 130."
+      "1": "Tiếp tục dán điện cực và đo ECG như kế hoạch mà không thay đổi vì triệu chứng còn nhẹ.",
+      "2": "Dừng đo, hỏi thêm về triệu chứng, đo nhanh huyết áp, nhịp tim và SpO2, rồi báo cho điều dưỡng trưởng để được hướng dẫn tiếp.",
+      "3": "Ngừng đo, đặt bệnh nhân nằm nghỉ, đo sinh hiệu liên tục và thông báo ngay cho bác sĩ trực ca để đánh giá tình trạng.",
+      "4": "Ngưng đo, phối hợp nhanh với phòng cấp cứu để chuyển bệnh nhân sang khu vực theo dõi cấp cứu trong vòng vài phút, đồng thời báo cáo đầy đủ tình trạng hiện tại.",
+      "5": "Dừng đo, ghi chép chi tiết thời điểm và triệu chứng, phối hợp cùng bác sĩ và điều dưỡng trưởng xử trí kịp thời, đồng thời chia sẻ kinh nghiệm trong giao ban để nâng cao nhận diện dấu hiệu nguy kịch."
     }
   },
   {
@@ -444,15 +444,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Lúc 10h15, bạn đang đo ECG cho bệnh nhân nữ 58 tuổi. Máy hiển thị nhiễu sóng cơ rõ ở chuyển đạo II và aVF. Bệnh nhân đang lo lắng, thở nhanh và không giữ yên tay. Bạn đã kiểm tra lại điện cực và dây dẫn, nhưng nhiễu vẫn tồn tại.",
-    "prompt": "Hành động nào dưới đây là phù hợp nhất để đảm bảo chất lượng bản ghi ECG?",
+    "scenario": "Bạn đang đo ECG cho bệnh nhân nữ 58 tuổi thì máy hiển thị nhiễu sóng cơ rõ ở chuyển đạo II và aVF. Bệnh nhân thở nhanh, không giữ yên tay dù bạn đã kiểm tra điện cực và dây dẫn.",
+    "prompt": "Bạn sẽ làm gì để cải thiện chất lượng bản ghi ECG trong tình huống này?",
     "sourceRef": "TT 16/2018, TT 43/2018",
     "levels": {
-      "1": "Yêu cầu bệnh nhân giữ yên và lặp lại đo ngay lập tức mà không giải thích thêm về nguyên nhân nhiễu.",
-      "2": "Giải thích ngắn gọn nguyên nhân nhiễu, hướng dẫn thở chậm sâu, kiểm tra lại vị trí điện cực vùng ngực và làm sạch da trước khi đo lại.",
-      "3": "Tạm dừng đo, kiểm tra tiếp xúc điện cực, vệ sinh vùng dán, điều chỉnh tư thế bệnh nhân, sau đó đo lại với ghi chú nhiễu trên phần mềm quản lý.",
-      "4": "Chuyển sang máy dự phòng đã được hiệu chuẩn, đo lại và ghi rõ lý do thay đổi thiết bị trong sổ nhật ký bảo dưỡng định kỳ.",
-      "5": "Ghi nhận sự cố vào hệ thống quản lý rủi ro, cập nhật nhật ký KSNK điện cực, đồng thời đề xuất kiểm tra định kỳ máy theo NĐ 96/2023."
+      "1": "Yêu cầu bệnh nhân giữ yên tay và đo lại ngay mà không giải thích thêm về nguyên nhân nhiễu.",
+      "2": "Giải thích nhẹ nhàng cho bệnh nhân về nguyên nhân nhiễu, hướng dẫn thở chậm và sâu, kiểm tra lại vị trí điện cực và làm sạch da trước khi đo lại.",
+      "3": "Tạm dừng đo, kiểm tra kỹ tiếp xúc điện cực, vệ sinh vùng da dán, điều chỉnh tư thế bệnh nhân, sau đó đo lại và ghi chú tình trạng nhiễu trong hồ sơ bệnh án.",
+      "4": "Nếu vẫn nhiễu, chuyển sang máy ECG dự phòng đã kiểm định, đo lại và ghi rõ lý do thay đổi thiết bị trong nhật ký thiết bị của phòng khám.",
+      "5": "Ghi nhận sự cố vào sổ theo dõi chất lượng thiết bị, báo cáo trưởng phòng kỹ thuật để lên kế hoạch kiểm tra và bảo dưỡng máy định kỳ, đồng thời chia sẻ kinh nghiệm với đồng nghiệp."
     }
   },
   {
@@ -463,15 +463,15 @@
       "ecg"
     ],
     "targetTier": 2,
-    "scenario": "Bệnh nhân nam 71 tuổi, nhập viện lần đầu vì rối loạn nhịp, được chỉ định đo ECG 12 chuyển đạo lúc 13h20. Bạn phát hiện điện cực V1–V2 dán lệch vị trí giải phẫu do da nhăn và mỡ vùng ngực. Thời gian còn lại trước giờ BHYT kết thúc là 12 phút.",
-    "prompt": "Bạn sẽ xử lý như thế nào để đảm bảo đúng kỹ thuật và đúng quy định thời gian?",
+    "scenario": "Bệnh nhân nam 71 tuổi được chỉ định đo ECG 12 chuyển đạo. Bạn phát hiện điện cực V1 và V2 dán lệch vị trí do da nhăn và mỡ vùng ngực, trong khi thời gian còn lại trước giờ kết thúc BHYT chỉ còn 12 phút.",
+    "prompt": "Bạn sẽ xử lý thế nào để đảm bảo đo đúng kỹ thuật và đúng quy định về thời gian?",
     "sourceRef": "QĐ 130, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
-      "1": "Dán lại điện cực cho đúng vị trí dù trễ giờ BHYT, vì chất lượng bản ghi quan trọng hơn thời gian.",
-      "2": "Kiểm tra lại vị trí bằng thước đo xương ức, lau sạch da, dán lại V1–V2 đúng解剖, ghi chú thời điểm thực hiện vào phần mềm quản lý.",
-      "3": "Dán lại đúng vị trí giải phẫu, đo ECG, ghi rõ thời điểm bắt đầu và kết thúc đo trong hồ sơ, đồng thời báo cáo điều dưỡng trưởng về nguy cơ trùng giờ.",
-      "4": "Sử dụng bộ điện cực mới, xác minh vị trí bằng siêu âm cầm tay nếu có, đo ECG và cập nhật thời gian thực vào hệ thống chống trùng giờ BHYT.",
-      "5": "Tổng hợp dữ liệu sai lệch vị trí trong tháng, đề xuất cải tiến quy trình kiểm tra vị trí điện cực vào biểu mẫu đánh giá chất lượng P1.8 theo tiêu chuẩn IPSG."
+      "1": "Dán lại điện cực đúng vị trí dù có thể trễ giờ kết thúc BHYT để đảm bảo chất lượng bản ghi ECG.",
+      "2": "Kiểm tra vị trí giải phẫu bằng cách xác định mốc xương ức, lau sạch da, dán lại điện cực V1–V2 đúng vị trí và ghi chú thời gian thực hiện trong hồ sơ bệnh án.",
+      "3": "Dán lại điện cực đúng vị trí, thực hiện đo ECG, ghi rõ thời gian bắt đầu và kết thúc đo trong hồ sơ, đồng thời báo cáo điều dưỡng trưởng về tình huống trùng giờ BHYT để phối hợp xử lý.",
+      "4": "Sử dụng bộ điện cực mới nếu cần, kiểm tra kỹ vị trí dán điện cực, đo ECG và cập nhật chính xác thời gian thực trong sổ theo dõi để tránh trùng giờ BHYT.",
+      "5": "Tổng hợp các trường hợp sai vị trí điện cực trong tháng, đề xuất cải tiến quy trình kiểm tra vị trí điện cực trong giao ban và phối hợp với bộ phận quản lý chất lượng để nâng cao hiệu quả."
     }
   },
   {
@@ -482,15 +482,15 @@
       "ecg"
     ],
     "targetTier": 3,
-    "scenario": "Trong ca chiều, bạn phát hiện 3 máy ECG liên tiếp cho kết quả bất thường: sóng R thấp ở V5–V6, không tương quan với lâm sàng bệnh nhân. Kiểm tra sơ bộ không thấy lỗi phần cứng rõ ràng. Một số bệnh nhân phàn nàn cảm giác ngứa vùng dán điện cực.",
-    "prompt": "Bạn sẽ ưu tiên hành động nào để đảm bảo an toàn người bệnh và độ tin cậy của kết quả?",
+    "scenario": "Trong ca chiều, bạn phát hiện 3 máy ECG liên tiếp cho kết quả bất thường với sóng R thấp ở V5–V6, không phù hợp với lâm sàng. Một số bệnh nhân phản ánh ngứa vùng dán điện cực.",
+    "prompt": "Bạn sẽ ưu tiên xử lý thế nào để đảm bảo an toàn cho bệnh nhân và độ chính xác của kết quả đo?",
     "sourceRef": "NĐ 96/2023, TT 16/2018",
     "levels": {
-      "1": "Tiếp tục đo bình thường và ghi chú ‘kết quả nghi ngờ’ trên mỗi bản ghi, chờ bác sĩ đọc kết luận cuối cùng.",
-      "2": "Dừng sử dụng các máy đó, kiểm tra hạn dùng gel điện cực và lịch bảo dưỡng gần nhất, báo cáo trưởng phòng kỹ thuật y tế.",
-      "3": "Ngưng sử dụng toàn bộ máy nghi vấn, kiểm tra nhật ký hiệu chuẩn, lấy mẫu gel để xét nghiệm dị ứng, đồng thời chuyển sang máy dự phòng đã được kiểm định.",
-      "4": "Kích hoạt quy trình kiểm soát chất lượng thiết bị khẩn cấp, gửi yêu cầu hiệu chuẩn ngoài chu kỳ và xét nghiệm vật liệu tiếp xúc da theo NĐ 96/2023.",
-      "5": "Dẫn dắt nhóm rà soát toàn bộ quy trình KSNK điện cực, đề xuất cập nhật SOP kiểm tra định kỳ gel và điện cực theo TT 16/2018 phiên bản sửa đổi."
+      "1": "Tiếp tục sử dụng máy và ghi chú ‘kết quả nghi ngờ’ trên bản ghi để chờ bác sĩ đánh giá sau.",
+      "2": "Dừng sử dụng các máy nghi ngờ, kiểm tra hạn dùng gel điện cực và lịch bảo dưỡng gần nhất, báo cáo trưởng phòng kỹ thuật để kiểm tra thêm.",
+      "3": "Ngưng dùng toàn bộ các máy nghi ngờ, kiểm tra nhật ký hiệu chuẩn, lấy mẫu gel điện cực để xét nghiệm dị ứng, đồng thời chuyển sang máy dự phòng đã được kiểm định sử dụng tạm thời.",
+      "4": "Thông báo ngay cho bộ phận kỹ thuật để kiểm tra và hiệu chuẩn thiết bị, phối hợp lấy mẫu gel điện cực xét nghiệm dị ứng cho bệnh nhân, đồng thời cập nhật tình trạng trong sổ theo dõi chất lượng thiết bị của phòng khám.",
+      "5": "Dẫn dắt nhóm rà soát toàn bộ quy trình kiểm soát chất lượng điện cực và gel, đề xuất cập nhật quy trình bảo dưỡng định kỳ và kiểm tra vật liệu tiếp xúc da trong giao ban để ngăn ngừa sự cố tái diễn."
     }
   },
   {
@@ -520,15 +520,15 @@
       "ecg"
     ],
     "targetTier": 4,
-    "scenario": "Trong 3 tháng gần đây, tỷ lệ bản ghi ECG bị bác sĩ từ chối do nhiễu hoặc sai vị trí tăng 27% so với quý trước. Bạn phân tích dữ liệu từ hệ thống HIS và phát hiện 68% sai sót tập trung vào ca chiều, liên quan đến thiếu kiểm tra vị trí điện cực và không cập nhật thời gian thực vào phần mềm chống trùng giờ.",
-    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nào để giảm tái diễn và nâng cao chất lượng đo ECG bền vững?",
+    "scenario": "Trong 3 tháng gần đây, tỷ lệ bản ghi ECG bị bác sĩ từ chối do nhiễu hoặc sai vị trí điện cực tăng 27% so với quý trước, tập trung nhiều vào ca chiều do thiếu kiểm tra kỹ vị trí điện cực và không cập nhật thời gian đo chính xác.",
+    "prompt": "Bạn sẽ đề xuất giải pháp nào để giảm sai sót và nâng cao chất lượng đo ECG lâu dài tại phòng khám?",
     "sourceRef": "TT 18/2022, IPSG, NĐ 96/2023",
     "levels": {
-      "1": "Nhắc nhở cá nhân điều dưỡng trong ca chiều và yêu cầu viết cam kết tuân thủ quy trình đo ECG.",
-      "2": "Tổ chức buổi tập huấn ngắn về vị trí điện cực và cách ghi thời gian thực, kèm kiểm tra kiến thức qua bài trắc nghiệm đơn giản.",
-      "3": "Triển khai checklist điện tử tích hợp vào phần mềm HIS, bắt buộc xác nhận vị trí dán và thời điểm đo trước khi lưu bản ghi.",
-      "4": "Thiết kế mô-đun giám sát tự động cảnh báo sai vị trí và trùng giờ, tích hợp với hệ thống quản lý chất lượng P1.8 theo tiêu chuẩn TT 18/2022.",
-      "5": "Dẫn dắt xây dựng bộ chỉ số hiệu suất P1.8 (KPI ECG), đưa vào hệ thống đánh giá năng lực điều dưỡng và gắn với kế hoạch cải tiến liên tục theo NĐ 96/2023."
+      "1": "Nhắc nhở trực tiếp các điều dưỡng ca chiều về tầm quan trọng của việc kiểm tra vị trí điện cực và ghi thời gian đo đúng quy định.",
+      "2": "Tổ chức buổi hướng dẫn ngắn về kỹ thuật dán điện cực và cách ghi thời gian đo chính xác, kèm kiểm tra nhanh kiến thức sau đào tạo.",
+      "3": "Xây dựng checklist kiểm tra vị trí điện cực và thời gian đo, yêu cầu điều dưỡng xác nhận trước khi lưu bản ghi ECG trong hồ sơ bệnh án giấy hoặc điện tử.",
+      "4": "Phối hợp với bộ phận quản lý chất lượng để theo dõi định kỳ, tổ chức kiểm tra ngẫu nhiên và trao đổi trực tiếp với điều dưỡng ca chiều nhằm nâng cao nhận thức và kỹ năng thực hành đúng quy trình.",
+      "5": "Dẫn dắt nhóm xây dựng bộ chỉ số đánh giá hiệu suất đo ECG, đưa vào đánh giá năng lực điều dưỡng và đề xuất kế hoạch cải tiến liên tục trong giao ban để đảm bảo chất lượng bền vững."
     }
   }
 ]

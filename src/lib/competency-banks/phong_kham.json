@@ -7,15 +7,15 @@
       "phong_kham"
     ],
     "targetTier": 1,
-    "scenario": "Người bệnh nữ 42 tuổi đến Phòng khám Da liễu lúc 7h45, đặt lịch trước nhưng chưa vào phòng khám do thiếu mã số hồ sơ. Điều dưỡng nhận diện người bệnh bằng CCCD, nhập thông tin thủ công vào hệ thống HIS và in thẻ khám. Người bệnh hỏi về thời gian chờ còn lại.",
-    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo đúng quy trình tiếp đón và tuân thủ SYT v2.0?",
+    "scenario": "Người bệnh nữ 42 tuổi đến Phòng khám Da liễu lúc 7h45, đã đặt lịch trước nhưng chưa có mã số hồ sơ. Điều dưỡng nhận diện người bệnh bằng CCCD, nhập thông tin thủ công vào hệ thống HIS và in thẻ khám. Người bệnh hỏi về thời gian chờ còn lại.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo tiếp đón người bệnh đúng quy trình và hỗ trợ thông tin cần thiết?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, TT 18/2022 Điều 12, QĐ 130 Điều 8",
     "levels": {
-      "1": "Xin lỗi người bệnh, yêu cầu chờ thêm tại ghế khu vực chờ và báo cho bác sĩ biết có người bệnh chưa có mã số.",
-      "2": "Hướng dẫn người bệnh ngồi chờ, tự cập nhật thông tin trên kiosk nếu có, đồng thời báo điều dưỡng khác hỗ trợ nhập liệu.",
-      "3": "Nhập thủ công đầy đủ thông tin vào HIS, kiểm tra trùng lặp hồ sơ, in thẻ khám kèm hướng dẫn thời gian chờ dự kiến.",
-      "4": "Nhập dữ liệu chính xác, xác minh lại thông tin qua CCCD và BHYT, cập nhật trạng thái chờ trên bảng điện tử theo SYT v2.0.",
-      "5": "Kích hoạt quy trình dự phòng: lưu log nhập liệu thủ công, gửi cảnh báo tự động tới quản trị HIS và đề xuất cải tiến QR check-in cho lần sau."
+      "1": "Yêu cầu người bệnh ngồi chờ tại khu vực chờ và báo cho bác sĩ biết có trường hợp chưa có mã số hồ sơ.",
+      "2": "Hướng dẫn người bệnh ngồi chờ, đồng thời nhờ điều dưỡng khác hỗ trợ nhập liệu vào hệ thống để rút ngắn thời gian chờ.",
+      "3": "Nhập đầy đủ thông tin thủ công vào hệ thống HIS, kiểm tra trùng lặp hồ sơ, in thẻ khám và thông báo thời gian chờ dự kiến cho người bệnh biết rõ ràng.",
+      "4": "Xác minh chính xác thông tin qua CCCD và thẻ BHYT, cập nhật trạng thái chờ trên bảng thông báo tại phòng khám, đồng thời giải thích nhẹ nhàng cho người bệnh về quy trình tiếp đón để giảm lo lắng.",
+      "5": "Hoàn tất nhập liệu chính xác, chủ động trao đổi với bộ phận lễ tân và bác sĩ để điều phối lịch khám hợp lý, đồng thời đề xuất cải tiến quy trình tiếp đón nhằm giảm thiểu tình trạng thiếu mã số hồ sơ trong tương lai."
     }
   },
   {
@@ -26,15 +26,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nam 68 tuổi khám Phòng khám Nội thần kinh, đã dùng thuốc chống đông warfarin 5mg/ngày trong 3 tháng. Điều dưỡng phát hiện chưa có xét nghiệm INR trong vòng 4 tuần gần nhất khi rà soát tiền sử trên hồ sơ điện tử trước khi vào phòng khám.",
-    "prompt": "Theo bạn, bước can thiệp phù hợp nhất để đảm bảo an toàn dùng thuốc và tuân thủ quy định chuyên môn là gì?",
+    "scenario": "Người bệnh nam 68 tuổi khám Phòng khám Nội thần kinh, đang dùng thuốc chống đông warfarin 5mg/ngày trong 3 tháng. Điều dưỡng phát hiện trên hồ sơ chưa có kết quả xét nghiệm INR trong vòng 4 tuần gần nhất khi rà soát tiền sử trước khi vào phòng khám.",
+    "prompt": "Bạn sẽ can thiệp như thế nào để đảm bảo an toàn dùng thuốc và hỗ trợ bác sĩ trong việc theo dõi người bệnh?",
     "sourceRef": "TT 18/2022 Điều 21, TT 51/2017 Phụ lục IV, SYT v2.0 CV 3120/SYT-NVY Mục 4.3",
     "levels": {
-      "1": "Cho người bệnh vào phòng khám luôn vì bác sĩ sẽ quyết định xét nghiệm sau.",
-      "2": "Ghi chú trên hồ sơ giấy và nhắc bác sĩ kiểm tra INR khi khám xong.",
-      "3": "Thông báo ngay cho bác sĩ chuyên khoa, đề xuất chỉ định xét nghiệm INR trước khi khám và giải thích lý do cho người bệnh.",
-      "4": "Tạm hoãn vào phòng khám, hướng dẫn người bệnh đến khu xét nghiệm lấy máu ngay, cập nhật kết quả INR lên HIS trước khi khám.",
-      "5": "Kích hoạt checklist kiểm soát thuốc chống đông tự động trong HIS, tích hợp cảnh báo INR quá hạn và đề xuất điều chỉnh phác đồ với bác sĩ."
+      "1": "Cho người bệnh vào phòng khám như bình thường, để bác sĩ quyết định việc xét nghiệm sau khi khám xong.",
+      "2": "Ghi chú trên hồ sơ giấy và nhắc bác sĩ kiểm tra kết quả xét nghiệm INR khi khám xong người bệnh.",
+      "3": "Thông báo ngay cho bác sĩ chuyên khoa về việc thiếu kết quả xét nghiệm INR, đề xuất chỉ định xét nghiệm trước khi khám và giải thích ngắn gọn cho người bệnh về lý do cần xét nghiệm.",
+      "4": "Tạm hoãn việc khám, hướng dẫn người bệnh đến khu xét nghiệm lấy mẫu máu ngay, đồng thời cập nhật kết quả lên hệ thống HIS trước khi người bệnh vào khám lại với bác sĩ.",
+      "5": "Chủ động phối hợp với bác sĩ và bộ phận xét nghiệm để theo dõi định kỳ xét nghiệm INR, ghi nhận và đề xuất quy trình rà soát tiền sử thuốc chống đông nhằm nâng cao an toàn sử dụng thuốc tại phòng khám."
     }
   },
   {
@@ -45,15 +45,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nữ 35 tuổi đến Phòng khám Tâm lý lúc 13h20, đã chờ 45 phút do bác sĩ bị chậm giờ. Bà tỏ vẻ bồn chồn, liên tục nhìn đồng hồ và nói 'Tôi chỉ có 1 tiếng nghỉ trưa'. Điều dưỡng ca chiều vừa nhận bàn giao từ ca sáng.",
-    "prompt": "Bạn sẽ làm gì để duy trì sự hài lòng, đảm bảo quyền lợi người bệnh và tuân thủ nguyên tắc giao tiếp y khoa?",
+    "scenario": "Người bệnh nữ 35 tuổi đến Phòng khám Tâm lý lúc 13h20, đã chờ 45 phút do bác sĩ bị trễ giờ. Người bệnh tỏ ra bồn chồn, liên tục nhìn đồng hồ và nói 'Tôi chỉ có 1 tiếng nghỉ trưa'. Điều dưỡng ca chiều vừa nhận bàn giao từ ca sáng.",
+    "prompt": "Bạn sẽ xử lý thế nào để duy trì sự hài lòng và đảm bảo quyền lợi người bệnh trong tình huống này?",
     "sourceRef": "WHO AIDET, SYT v2.0 CV 3120/SYT-NVY Mục 3.2, TT 43/2018 Điều 9",
     "levels": {
-      "1": "Nói 'Bác sĩ đang bận, chị đợi thêm chút nữa' rồi quay đi xử lý việc khác.",
-      "2": "Giới thiệu lại tên mình và ca trực, xin lỗi ngắn gọn, báo thời gian chờ dự kiến mới.",
-      "3": "Giới thiệu rõ vai trò, xin lỗi cụ thể về thời gian chờ, cung cấp nước uống và đề xuất chuyển sang khung giờ chiều nếu khả thi.",
-      "4": "Áp dụng AIDET: chào – giới thiệu – thời gian dự kiến – giải thích lý do – cảm ơn; đồng thời chủ động phối hợp với bác sĩ để ưu tiên trường hợp này.",
-      "5": "Triển khai quy trình 'chờ vượt ngưỡng': kích hoạt thông báo nội bộ, đề xuất điều chỉnh lịch khám linh hoạt và cập nhật phản hồi vào hệ thống cải tiến chất lượng."
+      "1": "Nói ngắn gọn rằng bác sĩ đang bận và yêu cầu người bệnh đợi thêm một chút rồi quay đi làm việc khác.",
+      "2": "Giới thiệu tên và ca trực của mình, xin lỗi người bệnh về sự chậm trễ và thông báo thời gian chờ dự kiến mới một cách ngắn gọn.",
+      "3": "Giới thiệu rõ vai trò, xin lỗi cụ thể về thời gian chờ, cung cấp nước uống và đề xuất người bệnh có thể chuyển sang khung giờ chiều nếu thuận tiện.",
+      "4": "Chủ động trò chuyện, giải thích lý do chậm trễ một cách nhẹ nhàng, đồng thời phối hợp với bác sĩ để ưu tiên khám cho người bệnh nhằm giảm thời gian chờ đợi.",
+      "5": "Kích hoạt thông báo nội bộ để điều phối lịch khám linh hoạt, phối hợp với các bộ phận liên quan để giảm thời gian chờ và ghi nhận phản hồi người bệnh vào hệ thống cải tiến chất lượng phòng khám."
     }
   },
   {
@@ -64,15 +64,15 @@
       "phong_kham"
     ],
     "targetTier": 3,
-    "scenario": "Người bệnh nam 5 tuổi được mẹ đưa đến Phòng khám Nhi, cần siêu âm bụng và xét nghiệm máu. Mẹ lo lắng không biết con có phải nhịn ăn không, và không hiểu rõ quy trình chuyển tuyến nội bộ giữa các khu chức năng.",
-    "prompt": "Là điều dưỡng ngoại trú, bạn sẽ thực hiện tư vấn Teach-Back và hỗ trợ chuyển tuyến như thế nào để đạt chuẩn an toàn và hiệu quả?",
+    "scenario": "Người bệnh nam 5 tuổi được mẹ đưa đến Phòng khám Nhi, cần siêu âm bụng và xét nghiệm máu. Người mẹ lo lắng không biết con có phải nhịn ăn không và chưa rõ quy trình chuyển tuyến nội bộ giữa các khu chức năng.",
+    "prompt": "Bạn sẽ tư vấn và hỗ trợ người mẹ như thế nào để đảm bảo an toàn và thuận tiện trong quá trình khám cho trẻ?",
     "sourceRef": "TT 16/2018 Điều 15, SYT v2.0 CV 3120/SYT-NVY Mục 5.1, WHO Teach-Back",
     "levels": {
-      "1": "Nói chung chung 'con phải nhịn ăn', rồi đưa phiếu siêu âm và xét nghiệm cho mẹ tự đi.",
-      "2": "Giải thích ngắn gọn về nhịn ăn, đưa hướng dẫn viết tay và chỉ đường đến từng khu.",
-      "3": "Dùng ngôn ngữ đơn giản, hỏi lại mẹ 'Chị có thể kể lại giúp em con cần nhịn ăn bao lâu và ở đâu làm xét nghiệm không?', rồi dẫn trực tiếp.",
-      "4": "Áp dụng Teach-Back 2 bước: giải thích – kiểm tra hiểu – điều chỉnh; đồng thời phối hợp với nhân viên cận lâm sàng để xác nhận sẵn sàng đón người bệnh.",
-      "5": "Thiết lập bản đồ quy trình chuyển tuyến tương tác trên màn hình cảm ứng tại quầy, tích hợp cảnh báo KSNK và cập nhật thời gian thực cho người nhà."
+      "1": "Nói chung chung rằng trẻ phải nhịn ăn rồi đưa phiếu siêu âm và xét nghiệm cho mẹ tự đi mà không hướng dẫn thêm.",
+      "2": "Giải thích ngắn gọn về việc nhịn ăn, viết tay hướng dẫn và chỉ đường đến các khu chức năng cho mẹ tham khảo.",
+      "3": "Dùng ngôn ngữ đơn giản để giải thích, hỏi lại mẹ để chắc chắn mẹ hiểu về thời gian nhịn ăn và địa điểm làm xét nghiệm, sau đó dẫn mẹ trực tiếp đến khu xét nghiệm và siêu âm.",
+      "4": "Giải thích rõ ràng, kiểm tra lại sự hiểu biết của mẹ về quy trình và nhịn ăn, đồng thời phối hợp với nhân viên cận lâm sàng để chuẩn bị sẵn sàng đón tiếp người bệnh đúng giờ hẹn.",
+      "5": "Chủ động phối hợp với các bộ phận liên quan để hướng dẫn người nhà chi tiết từng bước trong quy trình chuyển tuyến nội bộ, đồng thời đề xuất cải tiến tài liệu hướng dẫn và biển chỉ dẫn tại phòng khám nhằm hỗ trợ người bệnh và người nhà thuận tiện hơn."
     }
   },
   {
@@ -84,14 +84,14 @@
     ],
     "targetTier": 3,
     "scenario": "Trong ca sáng, điều dưỡng A bàn giao cho điều dưỡng B (ca chiều) về một người bệnh nữ 29 tuổi khám Phòng khám Dị ứng – Miễn dịch lầu 2, đã tiêm test da dị ứng lúc 10h15, cần đọc kết quả lúc 12h30. Tuy nhiên, hồ sơ giấy không ghi rõ loại kháng nguyên và thời điểm tiêm.",
-    "prompt": "Bạn là điều dưỡng ca chiều, sẽ hành động ra sao để đảm bảo tính liên tục chăm sóc và tuân thủ quy trình chuyên môn?",
+    "prompt": "Bạn sẽ xử lý thế nào để đảm bảo chăm sóc liên tục và tuân thủ quy trình chuyên môn trong trường hợp này?",
     "sourceRef": "TT 16/2018 Điều 22, SYT v2.0 CV 3120/SYT-NVY Mục 6.4, TT 20/2021 Điều 10",
     "levels": {
-      "1": "Đọc kết quả theo ký hiệu trên da, ghi vào hồ sơ và báo bác sĩ.",
-      "2": "Liên hệ điều dưỡng A qua điện thoại để hỏi lại thông tin, rồi đọc kết quả.",
-      "3": "Kiểm tra lại nhãn chai kháng nguyên còn lưu tại tủ lạnh, đối chiếu với sổ tiêm và xác minh thời gian tiêm qua camera giám sát khu vực.",
-      "4": "Sử dụng SBAR để báo cáo bác sĩ: tình huống – nền – đánh giá – đề nghị; đồng thời cập nhật đầy đủ vào hồ sơ điện tử và báo cáo KSNK.",
-      "5": "Đề xuất cải tiến quy trình bàn giao test da: bắt buộc chụp ảnh nhãn kháng nguyên + thời gian tiêm vào hệ thống, tích hợp cảnh báo tự động khi thiếu dữ kiện."
+      "1": "Đọc kết quả theo ký hiệu trên da, ghi vào hồ sơ và báo cho bác sĩ mà không kiểm tra thêm thông tin.",
+      "2": "Liên hệ điều dưỡng A qua điện thoại để hỏi lại thông tin về loại kháng nguyên và thời điểm tiêm, sau đó đọc kết quả cho bác sĩ.",
+      "3": "Kiểm tra nhãn chai kháng nguyên còn lưu tại tủ lạnh, đối chiếu với sổ tiêm và hỏi đồng nghiệp ca sáng để xác minh thời gian tiêm chính xác trước khi đọc kết quả.",
+      "4": "Trao đổi trực tiếp với bác sĩ về tình huống, cung cấp đầy đủ thông tin đã xác minh, cập nhật hồ sơ điện tử và báo cáo các vấn đề liên quan đến an toàn người bệnh cho bộ phận quản lý chất lượng phòng khám.",
+      "5": "Đề xuất cải tiến quy trình bàn giao test da dị ứng bằng cách yêu cầu ghi chép đầy đủ loại kháng nguyên và thời gian tiêm, đồng thời xây dựng biểu mẫu bàn giao chuẩn và hướng dẫn nhân viên thực hiện nhằm đảm bảo thông tin chính xác, đầy đủ cho ca tiếp theo."
     }
   },
   {
@@ -102,15 +102,15 @@
       "phong_kham"
     ],
     "targetTier": 1,
-    "scenario": "Người bệnh nữ 45 tuổi, đăng ký khám Phòng khám Da liễu, chờ hơn 40 phút do trễ giờ khám. Bà tỏ vẻ bồn chồn, hỏi liên tục về thời gian chờ và không biết có cần lấy số lại hay không. Không có người nhà đi cùng.",
-    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo trải nghiệm người bệnh và tuân thủ quy trình phòng khám?",
+    "scenario": "Người bệnh nữ 45 tuổi đăng ký khám tại Phòng khám Da liễu, đã chờ hơn 40 phút do bác sĩ trễ giờ khám. Bà tỏ ra sốt ruột, hỏi liên tục về thời gian chờ và không rõ có cần lấy số lại hay không, không có người nhà đi cùng.",
+    "prompt": "Bạn sẽ xử lý thế nào để vừa đảm bảo người bệnh cảm thấy được quan tâm, vừa tuân thủ quy trình phòng khám?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 16/2018 KSNK; TT 20/2021 chất thải y tế",
     "levels": {
-      "1": "Xin lỗi ngắn gọn, nói 'chờ thêm ít phút', rồi quay lại bàn làm việc mà không cập nhật thông tin chờ cho bác sĩ hoặc hệ thống.",
-      "2": "Thông báo rõ thời gian chờ dự kiến, mời người bệnh ngồi khu vực chờ có nước uống, đồng thời ghi chú vào sổ theo dõi chờ của phòng khám.",
-      "3": "Kiểm tra lại danh sách khám, xác nhận lý do trễ, chủ động cập nhật hệ thống quản lý, đồng thời tư vấn sơ bộ về chăm sóc da phù hợp với thời tiết hiện tại.",
-      "4": "Phối hợp với điều dưỡng phòng khám kế bên để hỗ trợ tạm thời, cập nhật thời gian chờ trên bảng điện tử, đồng thời gửi tin nhắn SMS nhắc lịch cho người bệnh tiếp theo.",
-      "5": "Ghi nhận nguyên nhân trễ giờ vào báo cáo vận hành buổi sáng, đề xuất điều chỉnh khung giờ khám linh hoạt theo tải lượng thực tế và cập nhật SOP xử lý chậm trễ trong nhóm điều dưỡng."
+      "1": "Xin lỗi người bệnh ngắn gọn, nói chờ thêm ít phút rồi quay lại làm việc mà không cập nhật tình hình cho bác sĩ hay bộ phận liên quan.",
+      "2": "Thông báo dự kiến thời gian chờ, mời người bệnh ngồi khu vực chờ có nước uống, đồng thời ghi chú vào sổ theo dõi chờ của phòng khám.",
+      "3": "Kiểm tra danh sách khám, xác nhận lý do trễ, báo cáo với bác sĩ và nhân viên tiếp đón, đồng thời tư vấn sơ bộ về chăm sóc da phù hợp thời tiết hiện tại.",
+      "4": "Phối hợp với điều dưỡng phòng khám khác để hỗ trợ giảm tải, chủ động cập nhật tình trạng chờ cho người bệnh, đồng thời điều phối chỗ ngồi thoải mái và giải thích rõ ràng thời gian dự kiến.",
+      "5": "Ghi nhận nguyên nhân trễ giờ vào báo cáo vận hành, đề xuất điều chỉnh khung giờ khám linh hoạt theo tải lượng thực tế và chia sẻ kinh nghiệm xử lý trễ giờ trong cuộc họp giao ban điều dưỡng."
     }
   },
   {
@@ -121,15 +121,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nam 62 tuổi vừa khám xong Phòng khám Nội thần kinh, được kê đơn thuốc chống co giật và thuốc an thần. Bác sĩ yêu cầu bạn hướng dẫn lại cách dùng thuốc bằng phương pháp Teach-Back trước khi ra về.",
-    "prompt": "Bạn sẽ thực hiện hướng dẫn sử dụng thuốc theo phương pháp Teach-Back như thế nào để đảm bảo người bệnh hiểu đúng và an toàn?",
+    "scenario": "Người bệnh nam 62 tuổi vừa khám xong tại Phòng khám Nội thần kinh, được kê đơn thuốc chống co giật và thuốc an thần. Bác sĩ yêu cầu bạn hướng dẫn lại cách dùng thuốc trước khi người bệnh ra về.",
+    "prompt": "Bạn sẽ hướng dẫn sử dụng thuốc thế nào để đảm bảo người bệnh hiểu đúng và dùng thuốc an toàn?",
     "sourceRef": "TT 18/2022 BHYT; SYT TP.HCM v2.0 CV 3120/SYT-NVY; WHO Teach-Back",
     "levels": {
-      "1": "Đọc to toa thuốc, hỏi 'anh hiểu chưa?', sau đó đưa người bệnh về mà không kiểm tra lại sự hiểu biết.",
-      "2": "Dùng ngôn ngữ đơn giản, giải thích từng loại thuốc, liều lượng, thời điểm uống và yêu cầu người bệnh nhắc lại một phần nội dung.",
-      "3": "Hỏi người bệnh tự kể lại cách dùng thuốc theo thứ tự, kiểm tra sự chính xác, bổ sung nếu thiếu và ghi chú vào hồ sơ điện tử về mức độ hiểu.",
-      "4": "Sử dụng tờ rơi chuẩn hóa có hình ảnh minh họa, kết hợp hỏi mở để phát hiện nhầm lẫn tiềm ẩn, đồng thời gửi tin nhắn nhắc dùng thuốc qua Zalo theo consent.",
-      "5": "Thiết kế checklist Teach-Back riêng cho nhóm thuốc thần kinh, tích hợp vào hệ thống HIS, đào tạo lại đồng nghiệp và đánh giá định kỳ tỷ lệ thành công hướng dẫn."
+      "1": "Đọc to toa thuốc cho người bệnh nghe rồi hỏi 'anh hiểu chưa?' mà không kiểm tra lại sự hiểu biết của người bệnh.",
+      "2": "Giải thích bằng ngôn ngữ đơn giản từng loại thuốc, liều lượng, thời điểm uống và yêu cầu người bệnh nhắc lại một phần nội dung.",
+      "3": "Yêu cầu người bệnh kể lại cách dùng thuốc theo thứ tự, kiểm tra sự chính xác, bổ sung nếu thiếu và ghi chú mức độ hiểu vào hồ sơ giấy hoặc sổ theo dõi.",
+      "4": "Sử dụng tờ hướng dẫn có hình ảnh minh họa, kết hợp hỏi mở để phát hiện nhầm lẫn, đồng thời nhắc người bệnh gọi điện khi có thắc mắc hoặc phản ứng bất thường.",
+      "5": "Chia sẻ kinh nghiệm hướng dẫn thuốc an thần trong giao ban, đề xuất chuẩn hóa tài liệu hướng dẫn và phối hợp đào tạo đồng nghiệp để nâng cao hiệu quả tư vấn."
     }
   },
   {
@@ -216,15 +216,15 @@
       "phong_kham"
     ],
     "targetTier": 1,
-    "scenario": "Người bệnh nữ 42 tuổi đến Phòng khám Da liễu chờ khám từ 7h30, đến 9h15 vẫn chưa được gọi. Bà ngồi ghế chờ, mặt mệt, hỏi điều dưỡng đã đến lượt chưa. Hệ thống đặt lịch cho thấy bác sĩ đang xử lý ca cấp cứu tại phòng. Không có thông báo cập nhật nào cho người bệnh.",
-    "prompt": "Bạn sẽ làm gì tiếp theo để đảm bảo trải nghiệm an toàn và tôn trọng người bệnh?",
+    "scenario": "Người bệnh nữ 42 tuổi đến Phòng khám Da liễu từ 7h30, đến 9h15 vẫn chưa được gọi khám. Bà ngồi ghế chờ, mặt mệt, hỏi điều dưỡng đã đến lượt chưa. Bác sĩ đang xử lý ca cấp cứu nên chưa thể tiếp nhận. Người bệnh không được thông báo cập nhật.",
+    "prompt": "Bạn sẽ xử lý thế nào để đảm bảo người bệnh cảm thấy được tôn trọng và an toàn trong khi chờ đợi?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY, TT 16/2018 Khoản 3 Điều 5, WHO AIDET nguyên tắc 'Acknowledge'",
     "levels": {
-      "1": "Đưa cho người bệnh tờ rơi về quy trình khám và đề nghị chờ thêm vì bác sĩ bận; không giải thích rõ nguyên nhân hay thời gian dự kiến.",
-      "2": "Thông báo ngắn: 'Bác sĩ đang xử lý ca cấp cứu, xin quý khách đợi thêm khoảng 20 phút'; rồi quay lại bàn làm việc mà không kiểm tra lại.",
-      "3": "Tiếp cận nhẹ nhàng, xác nhận tên và mã số khám, thông báo rõ lý do chậm, ước lượng thời gian chờ, mời uống nước và hỏi nhu cầu hỗ trợ cá nhân.",
-      "4": "Ghi nhận tình trạng mệt mỏi của người bệnh, chủ động liên hệ bác sĩ để cập nhật tiến độ, đồng thời bố trí ghế nghỉ riêng nếu cần và cập nhật bảng điện tử.",
-      "5": "Ghi chép sự việc vào sổ theo dõi chất lượng dịch vụ, đề xuất cải tiến bảng thông báo tự động tích hợp SMS nhắc khi trễ >15 phút và đào tạo lại quy trình truyền thông chờ khám."
+      "1": "Đưa người bệnh tờ rơi về quy trình khám và bảo chờ thêm vì bác sĩ bận mà không giải thích rõ nguyên nhân hay thời gian dự kiến.",
+      "2": "Thông báo ngắn gọn bác sĩ đang xử lý ca cấp cứu và đề nghị người bệnh đợi thêm khoảng 20 phút rồi quay lại làm việc mà không kiểm tra thêm.",
+      "3": "Tiếp cận nhẹ nhàng, xác nhận tên và mã số khám, thông báo rõ lý do chậm, ước lượng thời gian chờ, mời người bệnh uống nước và hỏi xem có cần hỗ trợ gì không.",
+      "4": "Ghi nhận tình trạng mệt mỏi của người bệnh, liên hệ bác sĩ để cập nhật tiến độ, bố trí ghế nghỉ riêng nếu cần và thông báo liên tục cho người bệnh về tình hình khám.",
+      "5": "Ghi chép sự việc vào sổ theo dõi chất lượng dịch vụ, đề xuất cải tiến quy trình thông báo chậm trễ cho người bệnh và chia sẻ kinh nghiệm xử lý trong cuộc họp giao ban điều dưỡng."
     }
   },
   {
@@ -235,15 +235,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nam 68 tuổi vừa khám xong tại Phòng khám Nội thần kinh, được kê đơn thuốc chống động kinh mới. Bạn cần thực hiện tư vấn dùng thuốc theo phương pháp Teach-Back trước khi người bệnh rời phòng khám.",
-    "prompt": "Làm thế nào bạn đảm bảo người bệnh hiểu đúng cách dùng thuốc và phát hiện sớm tác dụng phụ?",
+    "scenario": "Người bệnh nam 68 tuổi vừa khám xong tại Phòng khám Nội thần kinh, được kê đơn thuốc chống động kinh mới. Bạn cần tư vấn cách dùng thuốc và cảnh báo tác dụng phụ trước khi người bệnh ra về.",
+    "prompt": "Bạn sẽ làm thế nào để đảm bảo người bệnh hiểu đúng cách dùng thuốc và nhận biết sớm các dấu hiệu cần báo?",
     "sourceRef": "TT 18/2022 Điều 12, SYT v2.0 CV 3120/SYT-NVY Mục IV.3.2, Benner 'Novice to Expert' Stage 2",
     "levels": {
-      "1": "Đọc to toa thuốc, nói chung chung 'uống đúng giờ', sau đó đưa người bệnh ra cửa mà không kiểm tra lại hiểu biết.",
-      "2": "Hỏi 'Anh có hiểu cách uống không?', nếu người bệnh gật đầu thì coi như xong, không yêu cầu diễn đạt lại.",
-      "3": "Yêu cầu người bệnh mô tả lại liều, thời điểm, cách uống và dấu hiệu cần báo ngay; bổ sung bằng hình ảnh minh họa trên tờ hướng dẫn chuẩn.",
-      "4": "Kết hợp hỏi mở và đóng, kiểm tra cả hiểu biết về tương tác thuốc, ghi chú vào hồ sơ điện tử mức độ hiểu và hỗ trợ cần thiết.",
-      "5": "Thiết kế bộ câu hỏi Teach-Back chuẩn hóa theo từng nhóm thuốc thần kinh, tích hợp vào phần mềm quản lý khám chữa bệnh và đánh giá định kỳ hiệu quả đào tạo."
+      "1": "Đọc toa thuốc to, nói chung chung 'uống đúng giờ' rồi cho người bệnh ra về mà không kiểm tra hiểu biết hay cảnh báo thêm.",
+      "2": "Hỏi người bệnh có hiểu cách uống không, nếu người bệnh gật đầu thì coi như xong mà không yêu cầu diễn đạt lại hay giải thích thêm.",
+      "3": "Yêu cầu người bệnh mô tả lại liều, thời điểm và cách uống, đồng thời giải thích dấu hiệu tác dụng phụ cần báo ngay và cung cấp tờ hướng dẫn có hình ảnh minh họa.",
+      "4": "Kết hợp hỏi mở và hỏi đóng để kiểm tra hiểu biết về tương tác thuốc, ghi chú mức độ hiểu vào hồ sơ giấy, đồng thời đề nghị người bệnh gọi điện khi có dấu hiệu bất thường.",
+      "5": "Chia sẻ bộ câu hỏi tư vấn thuốc chống động kinh trong nhóm điều dưỡng, đề xuất xây dựng tài liệu hướng dẫn chuẩn và tổ chức đào tạo nâng cao kỹ năng tư vấn."
     }
   },
   {
@@ -254,15 +254,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nữ 35 tuổi đến Phòng khám Dị ứng - Miễn dịch lầu 2 với phiếu chỉ định xét nghiệm IgE đặc hiệu. Bạn phát hiện trong hồ sơ điện tử có tiền sử dị ứng penicillin mức độ nặng (phù mạch, khó thở) nhưng không được ghi chú nổi bật ở trang đầu.",
-    "prompt": "Bạn sẽ xử lý thông tin dị ứng này như thế nào để đảm bảo an toàn trước khi chuyển người bệnh đi lấy máu?",
+    "scenario": "Người bệnh nữ 35 tuổi đến Phòng khám Dị ứng - Miễn dịch lầu 2 với phiếu chỉ định xét nghiệm IgE đặc hiệu. Bạn phát hiện hồ sơ có tiền sử dị ứng penicillin nặng (phù mạch, khó thở) nhưng không được ghi chú nổi bật ở trang đầu hồ sơ giấy.",
+    "prompt": "Bạn sẽ xử lý thông tin dị ứng này thế nào để đảm bảo an toàn trước khi người bệnh được lấy máu xét nghiệm?",
     "sourceRef": "QĐ 130/2019/BYT Điều 19, TT 20/2021 Điều 7, SYT v2.0 CV 3120/SYT-NVY Mục III.2.1",
     "levels": {
-      "1": "Không làm gì thêm vì xét nghiệm không liên quan đến penicillin, chỉ đưa người bệnh xuống khoa Xét nghiệm theo đúng phiếu.",
-      "2": "Nhắc người bệnh nhớ nói với kỹ thuật viên là mình dị ứng penicillin, nhưng không ghi chú hoặc cảnh báo trên hệ thống.",
-      "3": "Ghi chú rõ ràng 'DỊ ỨNG PENICILLIN – PHÙ MẠCH' vào hồ sơ điện tử, dán nhãn cảnh báo màu cam trên phiếu xét nghiệm và thông báo trực tiếp kỹ thuật viên.",
-      "4": "Kích hoạt cảnh báo tự động trên hệ thống HIS khi có xét nghiệm dị ứng, đồng thời gửi tin nhắn nhắc kỹ thuật viên qua nền tảng nội bộ.",
-      "5": "Đề xuất cập nhật quy trình rà soát dị ứng bắt buộc trước mỗi lần chuyển tuyến trong hệ thống HIS và xây dựng checklist kiểm tra an toàn cho tất cả phòng khám độc lập."
+      "1": "Không làm gì thêm vì xét nghiệm không liên quan đến penicillin, chỉ hướng dẫn người bệnh xuống khoa Xét nghiệm theo phiếu chỉ định.",
+      "2": "Nhắc người bệnh nhớ nói với kỹ thuật viên về tiền sử dị ứng penicillin nhưng không ghi chú hay thông báo thêm cho nhân viên lấy mẫu.",
+      "3": "Ghi chú rõ ràng tiền sử dị ứng nặng trên hồ sơ giấy, dán nhãn cảnh báo màu cam trên phiếu xét nghiệm và thông báo trực tiếp cho nhân viên lấy mẫu máu biết để chú ý.",
+      "4": "Kiểm tra hồ sơ kỹ, báo cáo cho bác sĩ và kỹ thuật viên, đồng thời bố trí lấy mẫu tại khu vực riêng nếu cần để đảm bảo an toàn cho người bệnh.",
+      "5": "Ghi nhận sự việc trong sổ theo dõi an toàn, đề xuất xây dựng quy trình rà soát dị ứng trước khi lấy mẫu xét nghiệm và chia sẻ kinh nghiệm trong cuộc họp giao ban điều dưỡng."
     }
   },
   {
@@ -279,9 +279,9 @@
     "levels": {
       "1": "Ghi tên 3 người bệnh vào sổ tay, nói chung chung 'còn đang chờ', không nêu tình trạng cụ thể hay ưu tiên.",
       "2": "Nói miệng với điều dưỡng ca chiều: 'Có 3 người chờ ở Tâm lý, một em học sinh hơi căng thẳng', không ghi chép hoặc xác nhận lại.",
-      "3": "Dùng mẫu SBAR viết tóm tắt: Tình trạng – Bối cảnh – Đánh giá – Đề xuất; đọc lại cùng người nhận bàn giao và ký xác nhận.",
-      "4": "Kèm theo bản in hồ sơ ngắn hạn, cập nhật trạng thái cảm xúc người bệnh, đề xuất can thiệp tạm thời và phân công rõ người chịu trách nhiệm theo dõi.",
-      "5": "Xây dựng quy trình bàn giao điện tử tích hợp cảnh báo tự động khi có người bệnh tâm lý chờ >45 phút, kèm báo cáo tự động gửi trưởng khoa hàng ngày."
+      "3": "Viết tóm tắt tình trạng từng người bệnh, đặc biệt lưu ý người bệnh nam 17 tuổi có biểu hiện lo âu, đọc lại cùng điều dưỡng ca chiều và ghi nhận xác nhận bàn giao.",
+      "4": "Kèm theo bản tóm tắt hồ sơ ngắn hạn, cập nhật trạng thái cảm xúc người bệnh, đề xuất can thiệp tạm thời và phân công rõ người chịu trách nhiệm theo dõi trong ca chiều.",
+      "5": "Chủ động bàn giao trực tiếp, cung cấp đầy đủ thông tin chi tiết về từng người bệnh, đặc biệt người bệnh có biểu hiện lo âu cấp tính, đồng thời đề xuất cải tiến quy trình bàn giao để nâng cao an toàn và liên tục chăm sóc."
     }
   },
   {
@@ -316,10 +316,10 @@
     "sourceRef": "TT 20/2021 Điều 12, TT 16/2018 Điều 10, SYT v2.0 CV 3120/SYT-NVY Mục III.3.2",
     "levels": {
       "1": "Chuyển 2 túi sang thùng đúng màu ở cuối hành lang mà không kiểm tra nội dung hoặc báo cáo sự việc.",
-      "2": "Đeo găng, đổ hết vào thùng màu vàng chung, dán nhãn lại và không lưu hồ sơ vì cho rằng 'chỉ là nhỏ'.",
-      "3": "Phân loại lại đúng theo quy định, khử khuẩn bề mặt nơi đặt sai, ghi sự việc vào sổ kiểm tra KSNK và báo trưởng khoa TMH.",
-      "4": "Lập biên bản vi phạm, chụp ảnh minh chứng, gửi báo cáo liên khoa tới KSNK và Quản lý chất thải, đề xuất giám sát định kỳ khu vực chờ.",
-      "5": "Thiết kế quy trình kiểm tra chất thải y tế tại khu vực chờ khám theo chu kỳ 2 lần/ngày, tích hợp vào hệ thống giám sát chất lượng và đào tạo lại toàn bộ nhân sự ngoại trú theo mô hình PDCA."
+      "2": "Đeo găng tay, đổ hết vào thùng màu vàng chung, dán nhãn lại và không ghi nhận sự việc vì cho rằng 'chỉ là nhỏ'.",
+      "3": "Phân loại lại đúng theo quy định, khử khuẩn bề mặt nơi đặt sai, ghi sự việc vào sổ kiểm tra vệ sinh và báo trưởng khoa TMH để theo dõi.",
+      "4": "Lập biên bản vi phạm, chụp ảnh minh chứng, gửi báo cáo liên khoa tới bộ phận kiểm soát nhiễm khuẩn và quản lý chất thải, đề xuất giám sát định kỳ khu vực chờ.",
+      "5": "Đề xuất xây dựng quy trình kiểm tra chất thải y tế tại khu vực chờ khám theo chu kỳ 2 lần/ngày, tổ chức đào tạo lại nhân viên và phối hợp quản lý chất thải để nâng cao an toàn chung."
     }
   },
   {
@@ -349,15 +349,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nam 68 tuổi vừa khám xong tại Phòng khám Nội thần kinh, được kê thuốc rivastigmine. Bạn thực hiện tư vấn dùng thuốc theo phương pháp Teach-Back. Ông lặp lại đúng liều lượng nhưng nhầm cách uống: 'Uống lúc đói, mỗi sáng một viên' — trong khi hướng dẫn là uống sau ăn để giảm buồn nôn.",
+    "scenario": "Người bệnh nam 68 tuổi vừa khám xong tại Phòng khám Nội thần kinh, được kê thuốc rivastigmine. Bạn tư vấn dùng thuốc, ông lặp lại đúng liều lượng nhưng nhầm cách uống: 'Uống lúc đói, mỗi sáng một viên' — trong khi hướng dẫn là uống sau ăn để giảm buồn nôn.",
     "prompt": "Bạn sẽ điều chỉnh tư vấn như thế nào để đảm bảo người bệnh hiểu và thực hiện đúng?",
     "sourceRef": "TT 18/2022 Điều 21; SYT v2.0 CV 3120/SYT-NVY Mục 4.3; Benner 'Novice to Expert' Stage 2",
     "levels": {
       "1": "Sửa ngay bằng cách nói 'không đúng, phải uống sau ăn', rồi chuyển sang người bệnh kế tiếp.",
-      "2": "Nhắc lại hướng dẫn, yêu cầu ông mô tả lại cách uống lần hai, sau đó kiểm tra phản ứng phụ cần theo dõi.",
-      "3": "Dùng hình ảnh minh họa trên tờ hướng dẫn BHYT kèm ghi chú tay 'sau ăn', hỏi ông chọn thời điểm cụ thể trong ngày để uống.",
-      "4": "Kết hợp Teach-Back với mô phỏng: đưa vỉ thuốc giả, cùng ông diễn tập mở vỉ – lấy viên – uống với cốc nước sau bữa sáng.",
-      "5": "Thiết kế bộ thẻ minh họa đa ngôn ngữ cho nhóm thuốc thần kinh phổ biến, tích hợp vào quy trình tư vấn chuẩn phòng khám."
+      "2": "Nhắc lại hướng dẫn, yêu cầu ông mô tả lại cách uống lần hai, đồng thời hỏi thêm về các dấu hiệu phản ứng phụ cần theo dõi.",
+      "3": "Dùng hình ảnh minh họa trên tờ hướng dẫn thuốc kèm ghi chú tay 'uống sau ăn', hỏi ông chọn thời điểm cụ thể trong ngày để uống thuốc.",
+      "4": "Hướng dẫn kết hợp thực hành: cùng ông mở vỉ thuốc giả, lấy viên, uống với cốc nước sau bữa sáng để tăng hiểu biết và ghi nhớ.",
+      "5": "Đề xuất chuẩn bị bộ thẻ minh họa đa ngôn ngữ cho nhóm thuốc thần kinh phổ biến, áp dụng trong tư vấn để nâng cao hiệu quả truyền đạt cho người bệnh."
     }
   },
   {
@@ -368,15 +368,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Trước khi chuyển người bệnh nam 35 tuổi tới X-quang, bạn rà soát hồ sơ thấy có ghi 'dị ứng penicillin' nhưng không rõ mức độ. Người bệnh khẳng định từng bị phát ban nhẹ khi dùng amoxicillin năm 2020, không cần cấp cứu. Không có chỉ định chụp có cản quang.",
+    "scenario": "Trước khi chuyển người bệnh nam 35 tuổi tới X-quang, bạn rà soát hồ sơ thấy ghi 'dị ứng penicillin' nhưng không rõ mức độ. Người bệnh cho biết từng bị phát ban nhẹ khi dùng amoxicillin năm 2020, không cần cấp cứu. Không có chỉ định chụp có cản quang.",
     "prompt": "Bạn sẽ xử lý thông tin dị ứng này như thế nào trước khi chuyển người bệnh?",
     "sourceRef": "TT 16/2018 Điều 19; QĐ 130 Mục III.2; SYT v2.0 CV 3120/SYT-NVY Phụ lục 7",
     "levels": {
       "1": "Không ghi chú gì thêm vì không liên quan đến X-quang, chỉ dán nhãn 'đã kiểm tra dị ứng' trên phiếu chuyển.",
-      "2": "Ghi rõ 'dị ứng penicillin (phát ban nhẹ, năm 2020)' vào phiếu chuyển và nhắc kỹ thuật viên X-quang biết.",
-      "3": "Xác minh lại mức độ dị ứng bằng bảng đánh giá WHO/ISMP, ghi kết quả vào phần ghi chú y khoa điện tử.",
-      "4": "Đánh dấu cảnh báo dị ứng trên hệ thống HIS, gửi thông báo tự động đến kỹ thuật viên X-quang và điều dưỡng khu cận lâm sàng.",
-      "5": "Đề xuất cập nhật biểu mẫu khai thác tiền sử dị ứng theo tiêu chuẩn quốc gia, tích hợp thành phần đánh giá mức độ nghiêm trọng vào phần mềm quản lý khám chữa bệnh."
+      "2": "Ghi rõ 'dị ứng penicillin (phát ban nhẹ, năm 2020)' vào phiếu chuyển và nhắc kỹ thuật viên X-quang biết để lưu ý.",
+      "3": "Xác minh lại mức độ dị ứng qua trao đổi trực tiếp với người bệnh, ghi kết quả vào phần ghi chú y khoa trong hồ sơ giấy và sổ tay điều dưỡng.",
+      "4": "Thông báo trực tiếp cho kỹ thuật viên X-quang và điều dưỡng khu cận lâm sàng về tiền sử dị ứng, đồng thời theo dõi người bệnh trong quá trình chụp.",
+      "5": "Đề xuất hoàn thiện biểu mẫu khai thác tiền sử dị ứng chi tiết hơn, phối hợp với bộ phận quản lý hồ sơ để cập nhật và nâng cao an toàn người bệnh."
     }
   },
   {
@@ -392,10 +392,10 @@
     "sourceRef": "TT 18/2022 Điều 28; QĐ 130 Phụ lục 3; SYT v2.0 CV 3120/SYT-NVY Mục 5.1",
     "levels": {
       "1": "Nói vắn tắt 'có người bệnh Tâm lý chưa thanh toán BHYT', không ghi chép, không nhắc lại chi tiết hồ sơ.",
-      "2": "Ghi rõ tên, mã số, chẩn đoán, lý do chưa thanh toán và hướng dẫn người bệnh mang giấy chuyển viện đến trước 13h00.",
-      "3": "Bàn giao qua SBAR: Tình huống (chưa thanh toán), nền tảng (thiếu giấy chuyển), đánh giá (nguy cơ không được duyệt chi trả), khuyến nghị (gọi lại nhắc người bệnh).",
-      "4": "Cập nhật trạng thái hồ sơ trong hệ thống: 'Chờ bổ sung giấy chuyển – cần hỗ trợ từ DVKT', gửi thông báo nội bộ cho điều dưỡng ca chiều và bộ phận DVKT.",
-      "5": "Phối hợp với DVKT xây dựng checklist kiểm tra hồ sơ BHYT tự động trước khi hoàn tất khám, tích hợp cảnh báo sớm khi thiếu giấy tờ."
+      "2": "Ghi rõ tên, mã số, chẩn đoán, lý do chưa thanh toán và hướng dẫn người bệnh mang giấy chuyển viện đến trước 13h00 để hoàn tất thủ tục.",
+      "3": "Bàn giao bằng văn bản tóm tắt tình trạng người bệnh, lý do chưa thanh toán và nhắc điều dưỡng ca chiều theo dõi, hỗ trợ người bệnh khi cần.",
+      "4": "Cập nhật trạng thái hồ sơ trong sổ tay hoặc bảng theo dõi, thông báo nội bộ cho điều dưỡng ca chiều và bộ phận dịch vụ kỹ thuật để phối hợp xử lý kịp thời.",
+      "5": "Phối hợp với bộ phận dịch vụ kỹ thuật xây dựng checklist kiểm tra hồ sơ BHYT trước khi hoàn tất khám, đề xuất cải tiến quy trình để giảm thiểu thiếu sót giấy tờ."
     }
   },
   {
@@ -406,15 +406,15 @@
       "phong_kham"
     ],
     "targetTier": 3,
-    "scenario": "Người bệnh nữ 5 tháng tuổi được chuyển từ Phòng khám Nhi sang khu siêu âm bụng. Khi bạn chuẩn bị đưa bé đi, mẹ phát hiện quên mang theo thẻ BHYT bản cứng và không nhớ mã số thẻ. Hệ thống HIS hiển thị thông tin BHYT đầy đủ nhưng chưa xác thực thẻ vật lý theo quy định TT 18/2022.",
-    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo quyền lợi người bệnh và tuân thủ quy trình?",
+    "scenario": "Bệnh nhi 5 tháng tuổi được chuyển từ phòng khám Nhi sang khu siêu âm bụng. Khi chuẩn bị đưa bé đi, mẹ phát hiện quên mang thẻ BHYT bản cứng và không nhớ mã số thẻ. Hệ thống HIS có thông tin BHYT nhưng chưa có xác nhận thẻ vật lý.",
+    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo quyền lợi người bệnh và tuân thủ quy trình phòng khám?",
     "sourceRef": "TT 18/2022 Điều 15; SYT v2.0 CV 3120/SYT-NVY Mục 3.4; TT 20/2021 Điều 12",
     "levels": {
-      "1": "Yêu cầu mẹ quay về nhà lấy thẻ, hoãn siêu âm đến khi có đầy đủ, không hỗ trợ giải pháp thay thế.",
-      "2": "In thông tin BHYT từ hệ thống HIS, ký xác nhận 'đã kiểm tra dữ liệu', gửi kèm phiếu siêu âm cho kỹ thuật viên.",
-      "3": "Gọi điện xác minh thông tin thẻ với cơ quan BHXH qua số hotline, ghi biên bản xác nhận tạm thời và lưu vào hồ sơ điện tử.",
-      "4": "Áp dụng quy trình 'xác thực BHYT linh hoạt': nhập mã thẻ từ app VssID, chụp màn hình xác nhận, in kèm phiếu siêu âm và có chữ ký xác nhận của điều dưỡng.",
-      "5": "Đề xuất tích hợp API xác thực thẻ BHYT thời gian thực vào hệ thống HIS, giảm thiểu thủ tục giấy tờ cho người bệnh nhi."
+      "1": "Yêu cầu mẹ quay về nhà lấy thẻ BHYT rồi mới thực hiện siêu âm, không hỗ trợ thêm giải pháp nào.",
+      "2": "In thông tin BHYT từ hệ thống HIS, ký xác nhận đã kiểm tra dữ liệu và gửi kèm phiếu siêu âm cho kỹ thuật viên thực hiện.",
+      "3": "Liên hệ qua điện thoại với cơ quan BHXH để xác minh thông tin thẻ, lập biên bản xác nhận tạm thời và lưu vào hồ sơ bệnh án điện tử.",
+      "4": "Hướng dẫn mẹ sử dụng ứng dụng VssID để nhập mã thẻ, chụp màn hình xác nhận, in kèm phiếu siêu âm và ghi nhận chữ ký xác nhận của điều dưỡng.",
+      "5": "Chủ động đề xuất với bộ phận quản lý phòng khám xây dựng quy trình xác thực BHYT linh hoạt, giảm thủ tục giấy tờ cho người bệnh nhi trong tương lai."
     }
   },
   {
@@ -444,15 +444,15 @@
       "phong_kham"
     ],
     "targetTier": 1,
-    "scenario": "Người bệnh nữ 42 tuổi đến Phòng khám Da liễu lúc 7h45, đặt lịch trước nhưng chưa được gọi khám sau 50 phút. Bà ngồi ghế chờ, tỏ vẻ bồn chồn, hỏi liên tục điều dưỡng về thời gian chờ. Không có hồ sơ dị ứng, chưa thực hiện rà soát tiền sử dùng thuốc gần đây.",
-    "prompt": "Bạn sẽ làm gì tiếp theo để đảm bảo an toàn và trải nghiệm người bệnh?",
+    "scenario": "Người bệnh nữ 42 tuổi đến phòng khám Da liễu lúc 7h45, đã đặt lịch trước nhưng sau 50 phút vẫn chưa được gọi khám. Bà ngồi chờ, tỏ vẻ sốt ruột và hỏi liên tục điều dưỡng về thời gian chờ. Hồ sơ không có thông tin dị ứng hoặc tiền sử dùng thuốc gần đây.",
+    "prompt": "Bạn sẽ làm gì tiếp theo để đảm bảo an toàn và trải nghiệm người bệnh tại phòng khám?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 16/2018 KSNK; TT 20/2021 chất thải y tế",
     "levels": {
-      "1": "Ghi chú thời gian chờ vào sổ tay cá nhân rồi tiếp tục xử lý ca khác mà không thông báo cho người bệnh hay bác sĩ phụ trách.",
-      "2": "Nhắc lại giờ hẹn với người bệnh, kiểm tra danh sách chờ trên hệ thống, sau đó báo bác sĩ trưởng khoa biết có trường hợp chờ lâu.",
-      "3": "Giới thiệu ngắn về quy trình khám, cập nhật thời gian chờ thực tế, kiểm tra nhanh tiền sử dị ứng qua phiếu khai thác, đồng thời gửi tin nhắn nhắc bác sĩ.",
-      "4": "Áp dụng AIDET: chào – giải thích lý do chậm – dự báo thời gian còn lại – cảm ơn – cảm ơn lần nữa; đồng thời hoàn tất rà soát dị ứng và ghi nhận vào hồ sơ điện tử.",
-      "5": "Gửi cảnh báo tự động qua hệ thống quản lý phòng khám khi chờ >45 phút, kích hoạt quy trình hỗ trợ ưu tiên, đồng thời cập nhật dữ liệu vào báo cáo cải tiến chất lượng hàng tuần."
+      "1": "Ghi lại thời gian chờ trong sổ tay cá nhân rồi tiếp tục xử lý ca khác mà không thông báo cho người bệnh hay bác sĩ.",
+      "2": "Nhắc lại giờ hẹn với người bệnh, kiểm tra danh sách chờ trên hệ thống và báo bác sĩ trưởng khoa về trường hợp chờ lâu.",
+      "3": "Giải thích ngắn gọn quy trình khám, cập nhật thời gian chờ dự kiến, rà soát nhanh tiền sử dị ứng qua phiếu khai thác và báo bác sĩ phụ trách.",
+      "4": "Chào hỏi người bệnh, giải thích lý do chậm trễ, dự báo thời gian chờ còn lại, cảm ơn bệnh nhân kiên nhẫn và hoàn tất rà soát dị ứng, ghi nhận vào hồ sơ điện tử.",
+      "5": "Điều phối lại ghế chờ, phối hợp với bộ phận khám ưu tiên người bệnh chờ lâu, đồng thời ghi nhận tình trạng và đề xuất cải tiến quy trình trong cuộc họp giao ban."
     }
   },
   {
@@ -463,15 +463,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nam 68 tuổi sau khám Phòng khám Nội thần kinh được chỉ định chụp MRI não. Ông mang thẻ BHYT nhưng không rõ loại thẻ, không có giấy chuyển viện. Nhân viên quầy thu ngân từ chối thanh toán do thiếu giấy tờ theo TT 18/2022.",
-    "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo quyền lợi BHYT và không làm gián đoạn cận lâm sàng?",
+    "scenario": "Người bệnh nam 68 tuổi sau khám Nội thần kinh được chỉ định chụp MRI não. Ông có thẻ BHYT nhưng không rõ loại thẻ và không có giấy chuyển viện. Thu ngân từ chối thanh toán do thiếu giấy tờ cần thiết.",
+    "prompt": "Bạn sẽ xử lý tình huống này thế nào để đảm bảo quyền lợi BHYT và không làm gián đoạn cận lâm sàng cho người bệnh?",
     "sourceRef": "TT 18/2022 BYT; QĐ 130/2022; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
-      "1": "Yêu cầu người bệnh về nhà lấy giấy chuyển viện rồi quay lại, không hỗ trợ thêm thông tin nào về thủ tục.",
-      "2": "Hướng dẫn người bệnh gọi điện cho cơ sở đăng ký ban đầu để xin giấy chuyển viện trong ngày, đồng thời giữ phiếu chỉ định.",
-      "3": "Kiểm tra lại mã thẻ BHYT trên hệ thống, xác minh mức hưởng, sau đó liên hệ trực tiếp phòng KHTC bệnh viện để xử lý ngoại lệ theo QĐ 130.",
-      "4": "Áp dụng quy trình 'hỗ trợ hành chính tích hợp': xác minh thẻ, lập biên bản ngoại lệ, đề xuất thanh toán tạm ứng và hoàn tất sau 48h theo hướng dẫn SYT TP.HCM v2.0.",
-      "5": "Tích hợp kiểm tra tự động mã thẻ và loại hình khám vào phần mềm đăng ký, đồng thời xây dựng checklist kiểm tra BHYT trước khi bác sĩ ký chỉ định cận lâm sàng."
+      "1": "Yêu cầu người bệnh về nhà lấy giấy chuyển viện rồi quay lại làm thủ tục, không hỗ trợ thêm thông tin nào.",
+      "2": "Hướng dẫn người bệnh gọi điện cho cơ sở đăng ký ban đầu để xin giấy chuyển viện trong ngày, đồng thời giữ phiếu chỉ định cận lâm sàng.",
+      "3": "Kiểm tra lại mã thẻ BHYT trên hệ thống, xác minh mức hưởng, liên hệ phòng kế hoạch tài chính để xin hướng dẫn xử lý trường hợp ngoại lệ.",
+      "4": "Lập biên bản sự việc, đề xuất tạm ứng chi phí cận lâm sàng cho người bệnh và hoàn tất thủ tục thanh toán sau khi có giấy chuyển viện đầy đủ.",
+      "5": "Chủ động đề xuất xây dựng checklist kiểm tra BHYT và giấy tờ liên quan trước khi bác sĩ ký chỉ định cận lâm sàng để tránh gián đoạn cho người bệnh."
     }
   },
   {
@@ -482,15 +482,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nữ 35 tuổi đến Phòng khám Tâm lý với triệu chứng lo âu kéo dài. Sau khám, bác sĩ kê đơn thuốc an thần và yêu cầu điều dưỡng thực hiện tư vấn Teach-Back. Người bệnh nói 'dạ hiểu' nhưng không lặp lại được cách dùng và thời điểm uống thuốc.",
-    "prompt": "Bạn sẽ làm gì để đảm bảo người bệnh thực sự hiểu và tuân thủ đúng phác đồ?",
+    "scenario": "Người bệnh nữ 35 tuổi đến khám Tâm lý với triệu chứng lo âu kéo dài. Sau khám, bác sĩ kê đơn thuốc an thần và yêu cầu điều dưỡng tư vấn cách dùng thuốc. Người bệnh nói đã hiểu nhưng không thể lặp lại đúng cách dùng và thời điểm uống thuốc.",
+    "prompt": "Bạn sẽ làm gì để đảm bảo người bệnh thực sự hiểu và tuân thủ đúng phác đồ điều trị?",
     "sourceRef": "WHO Teach-Back Method; SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 43/2018",
     "levels": {
-      "1": "Ghi 'đã hướng dẫn' vào hồ sơ và cho người bệnh về, không kiểm tra lại mức độ hiểu.",
-      "2": "Hỏi lại một lần: 'Chị nhớ uống thuốc lúc nào và uống như thế nào không?', nếu người bệnh trả lời sai thì dừng lại.",
-      "3": "Dùng ngôn ngữ đơn giản, minh họa bằng tờ rơi, sau đó yêu cầu người bệnh diễn đạt lại cách dùng theo cách của mình và điều chỉnh kịp thời.",
-      "4": "Áp dụng đầy đủ bước Teach-Back: hỏi mở – lắng nghe phản hồi – điều chỉnh – kiểm tra lại – ghi nhận vào hồ sơ điện tử với mã hóa mức độ hiểu.",
-      "5": "Tích hợp công cụ đánh giá mức độ hiểu qua app di động, lưu dữ liệu vào hệ thống quản lý chất lượng để phân tích xu hướng và đào tạo lại nhóm."
+      "1": "Ghi chú đã hướng dẫn vào hồ sơ và cho người bệnh về mà không kiểm tra lại mức độ hiểu.",
+      "2": "Hỏi lại một lần đơn giản về cách dùng thuốc và thời điểm uống, nếu người bệnh trả lời sai thì dừng lại không tiếp tục giải thích thêm.",
+      "3": "Sử dụng ngôn ngữ dễ hiểu, minh họa bằng tờ rơi hoặc hình ảnh, sau đó yêu cầu người bệnh diễn đạt lại cách dùng thuốc theo cách của mình và điều chỉnh nếu cần.",
+      "4": "Hỏi mở, lắng nghe phản hồi, điều chỉnh giải thích, kiểm tra lại sự hiểu biết của người bệnh và ghi nhận chi tiết vào hồ sơ bệnh án điện tử.",
+      "5": "Chia sẻ kinh nghiệm tư vấn hiệu quả với đồng nghiệp trong giao ban, đề xuất bổ sung tài liệu hướng dẫn sử dụng thuốc cho người bệnh tại phòng khám."
     }
   },
   {
@@ -501,15 +501,15 @@
       "phong_kham"
     ],
     "targetTier": 3,
-    "scenario": "Trong ca sáng, điều dưỡng A bàn giao cho điều dưỡng B (ca chiều) về người bệnh nam 55 tuổi khám Phòng khám TMH, đã lấy mẫu xét nghiệm viêm mũi dị ứng nhưng chưa gửi đi. Đến 14h30, mẫu vẫn chưa được vận chuyển tới phòng xét nghiệm do nhầm lẫn vị trí lưu trữ và thiếu nhãn đúng chuẩn TT 20/2021.",
-    "prompt": "Bạn là điều dưỡng ca chiều nhận bàn giao, hãy xác định hành động ưu tiên để khắc phục và phòng ngừa tái diễn?",
+    "scenario": "Trong ca sáng, điều dưỡng A bàn giao cho điều dưỡng B ca chiều về người bệnh nam 55 tuổi khám TMH, đã lấy mẫu xét nghiệm viêm mũi dị ứng nhưng chưa gửi đi. Đến 14h30, mẫu vẫn chưa được chuyển đến phòng xét nghiệm do nhầm lẫn vị trí lưu trữ và thiếu nhãn chuẩn.",
+    "prompt": "Bạn là điều dưỡng ca chiều nhận bàn giao, hãy xác định hành động ưu tiên để khắc phục và phòng ngừa tái diễn tình huống này.",
     "sourceRef": "TT 20/2021 BYT; SYT TP.HCM v2.0 CV 3120/SYT-NVY; TT 16/2018 KSNK",
     "levels": {
-      "1": "Đưa mẫu sang phòng xét nghiệm ngay mà không kiểm tra lại nhãn hoặc điều kiện bảo quản.",
-      "2": "Kiểm tra hạn sử dụng và điều kiện bảo quản mẫu, sau đó dán lại nhãn theo mẫu chuẩn và gửi ngay đến phòng xét nghiệm.",
-      "3": "Xác minh lại thời điểm lấy mẫu, điều kiện bảo quản, lập biên bản sự việc, gửi mẫu kèm ghi chú đặc biệt và báo cáo tổ trưởng chuyên môn.",
-      "4": "Thực hiện quy trình 'bàn giao 5 điểm': người – vật – việc – rủi ro – tài liệu; đồng thời cập nhật vào sổ theo dõi mẫu và hệ thống cảnh báo tự động.",
-      "5": "Đề xuất cải tiến quy trình vận chuyển mẫu bằng mã QR gắn trên hộp, tích hợp với hệ thống giám sát nhiệt độ và thời gian vận chuyển thực tế."
+      "1": "Đưa mẫu xét nghiệm sang phòng xét nghiệm ngay mà không kiểm tra lại nhãn hay điều kiện bảo quản mẫu.",
+      "2": "Kiểm tra hạn sử dụng và điều kiện bảo quản mẫu, dán lại nhãn theo mẫu chuẩn rồi gửi ngay đến phòng xét nghiệm.",
+      "3": "Xác minh thời điểm lấy mẫu, điều kiện bảo quản, lập biên bản sự việc, gửi mẫu kèm ghi chú đặc biệt và báo cáo tổ trưởng chuyên môn để theo dõi.",
+      "4": "Thực hiện quy trình bàn giao chi tiết gồm kiểm tra người, vật, việc, rủi ro và tài liệu; cập nhật sổ theo dõi mẫu và thông báo kịp thời cho các bộ phận liên quan.",
+      "5": "Đề xuất cải tiến quy trình vận chuyển mẫu bằng cách sử dụng nhãn dán chuẩn, xây dựng checklist kiểm tra mẫu trước khi bàn giao và chia sẻ kinh nghiệm trong cuộc họp nhóm."
     }
   },
   {
@@ -520,15 +520,15 @@
       "phong_kham"
     ],
     "targetTier": 3,
-    "scenario": "Người bệnh nam 72 tuổi đến Phòng khám Dị ứng - Miễn dịch lầu 2 để tiêm test da. Ông mang theo túi thuốc đang dùng gồm kháng sinh, corticoid dạng uống và thuốc tim mạch. Không có hồ sơ dị ứng ghi nhận trước đó, nhưng người bệnh kể từng bị mề đay sau tiêm vắc-xin năm ngoái.",
+    "scenario": "Người bệnh nam 72 tuổi đến Phòng khám Dị ứng - Miễn dịch lầu 2 để tiêm test da, mang theo túi thuốc gồm kháng sinh, corticoid uống và thuốc tim mạch. Ông kể từng bị mề đay sau tiêm vắc-xin năm ngoái nhưng không có hồ sơ dị ứng ghi nhận.",
     "prompt": "Bạn sẽ thực hiện những bước nào để đảm bảo an toàn trước khi tiến hành test da?",
     "sourceRef": "TT 16/2018 KSNK; TT 51/2017 BYT; SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
-      "1": "Tiến hành test da luôn vì người bệnh không khai dị ứng thuốc hiện tại và không có ghi chú trong hồ sơ.",
-      "2": "Hỏi lại về phản ứng năm ngoái, ghi vào sổ tay, sau đó tiến hành test da dưới giám sát bác sĩ.",
-      "3": "Khám sơ bộ, rà soát toàn bộ thuốc đang dùng, xác minh phản ứng qua biểu hiện lâm sàng, lập kế hoạch theo dõi 30 phút sau test.",
-      "4": "Áp dụng checklist an toàn tiêm test da: xác minh danh tính – thuốc – liều – đường – thời điểm – dị ứng – sẵn sàng cấp cứu – ghi nhận đầy đủ.",
-      "5": "Tích hợp dữ liệu dị ứng cá nhân vào hệ thống khám chữa bệnh, tự động cảnh báo khi có tương tác thuốc hoặc chỉ định test da không phù hợp."
+      "1": "Tiến hành test da ngay vì người bệnh không khai dị ứng thuốc hiện tại và hồ sơ không ghi nhận.",
+      "2": "Hỏi kỹ về phản ứng dị ứng trước đây, ghi lại thông tin vào sổ tay, rồi thực hiện test da dưới giám sát bác sĩ.",
+      "3": "Khám sơ bộ, rà soát thuốc đang dùng, xác minh phản ứng dị ứng qua biểu hiện lâm sàng, lên kế hoạch theo dõi 30 phút sau test.",
+      "4": "Áp dụng checklist an toàn: xác minh danh tính, thuốc, liều, đường dùng, thời điểm, tiền sử dị ứng, chuẩn bị sẵn sàng cấp cứu và ghi chép đầy đủ.",
+      "5": "Trao đổi kỹ với bác sĩ, phối hợp rà soát toàn bộ tiền sử dị ứng và thuốc, theo dõi sát sau test, đồng thời chia sẻ kinh nghiệm phòng ngừa phản ứng với nhóm điều dưỡng."
     }
   },
   {
@@ -539,15 +539,15 @@
       "phong_kham"
     ],
     "targetTier": 4,
-    "scenario": "Trong 3 tuần liên tiếp, Phòng khám Sản – Phụ ghi nhận 12 trường hợp người bệnh phản ánh chờ khám quá 60 phút, trong đó 4 người rời khỏi phòng khám trước khi được gọi. Hệ thống không cảnh báo tự động, không có cơ chế điều phối luồng người bệnh giữa các phòng khám độc lập.",
-    "prompt": "Với vai trò điều dưỡng trưởng phụ trách chất lượng, bạn sẽ đề xuất giải pháp hệ thống nhằm cải thiện luồng người bệnh và giảm thời gian chờ?",
+    "scenario": "Trong 3 tuần, Phòng khám Sản – Phụ ghi nhận 12 trường hợp người bệnh phản ánh chờ khám quá 60 phút, 4 người rời đi trước khi được gọi. Hiện chưa có cơ chế điều phối luồng người bệnh giữa các phòng khám độc lập.",
+    "prompt": "Với vai trò điều dưỡng trưởng phụ trách chất lượng, bạn sẽ đề xuất giải pháp nhằm cải thiện luồng người bệnh và giảm thời gian chờ?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY; NĐ 96/2023; TT 25/2026; IPSG tiêu chuẩn quốc gia",
     "levels": {
-      "1": "Gửi email phản ánh chung chung cho Ban Giám đốc mà không cung cấp số liệu hoặc đề xuất cụ thể.",
-      "2": "Lập bảng thống kê thời gian chờ theo giờ trong 3 tuần và trình bày tại cuộc họp hội đồng khoa học tháng.",
-      "3": "Phân tích nguyên nhân gốc bằng biểu đồ xương cá, đề xuất phân bổ lại ca trực và điều chỉnh khung giờ khám theo tải lượng thực tế.",
-      "4": "Triển khai mô hình 'luồng xanh – luồng vàng' kết hợp hệ thống gọi tên thông minh, tích hợp cảnh báo sớm khi vượt ngưỡng 45 phút theo SYT v2.0.",
-      "5": "Xây dựng nền tảng quản lý luồng người bệnh tích hợp AI dự báo tải, tự động điều phối lịch hẹn và cập nhật dữ liệu thời gian chờ vào báo cáo chất lượng tự động hàng ngày."
+      "1": "Gửi email phản ánh chung chung cho Ban Giám đốc mà không kèm số liệu hay đề xuất cụ thể.",
+      "2": "Lập bảng thống kê thời gian chờ theo giờ trong 3 tuần, trình bày tại cuộc họp khoa học tháng.",
+      "3": "Phân tích nguyên nhân bằng biểu đồ xương cá, đề xuất điều chỉnh ca trực và khung giờ khám theo tải lượng thực tế.",
+      "4": "Đề xuất phân luồng người bệnh theo mức ưu tiên, phối hợp gọi tên và điều phối ghế chờ để giảm thời gian chờ vượt 45 phút.",
+      "5": "Xây dựng kế hoạch phối hợp liên phòng khám, điều chỉnh lịch hẹn, tăng cường nhân lực giờ cao điểm và báo cáo định kỳ hiệu quả cải tiến."
     }
   },
   {
@@ -577,15 +577,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Sau khám tại Phòng khám Tâm lý, người bệnh nam 28 tuổi được bác sĩ kê đơn thuốc chống trầm cảm và hướng dẫn dùng trong 6 tuần. Bạn thực hiện Teach-Back: hỏi lại cách dùng, tác dụng phụ cần báo ngay. Người bệnh lặp lại đúng liều lượng nhưng không nêu được dấu hiệu cần dừng thuốc.",
-    "prompt": "Bạn sẽ điều chỉnh phương pháp giáo dục sức khỏe như thế nào để đảm bảo người bệnh hiểu và nhớ đúng?",
+    "scenario": "Người bệnh nam 28 tuổi sau khám tại Phòng khám Tâm lý được kê thuốc chống trầm cảm dùng 6 tuần. Khi hỏi lại cách dùng và tác dụng phụ, người bệnh nắm đúng liều nhưng không biết dấu hiệu cần dừng thuốc.",
+    "prompt": "Bạn sẽ điều chỉnh phương pháp giáo dục sức khỏe như thế nào để người bệnh hiểu và nhớ đúng hướng dẫn?",
     "sourceRef": "TT 18/2022 BHYT; SYT v2.0 CV 3120/SYT-NVY; Benner Novice to Expert; Teach-Back Method WHO",
     "levels": {
-      "1": "Cho người bệnh đọc lại tờ hướng dẫn trên bao bì và ký xác nhận đã hiểu đầy đủ nội dung.",
-      "2": "Dùng câu hỏi mở: 'Anh sẽ làm gì nếu thấy tim đập nhanh và chóng mặt sau khi uống thuốc?', sau đó bổ sung ví dụ cụ thể.",
-      "3": "Yêu cầu người bệnh mô tả lại toàn bộ quy trình dùng thuốc bằng ngôn ngữ bản thân, kết hợp minh họa bằng hình ảnh tờ rơi chuẩn Bộ Y tế.",
-      "4": "Ghi âm ngắn lời người bệnh trình bày, gửi kèm tệp PDF hướng dẫn cá nhân hóa qua Zalo y khoa có xác nhận đọc, lưu vào hồ sơ điện tử.",
-      "5": "Xây dựng bộ công cụ Teach-Back đa phương tiện theo độ tuổi – trình độ – nhóm bệnh tâm thần, tích hợp đánh giá tự báo cáo qua app quản lý điều trị ngoại trú."
+      "1": "Cho người bệnh đọc lại tờ hướng dẫn trên bao bì và ký xác nhận đã hiểu.",
+      "2": "Dùng câu hỏi mở như 'Anh sẽ làm gì nếu thấy tim đập nhanh, chóng mặt?', rồi bổ sung ví dụ cụ thể.",
+      "3": "Yêu cầu người bệnh mô tả lại cách dùng thuốc bằng ngôn ngữ của mình, kết hợp minh họa bằng hình ảnh tờ rơi chuẩn.",
+      "4": "Giải thích thêm bằng cách kể ví dụ thực tế, hỏi lại nhiều lần, ghi chú vào hồ sơ và nhắc lịch tái khám để theo dõi.",
+      "5": "Chia sẻ kinh nghiệm với nhóm điều dưỡng về cách truyền đạt hiệu quả, đề xuất xây dựng tài liệu hướng dẫn cá nhân hóa phù hợp từng bệnh nhân."
     }
   },
   {
@@ -596,15 +596,15 @@
       "phong_kham"
     ],
     "targetTier": 2,
-    "scenario": "Người bệnh nữ 65 tuổi đến Phòng khám Nội thần kinh, mang theo 3 toa thuốc từ cơ sở khác và giấy chuyển viện. Khi rà soát tiền sử dị ứng, bà nói 'không biết dị ứng gì', nhưng con trai đi cùng nhắc lại bà từng sốc phản vệ với penicillin năm 2019.",
+    "scenario": "Người bệnh nữ 65 tuổi đến Phòng khám Nội thần kinh, mang theo 3 toa thuốc từ cơ sở khác và giấy chuyển viện. Bà không biết tiền sử dị ứng, nhưng con trai cho biết bà từng sốc phản vệ với penicillin năm 2019.",
     "prompt": "Bạn sẽ xử lý thông tin dị ứng này như thế nào để đảm bảo an toàn dùng thuốc và tuân thủ quy định?",
     "sourceRef": "QĐ 130/BYT-QĐ; TT 16/2018 KSNK; SYT v2.0 CV 3120/SYT-NVY; NĐ 96/2023",
     "levels": {
-      "1": "Ghi lại thông tin dị ứng do người nhà cung cấp vào phiếu khám, không xác minh thêm vì không có hồ sơ y tế chính thống.",
-      "2": "Xác nhận lại chi tiết phản ứng, thời điểm, xử trí và ghi rõ 'dị ứng penicillin – sốc phản vệ' vào hồ sơ điện tử, báo bác sĩ trước khi khám.",
-      "3": "Đánh dấu cảnh báo đỏ trên hệ thống HIS, dán nhãn 'DỊ ỨNG PENICILLIN – SỐC PHẢN VỆ' trên thẻ người bệnh và in bản sao gửi bác sĩ Nội thần kinh.",
-      "4": "Liên hệ cơ sở cũ để xác minh hồ sơ dị ứng, đồng thời cập nhật vào hệ thống quản lý dị ứng chung của bệnh viện theo tiêu chuẩn IPSG.",
-      "5": "Đề xuất triển khai sổ theo dõi dị ứng điện tử tích hợp QR code cá nhân, liên thông với Cổng thông tin y tế quốc gia và hệ thống cảnh báo tự động khi kê đơn."
+      "1": "Ghi lại thông tin dị ứng do người nhà cung cấp vào phiếu khám mà không xác minh thêm vì thiếu hồ sơ chính thức.",
+      "2": "Xác nhận chi tiết phản ứng, thời điểm, xử trí, ghi rõ 'dị ứng penicillin – sốc phản vệ' vào hồ sơ điện tử và báo bác sĩ trước khám.",
+      "3": "Đánh dấu cảnh báo dị ứng trên hồ sơ giấy và điện tử, dán nhãn cảnh báo trên thẻ người bệnh, in bản sao gửi bác sĩ Nội thần kinh.",
+      "4": "Liên hệ cơ sở cũ để xác minh hồ sơ dị ứng, cập nhật thông tin vào sổ theo dõi dị ứng chung của phòng khám.",
+      "5": "Chia sẻ kinh nghiệm với nhóm về cách quản lý thông tin dị ứng, đề xuất xây dựng quy trình lưu trữ và cập nhật dị ứng người bệnh hiệu quả hơn."
     }
   },
   {
@@ -615,15 +615,15 @@
       "phong_kham"
     ],
     "targetTier": 3,
-    "scenario": "Ca sáng kết thúc lúc 11h30, ca chiều bắt đầu lúc 13h00. Bạn là điều dưỡng bàn giao ca sáng, còn đồng nghiệp ca chiều chưa đến. Người bệnh đang chờ siêu âm tại tầng 2, một số người khác cần lấy máu trước 12h để đảm bảo kết quả xét nghiệm trong ngày. Hồ sơ giấy tờ chưa được sắp xếp hoàn tất.",
+    "scenario": "Ca sáng kết thúc lúc 11h30, ca chiều bắt đầu lúc 13h00. Bạn là điều dưỡng bàn giao ca sáng, đồng nghiệp ca chiều chưa đến. Người bệnh chờ siêu âm tầng 2, một số cần lấy máu trước 12h để đảm bảo kết quả trong ngày. Hồ sơ giấy tờ chưa được sắp xếp hoàn tất.",
     "prompt": "Trong bối cảnh thiếu nhân lực tạm thời, bạn sẽ tổ chức bàn giao và duy trì luồng người bệnh như thế nào?",
     "sourceRef": "SYT v2.0 CV 3120/SYT-NVY; TT 20/2021 Chất thải y tế; TT 18/2022 BHYT; SBAR Communication",
     "levels": {
-      "1": "Để tất cả người bệnh chờ thêm đến khi đồng nghiệp ca chiều đến, không xử lý gì thêm ngoài việc khóa tủ hồ sơ.",
-      "2": "Gửi tin nhắn Zalo cho đồng nghiệp ca chiều về tình trạng chờ, đồng thời hướng dẫn người bệnh lên tầng 2 tự tìm phòng siêu âm theo bảng chỉ dẫn.",
-      "3": "Ghi chú rõ tình trạng từng người bệnh vào sổ bàn giao, gọi điện xác nhận lịch siêu âm – lấy máu, sắp xếp lại hồ sơ theo thứ tự ưu tiên và gửi bản sao qua email nội bộ.",
-      "4": "Áp dụng SBAR để gửi bản tóm tắt bàn giao khẩn cấp qua hệ thống nội bộ, đồng thời phối hợp với điều dưỡng cận lâm sàng để giữ luồng lấy máu – siêu âm ổn định.",
-      "5": "Kích hoạt quy trình 'Bàn giao linh hoạt' đã được kiểm định: sử dụng checklist số hóa, tích hợp cảnh báo tự động khi vượt thời gian chờ, báo cáo giám sát vận hành theo giờ."
+      "1": "Để người bệnh chờ đến khi đồng nghiệp ca chiều đến, không xử lý gì thêm ngoài việc khóa tủ hồ sơ.",
+      "2": "Gửi tin nhắn cho đồng nghiệp ca chiều về tình trạng chờ, hướng dẫn người bệnh lên tầng 2 tự tìm phòng siêu âm theo bảng chỉ dẫn.",
+      "3": "Ghi chú tình trạng từng người bệnh vào sổ bàn giao, gọi điện xác nhận lịch siêu âm và lấy máu, sắp xếp hồ sơ theo ưu tiên, gửi bản sao qua email nội bộ.",
+      "4": "Tổng hợp thông tin bàn giao rõ ràng, phối hợp với điều dưỡng cận lâm sàng giữ luồng lấy máu và siêu âm ổn định, hỗ trợ người bệnh khi cần.",
+      "5": "Chủ động tổ chức bàn giao linh hoạt, phối hợp nhóm điều dưỡng để phân công tạm thời, sắp xếp hồ sơ khoa học, báo cáo tình hình và đề xuất cải tiến quy trình."
     }
   },
   {
@@ -653,15 +653,15 @@
       "phong_kham"
     ],
     "targetTier": 4,
-    "scenario": "Trong tháng vừa qua, Phòng khám TMH ghi nhận 12 trường hợp người bệnh phản ánh chậm trả kết quả X-quang tai mũi họng dù đã thực hiện xong tại tầng 3. Nguyên nhân chính là thiếu quy trình kiểm soát thời gian chuyển kết quả giữa phòng khám – X-quang – hệ thống HIS, dẫn đến chậm nhập liệu và người bệnh phải quay lại nhiều lần.",
-    "prompt": "Bạn sẽ đề xuất giải pháp cải tiến hệ thống như thế nào để khắc phục triệt để tình trạng này?",
+    "scenario": "Trong tháng vừa qua, Phòng khám TMH ghi nhận nhiều trường hợp người bệnh phản ánh chậm nhận kết quả X-quang tai mũi họng dù đã thực hiện xong tại tầng 3. Nguyên nhân chính là thiếu quy trình kiểm soát thời gian chuyển kết quả giữa phòng khám, phòng X-quang và bộ phận nhập liệu, dẫn đến người bệnh phải quay lại nhiều lần để lấy kết quả.",
+    "prompt": "Bạn sẽ xử lý như thế nào để cải thiện việc trả kết quả X-quang, tránh gây phiền hà cho người bệnh?",
     "sourceRef": "SYT v2.0 CV 3120/SYT-NVY; TT 18/2022 BHYT; TT 51/2017 Quản lý chất lượng; ISO 9001:2015; QĐ 130/BYT-QĐ",
     "levels": {
-      "1": "Nhắc nhở điều dưỡng TMH và kỹ thuật viên X-quang tăng cường trao đổi miệng để rút ngắn thời gian trả kết quả.",
-      "2": "Lập bảng theo dõi thủ công thời gian gửi – nhận – nhập kết quả X-quang, báo cáo trưởng khoa hàng tuần.",
-      "3": "Xây dựng quy trình '30 phút vàng': từ khi người bệnh rời máy X-quang đến khi kết quả hiển thị trên HIS không quá 30 phút, kèm trách nhiệm từng vị trí.",
-      "4": "Tích hợp cảnh báo tự động trong HIS khi kết quả X-quang chưa được nhập sau 25 phút, đồng thời gửi thông báo nhắc nhở qua hệ thống nội bộ.",
-      "5": "Triển khai mô hình 'Luồng kết quả thông minh': kết nối trực tiếp thiết bị X-quang – HIS – app người bệnh, tự động gửi thông báo kết quả và gợi ý tái khám qua Zalo, tích hợp đánh giá hài lòng tức thì."
+      "1": "Nhắc nhở điều dưỡng và kỹ thuật viên X-quang tăng cường trao đổi trực tiếp để nhanh chóng chuyển kết quả cho bộ phận nhập liệu.",
+      "2": "Lập bảng theo dõi thủ công thời gian nhận và nhập kết quả X-quang hàng ngày, báo cáo trưởng phòng để theo dõi tiến độ.",
+      "3": "Xây dựng quy trình rõ ràng: kết quả X-quang phải được chuyển và nhập liệu trong vòng 30 phút sau khi chụp, phân công trách nhiệm cụ thể cho từng bộ phận.",
+      "4": "Điều dưỡng chủ động kiểm tra tiến độ nhập kết quả sau khi người bệnh chụp X-quang, phối hợp nhắc nhở kỹ thuật viên và nhân viên nhập liệu để đảm bảo không chậm trễ, đồng thời thông báo kịp thời cho người bệnh về thời gian nhận kết quả.",
+      "5": "Tổ chức họp giao ban với các bộ phận liên quan để đánh giá tình hình, đề xuất điều chỉnh quy trình chuyển kết quả, đồng thời chia sẻ kinh nghiệm xử lý nhanh và phối hợp hiệu quả nhằm nâng cao chất lượng phục vụ người bệnh."
     }
   }
 ]

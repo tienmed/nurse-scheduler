@@ -26,15 +26,15 @@
       "sieu_am"
     ],
     "targetTier": 2,
-    "scenario": "Một bệnh nhân nam 62 tuổi được chỉ định siêu âm tuyến giáp và siêu âm tim (ECHO) cùng lúc. Bác sĩ siêu âm trực hôm nay chỉ có chứng chỉ chuyên sâu siêu âm cơ xương khớp và bụng, không có chứng chỉ ECHO theo TT 20/2021.",
+    "scenario": "Một bệnh nhân nam 62 tuổi được chỉ định siêu âm tuyến giáp và siêu âm tim (ECHO) cùng lúc. Bác sĩ siêu âm trực hôm nay chỉ có chứng chỉ chuyên sâu siêu âm cơ xương khớp và bụng, không có chứng chỉ ECHO.",
     "prompt": "Bạn phát hiện sự không phù hợp giữa chỉ định và năng lực chuyên môn của bác sĩ trực. Bạn sẽ hành động ra sao?",
     "sourceRef": "TT 20/2021/TT-BYT Điều 8, NĐ 96/2023 Điều 15, SYT TP.HCM v2.0 Mục 5.3",
     "levels": {
-      "1": "Chuyển phiếu sang bác sĩ khác mà không xác minh khả năng thực hiện hoặc thông báo cho bệnh nhân.",
-      "2": "Cho bệnh nhân chờ trong phòng đợi, đồng thời gọi điện hỏi bác sĩ siêu âm khác xem có thể hỗ trợ không.",
-      "3": "Thông báo rõ ràng với bệnh nhân về giới hạn kỹ thuật, đề xuất chuyển ca sang phòng siêu âm có bác sĩ đủ chứng chỉ ECHO.",
-      "4": "Liên hệ bác sĩ phòng khám qua hệ thống nội bộ để điều chỉnh chỉ định, đồng thời hỗ trợ bệnh nhân đăng ký lại lịch phù hợp.",
-      "5": "Ghi nhận sự chênh lệch năng lực – chỉ định vào biểu mẫu giám sát hàng tuần, đề xuất cập nhật danh mục kỹ thuật và phân bổ bác sĩ theo năng lực thực tế."
+      "1": "Để bệnh nhân chờ trong phòng đợi mà không giải thích, chờ bác sĩ hoặc điều dưỡng trưởng quyết định.",
+      "2": "Giải thích ngắn gọn với bệnh nhân về tình trạng bác sĩ trực, hỏi xem có thể quay lại ngày khác không.",
+      "3": "Gọi điện cho bác sĩ phòng khám ban đầu để xác nhận lại chỉ định, đồng thời trao đổi với thu ngân về lịch bác sĩ có chứng chỉ ECHO.",
+      "4": "Giải thích rõ ràng với bệnh nhân về giới hạn kỹ thuật, liên hệ trực tiếp bác sĩ có chứng chỉ ECHO để hẹn ca khác hoặc chuyển sang cơ sở khác.",
+      "5": "Xử lý chuyển ca cho bệnh nhân, ghi lại trường hợp vào sổ giao ca, chia sẻ trong giao ban về cách phối hợp giữa bộ phận chỉ định và lịch trực để tránh tái diễn."
     }
   },
   {
@@ -50,10 +50,10 @@
     "sourceRef": "TT 16/2018/TT-BYT Điều 23, QĐ 130/QĐ-BYT Phụ lục IV, SYT TP.HCM v2.0 Mục 6.2",
     "levels": {
       "1": "Để bệnh nhân chờ thêm, không thông báo nguyên nhân và không chủ động tìm phương án thay thế.",
-      "2": "Thông báo ngắn gọn 'máy hỏng', sau đó chuyển bệnh nhân sang phòng siêu âm khác nếu có chỗ trống.",
+      "2": "Thông báo ngắn gọn 'máy hỏng', sau đó hướng dẫn bệnh nhân đến quầy thu ngân để hỏi về lịch khác.",
       "3": "Giải thích ngắn gọn với bệnh nhân về sự cố kỹ thuật, ưu tiên bố trí ca cấp cứu sang máy dự phòng hoặc phòng khác có sẵn.",
-      "4": "Kích hoạt quy trình chuyển ca khẩn cấp: kiểm tra thiết bị dự phòng, cập nhật trạng thái máy trên hệ thống, báo cáo trưởng khoa và ghi nhật ký sự cố.",
-      "5": "Phối hợp với kỹ thuật y sinh rà soát chu kỳ bảo trì, đề xuất kế hoạch kiểm định định kỳ máy siêu âm theo TT 16/2018 và lập bản đồ rủi ro thiết bị phòng siêu âm."
+      "4": "Liên hệ ngay trưởng khoa và kỹ thuật viên để kiểm tra máy dự phòng, gọi điện cho bệnh nhân chưa đến để dời lịch, giải thích rõ tình hình với các ca đang chờ.",
+      "5": "Xử lý chuyển ca khẩn cấp, ghi lại sự cố vào sổ thiết bị, trao đổi với điều dưỡng trưởng vàchia sẻ trong giao ban về chu kỳ bảo trì máy để đề xuất kiểm tra thường xuyên hơn."
     }
   },
   {
@@ -88,10 +88,10 @@
     "sourceRef": "TT 51/2017/TT-BYT Điều 6, SYT TP.HCM v2.0 Mục 2.2, TT 18/2022 Điều 4",
     "levels": {
       "1": "Dùng tên và ngày sinh trên phiếu để nhập liệu, bỏ qua sự chênh lệch vì bệnh nhân đã xác nhận.",
-      "2": "Yêu cầu bệnh nhân quay lại khi có giấy xác nhận ngày sinh từ công an xã, không hỗ trợ thêm.",
-      "3": "Ghi rõ sự chênh lệch vào phiếu, xác nhận lại thông tin bằng câu hỏi mở và lưu biên bản định danh tạm thời.",
-      "4": "Áp dụng quy trình định danh kép: đối chiếu với số thẻ BHYT, mã vạch và đặc điểm nhận dạng (chiều cao, cân nặng, vết thương đặc trưng).",
-      "5": "Cập nhật quy trình định danh ngoại trú tại P1.6 theo mô hình SBAR, tích hợp kiểm tra chéo dữ liệu giữa hệ thống BHYT và phần mềm siêu âm."
+      "2": "Hướng dẫn bệnh nhân quay lại khi có giấy xác nhận từ công an xã, không hỗ trợ thêm cách xử lý tạm thời.",
+      "3": "Ghi rõ sự chênh lệch vào phiếu, hỏi lại bệnh nhân các thông tin khác (địa chỉ, người thân) để xác nhận, lưu biên bản tạm thời.",
+      "4": "Đối chiếu với số thẻ BHYT và mã vạch, hỏi thêm đặc điểm nhận dạng (chiều cao, cân nặng), ghi biên bản định danh, trao đổi với bác sĩ chỉ định trước khi làm.",
+      "5": "Xử lý định danh tạm thời với biên bản đầy đủ, ghi lại trường hợp vào sổ giao ca, chia sẻ trong giao ban về các bước kiểm tra chéo khi gặp sai lệch thông tin BHYT."
     }
   },
   {
@@ -107,10 +107,10 @@
     "sourceRef": "WHO AIDET Framework, SYT TP.HCM v2.0 Mục 7.1, TT 25/2026/TT-BYT Điều 14",
     "levels": {
       "1": "In lại tờ rơi với font chữ to hơn và dán thêm tại khu vực chờ, không khảo sát thêm.",
-      "2": "Đề nghị bác sĩ siêu âm nhắc lại hướng dẫn mỗi lần khám, không thay đổi quy trình hiện tại.",
-      "3": "Thiết kế bảng kiểm tra nhanh 3 câu hỏi đơn giản về chuẩn bị trước siêu âm và thử nghiệm trên 10 bệnh nhân.",
-      "4": "Triển khai mô hình AIDET tại quầy tiếp nhận: chào hỏi – giải thích – dự đoán – thăm hỏi – cảm ơn, kết hợp kiểm tra hiểu biết bằng hỏi đáp ngắn.",
-      "5": "Xây dựng bộ chỉ số đo lường hiệu quả truyền thông tiền chuẩn bị (tỷ lệ hoãn, thời gian chờ, mức độ hài lòng), tích hợp vào hệ thống QLCL phòng siêu âm."
+      "2": "Nhắc bác sĩ siêu âm giải thích lại hướng dẫn mỗi lần khám, không điều chỉnh quy trình hiện tại.",
+      "3": "Thiết kế bảng hỏi nhanh 3 câu về chuẩn bị trước siêu âm, thử nghiệm với 10 bệnh nhân để đánh giá hiệu quả.",
+      "4": "Trao đổi trực tiếp với bệnh nhân khi phát tờ rơi, hỏi lại để xác nhận họ đã hiểu, ghi chú những trường hợp cần nhắc thêm qua điện thoại.",
+      "5": "Triển khai bảng hỏi nhanh, theo dõi tỷ lệ hoãn ca trong2 tuần, ghi lại kết quả vào sổ giao ca, chia sẻ cải tiến trong giao ban và đề xuất điều chỉnh cách hướng dẫn."
     }
   },
   {
@@ -126,10 +126,10 @@
     "sourceRef": "NĐ 96/2023 Điều 21, TT 16/2018 Phụ lục IV, QĐ 130/QĐ-BYT",
     "levels": {
       "1": "Tạm dừng ca siêu âm, yêu cầu bệnh nhân chờ thêm 30 phút rồi mới quyết định chuyển hay hủy.",
-      "2": "Thông báo ngay cho bác sĩ siêu âm trực và trưởng phòng để xin chỉ đạo, đồng thời giải thích tình huống cho bệnh nhân.",
-      "3": "Chuyển ca sang máy siêu âm bụng có đầu dò tuyến giáp tương thích, kiểm tra hiệu chuẩn trước khi thực hiện và ghi chú sự cố vào nhật ký thiết bị.",
-      "4": "Kích hoạt quy trình dự phòng: chuyển ca sang phòng siêu âm tim (P1.3) có thiết bị tương thích, đồng bộ dữ liệu qua hệ thống PACS và cập nhật lại lịch hẹn.",
-      "5": "Thực hiện kiểm tra nhanh các đầu dò dự phòng, lập biên bản sự cố thiết bị, đề xuất mua sắm phụ kiện khẩn cấp và cập nhật SOP xử lý sự cố thiết bị vào hệ thống QLCL."
+      "2": "Thông báo ngay cho bác sĩ siêu âm trực và điều dưỡng trưởng để xin chỉ đạo, đồng thời giải thích tình huống cho bệnh nhân.",
+      "3": "Kiểm tra xem máy siêu âm bụng có đầu dò tuyến giáp tương thích không, nếu có thì chuyển ca sang đó và ghi chú sự cố vào sổ thiết bị.",
+      "4": "Liên hệ trực tiếp phòng siêu âm tim để hỏi lịch trống, chuyển ca sang đó nếu có máy tương thích, giải thích rõ cho bệnh nhân về thay đổi địa điểm.",
+      "5": "Xử lý chuyển ca sang máy khác, ghi biên bản sự cố thiết bị vào sổ giao ca, trao đổi với điều dưỡng trưởng về phụ kiện dự phòng, chia sẻ trong giao ban để đề xuất mua sắm khẩn cấp."
     }
   },
   {
@@ -164,10 +164,10 @@
     "sourceRef": "TT 25/2026/TT-BYT Điều 15, NĐ 96/2023 Điều 32, TT 18/2022 Điều 9",
     "levels": {
       "1": "Giải thích với bệnh nhân rằng bác sĩ bận và đề nghị bà chờ thêm hoặc quay lại ngày mai.",
-      "2": "Liên hệ trưởng phòng siêu âm để xin điều phối bác sĩ khác, đồng thời giải thích rõ tình trạng khẩn cấp của bệnh nhân.",
-      "3": "Kích hoạt quy trình hỗ trợ khẩn cấp: chuyển ca sang bác sĩ siêu âm có chứng chỉ tương đương đang trực tại phòng cận lâm sàng gần nhất và cập nhật lại toàn bộ thông tin trên hệ thống.",
-      "4": "Ghi nhận sự việc vào sổ theo dõi sự cố y khoa, báo cáo trưởng khoa và phòng Tài chính – Kế toán về vấn đề chi trả phụ cấp để điều chỉnh kịp thời.",
-      "5": "Đề xuất sửa đổi quy chế chi trả phụ cấp theo mức độ kỹ thuật và đối tượng bệnh nhân, đồng thời tích hợp cảnh báo ưu tiên khẩn cấp vào hệ thống quản lý phiếu siêu âm."
+      "2": "Gọi điện nội bộ cho trưởng phòng siêu âm để xin điều phối bác sĩ khác, giải thích triệu chứng cấp tính của bệnh nhân và thời gian chờ đợi.",
+      "3": "Phối hợp trực tiếp với bác sĩ siêu âm khác đang trực cận lâm sàng, xác nhận chứng chỉ phù hợp, chuyển ca kèm hồ sơ và cập nhật lại trên HIS.",
+      "4": "Ghi nhận sự việc vào sổ theo dõi sự cố, báo cáo trưởng khoa và phòng Tài chính về vấn đề chi trả phụ cấp để xử lý kịp thời, đồng thời hỗ trợ bệnh nhân hoàn tất ca khám.",
+      "5": "Sau khi xử lý ca bệnh, đề xuất với điều dưỡng trưởng và KHNV trong giao ban tuần về cơ chế chi trả phụ cấp rõ ràng trước ca trực và quy trình điều phối dự phòng khi bác sĩ từ chối ca BHYT."
     }
   },
   {
@@ -201,11 +201,11 @@
     "prompt": "Bạn sẽ chủ động đề xuất cải tiến hệ thống như thế nào để ngăn ngừa rủi ro lâm sàng?",
     "sourceRef": "TT 51/2017/TT-BYT Phụ lục III, QĐ 130/QĐ-BYT Mục 2.4, IPSG Standard 6.1",
     "levels": {
-      "1": "Tiếp tục thực hiện như cũ vì thiết bị vẫn hoạt động, báo cáo sự việc khi có ca sai sót rõ ràng.",
-      "2": "Ghi chú hiện tượng vào nhật ký thiết bị và đề nghị kỹ thuật viên kiểm tra lại quy trình khử khuẩn theo TT 16/2018.",
-      "3": "So sánh kết quả kiểm định định kỳ với dữ liệu chuẩn từ nhà sản xuất, đề xuất hiệu chuẩn lại đầu dò tại trung tâm được BYT công nhận.",
-      "4": "Xây dựng bảng kiểm định định lượng độ tương phản đầu dò theo từng kỹ thuật, tích hợp vào checklist hàng ca và đào tạo lại toàn bộ đội ngũ.",
-      "5": "Dẫn dắt nhóm cải tiến đa ngành xây dựng tiêu chí đánh giá tuổi thọ đầu dò dựa trên số lần sử dụng và thông số kỹ thuật, đồng bộ vào hệ thống quản lý thiết bị và kế hoạch mua sắm vòng đời."
+      "1": "Tiếp tục thực hiện như cũ vì thiết bị vẫn hoạt động, chỉ báo cáo sự việc khi có ca sai sót rõ ràng hoặc khiếu nại từ bệnh nhân.",
+      "2": "Ghi chú hiện tượng vào sổ nhật ký thiết bị, nhắc nhở kỹ thuật viên kiểm tra lại quy trình khử khuẩn, chờ hướng dẫn thêm từ trưởng khoa.",
+      "3": "So sánh kết quả kiểm định định kỳ với dữ liệu chuẩn từ nhà sản xuất, liên hệ trung tâm kiểm định được BYT công nhận để hiệu chuẩn lại đầu dò, báo cáo trưởng khoa.",
+      "4": "Phối hợp với kỹ thuật viên xây dựng bảng kiểm định định lượng độ tương phản theo từng loại đầu dò, tích hợp vào checklist hàng ca, tổ chức đào tạo lại toàn nhóm và cập nhật SOP.",
+      "5": "Dẫn dắt cuộc họp đa bộ phận (siêu âm, thiết bị y tế, kế hoạch) để xây dựng tiêu chí đánh giá tuổi thọ đầu dò dựa trên số lần sử dụng và thông số kỹ thuật, đề xuất quy trình mua sắm thay thế định kỳ,chia sẻ trong giao ban chung."
     }
   },
   {
@@ -220,11 +220,11 @@
     "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo an toàn và đúng quy trình?",
     "sourceRef": "TT 16/2018/BYT Điều 12, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1",
     "levels": {
-      "1": "Hướng dẫn bệnh nhân về lại phòng khám để xin lại phiếu mới và hẹn lại sau 8 tiếng nhịn đói, không giải thích thêm về lý do kỹ thuật.",
-      "2": "Giải thích ngắn gọn cho bệnh nhân về yêu cầu nhịn đói, đề nghị hoãn siêu âm và hỗ trợ đặt lại lịch trong ngày nếu có khung giờ trống phù hợp.",
-      "3": "Ghi nhận rõ thời điểm uống sữa, tư vấn lại yêu cầu chuẩn bị, đồng thời phối hợp với điều dưỡng phòng khám qua hệ thống để xác minh khả năng điều chỉnh chỉ định.",
-      "4": "Lập biên bản tạm hoãn có chữ ký bệnh nhân, cập nhật trạng thái vào hệ thống HIS, gửi thông báo tự động tới bác sĩ chỉ định và điều dưỡng trưởng phòng khám.",
-      "5": "Đề xuất cải tiến quy trình tiếp nhận bằng checklist điện tử tích hợp cảnh báo tự động khi phát hiện vi phạm tiền chuẩn bị trên phiếu."
+      "1": "Hướng dẫn bệnh nhân về lại phòng khám để xin lại phiếu mới và hẹn lại sau 8 tiếng nhịn đói, không giải thích thêm lý do kỹ thuật.",
+      "2": "Giải thích ngắn gọn cho bệnh nhân về yêu cầu nhịn đói ảnh hưởng chất lượng hình ảnh, đề nghị hoãn ca và hỗ trợ đặt lại lịch trong ngày nếu có khung giờ trống.",
+      "3": "Ghi nhận rõ thời điểm uống sữa vào phiếu, giải thích tác động lên kết quả, gọi điện cho điều dưỡng phòng khám qua nội bộ để xác minh khả năng điều chỉnh chỉ định hoặc lịch hẹn.",
+      "4": "Lập biên bản tạm hoãn có chữ ký bệnh nhân và lý do cụ thể, cập nhật trạng thái vào HIS, gọi điện báo cáo bác sĩ chỉ định và điều dưỡng trưởng phòng khám để phối hợp lịch mới.",
+      "5": "Sau khi xử lý ca bệnh, đề xuất với điều dưỡng trưởng trong giao ban về checklist giấy hoặc tờ hướng dẫn chuẩn bị rõ ràng hơn được phát tại quầy thu ngân, tránh tình trạng tái diễn."
     }
   },
   {
@@ -239,11 +239,11 @@
     "prompt": "Bạn sẽ ưu tiên hành động gì tiếp theo để duy trì an toàn và liên tục dịch vụ?",
     "sourceRef": "NĐ 96/2023/ND-CP Điều 27, TT 20/2021/BYT Mục III.2.b",
     "levels": {
-      "1": "Thông báo cho tất cả bệnh nhân chờ đợi rằng máy hỏng và yêu cầu họ quay lại vào ngày mai.",
-      "2": "Liên hệ kỹ thuật viên bảo trì, đồng thời hướng dẫn bệnh nhân cao tuổi sang phòng siêu âm tim gần nhất để thực hiện thay thế tạm thời.",
-      "3": "Kiểm tra ngay tình trạng sẵn sàng của máy siêu âm tại phòng P1.3, phối hợp chuyển ca cấp cứu kèm hồ sơ y khoa đầy đủ và báo cáo sự việc cho trưởng khoa.",
-      "4": "Kích hoạt quy trình chuyển phòng khẩn cấp: ghi chú lý do, xác nhận thiết bị ở phòng nhận đạt tiêu chuẩn kiểm định, cập nhật đồng bộ dữ liệu và thông báo cho bác sĩ lâm sàng.",
-      "5": "Phối hợp với quản lý trang thiết bị xây dựng ma trận dự phòng thiết bị đa phòng, tích hợp cảnh báo sớm qua hệ thống giám sát IoT và nhật ký vận hành tự động."
+      "1": "Thông báo cho tất cả bệnh nhân chờ đợi rằng máy hỏng và yêu cầu họ quay lại vào ngày mai, không hỗ trợ điều phối thay thế.",
+      "2": "Gọi điện nội bộ cho kỹ thuật viên bảo trì, hướng dẫn bệnh nhân cao tuổi sang phòng siêu âm tim gần nhất, nhưng chưa xác minh khả năng tiếp nhận hoặc tình trạng thiết bị.",
+      "3": "Kiểm tra ngay tình trạng sẵn sàng của máy tại phòng P1.3, phối hợp chuyển ca cấp cứu kèm hồ sơ y khoa đầy đủ, báo cáo trưởng khoa về sự cố và tiến độ xử lý.",
+      "4": "Ghi chép lý do chuyển phòng vào phiếu, gọi điện xác nhận thiết bị ở phòng nhận đạt tiêu chuẩn kiểm định, cập nhật HIS, báo cáo bác sĩ lâm sàng và điều dưỡng trưởng để phối hợp liền mạch.",
+      "5": "Sau khi xử lý xong ca khẩn cấp, đề xuất với quản lý thiết bị và điều dưỡng trưởng trong giao ban về sổ dự phòng thiết bị đa phòng, quy trình chuyển ca rõ ràng và kiểm tra định kỳ nguồn điện."
     }
   },
   {
@@ -277,11 +277,11 @@
     "prompt": "Bạn sẽ hành động ra sao để vừa tuân thủ pháp lý, vừa đảm bảo quyền tiếp cận dịch vụ của người bệnh?",
     "sourceRef": "TT 43/2018/BYT Điều 15, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3",
     "levels": {
-      "1": "Chuyển toàn bộ ca BHYT sang bác sĩ khác mà không kiểm tra khả năng tiếp nhận hoặc thông báo cho bệnh nhân.",
-      "2": "Ghi chú từ chối vào hệ thống, in giấy hẹn lại và đề nghị bệnh nhân liên hệ phòng kế toán để làm thủ tục thanh toán phụ cấp trước khi quay lại.",
-      "3": "Phối hợp với trưởng khoa và phòng tài chính để xác minh tình trạng thanh toán, đồng thời bố trí bác sĩ thay thế có chứng chỉ và sẵn sàng thực hiện ca BHYT ngay trong buổi.",
-      "4": "Triển khai cơ chế 'đăng ký linh hoạt' với bệnh nhân: cung cấp mã QR để theo dõi tiến độ xử lý, cập nhật trạng thái ca qua SMS và hỗ trợ hoàn tất thủ tục BHYT tại chỗ.",
-      "5": "Xây dựng cơ chế tự động cảnh báo thanh toán phụ cấp trước ca trực, tích hợp với hệ thống thanh toán nội bộ và nhật ký phân bổ công việc theo loại hình bảo hiểm."
+      "1": "Chuyển toàn bộ ca BHYT sang bác sĩ khác mà không kiểm tra khả năng tiếp nhận hoặc thông báo trước cho bệnh nhân về lý do chờ đợi thêm.",
+      "2": "Ghi chú từ chối vào sổ, in giấy hẹn lại cho bệnh nhân, đề nghị liên hệ phòng kế toán để làm thủ tục thanh toán phụ cấp trước khi quay lại khám.",
+      "3": "Gọi điện nội bộ cho trưởng khoa và phòng tài chính để xác minh tình trạng thanh toán, đồng thời bố trí bác sĩ thay thế có chứng chỉ và sẵn sàng thực hiện ngay trong buổi, cập nhật HIS.",
+      "4": "Phối hợp với thu ngân hướng dẫn bệnh nhân theo dõi tiến độ xử lý qua điện thoại nội bộ, cập nhật trạng thái ca trên HIS, hỗ trợ hoàn tất thủ tục BHYT tại chỗ để rút ngắn thời gian chờ.",
+      "5": "Sau khi xử lý xong 5 ca BHYT, đề xuất với điều dưỡng trưởng và KHNV trong giao ban tuần về cơ chế thanh toán phụ cấp rõ ràng trước ca trực, quy trình điều phối bác sĩ dự phòng theo loại hình bảo hiểm để tránh tái diễn."
     }
   },
   {
@@ -292,15 +292,15 @@
       "sieu_am"
     ],
     "targetTier": 3,
-    "scenario": "Bệnh nhân nam 68 tuổi đến siêu âm bụng – thận – bàng quang lúc 14h, đã nhịn tiểu 4 giờ nhưng vẫn chưa đạt mức tối ưu. Máy siêu âm đầu dò bụng có dấu hiệu mờ hình ảnh do đầu dò chưa được khử khuẩn đúng quy trình theo TT 16/2018.",
-    "prompt": "Bạn sẽ xử lý đồng thời hai vấn đề: chuẩn bị bệnh nhân và kiểm soát nhiễm khuẩn thiết bị như thế nào?",
+    "scenario": "Bệnh nhân nam 68 tuổi đến siêu âm bụng – thận – bàng quang lúc 14h, đã nhịn tiểu 4 giờ nhưng vẫn chưa đủ căng bàng quang. Đồng thời đầu dò bụng vừa dùng ca trước có vết gel khô và mờ hình ảnh, chưa được lau vệ sinh lại.",
+    "prompt": "Bạn sẽ xử lý đồng thời hai vấn đề: chuẩn bị bệnh nhân và vệ sinh thiết bị như thế nào?",
     "sourceRef": "TT 16/2018/BYT Điều 8, TT 51/2017/BYT Mục II.1.c",
     "levels": {
-      "1": "Yêu cầu bệnh nhân uống thêm 500ml nước và chờ thêm 30 phút, đồng thời dùng khăn khô lau đầu dò trước khi sử dụng.",
-      "2": "Hướng dẫn bệnh nhân uống nước, đồng thời kiểm tra nhật ký khử khuẩn đầu dò và thay đầu dò khác nếu có sẵn trong tủ bảo quản đạt chuẩn.",
-      "3": "Tạm hoãn ca, hỗ trợ bệnh nhân uống nước và đi tiểu nhẹ để tăng lượng nước tiểu, đồng thời báo kỹ thuật viên kiểm tra quy trình khử khuẩn và hiệu chuẩn lại đầu dò.",
-      "4": "Áp dụng quy trình 'kiểm tra kép': một người kiểm tra mức độ đầy bàng quang bằng thăm khám lâm sàng, người còn lại xác nhận trạng thái đầu dò qua sổ nhật ký và test nhanh vi sinh.",
-      "5": "Triển khai hệ thống QR code gắn trên mỗi đầu dò để quét xác nhận khử khuẩn thành công, tích hợp với cảnh báo hết hạn và nhắc lịch bảo trì định kỳ tự động."
+      "1": "Yêu cầu bệnh nhân uống thêm nước và chờ 30 phút, đồng thời dùng khăn giấy lau nhanh đầu dò rồi tiếp tục ca siêu âm.",
+      "2": "Hướng dẫn bệnh nhân uống nước và đi tiểu nhẹ để tăng lượng nước tiểu mới, đồng thời lau đầu dò bằng khăn ướt nhưng chưa báo kỹ thuật viên.",
+      "3": "Tạm hoãn ca, hỗ trợ bệnh nhân uống nước chờ bàng quang căng trở lại, lau sạch đầu dò bằng dung dịch khử khuẩn đúng quy trình, kiểm tra lại trước khi dùng.",
+      "4": "Kiểm tra mức độ căng bàng quang bằng thăm khám, hướng dẫn bệnh nhân uống đủ lượng và chờ, đồng thời trao đổi với kỹ thuật viên về quy trình vệ sinh đầu dò giữa các ca.",
+      "5": "Xử lý trọn vẹn: thăm khám và hướng dẫn bệnh nhân chuẩn bị lại, vệ sinh đầu dò đúng quy trình, ghi lại sự việc vàchia sẻ trong giao ban để toàn bộ nhóm rà soát lại quy trình vệ sinh thiết bị."
     }
   },
   {
@@ -312,14 +312,14 @@
     ],
     "targetTier": 4,
     "scenario": "Trong 3 ngày liên tiếp, 7 ca siêu âm thai 3D/4D bị hủy do bệnh nhân không mang theo thẻ BHYT gốc hoặc giấy tờ tùy thân hợp lệ. Không có quy trình kiểm tra định danh trước khi vào phòng, dẫn đến chậm trễ và khiếu nại.",
-    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nhằm ngăn ngừa tái diễn và nâng cao trải nghiệm người bệnh?",
+    "prompt": "Bạn sẽ đề xuất giải pháp thực tế nhằm ngăn ngừa tái diễn và nâng cao trải nghiệm người bệnh?",
     "sourceRef": "TT 18/2022/BYT Điều 6, WHO AIDET Framework, SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.4",
     "levels": {
-      "1": "Yêu cầu bệnh nhân ký cam kết tự chịu trách nhiệm nếu thiếu giấy tờ và tiếp tục thực hiện siêu âm như bình thường.",
-      "2": "Thiết lập bảng kiểm tra giấy tờ tại quầy tiếp nhận, yêu cầu nhân viên đối chiếu và ghi chú rõ từng trường hợp thiếu sót trước khi chuyển vào phòng.",
-      "3": "Triển khai bước 'xác thực định danh kép' gồm quét thẻ BHYT và chụp chân dung tại quầy, lưu trữ tạm thời trên hệ thống HIS với mã hóa bảo mật.",
-      "4": "Tích hợp cổng xác thực điện tử với Cổng Dịch vụ công Quốc gia, cho phép bệnh nhân tải và xác minh giấy tờ số trước khi đến, giảm 90% trường hợp thiếu giấy.",
-      "5": "Xây dựng mô hình 'siêu âm không chạm': từ đăng ký, xác thực, hướng dẫn chuẩn bị, đến nhập liệu và báo cáo — toàn bộ được số hóa, đồng bộ đa nền tảng và tuân thủ IPSG 2023."
+      "1": "Để bệnh nhân ký cam kết tự chịu trách nhiệm nếu thiếu giấy tờ, rồi tiếp tục thực hiện siêu âm như bình thường để tránh hủy ca.",
+      "2": "Nhắc nhở bệnh nhân kiểm tra giấy tờ trước khi vào phòng, ghi chú lại trường hợp thiếu sót nhưng chưa báo cáo lên trưởng khoa hoặc thu ngân.",
+      "3": "Phối hợp với thu ngân thiết lập bước kiểm tra giấy tờ tại quầy tiếp nhận: đối chiếu thẻ BHYT, CCCD, ghi rõ trạng thái trước khi chuyển vào phòng siêu âm.",
+      "4": "Đề xuất quy trình 'xác thực kép' tại quầy tiếp nhận: thu ngân kiểm tra và ghi nhận, điều dưỡng kiểm tra lại trước khi gọi vào phòng, giảm 90% trường hợp thiếu giấy.",
+      "5": "Triển khai quy trình kiểm tra định danh 3 bước: thu ngân kiểm tra giấy tờ, điều dưỡng xác nhận lại, bác sĩ hỏi lại họ tên và ngày sinh trước siêu âm, đồng thời chia sẻ kinh nghiệm trong giao ban hàng tuần."
     }
   },
   {
@@ -353,11 +353,11 @@
     "prompt": "Bạn phát hiện sự không khớp giữa chỉ định và năng lực thực hiện – hành động tiếp theo của bạn là gì?",
     "sourceRef": "TT 25/2026/TT-BYT Điều 7; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.3; TT 18/2022 Điều 11",
     "levels": {
-      "1": "Cho bệnh nhân vào phòng siêu âm luôn vì bác sĩ nói 'làm thử xem sao', không báo cáo thêm ai.",
-      "2": "Ghi chú tay lên phiếu rằng 'không thực hiện được', trả lại cho bệnh nhân và đề nghị quay lại vào ngày khác.",
-      "3": "Thông báo ngay cho trưởng khoa siêu âm và điều phối viên để sắp xếp bác sĩ có chứng chỉ phù hợp, đồng thời giải thích rõ ràng với bệnh nhân về lý do hoãn.",
-      "4": "Kiểm tra danh sách bác sĩ có chứng chỉ Doppler mạch cảnh trong hệ thống, đề xuất điều chỉnh lịch trực theo năng lực thực tế và cập nhật nhật ký phân công nhiệm vụ.",
-      "5": "Xây dựng ma trận năng lực bác sĩ siêu âm theo kỹ thuật và vùng cơ thể, tích hợp cảnh báo tự động khi phiếu chỉ định vượt phạm vi chứng chỉ trong phần mềm đăng ký."
+      "1": "Cho bệnh nhân vào phòng siêu âm vì bác sĩ nói 'làm thử xem sao', không báo cáo thêm ai để tránh phiền hà.",
+      "2": "Ghi chú tay lên phiếu rằng 'bác sĩ trực không thực hiện được', trả lại cho bệnh nhân và đề nghị quay lại vào ngày khác.",
+      "3": "Thông báo ngay cho trưởng khoa siêu âm để sắp xếp bác sĩ có chứng chỉ phù hợp, đồng thời giải thích rõ ràng với bệnh nhân về lý do hoãn ca.",
+      "4": "Gọi điện cho trưởng khoa và điều phối viên, kiểm tra danh sách bác sĩ có chứng chỉ Doppler mạch cảnh trong sổ phân công, đề xuất điều chỉnh lịch trực và hẹn lại bệnh nhân.",
+      "5": "Xử lý trọn vẹn: liên hệ trưởng khoa điều phối bác sĩ đúng chứng chỉ, hỗ trợ bệnh nhân đặt lịch mới, ghi nhận sự việc và đề xuất trong giao ban rà soát lại ma trận năng lực bác sĩ theo kỹ thuật."
     }
   },
   {
@@ -372,11 +372,11 @@
     "prompt": "Bạn là nhân viên phụ trách tiếp nhận và hỗ trợ kỹ thuật – bạn sẽ can thiệp ra sao để đảm bảo quyền lợi người bệnh và tuân thủ quy định thanh toán?",
     "sourceRef": "TT 43/2018/TT-BYT Điều 22; NĐ 96/2023 Điều 19; TT 51/2017 Điều 13",
     "levels": {
-      "1": "Đề nghị bệnh nhân chờ đến ca khác hoặc tự liên hệ bảo hiểm, không can thiệp thêm vì đây là việc của bác sĩ.",
-      "2": "Ghi chú vào phiếu rằng 'bác sĩ không thực hiện BHYT', chuyển bệnh nhân sang phòng khám để xin lại chỉ định không BHYT.",
-      "3": "Tra cứu quy định số ca BHYT tối đa trong ngày theo hợp đồng, báo cáo sự việc tới tổ giám sát chất lượng và đề xuất điều phối bác sĩ khác có đủ quota.",
-      "4": "Kiểm tra hồ sơ thanh toán BHYT của bác sĩ trong tháng, đối chiếu với quy định hiện hành, đồng thời chủ động giới thiệu bệnh nhân tới ca trực có sẵn quota và hỗ trợ hoàn tất thủ tục.",
-      "5": "Phát triển bảng theo dõi quota BHYT theo bác sĩ và kỹ thuật, tích hợp cảnh báo sớm khi đạt 90% hạn mức, đồng thời đề xuất cơ chế luân chuyển ca linh hoạt dựa trên tải công việc thực tế."
+      "1": "Đề nghị bệnh nhân chờ đến ca khác hoặc tự liên hệ bảo hiểm, không can thiệp thêm vì đây là quyết định của bác sĩ.",
+      "2": "Ghi chú vào phiếu rằng 'bác sĩ không nhận BHYT', chuyển bệnh nhân sang phòng khám để xin lại chỉ định dịch vụ không BHYT và tự túc.",
+      "3": "Kiểm tra sổ theo dõi ca BHYT của bác sĩ trong ngày, báo cáo sự việc tới trưởng khoa để xác nhận quy định hạn mức và điều phối bác sĩ khác.",
+      "4": "Tra cứu quy định số ca BHYT tối đa trong hợp đồng, trao đổi với trưởng khoa và điều phối viên, chủ động giới thiệu bệnh nhân tới bác sĩ khác có quota và hỗ trợ hoàn tất thủ tục.",
+      "5": "Xử lý trọn vẹn: kiểm tra quota BHYT của bác sĩ, điều phối bệnh nhân sang ca có sẵn hạn mức, giải thích rõ ràng, ghi nhận sự việc và đề xuất trong giao ban theo dõi quota BHYT sát hơn để tránh tái diễn."
     }
   },
   {
@@ -387,15 +387,15 @@
       "sieu_am"
     ],
     "targetTier": 2,
-    "scenario": "Bệnh nhân nam 62 tuổi được chỉ định siêu âm tuyến giáp và mạch cảnh hai bên. Bác sĩ siêu âm trực hôm đó chỉ có chứng chỉ chuyên sâu siêu âm cơ xương khớp, chưa được cấp phép thực hiện siêu âm đầu cổ theo TT 20/2021.",
+    "scenario": "Bệnh nhân nam 62 tuổi được chỉ định siêu âm tuyến giáp và mạch cảnh hai bên. Bác sĩ siêu âm trực hôm đó chỉ có chứng chỉ chuyên sâu siêu âm cơ xương khớp, chưa được cấp phép thực hiện siêu âm đầu cổ.",
     "prompt": "Bạn phát hiện sự không phù hợp giữa chỉ định và năng lực chuyên môn của bác sĩ siêu âm trực. Hành động tiếp theo là gì?",
     "sourceRef": "TT 20/2021/TT-BYT Điều 8, NĐ 96/2023 Điều 27, SYT TP.HCM v2.0 Mục 3.3.5",
     "levels": {
-      "1": "Cho bệnh nhân chờ thêm 30 phút để bác sĩ khác đến, không thông báo lý do cụ thể nhằm tránh lo lắng.",
-      "2": "Thông báo với bác sĩ phòng khám qua điện thoại để điều chỉnh chỉ định hoặc chuyển ca sang bác sĩ có chứng chỉ phù hợp.",
-      "3": "Kiểm tra lịch trực và danh sách chứng chỉ trong hệ thống QLCL, chủ động liên hệ bác sĩ siêu âm đầu cổ đang trực tại phòng khác.",
-      "4": "Ghi nhận vi phạm vào hồ sơ giám sát chất lượng tháng, gửi báo cáo phân tích nguyên nhân gốc tới trưởng khoa chẩn đoán hình ảnh.",
-      "5": "Xây dựng ma trận phân công ca trực theo đúng danh mục kỹ thuật được cấp phép, tích hợp xác thực chứng chỉ trước khi phân ca."
+      "1": "Cho bệnh nhân chờ thêm 30 phút để bác sĩ khác đến, không giải thích lý do cụ thể nhằm tránh lo lắng và phức tạp hóa.",
+      "2": "Thông báo với bác sĩ phòng khám qua điện thoại để điều chỉnh chỉ định hoặc chuyển ca sang bác sĩ có chứng chỉ phù hợp trong tuần sau.",
+      "3": "Kiểm tra lịch trực và danh sách chứng chỉ trong sổ phân công, chủ động liên hệ bác sĩ siêu âm đầu cổ đang trực tại phòng khác hoặc ca chiều cùng ngày.",
+      "4": "Liên hệ trưởng khoa để điều phối bác sĩ đúng chứng chỉ, giải thích rõ ràng với bệnh nhân, hỗ trợ đặt lịch mới, ghi nhận sự việc vào sổ giám sát chất lượng.",
+      "5": "Xử lý trọn vẹn: điều phối bác sĩ đúng năng lực, hỗ trợ bệnh nhân hoàn tất thủ tục, ghi nhận sự việc và đề xuất trong giao ban rà soát lại ma trận phân công ca trực theo đúng danh mục kỹ thuật được cấp phép."
     }
   },
   {
@@ -406,15 +406,15 @@
       "sieu_am"
     ],
     "targetTier": 2,
-    "scenario": "Máy siêu âm đầu dò tuyến giáp bị mất tín hiệu đột ngột lúc 9h20 trong ca thứ ba. Kỹ thuật viên kiểm tra sơ bộ không xác định nguyên nhân, không có thiết bị dự phòng tại phòng.",
-    "prompt": "Bạn là nhân viên P1.6 phụ trách quản lý thiết bị và luồng bệnh. Bạn sẽ làm gì tiếp theo?",
+    "scenario": "Máy siêu âm đầu dò tuyến giáp bị mất tín hiệu đột ngột lúc 9h20 trong ca thứ ba. Kỹ thuật viên kiểm tra sơ bộ không xác định nguyên nhân, không có thiết bị dự phòng tại phòng. Có 4 bệnh nhân còn chờ trong danh sách ca sáng.",
+    "prompt": "Bạn là điều dưỡng phụ trách phòng siêu âm. Bạn sẽ làm gì tiếp theo?",
     "sourceRef": "TT 16/2018/TT-BYT Điều 21, QĐ 130/QĐ-BYT Phụ lục III, SYT TP.HCM v2.0 Mục 5.2.1",
     "levels": {
-      "1": "Chuyển bệnh nhân sang phòng siêu âm tim để làm luôn cho nhanh, không cần báo cáo vì máy vẫn hoạt động.",
-      "2": "Thông báo ngay cho bác sĩ siêu âm và điều dưỡng trưởng, tạm hoãn các ca còn lại, ghi vào sổ sự cố thiết bị.",
-      "3": "Kích hoạt quy trình chuyển ca khẩn cấp: phân bổ lại bệnh nhân sang phòng siêu âm khác có máy tương thích và cùng hạng chứng chỉ.",
-      "4": "Lập biên bản sự cố kỹ thuật, gửi yêu cầu bảo trì khẩn cấp kèm ảnh lỗi và log hệ thống cho bộ phận kỹ thuật y tế.",
-      "5": "Đề xuất mô hình 'thiết bị dự phòng linh hoạt' giữa các phòng siêu âm trong cùng tầng, kèm quy trình chuyển giao dữ liệu đồng bộ theo TT 18/2022."
+      "1": "Chờ bác sĩ hoặc điều dưỡng trưởng phát hiện và chỉ đạo, tạm để bệnh nhân ngồi chờ ở phòng chờ mà chưa giải thích gì.",
+      "2": "Thông báo ngay cho bác sĩ siêu âm và điều dưỡng trưởng về sự cố, hướng dẫn các bệnh nhân còn lại chờ thêm, ghi vào sổ sự cố thiết bị.",
+      "3": "Báo cáo điều dưỡng trưởng và bác sĩ, gọi điện hỏi phòng siêu âm khác trong cùng tòa nhà xem có đầu dò tương thích và chỗ trống để chuyển bệnh nhân sang.",
+      "4": "Phối hợp trực tiếp với phòng siêu âm khác phân bổ lại danh sách bệnh nhân, giải thích nhẹ nhàng với từng người, cập nhật thời gian chờ dự kiến, đồng thời ghi nhận sự cố chi tiết.",
+      "5": "Xử lý toàn bộ ca còn lại bằng cách phối hợp chuyển BN sang phòng khác, lập biên bản sự cố kèm ảnh máy, vàchia sẻ trong giao ban để đề xuất bổ sung thiết bị dự phòng hoặc quy trình ứng phó rõ ràng hơn."
     }
   },
   {
@@ -463,15 +463,15 @@
       "sieu_am"
     ],
     "targetTier": 4,
-    "scenario": "Trong 3 tuần liên tiếp, hơn 40% bệnh nhân siêu âm bụng tổng quát phải hoãn do không nhịn đói đúng quy định. Hệ thống không cảnh báo tự động, không có tài liệu hướng dẫn rõ ràng tại khu vực chờ.",
-    "prompt": "Bạn được giao chủ trì cải tiến quy trình chuẩn bị bệnh nhân siêu âm bụng. Giải pháp bạn đề xuất là gì?",
+    "scenario": "Trong 3 tuần liên tiếp, hơn 40% bệnh nhân siêu âm bụng tổng quát phải hoãn do không nhịn đói đúng quy định. Hiện tại chưa có tờ hướng dẫn rõ ràng tại khu vực chờ, và thu ngân cũng chưa nhắc BN khi thu tiền.",
+    "prompt": "Bạn được điều dưỡng trưởng giao nhiệm vụ cải tiến quy trình chuẩn bị bệnh nhân siêu âm bụng. Giải pháp bạn đề xuất là gì?",
     "sourceRef": "TT 16/2018/TT-BYT Điều 12, SYT TP.HCM v2.0 Mục 6.1.4, Benner Novice-to-Expert Model Stage 5",
     "levels": {
-      "1": "Dán thêm bảng hướng dẫn nhịn đói ở cửa phòng siêu âm, nhờ bác sĩ nhắc bệnh nhân khi kê đơn.",
-      "2": "Phát tờ rơi hướng dẫn chuẩn bị kỹ thuật kèm mã QR link video ngắn, đặt tại tất cả quầy tiếp nhận và phòng chờ.",
-      "3": "Tích hợp kiểm tra điều kiện chuẩn bị vào bước xác nhận lịch hẹn: hệ thống chặn đặt lịch nếu chưa chọn 'đã nhịn đói'.",
-      "4": "Xây dựng chuỗi kiểm soát đa lớp: SMS nhắc 24h trước + xác nhận qua Zalo + kiểm tra tại quầy + ghi nhận vào biểu đồ chất lượng phòng.",
-      "5": "Thiết lập hệ thống phản hồi vòng kín: thu thập dữ liệu hoãn do chuẩn bị → phân tích nguyên nhân gốc → điều chỉnh quy trình → đo lường tác động hàng tháng."
+      "1": "Dán thêm tờ giấy A4 hướng dẫn nhịn đói ở cửa phòng siêu âm, nhờ bác sĩ nhắc bệnh nhân khi kê đơn, không theo dõi hiệu quả sau đó.",
+      "2": "In tờ rơi hướng dẫn chuẩn bị, đặt tại quầy thu ngân và phòng chờ, nhờ thu ngân phát cho BN khi thu tiền, nhưng chưa kiểm tra xem BN có đọc kỹ không.",
+      "3": "Phát tờ hướng dẫn tại quầy thu ngân, dán posterở phòng chờ, đồng thời nhắc lại miệng khi đón BN vào phòng siêu âm và hỏi lại xem đã nhịn đói chưa trước khi làm.",
+      "4": "Phối hợp với thu ngân để nhắc BN khi thu tiền, gửi tin nhắn Zalo hướng dẫn ngay sau khi đặt hẹn, dán poster ở nhiều vị trí, và kiểm tra lại trước khi vào phòng, ghi nhận số ca hoãn hàng tuần.",
+      "5": "Xây dựng quy trình kiểm tra đa lớp: thu ngân nhắc + tin nhắn Zalo 1 ngày trước + kiểm tra tại phòng chờ + ghi nhận số liệu hoãn ca hàng tuần,chia sẻ trong giao ban để điều chỉnh hướng dẫn cho phù hợp hơn."
     }
   },
   {
@@ -482,15 +482,15 @@
       "sieu_am"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân nữ 45 tuổi đến Phòng Siêu âm (P1.6) lúc 7h30 với phiếu siêu âm bụng tổng quát. Nhân viên phát hiện bệnh nhân đã ăn sáng cách đây 2 giờ và không nhịn tiểu, trong khi yêu cầu kỹ thuật là nhịn đói ≥8 giờ và đầy bàng quang. Bệnh nhân tỏ vẻ lo lắng vì phải đi làm sớm.",
+    "scenario": "Bệnh nhân nữ 45 tuổi đến phòng siêu âm lúc 7h30 với phiếu siêu âm bụng tổng quát. Bạn phát hiện bệnh nhân đã ăn sáng cách đây 2 giờ và không nhịn tiểu, trong khi yêu cầu kỹ thuật là nhịn đói ≥8 giờ và đầy bàng quang. Bệnh nhân tỏ vẻ lo lắng vì phải đi làm sớm.",
     "prompt": "Bạn sẽ xử lý tình huống này như thế nào để đảm bảo chất lượng hình ảnh và tôn trọng nhu cầu thực tế của bệnh nhân?",
     "sourceRef": "TT 16/2018/BYT Điều 12; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.1.2",
     "levels": {
-      "1": "Hướng dẫn bệnh nhân về lại phòng chờ và tự theo dõi thời gian nhịn đói, không hỗ trợ điều chỉnh lịch hẹn hoặc giải thích rõ lý do kỹ thuật.",
-      "2": "Giải thích ngắn gọn yêu cầu chuẩn bị, đề nghị bệnh nhân uống 500ml nước và hoãn siêu âm sau 1 tiếng, không cập nhật trạng thái vào hệ thống.",
-      "3": "Ghi chú cụ thể trên phiếu và hệ thống EHR về tình trạng chuẩn bị, đề xuất hoãn ca siêu âm, đồng thời gửi thông báo qua SMS cho bệnh nhân với khung giờ mới phù hợp.",
-      "4": "Phối hợp với điều dưỡng phòng khám để xác minh lại chỉ định, cập nhật trạng thái chuẩn bị trên hệ thống theo tiêu chuẩn IPSG, đồng thời gửi nhắc nhở tự động cho bác sĩ chỉ định.",
-      "5": "Đề xuất cải tiến quy trình đặt hẹn điện tử tích hợp kiểm tra tự động điều kiện chuẩn bị trước 24 giờ, có cảnh báo mềm cho bác sĩ chỉ định và bệnh nhân."
+      "1": "Hướng dẫn bệnh nhân về lại phòng chờ và tự theo dõi thời gian nhịn đói, không giải thích rõ lý do kỹ thuật hay hỗ trợ điều chỉnh lịch hẹn.",
+      "2": "Giải thích ngắn gọn yêu cầu chuẩn bị, đề nghị bệnh nhân uống 500ml nước và quay lại sau 1 tiếng, nhưng chưa cập nhật lại thông tin ca làm trong sổ hoặc HIS.",
+      "3": "Giải thích rõ ràng lý do kỹ thuật cần nhịn đói và đầy bàng quang, đề xuất hoãn ca, cập nhật ghi chú trên phiếu và HIS, hẹn lại khung giờ phù hợp trong ngày nếu có chỗ trống.",
+      "4": "Trao đổi với bác sĩ siêu âm xác nhận lại chỉ định, giải thích tinh tế với BN vềảnh hưởng tới kết quả, đề xuất khung giờ hợp lý, cập nhật trạng thái chuẩn bị trên HIS, ghi rõ lý do hoãn ca.",
+      "5": "Xử lý trọn vẹn ca hoãn: giải thích tinh tế, hẹn lại khung giờ hợp lý, cập nhật HIS đầy đủ, vàchia sẻ trong giao ban về tần suất BN không chuẩn bị đúng để đề xuất cải tiến hướng dẫn hoặc nhắc nhở trước ca làm."
     }
   },
   {
@@ -521,14 +521,14 @@
     ],
     "targetTier": 2,
     "scenario": "Trong ca sáng, máy siêu âm đầu dò tuyến giáp đột ngột mất tín hiệu hình ảnh. Kỹ thuật viên kiểm tra nhanh nhưng không khắc phục được. Có 3 bệnh nhân đang chờ, trong đó 1 ca cấp cứu chuyển từ khoa Cấp tính với chỉ định siêu âm tuyến giáp khẩn.",
-    "prompt": "Bạn là nhân viên phụ trách phân luồng và vận hành thiết bị tại P1.6. Bạn sẽ ưu tiên và điều phối như thế nào?",
+    "prompt": "Bạn là điều dưỡng phụ trách phân luồng và vận hành thiết bị tại phòng siêu âm. Bạn sẽ ưu tiên và điều phối như thế nào?",
     "sourceRef": "TT 16/2018/BYT Điều 21; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 5.3.4; WHO IPC Guidelines Ch.4",
     "levels": {
-      "1": "Thông báo cho bệnh nhân chờ thêm, không chủ động đề xuất phương án thay thế hay điều phối sang phòng khác.",
-      "2": "Chuyển ca cấp cứu sang máy siêu âm bụng còn trống, thực hiện dù không đúng đầu dò chuyên biệt, không ghi chú kỹ thuật.",
-      "3": "Đánh giá mức độ khẩn cấp, chuyển ca cấp cứu sang phòng siêu âm tim có đầu dò tuyến giáp tương thích, đồng thời cập nhật trạng thái hỏng hóc trên hệ thống quản lý thiết bị.",
-      "4": "Kích hoạt quy trình dự phòng: báo cáo trưởng phòng, điều phối ca cấp cứu sang phòng có thiết bị tương đương, đồng thời ghi nhận lỗi theo biểu mẫu TT 16/2018 Phụ lục IV.",
-      "5": "Xây dựng bản đồ thiết bị đa chức năng theo nhóm đầu dò, tích hợp cảnh báo tự động khi thiết bị hỏng và đề xuất phân bổ động ca siêu âm dựa trên trạng thái thực thời."
+      "1": "Thông báo cho bệnh nhân chờ thêm cho đến khi kỹ thuật viên sửa xong, không chủ động liên hệ phòng khác hay đề xuất phương án thay thế nào.",
+      "2": "Ưu tiên chuyển ca cấp cứu sang máy siêu âm bụng còn trống để làm tạm, dù không phải đầu dò chuyên biệt, không ghi chú kỹ thuật rõ ràng vào phiếu.",
+      "3": "Báo cáo điều dưỡng trưởng ngay,ưu tiên chuyển ca cấp cứu sang phòng siêu âm khác có đầu dò tuyến giáp, cập nhật trạng thái máy hỏng trên sổ thiết bị, hướng dẫn 2 ca còn lại chờ hoặc hẹn lại.",
+      "4": "Phối hợp trực tiếp với điều dưỡng phòng siêu âm khác để sắp xếp ca cấp cứu ưu tiên, giải thích tình huống với các BN còn lại, cập nhật thông tin máy hỏng vào sổ theo dõi thiết bị và báo cáo đầy đủ.",
+      "5": "Xử lý trọn vẹn: điều phối ca cấp cứu sang phòng khác, hẹn lại 2 ca thường, lập biên bản sự cố kỹ thuật kèm ảnh, báo bảo trì, và chia sẻ trong giao ban để đề xuất phương án dự phòng (ví dụ: danh sách máy dự phòng giữa các phòng cùng tầng)."
     }
   },
   {
@@ -559,14 +559,14 @@
     ],
     "targetTier": 3,
     "scenario": "Bác sĩ siêu âm trực ca sáng từ chối thực hiện 2 ca siêu âm BHYT vì chưa được thanh toán phụ cấp theo quy định nội bộ. Các ca này đã được xếp lịch, bệnh nhân đã đến và đang chờ ở phòng chờ. Một số bệnh nhân bắt đầu phàn nàn về thời gian chờ lâu.",
-    "prompt": "Là nhân viên Phòng Siêu âm, bạn vừa chịu trách nhiệm vận hành vừa đảm bảo trải nghiệm người bệnh. Bạn sẽ can thiệp ra sao?",
+    "prompt": "Là điều dưỡng phòng siêu âm, bạn vừa chịu trách nhiệm vận hành vừa đảm bảo trải nghiệm người bệnh. Bạn sẽ can thiệp ra sao?",
     "sourceRef": "TT 43/2018/BYT Điều 15; SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 3.5.1; TT 51/2017/BYT Mục 4.2",
     "levels": {
-      "1": "Chuyển bệnh nhân sang phòng chờ khác và thông báo chờ thêm, không giải thích nguyên nhân hay liên hệ giải quyết.",
-      "2": "Giải thích ngắn gọn với bệnh nhân rằng bác sĩ bận, đề nghị họ chờ thêm 30 phút mà không báo cáo cấp quản lý.",
-      "3": "Thông báo kịp thời cho trưởng phòng, đề xuất điều động bác sĩ siêu âm khác hoặc hoãn ca có phê duyệt, đồng thời cung cấp nước và cập nhật thời gian chờ qua màn hình.",
-      "4": "Kích hoạt quy trình ứng phó gián đoạn dịch vụ: báo cáo Ban Giám đốc Y khoa, điều phối bác sĩ từ đơn vị lân cận, cập nhật trạng thái trên bảng điện tử và gửi SMS thông báo cho bệnh nhân.",
-      "5": "Đề xuất xây dựng cơ chế thanh toán phụ cấp BHYT theo thời điểm thực hiện kỹ thuật, tích hợp với hệ thống kế toán và cảnh báo tự động khi tồn đọng thanh toán vượt 48 giờ."
+      "1": "Chuyển bệnh nhân sang ghế chờ khác và thông báo chờ thêm mà không giải thích nguyên nhân cụ thể, cũng không liên hệ cấp trên giải quyết vấn đề nội bộ.",
+      "2": "Giải thích ngắn gọn với bệnh nhân rằng bác sĩ đang bận, đề nghị họ chờ thêm 30 phút, nhưng chưa báo cáo lên điều dưỡng trưởng hoặc tìm phương án thay thế.",
+      "3": "Báo cáo ngay điều dưỡng trưởng về tình huống, đề xuất điều động bác sĩ siêu âm khác nếu có hoặc hoãn 2 ca BHYT có xác nhận, đồng thời giải thích nhẹ nhàng với BN và cung cấp nước uống.",
+      "4": "Phối hợp trực tiếp với điều dưỡng trưởng và phòng Hành chính để xác minh vấn đề phụ cấp, liên hệ bác sĩ siêu âm khác trong cùng tòa nhà hỗ trợ 2 ca BHYT, cập nhật thời gian chờ cho BN, ghi nhận sự việc.",
+      "5": "Xử lý trọn vẹn: điều phối bác sĩ khác thực hiện 2 ca BHYT, giải thích tinh tế với BN, lập biên bản sự việc gửi điều dưỡng trưởng và Ban Giám đốc, và đề xuất trong giao ban về cơ chế thanh toán phụ cấp kịp thời hơn để tránh gián đoạn dịch vụ."
     }
   },
   {
@@ -577,15 +577,15 @@
       "sieu_am"
     ],
     "targetTier": 4,
-    "scenario": "Trong buổi kiểm tra đột xuất của Đội Kiểm soát nhiễm khuẩn, phát hiện đầu dò siêu âm tuyến giáp chưa được khử khuẩn theo đúng chu kỳ 3 lần/ngày (chỉ thực hiện 1 lần), và không có biên bản kiểm định thiết bị trong tháng này dù thiết bị đã hoạt động liên tục 32 ngày.",
-    "prompt": "Bạn là nhân viên chịu trách nhiệm giám sát KSNK và kiểm định thiết bị tại P1.6. Bạn sẽ xử lý hệ thống và cá nhân như thế nào để đảm bảo tuân thủ lâu dài?",
+    "scenario": "Trong buổi kiểm tra đột xuất của Đội Kiểm soát nhiễm khuẩn, phát hiện đầu dò siêu âm tuyến giáp chỉ khử khuẩn 1 lần thay vì 3 lần/ngày theo quy định, và không tìm thấy biên bản kiểm định thiết bị tháng này dù máy đã chạy liên tục 32 ngày.",
+    "prompt": "Bạn là điều dưỡng chịu trách nhiệm giám sát vệ sinh đầu dò và kiểm định thiết bị tại Phòng Siêu âm. Bạn sẽ xử lý như thế nào để đảm bảo tuân thủ lâu dài?",
     "sourceRef": "TT 16/2018/BYT Điều 15 & Phụ lục III; NĐ 96/2023 Điều 25; TT 20/2021/BYT Mục 4.3",
     "levels": {
-      "1": "Ghi lại sự việc vào sổ tay cá nhân, không báo cáo lên cấp quản lý hoặc cập nhật vào hệ thống giám sát.",
-      "2": "Điều chỉnh lại lịch khử khuẩn và kiểm định cho tháng tới, không rà soát lại quy trình hoặc đào tạo lại nhân viên.",
-      "3": "Lập biên bản vi phạm nội bộ, báo cáo trưởng phòng, tổ chức kiểm tra lại toàn bộ đầu dò và lịch kiểm định trong tuần, cập nhật đầy đủ trên hệ thống HIS.",
-      "4": "Triển khai kiểm tra chéo giữa các kíp, cập nhật nhật ký điện tử bắt buộc có xác nhận hai người, đồng thời gửi báo cáo cải tiến quy trình cho Ban QLCL bệnh viện.",
-      "5": "Thiết lập hệ thống IoT giám sát tự động chu kỳ khử khuẩn và cảnh báo kiểm định thiết bị, tích hợp với phần mềm quản lý chất lượng và tự động gửi nhắc nhở tới cá nhân và trưởng khoa."
+      "1": "Ghi nhận sự việc vào sổ tay cá nhân, chờ trưởng phòng hỏi hoặc nhắc mới báo cáo, chưa kiểm tra lại sổ khử khuẩn của các đầu dò khác.",
+      "2": "Điều chỉnh lại lịch khử khuẩn và liên hệ bên kiểm định đặt lịch tháng tới, chưa rà soát nguyên nhân vi phạm hoặc trao đổi lại quy trình với đồng nghiệp trong kíp.",
+      "3": "Lập biên bản vi phạm nội bộ báo cáo trưởng phòng, kiểm tra lại toàn bộ đầu dò và sổ kiểm định trong tuần, cập nhật đầy đủ vào sổ theo dõi và HIS của phòng khám.",
+      "4": "Trao đổi trực tiếp cùng đồng nghiệp các kíp để kiểm tra chéo sổ khử khuẩn, bổ sung cột xác nhận hai người ký trên sổ theo dõi, gửi báo cáo và đề xuất cải tiến quy trình cho khoa Kiểm soát nhiễm khuẩn.",
+      "5": "Xử lý trọn vẹn biên bản và sổ theo dõi tại chỗ, trao đổi thẳng thắn nguyên nhân vi phạm cùng đồng nghiệp, chia sẻ bài học và đề xuất điều chỉnh quy trình kiểm tra chéo thực tế trong giao ban tuần với trưởng phòng và cả nhóm."
     }
   }
 ]

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   annotateQuestionsWithPracticalLessons,
   buildPracticalLessonsPdcaExportMarkdown,
+  buildProjectWideDisagreementRemediations,
   createManualPracticalLessonItem,
   migrateLegacyHotspotsIntoRegistry,
   selectActivePracticalLessonsForParticipant,
   synthesizePracticalLessonsFromExpertEvaluations,
 } from "@/lib/competency-practical-lessons";
+import { detectTheoreticalOrFictionalOptionFlags } from "@/lib/competency-ai";
 import { stripBennerLevels } from "@/lib/competency-framework";
 import {
   getPracticalLessonsRegistry,
@@ -384,5 +386,90 @@ describe("competency-practical-lessons (Closed-Loop PDCA)", () => {
     expect(selectedIds).not.toContain(items[1].id);
     expect(selectedIds).toContain(items[2].id);
     expect(selectedIds).toContain(items[5].id);
+  });
+
+  it("nâng cấp bất đồng Hội đồng 6 Chuyên gia lên Toàn Đề án (ẩn danh) và áp dụng cho mọi nhân sự tuần tới", async () => {
+    const evalStaff1 = makeSampleEvaluation({
+      staffId: "staff-1",
+      staffName: "Nguyễn Thị An",
+      disagreementSynthesis: {
+        summary: "Hội đồng phân kỳ đánh giá đối với Nguyễn Thị An về rà soát dị ứng thuốc lúc đông khách.",
+        divergencePoints: [
+          "Phân kỳ giữa cách xử trí thực tế khi phát hiện người bệnh khai dị ứng kháng sinh lúc cao điểm.",
+        ],
+        outlierExperts: [
+          {
+            expertId: "head_nurse",
+            expertName: "Điều dưỡng trưởng ngoại trú",
+            assessedBennerLevel: 2,
+            deviationFromMedian: -0.5,
+            reasonExcerpt: "Cần làm rõ bước báo bác sĩ ngay tại chỗ.",
+          },
+        ],
+        ownerReviewChecklist: [
+          "Làm rõ bước trao đổi trực tiếp bác sĩ và ghi chú dị ứng trước khi giải thích đơn thuốc.",
+        ],
+        generatedBy: "deterministic",
+        generatedAt: "2026-12-08T04:00:00.000Z",
+      },
+    });
+
+    const remediations = buildProjectWideDisagreementRemediations("2026-12-07", [evalStaff1]);
+    expect(remediations).toHaveLength(1);
+    expect(remediations[0].affectedCasesCount).toBe(1);
+    expect(remediations[0].divergenceSummary).not.toContain("Nguyễn Thị An");
+    expect(remediations[0].remediationDirective).not.toContain("Nguyễn Thị An");
+
+    const synth = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: "2026-12-07",
+      individualEvaluations: [evalStaff1],
+      ownerReport: makeSampleOwnerReport(),
+      skipAI: true,
+    });
+
+    const projectDisagreements = synth.registry.items.filter(
+      (i) => i.tier === "project" && i.source === "expert_disagreement",
+    );
+    expect(projectDisagreements.length).toBeGreaterThanOrEqual(1);
+    expect(projectDisagreements[0].staffId).toBeUndefined();
+    expect(projectDisagreements[0].finding).not.toContain("Nguyễn Thị An");
+
+    // Nhân sự KHÁC (staff-2 ở vị trí khác) vẫn nhận được gợi ý khắc phục bất đồng Toàn Đề án
+    const ctxOtherStaff = selectActivePracticalLessonsForParticipant(
+      synth.registry.items,
+      {
+        staffId: "staff-2",
+        primaryGroup: "tiep_nhan",
+        primaryPositionName: "Khu vực Tiếp nhận",
+      },
+      "2026-12-14",
+    );
+    expect(
+      ctxOtherStaff.lessons.some(
+        (l) => l.tier === "project" && l.source === "expert_disagreement",
+      ),
+    ).toBe(true);
+  });
+
+  it("phát hiện chính xác câu hỏi nêu lý thuyết hoặc bịa tính năng phần mềm ảo và cho qua câu đời thực", () => {
+    const badFlags = detectTheoreticalOrFictionalOptionFlags({
+      scenario: "Người bệnh chờ khám 40 phút tại Phòng khám Nội theo chuẩn SYT v2.0.",
+      prompt: "Bạn sẽ xử lý ra sao?",
+      options: [
+        { text: "Áp dụng AIDET để chào hỏi và giải thích cho người bệnh." },
+        { text: "Thiết lập bản đồ quy trình tương tác trên màn hình cảm ứng tại quầy và gửi cảnh báo tự động tới quản trị HIS." },
+      ],
+    });
+    expect(badFlags.length).toBeGreaterThanOrEqual(3);
+
+    const cleanFlags = detectTheoreticalOrFictionalOptionFlags({
+      scenario: "Người bệnh chờ khám 40 phút tại Phòng khám Nội vì bác sĩ đang xử lý một ca phức tạp bên trong, người bệnh bắt đầu sốt ruột hỏi lại.",
+      prompt: "Bạn sẽ xử lý tình huống này như thế nào?",
+      options: [
+        { text: "Mời người bệnh ngồi ghế gần cửa, xin lỗi vì để chờ lâu, giải thích bác sĩ đang khám ca cần nhiều thời gian và báo ước lượng còn khoảng hai lượt nữa." },
+        { text: "Trao đổi nhanh với bác sĩ khi xong lượt hiện tại để nắm tiến độ, đồng thời cập nhật lại cho những người bệnh đang chờ bên ngoài yên tâm." },
+      ],
+    });
+    expect(cleanFlags).toEqual([]);
   });
 });

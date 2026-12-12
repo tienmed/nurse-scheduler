@@ -723,6 +723,17 @@ export interface WeeklyReportExpertPanelReview {
   dissentNotes?: string[];
 }
 
+export interface WeeklyDisagreementRemediationItem {
+  id: string;
+  topic: string;
+  positionGroups: string[];
+  domainCodes: CompetencyDomainCode[];
+  affectedCasesCount: number;
+  divergenceSummary: string;
+  remediationDirective: string;
+  expertSources: string[];
+}
+
 export interface WeeklyOwnerEvaluationReport {
   id: string;
   weekKey: string;
@@ -751,6 +762,7 @@ export interface WeeklyOwnerEvaluationReport {
   anonymousFeedbacks: Array<{ text: string; createdAt: string }>;
   executiveNarrative: string;
   nextWeekPriorities: string[];
+  projectWideDisagreementInsights?: WeeklyDisagreementRemediationItem[];
   expertReview?: WeeklyReportExpertPanelReview;
   expertGovernanceSummary?: PeriodicExpertGovernanceReport["summary"];
   cohortBreakdown?: {

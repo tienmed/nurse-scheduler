@@ -693,20 +693,20 @@ export async function evaluateQuestionsWith6ExpertCvi(
         : "mức độ sát thực tế lâm sàng ngoại trú, tính giáo dục/an toàn người bệnh và độ rõ ràng của 5 phương án";
       const formatInstruction = isRedTeam
         ? `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP & PHẢN BIỆN RED-TEAM (1 CÂU SJT ${isExternalNonBhyt ? "ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM" : "NGOẠI TRÚ"}):
-Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án, cân bằng độ dài 5 phương án và không thiên kiến xã hội/đề án.${isExternalNonBhyt ? " LƯU Ý: Đối tượng là điều dưỡng NGOÀI phòng khám (không làm tại PK) nên đánh giá trên tư duy, năng lực thích ứng và chuyên môn chuyên biệt (nếu có) — KHÔNG đánh rớt vì thiếu bối cảnh phòng khám." : ""}
+Chấm điểm nghiêm khắc thang 1..4 cho câu hỏi về tính công bằng đo lường, không lộ manh mối đáp án, cân bằng độ dài 5 phương án, TÍNH THỰC TẾ ĐỜI THƯỜNG (không bịa tính năng phần mềm ảo, không viết đáp án kiểu học thuộc mô hình lý thuyết như AIDET/SBAR/Teach-Back/PDCA/SYT v2.0) và không thiên kiến xã hội/đề án.${isExternalNonBhyt ? " LƯU Ý: Đối tượng là điều dưỡng NGOÀI phòng khám (không làm tại PK) nên đánh giá trên tư duy, năng lực thích ứng và chuyên môn chuyên biệt (nếu có) — KHÔNG đánh rớt vì thiếu bối cảnh phòng khám." : ""}
 Phân loại "redTeamSeverity" theo 3 mức rõ ràng:
-- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có lỗi lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), dẫn dắt lộ liễu hoặc sai phạm vi chuyên môn nghiêm trọng.
+- "blocking" (thiên kiến nghiêm trọng, chặn CVI): khi điểm 1..2 HOẶC có lỗi lộ đáp án rõ rệt, chênh lệch độ dài phương án quá lớn (>2 lần), nêu tên mô hình lý thuyết/Thông tư trong đáp án, bịa tính năng phần mềm/công nghệ không có thật tại phòng khám, dẫn dắt lộ liễu hoặc sai phạm vi chuyên môn nghiêm trọng.
 - "advisory" (lưu ý nhẹ, không chặn CVI): khi điểm 3..4 nhưng có góp ý tinh chỉnh nhẹ câu chữ/cân bằng phương án.
 - "none": không phát hiện thiên kiến (để "redTeamFlag": "").
 QUY ĐỊNH NGÔN NGỮ BẮT BUỘC:
 - Cả "evidence" và "redTeamFlag" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc, đủ chiều sâu để lưu trữ làm tài liệu minh chứng thẩm định đề án.
-- Trường "evidence" viết 2-4 câu tiếng Việt (khoảng 45-120 từ): nhận xét cụ thể về tính công bằng đo lường, sự cân bằng độ dài/văn phong giữa 5 phương án, mức độ phù hợp với đối tượng và căn cứ cho điểm số 1..4.
-- Nếu có cảnh báo ("blocking" hoặc "advisory"), "redTeamFlag" phải giải thích chi tiết (2-3 câu tiếng Việt, khoảng 30-100 từ): nêu rõ Phương án số mấy (ví dụ "Phương án 3 và 4"), mắc lỗi gì (độ dài chênh lệch, dùng thuật ngữ nổi bật dễ đoán đáp án, văn phong dẫn dắt...) và đề xuất hướng tinh chỉnh cụ thể.
+- Trường "evidence" viết 2-4 câu tiếng Việt (khoảng 45-120 từ): nhận xét cụ thể về tính công bằng đo lường, sự cân bằng độ dài/văn phong giữa 5 phương án, mức độ sát thực tế hành động hằng ngày và căn cứ cho điểm số 1..4.
+- Nếu có cảnh báo ("blocking" hoặc "advisory"), "redTeamFlag" phải giải thích chi tiết (2-3 câu tiếng Việt, khoảng 30-100 từ): nêu rõ Phương án số mấy (ví dụ "Phương án 3 và 4"), mắc lỗi gì (độ dài chênh lệch, dùng thuật ngữ lý thuyết dễ đoán đáp án, bịa tính năng phần mềm không có thật, văn phong dẫn dắt...) và đề xuất hướng tinh chỉnh cụ thể.
 - TUYỆT ĐỐI CẤM viết tiếng Anh hoặc viết tắt kiểu "Unbalanced length", "technical cueing", "Option 3/4".
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4,"redTeamFlag":"giải thích chi tiết bằng tiếng Việt nếu có cảnh báo, rỗng nếu không","redTeamSeverity":"none"|"advisory"|"blocking"}. Không viết thêm lời dẫn.`
         : `NHIỆM VỤ KIỂM ĐỊNH ĐỘC LẬP CHẤT LƯỢNG 1 CÂU HỎI SJT ${isExternalNonBhyt ? "ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM" : "NGOẠI TRÚ"}:
-Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (${externalAuditCriterion} — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu không phù hợp/loại ngay, 2=Câu chưa đạt chuẩn, 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực.
-Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc (2-4 câu, khoảng 45-120 từ, phục vụ lưu trữ làm tài liệu minh chứng thẩm định độc lập): nêu rõ điểm đạt/chưa đạt từ tình huống và 5 phương án, đối chiếu căn cứ chuyên môn/pháp lý/quy chuẩn thuộc chuyên ngành của bạn, và giải thích vì sao chấm mức điểm đó.
+Chấm điểm thang 1..4 cho CHẤT LƯỢNG CÂU HỎI (${externalAuditCriterion} — KHÔNG chấm mức độ nguy hiểm của ca bệnh trong tình huống): 1=Câu không phù hợp/loại ngay, 2=Câu chưa đạt chuẩn (bao gồm câu nặng lý thuyết sách vở hoặc có phương án bịa tính năng phần mềm ảo không có thật tại phòng khám), 3=Câu đạt chuẩn dùng được, 4=Câu chuẩn mực đời thực.
+Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ, mạch lạc (2-4 câu, khoảng 45-120 từ, phục vụ lưu trữ làm tài liệu minh chứng thẩm định độc lập): nêu rõ điểm đạt/chưa đạt từ tình huống và 5 phương án, đối chiếu thực tế vận hành/chuyên môn thuộc chuyên ngành của bạn, và giải thích vì sao chấm mức điểm đó.
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
       const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
@@ -960,11 +960,80 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
 export const SJT_CRAFTING_BEST_PRACTICES = [
   "1. GIỮ NGUYÊN TÌNH HUỐNG LÕI: Giữ đúng bối cảnh, nhân vật, vị trí và mâu thuẫn nghiệp vụ cốt lõi của câu hỏi gốc — chỉ tinh chỉnh cách diễn đạt, bổ sung dữ kiện còn mơ hồ và khắc phục triệt để các lỗi chuyên gia đã nêu.",
   "2. ĐÚNG RANH GIỚI NGHIỆP VỤ & MẶT BẰNG NGOẠI TRÚ: Phòng KHNV không can thiệp lâm sàng trực tiếp hằng ngày (không tư vấn thuốc, đo sinh hiệu, thủ thuật); Tiếp nhận chỉ làm thủ tục/điều phối hành chính và nằm cách xa khu Đo sinh hiệu; Đo sinh hiệu chỉ lấy sinh hiệu & điều hướng (không lấy máu/thủ thuật); Phòng khám Dị ứng - Miễn dịch ở lầu 2 hoạt động độc lập; không gán quy trình HIS/BHYT nội bộ cho nhóm Ngoài PK (Điều dưỡng Tổng quát, Nữ hộ sinh/Sản - Phụ ngoài PK).",
-  "3. CHỐNG LỘ MANH MỐI (ANTI-CUEING): TUYỆT ĐỐI không nêu tên mô hình, khung lý thuyết hay số hiệu văn bản (AIDET, HEART, Teach-Back, SBAR, PDCA, IPSG, Benner, TT 43, TT 51, QĐ 130...) bên trong thân 5 phương án trả lời.",
+  "3. CHỐNG LỘ MANH MỐI & CHỐNG LÝ THUYẾT HÓA (ANTI-CUEING & REALITY-FIRST): TUYỆT ĐỐI không nêu tên mô hình, khung lý thuyết hay số hiệu văn bản (AIDET, HEART, Teach-Back, SBAR, PDCA, IPSG, TeamSTEPPS, Benner, SYT v2.0, TT 43, TT 51, TT 16, TT 18, TT 20, TT 25, QĐ 130, NĐ 96...) bên trong thân tình huống và 5 phương án trả lời; chỉ giữ văn bản/khung chuẩn ở riêng trường sourceRef.",
   "4. CÂN BẰNG 5 PHƯƠNG ÁN (SJT BALANCE): Cả 5 phương án phải có độ dài tương đương nhau (~20–32 từ/phương án), cùng văn phong trung lập chuyên nghiệp và mỗi phương án đều có lý do thực tế riêng; KHÔNG viết Bậc 1–2 cộc lốc/vô trách nhiệm và KHÔNG viết Bậc 4–5 kiểu khẩu hiệu hoàn hảo lộ liễu.",
-  "5. PHÂN TẦNG TỰ NHIÊN 5 BẬC PATRICIA BENNER: Phân biệt rõ chiều sâu tư duy từ Bậc 1 (xử lý máy móc/thụ động) -> Bậc 2 (xử lý bề mặt từng phần) -> Bậc 3 (đúng quy trình chuẩn, có thứ tự ưu tiên) -> Bậc 4 (bao quát rủi ro hệ thống, giao tiếp thấu cảm, phối hợp liên phòng) -> Bậc 5 (dẫn dắt chuẩn hóa, cải tiến hệ thống bền vững & nhân văn).",
-  "6. CÂU CHỮ RÕ RÀNG, ĐỜI THỰC: Tránh từ ngữ tuyệt đối (luôn luôn, không bao giờ), tránh câu hỏi nhập nhằng, đảm bảo điều dưỡng đọc vào hình dung ngay tình huống thường gặp tại phòng khám.",
+  "5. PHÂN TẦNG TỰ NHIÊN 5 BẬC PATRICIA BENNER BẰNG HÀNH ĐỘNG ĐỜI THỰC: Phân biệt rõ chiều sâu xử trí thực tế tại phòng khám từ Bậc 1 (làm theo thói quen máy móc/chờ nhắc) -> Bậc 2 (xử lý được phần trước mắt nhưng còn sót bước phối hợp) -> Bậc 3 (xử lý gọn gàng đúng quy trình đang áp dụng tại phòng khám, biết ưu tiên) -> Bậc 4 (chủ động nhìn trước rủi ro, giải thích nhẹ nhàng rõ ràng cho người bệnh, gọi nội bộ/trao đổi trực tiếp bác sĩ-thu ngân-KHNV kịp thời) -> Bậc 5 (vừa xử lý êm đẹp tại chỗ vừa ghi nhận trao đổi cùng nhóm/KHNV trong giao ban để cả khu vực rút kinh nghiệm, không lặp lỗi).",
+  "6. CÂU CHỮ RÕ RÀNG, ĐỜI THỰC: Tránh từ ngữ tuyệt đối (luôn luôn, không bao giờ), tránh câu hỏi nhập nhằng, đảm bảo điều dưỡng đọc vào thấy đúng việc mình làm mỗi ngày tại phòng khám.",
+  "7. CẤM BỊA TÍNH NĂNG PHẦN MỀM & QUY TRÌNH ẢO: TUYỆT ĐỐI KHÔNG viết các hành động viễn tưởng không có thật tại phòng khám như 'bản đồ quy trình tương tác trên màn hình cảm ứng', 'kích hoạt chế độ tự động/gửi cảnh báo tự động tới quản trị HIS', 'gửi mã QR thay thế qua SMS có mã xác thực', 'gửi xác nhận qua VNeID/Zalo tự động', 'kết nối tổng đài BHXH qua số nội bộ trong 3 phút', 'chế độ nhập nhóm có xử lý lỗi tự động', 'xác minh thời gian tiêm qua camera giám sát', hay 'lưu nhật ký điều chỉnh theo mã sự kiện'. Thay bằng thao tác thực tế hằng ngày: gọi điện thoại nội bộ, trao đổi trực tiếp bác sĩ/thu ngân/KHNV, kiểm tra lại HIS/sổ/phiếu thực tế, điều phối ghế chờ, giải thích rõ bằng lời.",
 ].join("\n");
+
+const THEORETICAL_CITING_REGEX =
+  /\b(AIDET|SBAR|Teach-Back|HEART|PDCA|TeamSTEPPS|IPSG|SYT\s*v?2\.0|SYT-08|TT\s*\d+\/\d+|QĐ\s*\d+|NĐ\s*\d+|Benner)\b/i;
+
+const FICTIONAL_FEATURE_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  {
+    label: "Tính năng phần mềm/kích hoạt tự động không có thật tại phòng khám",
+    regex:
+      /kích hoạt\s+(quy trình|chế độ|lệnh|gói|checklist|thông báo)\s+[^.,;]{0,40}(tự động|khẩn cấp|dự phòng|sửa sai tức thì|chờ vượt ngưỡng)/i,
+  },
+  {
+    label: "Cảnh báo/cập nhật tự động ảo trên HIS hoặc bảng điện tử",
+    regex:
+      /(gửi cảnh báo tự động|cảnh báo tự động|gửi thông báo tự động|cập nhật trạng thái (chờ )?trên bảng điện tử|tích hợp cảnh báo)/i,
+  },
+  {
+    label: "Bản đồ tương tác / kiosk / màn hình cảm ứng ảo",
+    regex: /(bản đồ quy trình.*cảm ứng|màn hình cảm ứng tại quầy|tự cập nhật thông tin trên kiosk)/i,
+  },
+  {
+    label: "Gửi mã QR / SMS xác thực / VNeID tự động không có thật",
+    regex:
+      /(gửi mã QR thay thế qua SMS|gửi mã ưu tiên đặt lịch|gửi xác nhận qua VNeID|gửi tin nhắn SMS chứa biểu mẫu PDF)/i,
+  },
+  {
+    label: "Chức năng phần mềm bịa đặt hoặc gọi tổng đài BHXH nội bộ",
+    regex:
+      /(chế độ ['"]?nhập nhóm có xử lý lỗi|chế độ ['"]?tra cứu theo mô tả thủ công|chức năng ['"]?hỗ trợ đặt lịch từ xa|chức năng ['"]?Tra cứu nhanh BHYT|kết nối trực tiếp với tổng đài BHXH|xác minh thời gian tiêm qua camera giám sát|lưu nhật ký điều chỉnh theo mã sự kiện)/i,
+  },
+];
+
+/**
+ * [QWEN3] Bộ kiểm tra deterministic phát hiện câu hỏi/phương án viết nặng lý thuyết
+ * (nêu tên mô hình lý thuyết/Thông tư trong thân câu hỏi hoặc đáp án) hoặc bịa tính năng phần mềm ảo.
+ */
+export function detectTheoreticalOrFictionalOptionFlags(
+  question: {
+    scenario?: string;
+    prompt?: string;
+    options?: ReadonlyArray<{ text?: string }>;
+  },
+): string[] {
+  const flags: string[] = [];
+  const promptText = `${question.scenario || ""} ${question.prompt || ""}`;
+  const promptTheory = promptText.match(THEORETICAL_CITING_REGEX);
+  if (promptTheory) {
+    flags.push(
+      `Thân tình huống/câu hỏi còn nêu tên lý thuyết hoặc số hiệu văn bản ("${promptTheory[0]}") — cần diễn đạt lại bằng ngôn ngữ công việc đời thực.`,
+    );
+  }
+  const options = Array.isArray(question.options) ? question.options : [];
+  options.forEach((opt, idx) => {
+    const text = opt?.text || "";
+    const theoryMatch = text.match(THEORETICAL_CITING_REGEX);
+    if (theoryMatch) {
+      flags.push(
+        `Phương án ${idx + 1} nêu tên mô hình lý thuyết/văn bản ("${theoryMatch[0]}") — cần viết lại thành hành động thực tế tại phòng khám.`,
+      );
+    }
+    for (const pat of FICTIONAL_FEATURE_PATTERNS) {
+      if (pat.regex.test(text)) {
+        flags.push(`Phương án ${idx + 1}: ${pat.label}.`);
+        break;
+      }
+    }
+  });
+  return flags;
+}
 
 /**
  * [QWEN3] Trích xuất danh sách ghi chú đánh giá độc lập từ Hội đồng 6 chuyên gia
@@ -1795,6 +1864,11 @@ export async function generatePersonalizedSurveyQuestions(
 - Tri thức Tập san Điều dưỡng chính thống cần lồng ghép (bắt buộc lồng ghép tự nhiên 1–2 tình huống đời thực bám sát chủ đề Tập san đang lưu hành / kỳ sắp phát hành như CBE, đánh giá định hình, kèm cặp Preceptor/Mentorship, phòng ngừa kiệt sức & công cụ số hỗ trợ — đúng ranh giới vị trí, giữ nguyên tổng số câu):
 ${magazineDigest}
 
+Yêu cầu THỰC TẾ PHÒNG KHÁM 100% (BẮT BUỘC):
+- Mọi tình huống và 5 phương án xử lý PHẢI viết bằng hành động đời thực điều dưỡng làm hằng ngày tại phòng khám (gọi điện thoại nội bộ, trao đổi trực tiếp bác sĩ/thu ngân/KHNV, giải thích nhẹ nhàng bằng lời dễ hiểu, điều phối ghế chờ, kiểm tra lại HIS/sổ/phiếu thực tế...).
+- TUYỆT ĐỐI CẤM nêu tên mô hình lý thuyết hay số hiệu Thông tư/Quyết định (AIDET, SBAR, Teach-Back, HEART, PDCA, SYT v2.0, TT 43, TT 51, QĐ 130...) trong scenario, prompt và 5 phương án (chỉ ghi ở sourceRef).
+- TUYỆT ĐỐI CẤM bịa tính năng phần mềm/công nghệ không có thật (như màn hình cảm ứng tương tác, gửi mã QR qua SMS, gửi cảnh báo tự động tới quản trị HIS, xác nhận tự động qua VNeID/Zalo, chế độ nhập nhóm tự động...).
+
 Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu trúc:
 {
   "domainCode": "C1" | "C2" | "C3" | "P1" | "P2" | "P3",
@@ -1820,6 +1894,8 @@ Trong đó ít nhất 5 câu thuộc 2 miền cần thúc đẩy (${plan.weakDom
 - 4 miền năng lực bổ trợ cần phủ đều tuần này: ${remainingDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(", ")}
 - Tri thức Tập san Điều dưỡng chính thống cần lồng ghép (bắt buộc lồng ghép tự nhiên 1–2 tình huống đời thực bám sát chủ đề Tập san đang lưu hành / kỳ sắp phát hành như CBE, đánh giá định hình, kèm cặp Preceptor/Mentorship, phòng ngừa kiệt sức & công cụ số hỗ trợ — đúng ranh giới vị trí, giữ nguyên tổng số câu):
 ${magazineDigest}
+
+Yêu cầu THỰC TẾ PHÒNG KHÁM 100% (BẮT BUỘC): viết tình huống & 5 phương án xử lý hoàn toàn bằng hành động đời thực hằng ngày tại phòng khám; TUYỆT ĐỐI KHÔNG nêu tên mô hình lý thuyết/số hiệu văn bản trong scenario/prompt/options (chỉ ghi ở sourceRef) và KHÔNG bịa tính năng phần mềm ảo không có thật.
 
 Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền trong [${remainingDomains.join(", ")}] 2 câu, phân tầng độ khó sát năng lực hiện tại), cấu trúc:
 {

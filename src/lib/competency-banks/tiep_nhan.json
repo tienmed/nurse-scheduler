@@ -7,15 +7,15 @@
       "tiep_nhan"
     ],
     "targetTier": 1,
-    "scenario": "Bệnh nhân cao tuổi đến khu vực Tiếp nhận lúc 7h15, mang CCCD nhưng không có VssID hoặc VNeID, yêu cầu đăng ký khám BHYT cho con trai đang nằm viện tại khoa Nội tiết. Nhân viên phát hiện hệ thống không hiển thị mã thẻ BHYT của người nhà và không tìm thấy hồ sơ khám trước đó.",
+    "scenario": "Bệnh nhân cao tuổi đến khu Tiếp nhận lúc 7h15, mang CCCD nhưng không có thẻ BHYT giấy, yêu cầu đăng ký khám BHYT cho con trai đang nằm viện tại khoa Nội tiết. Nhân viên kiểm tra HIS không thấy mã thẻ BHYT và không tìm thấy hồ sơ khám trước đó.",
     "prompt": "Anh/chị sẽ xử lý như thế nào trong trường hợp này?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
       "1": "Ghi lại thông tin bằng tay, yêu cầu bệnh nhân quay lại khi có đủ giấy tờ hợp lệ và không thông báo thêm gì về quy trình bổ sung.",
-      "2": "Hướng dẫn bệnh nhân liên hệ Trung tâm Dịch vụ Hành chính công để cấp VssID, đồng thời in phiếu tạm ghi nhận thông tin cá nhân.",
-      "3": "Kiểm tra lại mã thẻ BHYT trên giấy chứng nhận, đối chiếu với cơ sở dữ liệu BHXH qua cổng kết nối nội bộ, cập nhật thủ công nếu đúng quy định.",
-      "4": "Sử dụng chức năng 'Tra cứu nhanh BHYT' trên phần mềm tiếp nhận, xác minh trạng thái thẻ, sau đó nhập thủ tục khai báo mất thẻ theo mẫu SYT-08.",
-      "5": "Kết nối trực tiếp với tổng đài BHXH qua số nội bộ được cấp, xác minh tình trạng thẻ trong vòng 3 phút và cập nhật hồ sơ theo hướng dẫn chuyên viên."
+      "2": "Hướng dẫn bệnh nhân liên hệ Trung tâm Hành chính công gần nhất để xác minh thẻ BHYT, đồng thời ghi nhận thông tin cá nhân vào sổ tạm.",
+      "3": "Kiểm tra kỹ giấy tờ bệnh nhân mang theo, đối chiếu CCCD với sổ đăng ký cũ hoặc hỏi thông tin con trai để tra HIS, cập nhật thủ công nếu tìm thấy.",
+      "4": "Gọi điện cho bộ phận BHYT của phòng khám hoặc đồng nghiệp có kinh nghiệm để hỏi cách tra cứu, kiểm tra lại thông tin trên giấy chứng nhận nếu có, nhập vào HIS sau khi xác minh.",
+      "5": "Hỏi kỹ thông tin con trai đang nằm viện, tra HIS qua họ tên và ngày sinh, liên hệ BHXH quận/huyện qua số điện thoại công khai để xác minh thẻ, cập nhật hồ sơ và ghi nhận kinh nghiệm trong giao ban để cải thiện quy trình tra cứu."
     }
   },
   {
@@ -26,15 +26,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Điện thoại tổng đài reo liên tục trong giờ cao điểm; đồng thời có 3 bệnh nhân đứng chờ tại quầy, một người cầm giấy chỉ định xét nghiệm từ bác sĩ phòng khám tư nhân bên ngoài, yêu cầu in phiếu thanh toán nhưng mã QR trên giấy bị mờ không quét được.",
-    "prompt": "Anh/chị sẽ ưu tiên và xử lý các yêu cầu này ra sao?",
+    "scenario": "Điện thoại tổng đài reo liên tục trong giờ cao điểm; đồng thời có 3 bệnh nhân đứng chờ tại quầy, một người cầm giấy chỉ định xét nghiệm từ phòng khám tư nhân bên ngoài, yêu cầu in phiếu thanh toán nhưng mã QR trên giấy bị mờ không quét được.",
+    "prompt": "Anh/chị sẽưu tiên và xử lý các yêu cầu này ra sao?",
     "sourceRef": "TT 25/2026 Điều 12 KSK ngoại trú",
     "levels": {
-      "1": "Chỉ trả lời điện thoại, yêu cầu khách chờ thêm vì chưa tới lượt và không hỗ trợ in lại phiếu xét nghiệm.",
-      "2": "Nhận giấy chỉ định, ghi tay mã xét nghiệm vào hệ thống rồi in phiếu mới, đồng thời giữ nguyên thứ tự chờ cho khách khác.",
-      "3": "Xác minh mã xét nghiệm qua tên dịch vụ và mã bác sĩ trên giấy, đối chiếu danh mục xét nghiệm liên kết, sau đó in lại phiếu có mã QR mới.",
-      "4": "Sử dụng chế độ 'tra cứu theo mô tả thủ công' trong phần mềm, nhập đầy đủ thông tin từ giấy chỉ định, kiểm tra trùng lặp và in phiếu kèm mã vạch chuẩn.",
-      "5": "Kích hoạt quy trình 'hỗ trợ khẩn cấp phiếu xét nghiệm ngoài', gửi yêu cầu xác minh qua Zalo nội bộ đến nhóm kỹ thuật và cập nhật trạng thái trên bảng điện tử."
+      "1": "Chỉ trả lời điện thoại, yêu cầu khách chờ thêm vì chưa tới lượt và không hỗ trợ in lại phiếu xét nghiệm ngay.",
+      "2": "Nhận giấy chỉ định, ghi tay mã xét nghiệm vào sổ hoặc giấy nháp rồi nhập HIS sau, đồng thời giữ nguyên thứ tự chờ cho khách khác.",
+      "3": "Xem kỹ tên dịch vụ trên giấy chỉ định, đối chiếu với danh mục xét nghiệm trong HIS, nhập tay mã dịch vụ đúng rồi in phiếu mới có mã QR rõ ràng.",
+      "4": "Nhờ đồng nghiệp trong ca hỗ trợ trả lời điện thoại hoặc tiếp khách chờ, tự tập trung xử lý giấy chỉ định bằng cách nhập tay thông tin vào HIS và in phiếu mới ngay.",
+      "5": "Nhờ đồng nghiệp hỗ trợ điện thoại, giải thích nhẹ nhàng với2khách chờ kia rằng sẽ xử lý nhanh ca khó trước, nhập tay thông tin từ giấy chỉ định vào HIS, in phiếu mới, rồi tiếp tục giải quyết các yêu cầu còn lại theo thứ tự, ghi nhận kinh nghiệm phối hợp trong giao ban."
     }
   },
   {
@@ -45,15 +45,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Một đoàn KSK gồm 28 người do công ty A tổ chức đến theo lịch hẹn đã đặt trước. Khi kiểm tra hệ thống, nhân viên phát hiện chỉ có 22 hồ sơ được tải lên thành công; 6 hồ sơ còn lại bị lỗi trùng mã CCCD do nhập sai định dạng ở khâu chuẩn bị ban đầu.",
+    "scenario": "Một đoàn KSK gồm 28 người do công ty A tổ chức đến theo lịch hẹn đã đặt trước. Khi kiểm tra HIS, nhân viên phát hiện chỉ có 22 hồ sơ được nhập thành công; 6 hồ sơ còn lại bị lỗi trùng mã CCCD do nhập sai định dạng ở khâu chuẩn bị ban đầu.",
     "prompt": "Anh/chị sẽ xử lý việc tiếp nhận đoàn KSK trong tình huống này như thế nào?",
     "sourceRef": "TT 25/2026 Điều 8 Quy trình đón đoàn KSK",
     "levels": {
-      "1": "Yêu cầu toàn bộ đoàn xuất trình CCCD và nhập lại thủ công từng người, không giải thích nguyên nhân lỗi.",
-      "2": "In danh sách 6 người thiếu, yêu cầu họ điền lại thông tin trên form giấy và nhập lại theo thứ tự chờ.",
-      "3": "Tách riêng 6 hồ sơ lỗi, đối chiếu CCCD gốc với bản scan, chỉnh sửa định dạng theo chuẩn SYT v2.0 rồi tải lại từng hồ sơ.",
-      "4": "Áp dụng chế độ 'nhập nhóm có xử lý lỗi', sử dụng công cụ kiểm tra trùng lặp tích hợp để sửa định dạng tự động và cập nhật hàng loạt.",
-      "5": "Phối hợp với bộ phận KHNV để kích hoạt gói 'đón đoàn khẩn cấp', tạo mã QR tập thể và phân bổ nhân sự hỗ trợ tại chỗ theo kế hoạch dự phòng."
+      "1": "Yêu cầu toàn bộ đoàn xuất trình CCCD và nhập lại thủ công từng người, không giải thích nguyên nhân lỗi hoặc hướng xử lý nhanh.",
+      "2": "In danh sách 6 người thiếu, yêu cầu họ điền lại thông tin trên phiếu giấy và xếp hàng chờ nhập lại theo thứ tự bình thường.",
+      "3": "Tách riêng 6 hồ sơ lỗi, đối chiếu CCCD gốc với thông tin đã nhập, chỉnh sửa định dạng số CCCD trực tiếp trong HIS rồi lưu lại từng hồ sơ một.",
+      "4": "Nhờ đồng nghiệp trong ca hỗ trợ nhập nhanh 6 người bị lỗi, tự xử lý 22 người kia để tiết kiệm thời gian, giải thích ngắn gọn cho đại diện đoàn về nguyên nhân chậm trễ.",
+      "5": "Gọi điện ngay cho KHNV hoặc trưởng ca báo cáo tình hình, đề xuất phân bổ thêm nhân sự hỗ trợ nhập 6 hồ sơ, tự xử lý nhanh phần lỗi bằng cách đối chiếu CCCD gốc và sửa định dạng trong HIS, giải thích tận tình với đại diện đoàn, ghi nhận kinh nghiệm trong giao ban để cải thiện quy trình chuẩn bị danh sách KSK."
     }
   },
   {
@@ -64,15 +64,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Sau khi in xong phiếu xét nghiệm cho bệnh nhân, nhân viên phát hiện nhầm mã dịch vụ: ghi XN Máu toàn bộ thay vì XN Đường huyết. Bệnh nhân đã rời khu vực Tiếp nhận và đang trên đường tới quầy thu ngân để đóng tiền.",
+    "scenario": "Sau khi in xong phiếu xét nghiệm cho bệnh nhân, nhân viên phát hiện nhầm mã dịch vụ: ghi XN Máu toàn bộ thay vì XN Đường huyết. Bệnh nhân đã rời khu Tiếp nhận và đang trên đường tới quầy thu ngân để đóng tiền.",
     "prompt": "Anh/chị sẽ xử lý sai sót này như thế nào để đảm bảo quyền lợi và trải nghiệm người bệnh?",
     "sourceRef": "QĐ 130/QĐ-BYT Phụ lục 5 Quy trình xử lý sai sót hành chính",
     "levels": {
-      "1": "Không làm gì thêm vì phiếu đã in, coi như lỗi do bệnh nhân không kiểm tra kỹ trước khi rời quầy.",
-      "2": "Gọi điện cho bệnh nhân qua số đăng ký, yêu cầu quay lại để hủy và in lại phiếu mới.",
-      "3": "Liên hệ ngay quầy thu ngân qua điện thoại nội bộ, thông báo tạm dừng thanh toán cho mã phiếu đó và đề nghị giữ lại hóa đơn.",
-      "4": "Kích hoạt lệnh hủy phiếu trong hệ thống, đồng thời gửi mã QR thay thế qua SMS có mã xác thực và hướng dẫn thanh toán lại.",
-      "5": "Kích hoạt quy trình 'sửa sai tức thì': gửi thông báo tự động tới cả thu ngân và phòng xét nghiệm, cập nhật trạng thái phiếu và lưu nhật ký điều chỉnh theo mã sự kiện."
+      "1": "Không làm gì thêm vì phiếu đã in, coi như lỗi do bệnh nhân không kiểm tra kỹ trước khi rời quầy hoặc chờ người bệnh phát hiện.",
+      "2": "Gọi điện cho bệnh nhân qua số đăng ký, yêu cầu quay lại quầy Tiếp nhận để hủy phiếu cũ và in lại phiếu mới có mã đúng.",
+      "3": "Liên hệ ngay quầy thu ngân qua điện thoại nội bộ, thông báo tạm dừng thanh toán cho mã phiếu đó, giữ lại bệnh nhân để đổi phiếu mới.",
+      "4": "Hủy phiếu cũ trong HIS ngay lập tức, in phiếu mới có mã đúng, chạy nhanh ra quầy thu ngân hoặc gọi điện đề nghị giữ bệnh nhân lại để đưa phiếu chính xác.",
+      "5": "Gọi điện ngay cho thu ngân và phòng xét nghiệm thông báo hủy phiếu cũ, in phiếu mới, chạy ra quầy thu ngân đưa phiếu đúng và xin lỗi bệnh nhân, ghi nhận lỗi rõ ràng trong sổ ca vàchia sẻ kinh nghiệm trong giao ban để rút kinh nghiệm kiểm tra kỹ trước khi in."
     }
   },
   {
@@ -83,15 +83,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Bệnh nhân gọi điện từ nhà hỏi cách đặt lịch hẹn Âm ngữ trị liệu cho trẻ 4 tuổi, nhưng không biết cần giấy giới thiệu từ bác sĩ hay có thể đặt trực tiếp. Hệ thống tổng đài không hiển thị biểu mẫu đặt lịch Âm ngữ trị liệu trong menu tự phục vụ.",
+    "scenario": "Bệnh nhân gọi điện từ nhà hỏi cách đặt lịch hẹn Âm ngữ trị liệu cho trẻ 4 tuổi, nhưng không biết cần giấy giới thiệu từ bác sĩ hay có thể đặt trực tiếp. Hệ thống tổng đài không có hướng dẫn cụ thể về dịch vụ Âm ngữ trị liệu.",
     "prompt": "Anh/chị sẽ hướng dẫn bệnh nhân như thế nào để họ đặt lịch thành công và hiểu rõ quy trình?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY Mục 4.3 Tư vấn đặt lịch chuyên khoa",
     "levels": {
-      "1": "Nói ngắn gọn 'phải có giấy giới thiệu', không cung cấp thêm thông tin và chuyển máy sang bộ phận khác.",
-      "2": "Giải thích qua điện thoại rằng cần giấy giới thiệu, đồng thời gửi đường link website để bệnh nhân tự tìm hiểu.",
-      "3": "Gửi tin nhắn SMS chứa biểu mẫu PDF hướng dẫn chi tiết, kèm mã QR truy cập trang đặt lịch Âm ngữ trị liệu và thời gian chờ trung bình.",
-      "4": "Kích hoạt chức năng 'hỗ trợ đặt lịch từ xa', nhập thông tin bệnh nhân, chọn khung giờ khả dụng và gửi xác nhận qua VNeID hoặc Zalo.",
-      "5": "Kết nối trực tiếp với phòng Âm ngữ trị liệu qua kênh nội bộ, xác nhận sẵn sàng tiếp nhận và gửi mã ưu tiên đặt lịch trong vòng 5 phút."
+      "1": "Nói ngắn gọn 'phải có giấy giới thiệu từ bác sĩ', không cung cấp thêm thông tin chi tiết và chuyển máy sang bộ phận khác.",
+      "2": "Giải thích qua điện thoại rằng cần có giấy giới thiệu từ bác sĩ nhi khoa hoặc tai mũi họng, hẹn bệnh nhân gọi lại sau khi có giấy.",
+      "3": "Giải thích rõ quy trình: cần giấy giới thiệu từ bác sĩ chuyên khoa, hướng dẫn thủ tục lấy giấyở bệnh viện hoặc phòng khám gần nhà, hẹn gọi lại sau khi có giấy để đặt lịch cụ thể.",
+      "4": "Giải thích chi tiết quy trình lấy giấy giới thiệu, gợi ý tên bệnh viện hoặc phòng khám có bác sĩ chuyên khoa Nhi hoặc Tai Mũi Họng, hẹn thời gian cụ thể để gọi lại đặt lịch khi có giấy, ghi nhận thông tin liên hệ để chủ động nhắc lại.",
+      "5": "Giải thích tận tình quy trình, gợi ý cách lấy giấy giới thiệu nhanh nhất, hẹn bệnh nhân gọi lại khi có giấy sẽ hỗ trợưu tiên đặt lịch khung giờ phù hợp, ghi nhận thông tin để theo dõi, đề xuất trong giao ban cải thiện hướng dẫn tổng đài về Âm ngữ trị liệu cho dễ hiểu hơn."
     }
   },
   {
@@ -102,15 +102,15 @@
       "tiep_nhan"
     ],
     "targetTier": 4,
-    "scenario": "Trong 3 ngày liên tiếp, hơn 15 bệnh nhân phản ánh bảng giá dịch vụ tại khu vực Tiếp nhận bị che khuất bởi kệ tài liệu, không cập nhật giá xét nghiệm mới theo Thông tư 18/2022, và thiếu bảng so sánh giá giữa BHYT/dịch vụ. Nhân viên phát hiện đây là vấn đề hệ thống chứ không phải cá nhân.",
+    "scenario": "Trong 3 ngày liên tiếp, hơn 15 bệnh nhân phản ánh bảng giá dịch vụ tại khu vực Tiếp nhận bị che khuất bởi kệ tài liệu, không cập nhật giá xét nghiệm mới theo quy định hiện hành, và thiếu bảng so sánh giá giữa BHYT/dịch vụ. Nhân viên phát hiện đây là vấn đề hệ thống chứ không phải cá nhân.",
     "prompt": "Anh/chị sẽ chủ động cải tiến như thế nào để đảm bảo tính minh bạch và tuân thủ quy định về công khai giá?",
     "sourceRef": "TT 18/2022 Quy định công khai giá dịch vụ y tế",
     "levels": {
       "1": "Chuyển phản ánh cho quản lý nhưng không đề xuất giải pháp nào và không cập nhật lại bảng giá tại chỗ.",
       "2": "Tự in lại bảng giá mới từ file Word và dán đè lên bảng cũ mà không kiểm tra tính nhất quán với hệ thống phần mềm.",
       "3": "Lập danh sách sai sót, đối chiếu với file giá chuẩn từ Phòng Tài chính – Kế toán, sau đó đề xuất điều chỉnh bảng hiển thị tại 3 vị trí tiếp nhận.",
-      "4": "Thiết kế lại bố cục khu vực Tiếp nhận theo tiêu chuẩn IPSG, tích hợp màn hình LCD hiển thị giá động và gửi đề xuất cải tiến kèm báo cáo đánh giá rủi ro.",
-      "5": "Dẫn dắt nhóm cải tiến chất lượng khu vực Tiếp nhận xây dựng quy trình 'cập nhật giá tự động': đồng bộ từ phần mềm kế toán → bảng điện tử → tài liệu in, có cảnh báo khi chênh lệch >2%"
+      "4": "Thiết kế lại bố cục khu vực Tiếp nhận: di chuyển kệ tài liệu, treo lại bảng giá ở vị trí dễ nhìn hơn, gửi đề xuất cải tiến kèm ảnh chụp hiện trạng và phương án bố trí mới.",
+      "5": "Dẫn dắt nhóm rà soát toàn bộ bảng giá tại 3 quầy, lập quy trình kiểm tra cập nhật giá hàng tháng, chia sẻ bài học rút ra trong giao ban và đề xuất điều chỉnh với KHNV để tránh tái diễn."
     }
   },
   {
@@ -129,7 +129,7 @@
       "2": "Thông báo ngắn gọn về sự cố hệ thống, hướng dẫn khách ngồi chờ 10 phút, đồng thời gọi điện nội bộ cho IT và ghi chú tạm thời vào sổ theo mẫu quy định.",
       "3": "Giải thích rõ nguyên nhân lỗi, cung cấp phiếu hẹn in tay có mã số thứ tự và giờ dự kiến hoàn tất; đồng thời gửi tin nhắn nội bộ tới IT kèm ảnh chụp màn hình lỗi.",
       "4": "Áp dụng quy trình dự phòng: nhập thủ công dữ liệu lên hệ thống offline, in phiếu tạm có dấu xác nhận, cập nhật lại khi kết nối khôi phục và báo khách qua Zalo cá nhân.",
-      "5": "Kích hoạt quy trình dự phòng đã được phê duyệt, đồng thời đề xuất cải tiến bằng cách thiết lập cảnh báo tự động khi mất kết nối VssID và tích hợp cơ chế lưu trữ cục bộ có mã hóa."
+      "5": "Xử lý trọn vẹn theo quy trình dự phòng đã được phê duyệt, cập nhật đầy đủ khi hệ thống khôi phục, đồng thời chia sẻ trường hợp này trong giao ban để rút kinh nghiệm và đề xuất điều chỉnh với KHNV."
     }
   },
   {
@@ -166,8 +166,8 @@
       "1": "Bảo khách quay lại thu ngân để đổi mã, không hỗ trợ thêm vì 'do khách không kiểm tra trước'.",
       "2": "Liên hệ thu ngân xác nhận mã đã thu, sau đó in lại phiếu đúng và hướng dẫn khách mang theo cả hai phiếu khi lấy mẫu.",
       "3": "Xác minh lại chỉ định bác sĩ, lập biên bản sai sót nội bộ, in phiếu mới có ghi chú 'thay thế phiếu số XXX', đồng thời gửi email xác nhận tới bác sĩ đối tác.",
-      "4": "Chuẩn bị đầy đủ hồ sơ thay thế gồm phiếu mới, biên bản điều chỉnh và xác nhận từ thu ngân, đồng thời cập nhật nhật ký sai sót theo biểu mẫu IPSG.",
-      "5": "Phân tích nguyên nhân gốc rễ, đề xuất bổ sung bước xác nhận chéo mã xét nghiệm qua tin nhắn tự động trước in phiếu và cập nhật SOP Tiếp nhận trong tuần."
+      "4": "Chuẩn bị đầy đủ hồ sơ thay thế gồm phiếu mới, biên bản điều chỉnh và xác nhận từ thu ngân, đồng thời phối hợp trực tiếp với thu ngân và phòng xét nghiệm để xử lý nhanh, giảm thời gian chờ cho khách.",
+      "5": "Phân tích nguyên nhân gốc rễ, đề xuất bổ sung bước xác nhận chéo mã xét nghiệm qua điện thoại nội bộ trước khi in phiếu, chia sẻ bài học trong giao ban và đề xuất điều chỉnh quy trình với KHNV."
     }
   },
   {
@@ -178,7 +178,7 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Đoàn KSK 32 người từ Công ty X đến đúng giờ theo TT 25/2026, nhưng danh sách gửi trước thiếu 3 người và không có mã số thẻ BHYT của 2 người. Hệ thống không cho phép đăng ký ngoài danh sách chính thức.",
+    "scenario": "Đoàn KSK 32 người từ Công ty X đến đúng giờ theo lịch hẹn, nhưng danh sách gửi trước thiếu 3 người và không có mã số thẻ BHYT của 2 người. Hệ thống không cho phép đăng ký ngoài danh sách chính thức.",
     "prompt": "Anh/chị sẽ xử lý ra sao để đảm bảo tiến độ đoàn và tuân thủ quy định?",
     "sourceRef": "TT 25/2026 Điều 7, SYT TP.HCM v2.0 Phụ lục 12",
     "levels": {
@@ -186,7 +186,7 @@
       "2": "Cho 3 người làm thủ tục tạm bằng CCCD, in phiếu hẹn riêng và xếp lịch sau cùng trong buổi, không cập nhật vào hệ thống đoàn.",
       "3": "Tiếp nhận 3 người theo quy trình KSK khẩn cấp: chụp CCCD, nhập thủ công, in phiếu có ghi chú 'đoàn bổ sung – xác minh sau', đồng thời báo ngay trưởng khu vực.",
       "4": "Áp dụng quy trình ngoại lệ đã được phê duyệt: tạo hồ sơ tạm, liên hệ trực tiếp bộ phận KSK để xác minh qua điện thoại, cập nhật hệ thống trong vòng 2h sau khi có thông tin.",
-      "5": "Triển khai kiểm soát kép cho các đoàn: yêu cầu xác nhận danh sách qua email có chữ ký số trước 24h, đồng thời xây dựng checklist tích hợp kiểm tra tự động trên phần mềm."
+      "5": "Xử lý trọn vẹn theo quy trình ngoại lệ, cập nhật đầy đủ hồ sơ trong ngày, đồng thời chia sẻ trường hợp này trong giao ban và đề xuất điều chỉnh quy trình xác nhận danh sách trước24h với KHNV để tránh tái diễn."
     }
   },
   {
@@ -197,15 +197,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Khách hàng gọi tổng đài hỏi giá xét nghiệm chức năng gan (AST/ALT/GGT), nhưng bảng giá công khai trên website chưa cập nhật mức mới theo TT 43/2018 hiệu lực từ 01/04. Nhân viên Tiếp nhận tra cứu trong file Excel nội bộ thấy giá mới, nhưng không chắc có áp dụng cho BHYT hay chỉ DV.",
+    "scenario": "Khách hàng gọi tổng đài hỏi giá xét nghiệm chức năng gan (AST/ALT/GGT), nhưng bảng giá công khai trên website chưa cập nhật mức mới theo quy định hiện hành. Nhân viên Tiếp nhận tra cứu trong file Excel nội bộ thấy giá mới, nhưng không chắc có áp dụng cho BHYT hay chỉ DV.",
     "prompt": "Anh/chị sẽ trả lời khách như thế nào?",
     "sourceRef": "TT 43/2018 Điều 5, SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
       "1": "Đọc giá từ Excel nội bộ, nói luôn 'giá này là giá chung', không phân biệt BHYT hay DV.",
       "2": "Thông báo giá theo Excel, đồng thời nói rõ 'đây là giá dịch vụ, BHYT thanh toán theo quy định riêng', không cung cấp thêm chi tiết.",
       "3": "Kiểm tra mã kỹ thuật xét nghiệm trong hệ thống, đối chiếu với bảng thanh toán BHYT mới nhất, sau đó giải thích rõ mức được BHYT chi trả và phần cùng chi trả.",
-      "4": "Cung cấp giá cụ thể theo từng đối tượng (BHYT/DV), kèm mã kỹ thuật và thời điểm hiệu lực, đồng thời gửi email tóm tắt có đính kèm văn bản pháp quy.",
-      "5": "Ghi nhận khoảng trống cập nhật giá trên website, đề xuất cơ chế đồng bộ tự động từ hệ thống quản lý giá sang portal công khai theo chu kỳ 72h."
+      "4": "Cung cấp giá cụ thể theo từng đối tượng (BHYT/DV), kèm mã kỹ thuật và thời điểm hiệu lực, đồng thời gửi email tóm tắt có đính kèm bảng giá chi tiết cho khách tham khảo.",
+      "5": "Trả lời đầy đủ theo từng đối tượng, ghi nhận khoảng trống cập nhật giá trên website, chia sẻ vấn đề này trong giao ban và đề xuất rà soát lại quy trình đồng bộ giá giữa hệ thống nội bộ và website với KHNV."
     }
   },
   {
@@ -235,15 +235,15 @@
       "tiep_nhan"
     ],
     "targetTier": 1,
-    "scenario": "Một người nhà bệnh nhân cầm CCCD cũ (hết hạn 3 tháng) đến khu vực Tiếp nhận để đăng ký khám BHYT. Hệ thống từ chối quét mã vạch, không hiển thị thông tin bảo hiểm. Người nhà lo lắng vì đã đặt lịch trước và bác sĩ đang chờ.",
+    "scenario": "Người nhà bệnh nhân cầm CCCD cũ (hết hạn 3 tháng) đến khu Tiếp nhận đăng ký khám BHYT. Hệ thống từ chối quét mã vạch, không hiển thị thông tin bảo hiểm. Người nhà lo lắng vì đã đặt lịch trước và bác sĩ đang chờ.",
     "prompt": "Bạn sẽ xử lý như thế nào trong tình huống này?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY điều 4.2.1; TT 16/2018 điều 7 khoản 2",
     "levels": {
-      "1": "Từ chối tiếp nhận ngay lập tức, yêu cầu người nhà về đổi CCCD mới rồi quay lại sau khi có giấy tờ hợp lệ.",
-      "2": "Hướng dẫn người nhà chụp mặt trước/sau CCCD và gửi qua Zalo hỗ trợ để kiểm tra tạm thời, đồng thời ghi chú vào sổ theo dõi.",
-      "3": "Xác minh thông tin cá nhân qua VNeID hoặc VssID nếu có, nhập thủ công kết hợp xác nhận bằng số điện thoại đăng ký BHYT.",
-      "4": "Sử dụng chức năng 'đăng ký khẩn cấp' trong hệ thống HIS với xác thực hai lớp (CCCD ảnh + số điện thoại), báo cáo trưởng ca và cập nhật hồ sơ sau 24h.",
-      "5": "Áp dụng quy trình tạm đăng ký theo SYT v2.0 mục 4.2.1, đồng thời đề xuất cải tiến checklist kiểm tra hạn CCCD tự động trong màn hình đăng ký."
+      "1": "Từ chối tiếp nhận ngay, yêu cầu người nhà về đổi CCCD mới rồi quay lại sau khi có giấy tờ hợp lệ.",
+      "2": "Nhập thủ công thông tin từ CCCD cũ vào HIS, ghi chú 'giấy tờ hết hạn' vào sổ theo dõi để báo cáo ca sau.",
+      "3": "Nhập thủ công thông tin cá nhân, gọi điện nội bộ cho bác sĩ để xác nhận lịch hẹn, hướng dẫn người nhà bổ sung CCCD mới trong 7 ngày.",
+      "4": "Nhập thủ công kết hợp tra cứu số BHYT qua tổng đài bảo hiểm, xác nhận với bác sĩ, in phiếu tạm có ghi chú rõ hạn bổ sung giấy tờ.",
+      "5": "Nhập thủ công, tra cứu tổng đài BHYT, xác nhận bác sĩ, in phiếu ghi chú hạn bổ sung, ghi nhận vào sổ giao ban và đề xuất nhắc bệnh nhân kiểm tra hạn CCCD khi đặt lịch qua điện thoại."
     }
   },
   {
@@ -273,15 +273,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Khách hàng hỏi giá gói KSK cơ bản tại chỗ, nhưng bảng giá niêm yết chỉ ghi mức 'tham khảo', chưa cập nhật giá mới nhất từ QĐ 130 ngày 15/4. Khách yêu cầu so sánh chi tiết giữa gói cũ và mới.",
+    "scenario": "Khách hàng hỏi giá gói khám sức khỏe cơ bản tại chỗ, nhưng bảng giá niêm yết chỉ ghi mức'tham khảo', chưa cập nhật giá mới nhất từ tuần trước. Khách yêu cầu so sánh chi tiết giữa gói cũ và mới.",
     "prompt": "Bạn sẽ cung cấp thông tin giá như thế nào cho khách?",
     "sourceRef": "QĐ 130/2024; SYT TP.HCM v2.0 điều 5.1.4; TT 20/2021 điều 9",
     "levels": {
       "1": "Nói 'giá theo bảng niêm yết', không giải thích thêm, đề nghị khách đọc kỹ trước khi thanh toán.",
-      "2": "Chỉ dẫn khách xem bảng giá tại quầy, nói rằng mức mới đang chờ phê duyệt và chưa áp dụng chính thức.",
-      "3": "Cung cấp file PDF giá mới nhất từ thư mục chia sẻ nội bộ, kèm ghi chú thời điểm hiệu lực và điều kiện áp dụng.",
-      "4": "Trình bày bảng so sánh song ngữ (cũ – mới) có chữ ký xác nhận của trưởng đơn vị, lưu bản in vào hồ sơ khách.",
-      "5": "Tích hợp bảng giá động trên màn hình cảm ứng tại quầy, tự động cập nhật từ hệ thống quản trị giá theo QĐ 130 và TT 20/2021."
+      "2": "Chỉ dẫn khách xem bảng giá tại quầy, nói rằng giá mới đang chờ cập nhật bảng in ngoài hành lang.",
+      "3": "Mở file bảng giá mới nhất từ thư mục chia sẻ nhóm Tiếp nhận trên máy tính, giải thích rõ thời điểm áp dụng và hạng mục khác biệt.",
+      "4": "Mở file giá mới, in bản so sánh cũ-mới ra giấy A4 cho khách, giải thích từng hạng mục, nhắc nhở khách kiểm tra lại trước thanh toán.",
+      "5": "In bản so sánh rõ ràng, giải thích chi tiết, ghi nhận vào sổ giao ban việc bảng niêm yết chưa đồng bộ, đề xuất trưởng nhóm in lại bảng mới và dán thay ngay trong tuần."
     }
   },
   {
@@ -292,15 +292,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Một đoàn KSK gồm 22 người đến đúng giờ theo TT 25/2026, nhưng danh sách gửi trước thiếu 3 người do lỗi nhập liệu từ đơn vị giới thiệu. Hệ thống không tìm thấy mã QR và không thể in thẻ tạm.",
+    "scenario": "Đoàn khám sức khỏe gồm 22 người đến đúng giờ hẹn, nhưng danh sách đơn vị gửi trước chỉ có 19 người do lỗi nhập liệu. Hệ thống HIS không tìm thấy thông tin 3 người còn lại, không thể in phiếu khám.",
     "prompt": "Bạn sẽ đảm bảo quy trình đón đoàn và đăng ký cho đủ 22 người như thế nào?",
     "sourceRef": "TT 25/2026 điều 8 khoản 1–2; SYT TP.HCM v2.0 phụ lục 11.2",
     "levels": {
-      "1": "Yêu cầu cả đoàn chờ ngoài cổng đến khi có đầy đủ danh sách chính thức từ đơn vị giới thiệu.",
-      "2": "Cho 19 người đã có mã QR vào trước, 3 người còn lại đăng ký thủ công sau khi kiểm tra CCCD và ghi rõ lý do.",
-      "3": "In thẻ tạm bằng mẫu chuẩn TT 25/2026, ghi rõ 'đăng ký bổ sung theo điều 8.2', kèm xác nhận của trưởng ca.",
-      "4": "Kích hoạt quy trình 'đón đoàn khẩn cấp': sử dụng mã QR dự phòng, lập biên bản bổ sung có chữ ký hai bên và gửi báo cáo trong vòng 2h.",
-      "5": "Xây dựng cơ chế đồng bộ danh sách KSK thời gian thực giữa đơn vị giới thiệu và hệ thống Tiếp nhận qua API tích hợp theo TT 25/2026."
+      "1": "Yêu cầu cả đoàn chờ ngoài sảnh đến khi liên hệ được đơn vị giới thiệu gửi lại danh sách đầy đủ qua email.",
+      "2": "Cho 19 người có sẵn trong HIS vào trước, 3 người còn lại chờ thêm để kiểm tra CCCD rồi nhập thủ công sau.",
+      "3": "Nhập thủ công thông tin3 người từ CCCD, in phiếu khám ghi rõ 'bổ sung danh sách', kèm xác nhận của điều dưỡng trưởng ca.",
+      "4": "Nhập thủ công 3 người, gọi điện cho đơn vị giới thiệu xác nhận, lập giấy biên bản bổ sung có chữ ký đại diện đoàn và trưởng ca, gửi bản scan cho đơn vị trong 2giờ.",
+      "5": "Nhập thủ công, lập biên bản có chữ ký hai bên, xác nhận qua điện thoại với đơn vị, ghi nhận vào sổ giao ban và đề xuất nhắc các đơn vị rà soát kỹ danh sách ít nhất 1 ngày trước khi đến."
     }
   },
   {
@@ -387,15 +387,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Một cuộc gọi tổng đài từ người nhà bệnh nhân ở tỉnh khác hỏi về giá xét nghiệm PCR theo chỉ định bác sĩ bên ngoài (có giấy chỉ định rõ tên xét nghiệm và phòng lab liên kết). Nhân viên Tiếp nhận tra cứu bảng giá công khai nhưng thấy mức giá đã điều chỉnh từ ngày 1/4, chưa cập nhật lên website chính thức.",
-    "prompt": "Bạn sẽ xử lý thông tin giá như thế nào để đảm bảo tính minh bạch và tuân thủ quy định?",
+    "scenario": "Cuộc gọi tổng đài từ người nhà bệnh nhân ở tỉnh khác hỏi giá xét nghiệm PCR theo chỉ định bác sĩ bên ngoài. Nhân viên Tiếp nhận tra cứu bảng giá công khai nhưng thấy giá đã điều chỉnh từ tuần trước, chưa cập nhật lên website chính thức.",
+    "prompt": "Bạn sẽ xử lý thông tin giá như thế nào để đảm bảo tính minh bạch?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY Điều 7 về công khai giá dịch vụ y tế",
     "levels": {
-      "1": "Nói giá cũ vì thấy trên website chưa thay đổi, không kiểm tra nguồn gốc bảng giá nội bộ.",
-      "2": "Đọc đúng giá mới từ bảng niêm yết tại quầy, nhưng không giải thích sự khác biệt với website.",
-      "3": "Thông báo rõ giá mới theo bảng công khai tại cơ sở, đồng thời ghi chú gửi phòng IT để cập nhật website trong vòng 24 giờ.",
-      "4": "Cung cấp cả hai mức giá kèm thời điểm hiệu lực, hướng dẫn người gọi tra cứu qua Zalo chính thức của bệnh viện để cập nhật nhanh nhất.",
-      "5": "Xây dựng cơ chế cảnh báo tự động khi bảng giá nội bộ thay đổi, tích hợp đồng bộ hóa giá giữa hệ thống nội bộ – website – Zalo trong vòng 2 giờ."
+      "1": "Nói giá cũ vì thấy trên website chưa thay đổi, không kiểm tra lại bảng giá nội bộ hoặc niêm yết tại quầy.",
+      "2": "Đọc giá mới từ bảng niêm yết tại quầy qua điện thoại, nhưng không giải thích lý do khác với website.",
+      "3": "Thông báo rõ giá mới theo bảng niêm yết hiện tại, đồng thời gọi điện nội bộ nhắc phòng IT cập nhật website trong ngày.",
+      "4": "Cung cấp giá mới, giải thích thời điểm thay đổi, hướng dẫn người gọi tra cứu qua Zalo chính thức để xác nhận nhanh, gọi IT nhắc cập nhật website.",
+      "5": "Cung cấp giá chính xác, giải thích rõ, gọi IT ngay, ghi nhận vào sổ giao ban và đề xuất quy trình kiểm tra đồng bộ giá giữa HIS – bảng niêm yết – website mỗi đầu tháng."
     }
   },
   {
@@ -406,15 +406,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Sau khi in phiếu xét nghiệm cho bệnh nhân theo chỉ định bác sĩ đối tác, nhân viên phát hiện nhầm mã dịch vụ (đặt nhầm XN123 thay vì XN456), khiến bệnh nhân đã đi đóng tiền tại quầy thu ngân. Phiếu đã có dấu mộc và mã vạch.",
-    "prompt": "Bạn sẽ xử lý sai sót này như thế nào để đảm bảo quyền lợi bệnh nhân và tuân thủ quy trình kiểm soát chất lượng?",
+    "scenario": "Sau khi in phiếu xét nghiệm cho bệnh nhân theo chỉ định bác sĩ đối tác, nhân viên phát hiện nhầm mã dịch vụ (in nhầm XN123 thay vì XN456), bệnh nhân đã đi đóng tiền tại quầy thu ngân. Phiếu đã có dấu mộc và mã vạch.",
+    "prompt": "Bạn sẽ xử lý sai sót này như thế nào để đảm bảo quyền lợi bệnh nhân?",
     "sourceRef": "QĐ 130/QĐ-BYT về quy trình kiểm soát chất lượng trong đăng ký và thu phí dịch vụ y tế",
     "levels": {
-      "1": "Để bệnh nhân tự liên hệ lại bác sĩ đối tác để sửa chỉ định, không can thiệp thêm.",
-      "2": "Yêu cầu bệnh nhân giữ phiếu cũ và in lại phiếu mới, không thu hồi phiếu sai đã đóng tiền.",
-      "3": "Hướng dẫn bệnh nhân hoàn tiền phiếu sai tại quầy thu ngân, sau đó in lại phiếu đúng và xác nhận bằng biên bản sửa lỗi.",
-      "4": "Kích hoạt quy trình thu hồi phiếu sai: lập biên bản có chữ ký bệnh nhân – thu ngân – Tiếp nhận, cập nhật hệ thống và báo cáo trưởng ca trong 1 giờ.",
-      "5": "Phân tích nguyên nhân gốc rễ, đề xuất bổ sung bước xác nhận kép mã dịch vụ trước in phiếu và tích hợp cảnh báo hệ thống khi mã không khớp danh mục liên kết."
+      "1": "Để bệnh nhân tự liên hệ lại bác sĩ đối tác để sửa chỉ định, không can thiệp hoặc hỗ trợ thêm.",
+      "2": "Yêu cầu bệnh nhân giữ phiếu cũ và in lại phiếu mới, không thu hồi phiếu sai đã có dấu mộc thu ngân.",
+      "3": "Gọi điện nội bộ cho thu ngân hướng dẫn bệnh nhân hoàn tiền phiếu sai, sau đó in lại phiếu đúng và ghi chú vào sổ theo dõi.",
+      "4": "Gọi thu ngân phối hợp hoàn tiền, lập giấy biên bản thu hồi phiếu sai có chữ ký bệnh nhân – thu ngân – Tiếp nhận, cập nhật HIS và báo trưởng ca trong 1 giờ.",
+      "5": "Phối hợp thu ngân hoàn tiền, lập biên bản thu hồi, cập nhật HIS, báo trưởng ca, ghi nhận vào sổ giao ban và đề xuất bổ sung bước đọc lại mã dịch vụ trước khi in phiếu có dấu mộc."
     }
   },
   {
@@ -425,15 +425,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Đoàn KSK doanh nghiệp gồm 42 người đến đúng giờ theo TT 25/2026, nhưng danh sách gửi trước qua email thiếu thông tin số thẻ BHYT của 5 người. Trưởng đoàn yêu cầu xử lý ngay tại chỗ để không làm chậm lịch khám.",
-    "prompt": "Bạn sẽ tổ chức tiếp nhận đoàn KSK như thế nào để đáp ứng yêu cầu pháp lý và duy trì luồng vận hành ổn định?",
+    "scenario": "Đoàn KSK doanh nghiệp 42 người đến đúng giờ, nhưng danh sách email gửi trước thiếu số thẻ BHYT của 5 người. Trưởng đoàn yêu cầu xử lý ngay để không chậm tiến độ xét nghiệm.",
+    "prompt": "Bạn sẽ tổ chức tiếp nhận đoàn KSK như thế nào để đáp ứng đầy đủ hồ sơ và duy trì luồng vận hành ổn định?",
     "sourceRef": "TT 25/2026/TT-BYT về quản lý khám sức khỏe định kỳ",
     "levels": {
-      "1": "Từ chối tiếp nhận 5 người thiếu thông tin, đề nghị họ quay lại khi bổ sung đầy đủ.",
-      "2": "Cho phép 5 người làm thủ tục tạm bằng CCCD, không cập nhật vào hệ thống KSK và không lưu hồ sơ điện tử.",
-      "3": "Thu thập CCCD và thông tin cơ bản, nhập tạm vào hệ thống với ghi chú 'chờ xác thực BHYT', đồng thời gửi yêu cầu bổ sung qua email ngay lập tức.",
-      "4": "Áp dụng quy trình tiếp nhận khẩn cấp theo TT 25/2026 Điều 12, lập danh sách tạm có xác nhận của trưởng đoàn và báo cáo giám sát chất lượng trong 30 phút.",
-      "5": "Xây dựng mẫu đơn điện tử tiền đăng ký KSK bắt buộc khai báo đầy đủ thông tin BHYT trước 72 giờ, tích hợp kiểm tra tự động với hệ thống VssID."
+      "1": "Từ chối tiếp nhận 5 người thiếu thông tin, yêu cầu họ quay lại khi bổ sung đầy đủ số thẻ BHYT.",
+      "2": "Cho phép 5 người làm thủ tục tạm bằng CCCD, ghi chú riêng trên sổ tay nhưng không nhập HIS và không lưu hồ sơ điện tử.",
+      "3": "Thu CCCD và thông tin cơ bản, nhập tạm vào HIS ghi chú 'chờ cập nhật BHYT', gửi email yêu cầu bổ sung cho trưởng đoàn ngay.",
+      "4": "Nhập tạm vào HIS có ghi chú, lập danh sách bổ sung có xác nhận chữ ký trưởng đoàn, báo cáo KHNV trong 30 phút để theo dõi.",
+      "5": "Xử lý như mức 4, đồng thời ghi nhận sự việc trong giao ban và đề xuất quy trình xác nhận danh sách KSK đầy đủ trước 48giờ với đơn vị giới thiệu."
     }
   },
   {
@@ -444,15 +444,15 @@
       "tiep_nhan"
     ],
     "targetTier": 4,
-    "scenario": "Trong 3 tuần liên tiếp, tỷ lệ khách hàng phản ánh chậm trễ khi đặt lịch Âm ngữ trị liệu qua tổng đài tăng 40%, dù hệ thống đặt hẹn tự động vẫn hoạt động. Nhân viên Tiếp nhận phát hiện nhiều trường hợp đặt trùng giờ do không kiểm tra lịch sẵn có trước khi chuyển cuộc gọi sang chuyên viên tư vấn.",
-    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nhằm nâng cao độ chính xác và trải nghiệm đặt lịch Âm ngữ trị liệu?",
+    "scenario": "Trong 3 tuần liên tiếp, khách hàng phản ánh chậm trễ khi đặt lịch Âm ngữ trị liệu qua tổng đài tăng 40%. Tiếp nhận phát hiện nhiều trường hợp đặt trùng giờ do không kiểm tra lịch đã có trước khi chuyển cuộc gọi sang chuyên viên tư vấn.",
+    "prompt": "Bạn sẽ đề xuất cải tiến quy trình nào để nâng cao độ chính xác và trải nghiệm đặt lịch Âm ngữ trị liệu?",
     "sourceRef": "WHO Guidelines on Person-Centered Care & Benner’s Novice-to-Expert Model",
     "levels": {
-      "1": "Đề nghị chuyên viên tư vấn tự kiểm tra lịch bằng mắt thường trước mỗi cuộc gọi, không thay đổi quy trình hiện hành.",
-      "2": "Tăng cường nhắc nhở qua họp ca sáng về việc kiểm tra lịch, không áp dụng công cụ hỗ trợ nào.",
-      "3": "Triển khai checklist in sẵn gồm 4 bước xác minh lịch trước khi chuyển cuộc gọi, kèm sổ theo dõi sai sót hàng ngày.",
-      "4": "Tích hợp popup cảnh báo tự động trong phần mềm Tiếp nhận khi phát hiện trùng lịch, yêu cầu xác nhận kép trước khi hoàn tất đặt hẹn.",
-      "5": "Thiết kế lại luồng đặt lịch tích hợp realtime với hệ thống quản lý chuyên khoa, đồng bộ hóa lịch – hạn ngạch – thông báo tự động qua SMS/Zalo cho người đặt."
+      "1": "Đề nghị chuyên viên tư vấn tự kiểm tra lịch bằng mắt trước mỗi cuộc gọi, không thay đổi quy trình hiện hành.",
+      "2": "Tăng cường nhắc nhở trong họp ca sáng về việc kiểm tra lịch kỹ, không áp dụng công cụ hỗ trợ nào thêm.",
+      "3": "In sẵn checklist 4 bước xác minh lịch trước khi chuyển cuộc gọi, lập sổ ghi nhận sai sót hàng ngày để theo dõi.",
+      "4": "Áp dụng checklist như mức 3, đồng thời gọi điện xác nhận lại với chuyên khoa Âm ngữ trước khi hẹn chắc chắn với khách, ghi nhận kết quả vào sổ theo dõi.",
+      "5": "Thực hiện như mức 4, ghi nhận tình hình trong giao ban và đề xuất điều chỉnh quy trình: Tiếp nhận kiểm tra sơ bộ trên HIS, sau đó chuyển cho chuyên viên tư vấn xác nhận cuối trước khi cam kết."
     }
   },
   {
@@ -482,15 +482,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Một bệnh nhân gọi tổng đài lúc 9h20, phản ánh phiếu xét nghiệm in sai mã dịch vụ (mã XN003 thay vì XN012) khiến không thể đóng tiền tại quầy. Nhân viên Tiếp nhận xác nhận sai sót do nhập nhầm khi nhập chỉ định từ bác sĩ đối tác bên ngoài qua email không rõ ràng.",
+    "scenario": "Bệnh nhân gọi tổng đài 9h20 phản ánh phiếu xét nghiệm in sai mã dịch vụ (XN003 thay vì XN012) khiến không đóng được tiền. Tiếp nhận xác nhận sai do nhập nhầm khi chuyển chỉ định từ bác sĩ đối tác gửi email không rõ ràng.",
     "prompt": "Hành động tiếp theo bạn thực hiện để khắc phục sai sót và duy trì niềm tin của người bệnh?",
     "sourceRef": "TT 25/2026 Điều 12 về xử lý sai sót hồ sơ y tế điện tử, SYT v2.0 Phụ lục 5.3",
     "levels": {
-      "1": "Bảo khách gọi lại sau khi đã sửa xong, không cung cấp thời gian cụ thể và không xin lỗi.",
-      "2": "Xin lỗi, in lại phiếu đúng và gửi qua Zalo kèm hướng dẫn đóng tiền lại tại quầy.",
-      "3": "In lại phiếu đúng, chủ động gọi lại xác nhận nhận được, đồng thời cập nhật nhật ký xử lý sai sót nội bộ.",
-      "4": "In lại phiếu, gọi lại xác nhận, đồng thời gửi thông báo nội bộ cho đội đối tác để rà soát quy trình chuyển chỉ định qua email.",
-      "5": "Thiết kế mẫu email chuẩn hóa có checklist mã dịch vụ, phối hợp với Phòng KHNV triển khai tập huấn cho bác sĩ đối tác và tích hợp cảnh báo tự động vào hệ thống."
+      "1": "Bảo khách gọi lại sau khi sửa xong, không cung cấp thời gian cụ thể và không xin lỗi.",
+      "2": "Xin lỗi, in lại phiếu đúng ngay và gửi qua Zalo kèm hướng dẫn đóng tiền lại tại quầy thu ngân.",
+      "3": "In lại phiếu đúng, chủ động gọi lại xác nhận bệnh nhân đã nhận, đồng thời ghi nhật ký xử lý sai sót nội bộ.",
+      "4": "Thực hiện như mức 3, đồng thời gọi điện thông báo cho đội đối tác để rà soát lại quy trình gửi chỉ định qua email tránh lặp lại.",
+      "5": "Xử lý như mức 4, ghi nhận trong giao ban và đề xuất mẫu email chuẩn có checklist mã dịch vụ, phối hợp KHNV tập huấn cho bác sĩ đối tác."
     }
   },
   {
@@ -501,15 +501,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Đoàn KSK gồm 42 người đến đúng giờ theo lịch hẹn, nhưng danh sách đăng ký gửi trước thiếu tên 3 người do lỗi nhập dữ liệu từ đơn vị giới thiệu. Trưởng đoàn yêu cầu bổ sung ngay để kịp tiến độ xét nghiệm, trong khi quầy Tiếp nhận đang quá tải.",
+    "scenario": "Đoàn KSK 42 người đến đúng giờ, nhưng danh sách đăng ký gửi trước thiếu tên3 người do lỗi nhập từ đơn vị giới thiệu. Trưởng đoàn yêu cầu bổ sung ngay để kịp tiến độ, trong khi quầy Tiếp nhận đang quá tải.",
     "prompt": "Bạn sẽ làm gì để xử lý nhanh, đúng quy định và không làm gián đoạn tiến độ đoàn?",
     "sourceRef": "TT 25/2026 Điều 8 về tiếp đón đoàn KSK, SYT v2.0 Mục 4.2.1",
     "levels": {
-      "1": "Từ chối bổ sung vì không có tên trong danh sách gốc, yêu cầu trưởng đoàn liên hệ đơn vị giới thiệu.",
-      "2": "Chấp nhận bổ sung tên bằng tay trên bản in, ghi chú ‘bổ sung ngoài danh sách’ và thu CCCD tạm giữ.",
-      "3": "Bổ sung tên vào hệ thống theo quy trình khẩn cấp, in thẻ tạm và gửi xác nhận bổ sung qua email cho trưởng đoàn.",
-      "4": "Bổ sung tên, lập biên bản bổ sung có chữ ký trưởng đoàn, đồng thời báo cáo sự việc cho quản lý khu vực trước 10h00.",
-      "5": "Phát triển checklist kiểm tra danh sách KSK tự động trước 24h, tích hợp cảnh báo trùng lặp và thiếu thông tin vào phần mềm quản lý tiếp nhận."
+      "1": "Từ chối bổ sung vì không có trong danh sách gốc, yêu cầu trưởng đoàn liên hệ lại đơn vị giới thiệu.",
+      "2": "Chấp nhận bổ sung tên bằng tay trên bản in, ghi chú 'bổ sung ngoài danh sách', thu CCCD tạm giữ để kiểm tra sau.",
+      "3": "Bổ sung tên vào HIS theo quy trình khẩn cấp, in thẻ tạm và gửi xác nhận bổ sung qua email cho trưởng đoàn ngay.",
+      "4": "Thực hiện như mức 3, lập biên bản bổ sung có chữ ký trưởng đoàn, báo cáo KHNV trước 10h00 để theo dõi.",
+      "5": "Xử lý như mức 4, ghi nhận trong giao ban và đề xuất quy trình kiểm tra danh sách KSK trước 24 giờ: Tiếp nhận gọi điện xác nhận với đơn vị giới thiệu, đối chiếu với email đã gửi."
     }
   },
   {
@@ -539,15 +539,15 @@
       "tiep_nhan"
     ],
     "targetTier": 3,
-    "scenario": "Một phụ huynh gọi điện hỏi về giá gói Âm ngữ trị liệu cho trẻ tự kỷ, nhưng không tìm thấy bảng giá công khai trên website hoặc tại quầy. Khi nhân viên Tiếp nhận tra cứu trên hệ thống nội bộ, phát hiện bảng giá mới nhất chưa được cập nhật lên màn hình LED và tờ rơi (vẫn là phiên bản tháng 3/2024), trong khi giá đã điều chỉnh từ 1/7/2024 theo QĐ 130.",
-    "prompt": "Bạn sẽ xử lý việc cung cấp thông tin giá cả như thế nào để đảm bảo tính minh bạch và tuân thủ quy định công khai?",
+    "scenario": "Phụ huynh gọi hỏi giá gói Âm ngữ trị liệu cho trẻ tự kỷ, nhưng không tìm thấy bảng giá công khai trên website hay quầy. Tiếp nhận tra HIS phát hiện bảng giá mới nhất chưa cập nhật lên màn hình LED và tờ rơi (vẫn là phiên bản tháng 3/2024), trong khi giá đã điều chỉnh từ 1/7/2024.",
+    "prompt": "Bạn sẽ xử lý việc cung cấp thông tin giá cả như thế nào để đảm bảo tính minh bạch và tuân thủ công khai?",
     "sourceRef": "QĐ 130/2024 về công khai giá dịch vụ y tế, SYT v2.0 Mục 3.4.2",
     "levels": {
       "1": "Đọc giá từ bản in cũ trên bàn, không nói rõ đây là giá chưa cập nhật.",
-      "2": "Thông báo giá mới qua điện thoại, đề nghị khách kiểm tra lại trên website sau 1 giờ.",
-      "3": "Cung cấp giá mới kèm số quyết định, đồng thời gửi ảnh bảng giá cập nhật qua Zalo và ghi chú vào hệ thống.",
-      "4": "Cung cấp giá mới, gửi ảnh bảng giá + QĐ 130, đồng thời báo cáo Phòng QLCL để rà soát toàn bộ điểm công khai.",
-      "5": "Xây dựng quy trình kiểm tra – cập nhật – xác nhận bảng giá tự động mỗi thứ Hai đầu tuần, kết nối với hệ thống quản lý tài liệu phòng QLCL."
+      "2": "Thông báo giá mới qua điện thoại, đề nghị khách kiểm tra lại trên website sau 1 giờ khi đã cập nhật.",
+      "3": "Cung cấp giá mới kèm ngày hiệu lực, gửi ảnh bảng giá cập nhật qua Zalo và ghi chú vào HIS đã xử lý.",
+      "4": "Thực hiện như mức 3, đồng thời báo cáo QLCL ngay để rà soát toàn bộ điểm công khai (màn hình LED, tờ rơi, website) và cập nhật đồng bộ.",
+      "5": "Xử lý như mức 4, ghi nhận trong giao ban và đề xuất quy trình kiểm tra bảng giá định kỳ mỗi thứ Hai: Tiếp nhận đối chiếu HIS với các điểm công khai, báo cáo QLCL nếu phát hiện sai lệch."
     }
   },
   {
@@ -577,15 +577,15 @@
       "tiep_nhan"
     ],
     "targetTier": 1,
-    "scenario": "Một người nhà bệnh nhân cầm CCCD cũ, không có VssID, đến khu vực Tiếp nhận để đăng ký khám BHYT. Hệ thống hiển thị thông tin bảo hiểm đã hết hạn từ tháng trước. Bệnh nhân đứng chờ hơn 10 phút, không biết phải làm gì tiếp theo.",
+    "scenario": "Một người nhà bệnh nhân cầm CCCD cũ, không có VssID, đến khu vực Tiếp nhận để đăng ký khám BHYT. Hệ thống HIS hiển thị thông tin bảo hiểm đã hết hạn từ tháng trước. Bệnh nhân đứng chờ hơn 10 phút, không biết phải làm gì tiếp theo.",
     "prompt": "Bạn sẽ xử lý tình huống này như thế nào?",
     "sourceRef": "SYT TP.HCM v2.0 CV 3120/SYT-NVY",
     "levels": {
       "1": "Thông báo ngắn gọn 'BHYT hết hạn', yêu cầu bệnh nhân quay lại khi đã gia hạn xong, không hỗ trợ tra cứu thêm hay hướng dẫn thủ tục.",
-      "2": "Kiểm tra lại mã thẻ trên hệ thống, xác nhận thời hạn hết hạn, sau đó hướng dẫn bệnh nhân liên hệ cơ quan BHXH hoặc truy cập Cổng Dịch vụ công Quốc gia để gia hạn.",
-      "3": "Ghi nhận thông tin CCCD, in phiếu hướng dẫn chi tiết gồm bước gia hạn BHYT online, số điện thoại tổng đài 19009045 và thời gian xử lý dự kiến, gửi qua Zalo cá nhân nếu có.",
-      "4": "Kết nối điện thoại nội bộ với bộ phận Hành chính – Bảo hiểm để xác minh trạng thái thẻ thực tế, đồng thời cấp phiếu hẹn ưu tiên cho lần quay lại trong vòng 7 ngày.",
-      "5": "Đề xuất cải tiến quy trình: tích hợp cảnh báo tự động khi nhập CCCD nếu thẻ BHYT gần hết hạn, kèm gợi ý hành động ngay tại màn hình đăng ký."
+      "2": "Kiểm tra lại mã thẻ trên hệ thống, xác nhận thời hạn hết hạn, sau đó hướng dẫn bệnh nhân liên hệ cơ quan BHXH hoặc truy cập Cổng Dịch vụ công để gia hạn.",
+      "3": "Ghi nhận thông tin CCCD, viết tay phiếu hướng dẫn chi tiết gồm bước gia hạn BHYT online, số điện thoại tổng đài 19009045 và thời gian xử lý dự kiến, giải thích rõ ràng cho người nhà.",
+      "4": "Gọi điện thoại nội bộ sang bộ phận Hành chính – Bảo hiểm để xác minh trạng thái thẻ thực tế, đồng thời cấp phiếu hẹn ưu tiên cho lần quay lại trong vòng 7 ngày.",
+      "5": "Xử lý trọn vẹn tại chỗ như mức4, sau đó chia sẻ trong giao ban về trường hợp thẻ hết hạn gần đây tăng cao, đề xuất bổ sung bước kiểm tra ngày hết hạn BHYT trước khi lập phiếu để nhắc bệnh nhân kịp thời."
     }
   },
   {
@@ -603,8 +603,8 @@
       "1": "Chỉ trả lời điện thoại, bỏ mặc bệnh nhân chờ xét nghiệm; không kiểm tra lại phiếu in sai vì 'đã in là xong'.",
       "2": "Trả lời điện thoại ngắn gọn, sau đó in lại phiếu xét nghiệm đúng cho bệnh nhân, ghi chú lỗi vào sổ nhật ký nội bộ.",
       "3": "Xử lý điện thoại trong 90 giây, sau đó cùng lúc in lại phiếu đúng và chủ động gọi điện xác nhận với bác sĩ đối tác về mã sai để tránh lặp lại.",
-      "4": "Phân công đồng nghiệp tạm nhận điện thoại trong 3 phút, xử lý phiếu sai ngay tại chỗ, đồng thời gửi bản ghi lỗi tới nhóm IT để rà soát template in phiếu.",
-      "5": "Thiết kế checklist kiểm tra chéo tự động trước in phiếu xét nghiệm, tích hợp vào phần mềm đăng ký, được phê duyệt bởi Tổ QLCL theo tiêu chuẩn IPSG."
+      "4": "Phân công đồng nghiệp tạm nhận điện thoại trong 3 phút, xử lý phiếu sai ngay tại chỗ, đồng thời gọi điện nội bộ sang nhóm CNTT để rà soát lại mẫu in phiếu.",
+      "5": "Xử lý như mức 4, sau đó trong giao ban đề xuất bổ sung quy trình kiểm tra chéo thủ công trước khi in phiếu xét nghiệm từ đối tác: điều dưỡng kiểm tra lại mã dịch vụ trên HIS với thông tin bác sĩ gửi, ghi nhận vào sổ theo dõi hằng ngày."
     }
   },
   {
@@ -615,15 +615,15 @@
       "tiep_nhan"
     ],
     "targetTier": 2,
-    "scenario": "Một đoàn KSK 32 người do công ty A tổ chức đến đúng giờ theo lịch hẹn. Nhân viên Tiếp nhận phát hiện bảng giá niêm yết tại quầy chưa cập nhật mức phí mới theo TT 18/2022 (có hiệu lực từ 01/04), trong khi bảng điện tử ở sảnh đã đúng.",
+    "scenario": "Một đoàn KSK 32 người do công ty A tổ chức đến đúng giờ theo lịch hẹn. Nhân viên Tiếp nhận phát hiện bảng giá niêm yết tại quầy mình chưa cập nhật mức phí mới (có hiệu lực từ đầu tháng), trong khi bảng giá ở quầy thu ngân đã đúng.",
     "prompt": "Bạn sẽ phản ứng như thế nào với đoàn và với thông tin niêm yết chưa chuẩn?",
     "sourceRef": "TT 18/2022 của Bộ Y tế về giá dịch vụ khám chữa bệnh",
     "levels": {
       "1": "Không nói gì về bảng giá, chỉ hướng dẫn đoàn ký tên và nhận thẻ thăm khám, để họ tự so sánh sau.",
-      "2": "Giải thích ngắn gọn với trưởng đoàn rằng bảng giấy đang chờ cập nhật, còn bảng điện tử và hóa đơn đều đúng theo quy định hiện hành.",
-      "3": "Cung cấp bản in bảng giá mới có đóng dấu phòng Tài chính – Kế toán, giải thích rõ sự khác biệt và cam kết thanh toán đúng biểu giá áp dụng.",
-      "4": "Gửi email thông báo nội bộ tới Quản lý Khu vực và Phòng Tài chính ngay trong ca làm việc, đề nghị thay bảng giấy trong vòng 24h kèm biên bản điều chỉnh.",
-      "5": "Đề xuất xây dựng cơ chế cảnh báo định kỳ hàng tháng cho tất cả bảng niêm yết vật lý, gắn với lịch hiệu lực văn bản pháp quy do Phòng KHNV tổng hợp."
+      "2": "Giải thích ngắn gọn với trưởng đoàn rằng bảng giấy tại quầy mình đang chờ cập nhật, còn hóa đơn thanh toán đều theo biểu giá hiện hành áp dụng.",
+      "3": "Gọi điện nội bộ sang quầy thu ngán xin bản in bảng giá mới có đóng dấu phòng Tài chính – Kế toán, giải thích rõ sự khác biệt và cam kết thanh toán đúng biểu giá.",
+      "4": "Xử lý như mức 3, đồng thời gửi tin nhắn Zalo nội bộ tới Quản lý Khu vực và Phòng Tài chính ngay trong ca làm việc, đề nghị thay bảng giấy trong vòng 24h.",
+      "5": "Xử lý trọn vẹn như mức 4, sau đó trong giao ban chia sẻ sự cố và đề xuất quy trình kiểm tra định kỳ hằng tháng: điều dưỡng trưởng khu vực đối chiếu bảng niêm yết vật lý với biểu giá chính thức từ Phòng KHNV, ghi nhận vào sổ theo dõi."
     }
   },
   {
@@ -677,10 +677,10 @@
     "sourceRef": "TT 51/2017 về Quản lý chất lượng trong cơ sở khám chữa bệnh",
     "levels": {
       "1": "Ghi nhận vào báo cáo cuối quý, không đề xuất hành động cụ thể nào vì 'đây là lỗi từ bên ngoài'.",
-      "2": "Gửi email nhắc nhở từng bác sĩ đối tác về việc bổ sung mã chuyên khoa khi gửi phiếu qua email.",
-      "3": "Đề xuất mẫu file chuẩn hóa gửi kèm hướng dẫn kỹ thuật, yêu cầu ký xác nhận sử dụng từ tất cả đối tác trong quý tới.",
-      "4": "Phối hợp với Phòng CNTT xây dựng bộ lọc tự động từ chối file thiếu trường bắt buộc, đồng thời tích hợp cảnh báo tức thì cho người gửi.",
-      "5": "Dẫn dắt nhóm cải tiến đa ngành (Tiếp nhận – CNTT – Đối ngoại) triển khai hệ thống kết nối API một chiều với các BV đối tác, đảm bảo dữ liệu đầu vào đạt chuẩn ISO 15189:2022."
+      "2": "Gửi email nhắc nhở từng bác sĩ đối tác về việc bổ sung mã chuyên khoa khi gửi phiếu qua email, đính kèm hướng dẫn ngắn gọn.",
+      "3": "Soạn mẫu file Excel chuẩn hóa gửi kèm hướng dẫn điền từng cột, yêu cầu tất cả đối tác sử dụng từ quý tới, theo dõi qua email xác nhận.",
+      "4": "Phối hợp trực tiếp với Phòng CNTT xây dựng bảng kiểm tra thủ công trên HIS: điều dưỡng kiểm tra đủ trường trước khi in phiếu, gọi lại bác sĩ nếu thiếu, ghi nhận vào sổ theo dõi hằng ngày.",
+      "5": "Dẫn dắt nhóm cải tiến liên bộ phận (Tiếp nhận – CNTT – Đối ngoại) họp định kỳ hằng tháng để rà soát lỗi file từ đối tác, thiết lập quy trình kiểm tra chéo và đào tạo lại bác sĩ đối tác,chia sẻ tiến độ trong giao ban toàn phòng khám."
     }
   }
 ]

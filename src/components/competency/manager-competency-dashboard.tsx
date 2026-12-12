@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Building2,
@@ -233,7 +234,11 @@ interface AdminApiPayload {
  * - Chế độ "Chi tiết từng điều dưỡng" (kèm cặp 1-1) vs "Tổng quan toàn đội ngũ" (ẩn tên họp giao ban).
  * - Màn hình "Xem trước & Kiểm duyệt câu hỏi" (tối T6/sáng T7) với nút Gắn cờ và Sinh lại câu.
  */
-export function ManagerCompetencyDashboard() {
+export function ManagerCompetencyDashboard({
+  isProjectOwner = false,
+}: {
+  isProjectOwner?: boolean;
+} = {}) {
   const [data, setData] = useState<AdminApiPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [switchingWeek, setSwitchingWeek] = useState(false);
@@ -2346,6 +2351,16 @@ export function ManagerCompetencyDashboard() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    {isProjectOwner && (
+                      <Link
+                        href={`/phat-trien?as=${encodeURIComponent(activeStaff.staffId)}${windowStatus.isOpen ? "" : "&sim=1"}`}
+                        title="Mở giao diện thật dưới góc nhìn người tham gia này (chế độ chỉ đọc an toàn, không lưu Google Sheets)"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-amber-700" />
+                        Xem góc nhìn người tham gia
+                      </Link>
+                    )}
                     <button
                       type="button"
                       disabled={
@@ -3235,7 +3250,7 @@ export function ManagerCompetencyDashboard() {
                                 Tổng hợp lý do chưa đạt đồng thuận (Dành cho Chủ dự án xem xét)
                               </p>
                               <span className="rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-200">
-                                Giữ nguyên 6 nhận định gốc • Không chấm lại
+                                Giữ nguyên 6 nhận định gốc • Sáng T2 nạp khắc phục Toàn Đề án
                               </span>
                             </div>
                             <p className="text-xs leading-relaxed text-rose-900">
@@ -3404,6 +3419,16 @@ export function ManagerCompetencyDashboard() {
               </select>
               {activeStaff && (
                 <>
+                  {isProjectOwner && (
+                    <Link
+                      href={`/phat-trien?as=${encodeURIComponent(activeStaff.staffId)}${windowStatus.isOpen ? "" : "&sim=1"}`}
+                      title="Mở giao diện thật dưới góc nhìn người tham gia này (chế độ chỉ đọc an toàn, không lưu Google Sheets)"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-amber-700" />
+                      Góc nhìn người tham gia
+                    </Link>
+                  )}
                   {activeStaff.currentSurvey && (
                     <>
                       <button

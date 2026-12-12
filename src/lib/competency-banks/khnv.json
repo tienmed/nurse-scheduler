@@ -64,15 +64,15 @@
       "khnv"
     ],
     "targetTier": 3,
-    "scenario": "Trong đợt thanh tra BHYT gần đây, đoàn phát hiện 12 hồ sơ xuất toán trái quy định do thiếu chữ ký xác nhận của bác sĩ điều trị trên phiếu yêu cầu xét nghiệm. Các hồ sơ đều đã được chi trả, nhưng cơ sở phải hoàn trả tiền và chịu phạt theo QĐ 130/QĐ-BYT.",
+    "scenario": "Trong đợt thanh tra BHYT gần đây, đoàn phát hiện 12 hồ sơ xuất toán trái quy định do thiếu chữ ký xác nhận của bác sĩ điều trị trên phiếu yêu cầu xét nghiệm. Các hồ sơ đều đã được chi trả, nhưng cơ sở phải hoàn trả tiền và chịu phạt vi phạm quy trình thanh toán BHYT.",
     "prompt": "Bạn sẽ triển khai biện pháp nào để ngăn tái diễn lỗi tương tự và tăng cường phòng ngừa xuất toán sai?",
     "sourceRef": "Quyết định 130/QĐ-BYT Điều 8 về kiểm soát xuất toán BHYT",
     "levels": {
-      "1": "Gửi email nhắc nhở chung tới toàn thể bác sĩ về việc ký đầy đủ trên phiếu xét nghiệm mà không phân tích nguyên nhân cụ thể.",
-      "2": "Tổ chức buổi tập huấn ngắn 30 phút cho bác sĩ và điều dưỡng về quy trình ký xác nhận trên phiếu yêu cầu xét nghiệm theo QĐ 130.",
-      "3": "Phân tích 12 hồ sơ lỗi để xác định vị trí sai sót phổ biến, phối hợp IT thiết lập cảnh báo tự động trên phần mềm khi thiếu chữ ký.",
-      "4": "Xây dựng checklist kiểm tra hồ sơ trước xuất toán gồm 5 bước, áp dụng cho tất cả ca trực KHNV và đưa vào đánh giá định kỳ nhân sự.",
-      "5": "Đề xuất tích hợp hệ thống xác thực điện tử (chữ ký số) vào quy trình xuất toán, kết nối với hệ thống BHYT quốc gia để kiểm soát song song hai chiều."
+      "1": "Gửi email nhắc nhở chung tới toàn thể bác sĩ về việc ký đầy đủ trên phiếu xét nghiệm mà không phân tích nguyên nhân cụ thể hoặc kiểm tra lại hồ sơ.",
+      "2": "Tổ chức buổi họp ngắn 30 phút cho bác sĩ và điều dưỡng về quy trình ký xác nhận trên phiếu yêu cầu xét nghiệm, giải thích rõ tiêu chí thanh toán BHYT.",
+      "3": "Rà soát 12 hồ sơ lỗi để xác định vị trí sai sót phổ biến, lập danh sách checklist kiểm tra chéo giữa KHNV và bác sĩ trước khi nộp hồ sơ xuất toán hàng tuần.",
+      "4": "Phối hợp trưởng khoa xây dựng quy trình kiểm tra hồ sơ gồm 5 bước, áp dụng cho tất cả ca trực KHNV, ghi nhận kết quả rút kinh nghiệm trong sổ giao ban hàng tuần.",
+      "5": "Phân tích nguyên nhân sâu với đội ngũ bác sĩ và KHNV, đề xuất bổ sung mục kiểm tra chữ ký vào sổ theo dõi hồ sơ BHYT hàng ngày,chia sẻ bài học tại buổi giao ban toàn khoa."
     }
   },
   {
@@ -144,11 +144,11 @@
     "prompt": "Bạn sẽ xử lý yêu cầu điều chỉnh giấy chứng nhận như thế nào để đảm bảo đúng quy trình và quyền lợi người bệnh?",
     "sourceRef": "Thông tư 18/2022/TT-BYT",
     "levels": {
-      "1": "Tự ý sửa lại bản in và đóng dấu lại mà không lưu hồ sơ điều chỉnh hoặc báo cáo trưởng phòng.",
-      "2": "Yêu cầu người bệnh mang giấy gốc đến để hủy và cấp lại bản mới theo đúng thời gian nghỉ thực tế.",
-      "3": "Xác minh lại hồ sơ khám, đối chiếu với sổ đăng ký khám và lệnh điều trị, sau đó lập biên bản điều chỉnh có xác nhận của bác sĩ phụ trách.",
-      "4": "Cập nhật lại thông tin trên phần mềm quản lý, in giấy mới có mã QR xác thực, đồng thời ghi chú lý do điều chỉnh vào hệ thống giám sát chất lượng.",
-      "5": "Tổng hợp các sai sót tương tự trong quý, đề xuất nâng cấp phần mềm cảnh báo tự động khi nhập thời gian nghỉ vượt ngưỡng quy định."
+      "1": "Tự ý sửa lại bản in và đóng dấu lại mà không lưu hồ sơ điều chỉnh, không báo cáo trưởng phòng và không kiểm tra lại thông tin bệnh án gốc.",
+      "2": "Yêu cầu người bệnh mang giấy gốc đến để hủy và cấp lại bản mới theo đúng thời gian nghỉ thực tế, in lại và đóng dấu xác nhận ngay trong ngày.",
+      "3": "Xác minh lại hồ sơ khám trên HIS, đối chiếu với sổ đăng ký khám và lệnh điều trị, sau đó lập biên bản điều chỉnh có xác nhận của bác sĩ phụ trách trước khi cấp lại.",
+      "4": "Gọi điện xác nhận lại với người bệnh thời gian nghỉ chính xác, cập nhật thông tin trên HIS, in giấy mới kèm mã tra cứu, ghi chú lý do điều chỉnh vào sổ theo dõi KHNV.",
+      "5": "Tổng hợp các sai sót tương tự trong quý, trao đổi với bác sĩ và trưởng phòng để rà soát quy trình nhập liệu, đề xuất bổ sung bước kiểm tra chéo giữa KHNV và bác sĩ trong giao ban tuần."
     }
   },
   {
@@ -159,15 +159,15 @@
       "khnv"
     ],
     "targetTier": 3,
-    "scenario": "Kết quả tự đánh giá 23 tiêu chí SYT TP.HCM v2.0 (CV 3120/SYT-NVY) cho thấy chỉ tiêu 'Tỷ lệ hồ sơ KSK đầy đủ theo TT 25/2026' đạt 78%, thấp hơn mức yêu cầu 95%. Nguyên nhân được xác định là do thiếu phối hợp giữa đội ngũ y bác sĩ và nhân viên KHNV trong khâu thu thập phiếu đánh giá.",
+    "scenario": "Kết quả tự đánh giá chất lượng cho thấy tỷ lệ hồ sơ KSK đầy đủ đạt 78%, thấp hơn mức yêu cầu 95%. Nguyên nhân được xác định là do thiếu phối hợp giữa đội ngũ y bác sĩ và nhân viên KHNV trong khâu thu thập phiếu đánh giá sức khỏe sau khám.",
     "prompt": "Bạn được giao chủ trì cải tiến chỉ tiêu này. Bạn sẽ triển khai hành động cụ thể nào để nâng tỷ lệ lên mức đạt chuẩn?",
     "sourceRef": "Công văn 3120/SYT-NVY",
     "levels": {
-      "1": "Gửi email nhắc nhở chung cho toàn bộ khoa mà không xác định rõ vai trò và trách nhiệm cụ thể.",
-      "2": "Tổ chức họp ngắn với trưởng khoa KSK và điều dưỡng trưởng để thống nhất phân công thu thập phiếu ngay sau khi khám.",
-      "3": "Thiết kế biểu mẫu kiểm tra chéo hàng ngày, gán mã QR cho từng hồ sơ KSK và tích hợp cảnh báo thiếu phiếu vào hệ thống quản lý.",
-      "4": "Triển khai mô hình 'điểm kiểm soát chất lượng KSK' tại khu vực tiếp đón, kết nối trực tiếp với phần mềm KHNV để cập nhật tức thì trạng thái hồ sơ.",
-      "5": "Xây dựng bộ chỉ số hiệu suất KSK (KPI) liên ngành, tích hợp vào đánh giá định kỳ và gắn với kế hoạch đào tạo liên tục theo NĐ 96/2023."
+      "1": "Gửi email nhắc nhở chung cho toàn bộ khoa mà không xác định rõ vai trò và trách nhiệm cụ thể của từng bộ phận, chờ cải thiện tự nhiên.",
+      "2": "Tổ chức họp ngắn với trưởng khoa KSK và điều dưỡng trưởng để thống nhất phân công thu thập phiếu ngay sau khi khám, giao trách nhiệm rõ ràng cho từng ca trực.",
+      "3": "Thiết kế biểu mẫu kiểm tra chéo hàng ngày, gán mã hồ sơ rõ ràng cho từng đoàn KSK, kiểm tra lại sổ theo dõi trước khi kết thúc ca làm việc mỗi ngày.",
+      "4": "Phối hợp điều dưỡng trưởng xây dựng quy trình kiểm soát chất lượng KSK tại khu vực tiếp đón, ghi nhận trạng thái hồ sơ trực tiếp trên sổ theo dõi, rà soát lại cuối ca.",
+      "5": "Phân tích nguyên nhân thiếu sót, đề xuất gắn tiêu chí tỷ lệ hồ sơ đầy đủ vào đánh giá định kỳ nhân sự, chia sẻ kinh nghiệm cải tiến trong giao ban và điều chỉnh quy trình dần dần."
     }
   },
   {
@@ -178,15 +178,15 @@
       "khnv"
     ],
     "targetTier": 3,
-    "scenario": "Trong kiểm tra hồ sơ BHYT tháng 4, bạn phát hiện 12 trường hợp xuất toán do sai mã chẩn đoán ICD-10, dẫn đến vi phạm QĐ 130/QĐ-BYT. Các sai sót tập trung ở 3 bác sĩ mới chuyển công tác về phòng khám, chưa được đào tạo lại về mã hóa chẩn đoán.",
+    "scenario": "Trong kiểm tra hồ sơ BHYT tháng 4, bạn phát hiện 12 trường hợp xuất toán sai do sai mã chẩn đoán ICD-10, dẫn đến vi phạm quy định thanh toán BHYT. Các sai sót tập trung ở 3 bác sĩ mới chuyển công tác về phòng khám, chưa được đào tạo lại về mã hóa chẩn đoán.",
     "prompt": "Bạn sẽ chủ động xử lý vấn đề này như thế nào để ngăn tái diễn và đảm bảo tuân thủ thanh toán BHYT?",
     "sourceRef": "Quyết định 130/QĐ-BYT",
     "levels": {
-      "1": "Ghi chú riêng vào sổ theo dõi cá nhân và không chia sẻ thông tin sai sót với ai để tránh gây phiền hà.",
-      "2": "Gửi danh sách 12 hồ sơ sai mã cho từng bác sĩ và yêu cầu họ tự rà soát lại quy tắc mã hóa ICD-10.",
-      "3": "Tổ chức buổi tập huấn ngắn 90 phút cho 3 bác sĩ, sử dụng ví dụ thực tế từ hồ sơ đã xuất toán và checklist mã hóa theo QĐ 130.",
-      "4": "Tích hợp bộ gợi ý mã ICD-10 vào phần mềm kê khai BHYT, kèm cảnh báo khi chọn mã không phù hợp với chẩn đoán lâm sàng đã nhập.",
-      "5": "Đề xuất xây dựng cơ chế 'đánh giá năng lực mã hóa chẩn đoán' trong quy trình tuyển dụng và đánh giá định kỳ bác sĩ theo tiêu chí SYT v2.0."
+      "1": "Ghi chú riêng vào sổ theo dõi cá nhân và không chia sẻ thông tin sai sót với ai để tránh gây phiền hà, chờ cấp trên phát hiện và xử lý.",
+      "2": "Gửi danh sách 12 hồ sơ sai mã cho từng bác sĩ qua email nội bộ, yêu cầu họ tự rà soát lại quy tắc mã hóa ICD-10 và sửa lại trong tuần.",
+      "3": "Tổ chức buổi tập huấn ngắn 90 phút cho 3 bác sĩ, sử dụng ví dụ thực tế từ hồ sơ đã xuất toán sai và checklist mã hóa phổ biến để rà soát lại ngay.",
+      "4": "Phối hợp trưởng khoa lập danh sách mã ICD-10 thường dùng tại phòng khám, dán tại quầy kê đơn, hướng dẫn bác sĩ kiểm tra chéo với KHNV trước khi hoàn tất hồ sơ hàng ngày.",
+      "5": "Đề xuất bổ sung mục đánh giá năng lực mã hóa chẩn đoán vào quy trình đào tạo bác sĩ mới, chia sẻ bài học rút kinh nghiệm trong giao ban và theo dõi tiến bộ hàng tháng."
     }
   },
   {
@@ -197,15 +197,15 @@
       "khnv"
     ],
     "targetTier": 1,
-    "scenario": "Hôm nay, bạn nhận được yêu cầu từ trưởng khoa Nội về cấp lại giấy chứng nhận nghỉ việc hưởng BHXH cho bệnh nhân đã hết hạn lưu trữ bản gốc tại phòng KHNV. Hệ thống phần mềm ghi nhận lần in đầu tiên cách đây 12 ngày, không có thay đổi nào trong hồ sơ lâm sàng sau đó.",
+    "scenario": "Hôm nay, bạn nhận được yêu cầu từ trưởng khoa Nội về cấp lại giấy chứng nhận nghỉ việc hưởng BHXH cho bệnh nhân đã hết hạn lưu trữ bản gốc tại phòng KHNV. Hệ thống HIS ghi nhận lần in đầu tiên cách đây 12 ngày, không có thay đổi nào trong hồ sơ lâm sàng sau đó.",
     "prompt": "Bạn sẽ xử lý yêu cầu này như thế nào để đảm bảo tuân thủ quy định và giữ nguyên tính toàn vẹn hồ sơ?",
     "sourceRef": "Thông tư 18/2022/TT-BYT",
     "levels": {
-      "1": "In lại giấy chứng nhận ngay mà không kiểm tra lại mã số hồ sơ, không ghi chú vào nhật ký xử lý và không thông báo cho bộ phận liên quan.",
-      "2": "Kiểm tra mã hồ sơ trên hệ thống, xác nhận thời điểm in đầu tiên rồi in lại bản sao có đóng dấu 'BẢN SAO' và ghi chú ngắn trong sổ theo dõi.",
-      "3": "So sánh dữ liệu nhập liệu với biên bản hội chẩn gốc, cập nhật nhật ký in lại gồm lý do, người phê duyệt và thời điểm, đồng thời gửi bản sao kèm xác nhận qua email cho khoa Nội.",
-      "4": "Yêu cầu khoa Nội cung cấp văn bản đề nghị chính thức có xác nhận của trưởng khoa, lập phiếu xử lý nội bộ, lưu bản sao có chữ ký người in và mã hóa nhật ký theo quy trình kiểm soát tài liệu.",
-      "5": "Thiết lập checklist điện tử tự động cảnh báo trước khi in lại lần 2, tích hợp xác thực hai lớp (mật khẩu + OTP), đồng thời cập nhật sổ nhật ký theo mẫu chuẩn SYT TP.HCM v2.0 mục 12.3."
+      "1": "In lại giấy chứng nhận ngay mà không kiểm tra lại mã số hồ sơ trên HIS, không ghi chú vào sổ theo dõi và không thông báo cho bộ phận liên quan.",
+      "2": "Kiểm tra mã hồ sơ trên HIS, xác nhận thời điểm in đầu tiên rồi in lại bản sao có đóng dấu'BẢN SAO' và ghi chú ngắn trong sổ theo dõi KHNV hàng ngày.",
+      "3": "So sánh dữ liệu nhập liệu với biên bản hội chẩn gốc trên HIS, cập nhật sổ in lại gồm lý do, người phê duyệt và thời điểm, gửi bản sao kèm xác nhận qua email cho khoa Nội.",
+      "4": "Yêu cầu khoa Nội cung cấp văn bản đề nghị chính thức có xác nhận của trưởng khoa, lập phiếu xử lý nội bộ, lưu bản sao có chữ ký người in và ghi rõ vào sổ kiểm soát tài liệu.",
+      "5": "Phối hợp trưởng phòng xây dựng quy trình xác nhận in lại gồm mẫu đề nghị, mã tra cứu và chữ ký phê duyệt, ghi nhận vào sổ theo dõi hàng ngày và chia sẻ kinh nghiệm trong giao ban tuần."
     }
   },
   {
@@ -216,15 +216,15 @@
       "khnv"
     ],
     "targetTier": 2,
-    "scenario": "Trong đợt rà soát định kỳ hồ sơ KSK theo Thông tư 25/2026/TT-BYT, bạn phát hiện 7/42 hồ sơ thiếu mục 'Đánh giá sức khỏe tổng quát' do y tá không điền đầy đủ trước khi chuyển về KHNV. Không có hồ sơ nào bị trả lại từ Bảo hiểm xã hội.",
+    "scenario": "Trong đợt rà soát định kỳ hồ sơ KSK, bạn phát hiện 7/42 hồ sơ thiếu mục 'Đánh giá sức khỏe tổng quát' do y tá không điền đầy đủ trước khi chuyển về KHNV. Không có hồ sơ nào bị trả lại từ Bảo hiểm xã hội.",
     "prompt": "Bạn cần hành động gì để khắc phục tình trạng này và ngăn ngừa tái diễn trong đợt KSK tới?",
     "sourceRef": "Thông tư 25/2026/TT-BYT",
     "levels": {
-      "1": "Gửi email nhắc nhở chung cho toàn bộ y tá, yêu cầu hoàn thiện lại 7 hồ sơ trong vòng 24 giờ.",
-      "2": "Liên hệ trực tiếp từng y tá phụ trách, hướng dẫn bổ sung mục còn thiếu và cập nhật nhật ký kiểm tra nội bộ theo biểu mẫu quy định.",
-      "3": "Tổ chức buổi tập huấn nhanh 30 phút cho đội ngũ KSK, điều chỉnh checklist đầu vào hồ sơ và thiết lập cơ chế xác nhận hai chiều trước khi bàn giao.",
-      "4": "Đề xuất bổ sung bước kiểm tra chéo giữa y tá và nhân viên KHNV trong quy trình KSK, đồng thời cập nhật SOP mới kèm biểu mẫu kiểm soát chất lượng theo CV 3120/SYT-NVY.",
-      "5": "Xây dựng mô-đun kiểm tra tự động trên phần mềm quản lý KSK, tích hợp cảnh báo thời gian thực khi thiếu mục bắt buộc và báo cáo tự động hàng tuần cho Ban Giám đốc."
+      "1": "Gửi tin nhắn Zalo nhóm nhắc nhở chung cho y tá, yêu cầu hoàn thiện lại 7 hồ sơ trong vòng 24 giờ nhưng không theo dõi tiến độ.",
+      "2": "Gọi điện trực tiếp từng y tá phụ trách7 hồ sơ, hướng dẫn bổ sung mục còn thiếu và ghi nhận vào sổ theo dõi nội bộ của KHNV.",
+      "3": "Họp nhanh 30 phút với đội KSK, in checklist giấy các mục bắt buộc dán tại bàn làm việc, hướng dẫn y tá kiểm tra trước khi nộp hồ sơ cho KHNV.",
+      "4": "Đề xuất bổ sung bước kiểm tra chéo giữa y tá và nhân viên KHNV trong quy trình KSK, cập nhật quy trình thành văn bản nội bộ vàchia sẻ trong giao ban hàng tuần.",
+      "5": "Xây dựng bảng kiểm tra giấy gồm 15 mục bắt buộc, phối hợp với IT nhờ thêm cột nhắc nhở trong file Excel quản lý KSK, báo cáo định kỳ cho Ban Giám đốc qua email hàng tuần."
     }
   },
   {
@@ -254,15 +254,15 @@
       "khnv"
     ],
     "targetTier": 3,
-    "scenario": "Kết quả đánh giá tự kiểm tra 23 tiêu chí SYT TP.HCM v2.0 cho thấy điểm yếu ở tiêu chí 17.2 (Quản lý hồ sơ KSK) và 19.1 (Giám sát GPHN). Đồng thời, hai báo cáo giám sát thiết bị y tế tháng gần nhất cho thấy 3 thiết bị chưa được kiểm định định kỳ theo NĐ 96/2023.",
+    "scenario": "Kết quả đánh giá tự kiểm tra chất lượng phòng khám cho thấy điểm yếu ở quản lý hồ sơ KSK và giám sát chứng chỉ hành nghề. Đồng thời, hai báo cáo giám sát thiết bị y tế tháng gần nhất cho thấy 3 thiết bị chưa được kiểm định định kỳ theo quy định.",
     "prompt": "Bạn cần phối hợp với các bộ phận nào và triển khai hành động cụ thể nào để cải thiện đồng thời cả ba lĩnh vực này?",
     "sourceRef": "CV 3120/SYT-NVY, NĐ 96/2023, TT 25/2026/TT-BYT",
     "levels": {
-      "1": "Gửi email yêu cầu các khoa tự rà soát và báo cáo lại trong 3 ngày, không xây dựng kế hoạch hành động cụ thể.",
-      "2": "Tổ chức họp nhóm KHNV để phân tích nguyên nhân, lên danh sách thiết bị cần kiểm định và gửi lịch nhắc đến các khoa liên quan.",
-      "3": "Phối hợp cùng Phòng Quản trị Thiết bị và Trưởng khoa Khám bệnh để rà soát toàn bộ hồ sơ KSK, thiết lập lộ trình kiểm định thiết bị và cập nhật nhật ký giám sát theo mẫu SYT v2.0.",
-      "4": "Xây dựng kế hoạch cải tiến 60 ngày gồm 3 trụ cột: chuẩn hóa hồ sơ KSK, giám sát thiết bị theo chu kỳ, đào tạo GPHN cho cán bộ chủ chốt; trình Ban Giám đốc phê duyệt.",
-      "5": "Thiết lập bảng điều khiển số (digital dashboard) tích hợp dữ liệu từ 3 nguồn: hồ sơ KSK, nhật ký kiểm định thiết bị, báo cáo GPHN; tự động cảnh báo và sinh báo cáo định kỳ theo CV 3120/SYT-NVY."
+      "1": "Gửi email yêu cầu các khoa tự rà soát và báo cáo lại trong 3 ngày, không lập kế hoạch cụ thể hoặc theo dõi tiến độ.",
+      "2": "Họp nhóm KHNV để phân tích nguyên nhân, lập danh sách 3 thiết bị cần kiểm định và gửi tin nhắn nhắc lịch đến trưởng khoa liên quan.",
+      "3": "Phối hợp trực tiếp với Phòng Quản trị Thiết bị và Trưởng khoa Khám bệnh để rà soát hồ sơ KSK, lên lịch kiểm định thiết bị và cập nhật sổ giám sát giấy.",
+      "4": "Xây dựng kế hoạch cải tiến 60 ngày gồm 3 trụ cột: chuẩn hóa hồ sơ KSK, giám sát thiết bị theo chu kỳ, đào tạo chứng chỉ hành nghề; trình Ban Giám đốc phê duyệt.",
+      "5": "Thiết lập file Excel tổng hợp 3 nguồn dữ liệu (hồ sơ KSK, lịch kiểm định thiết bị, danh sách chứng chỉ hành nghề), cập nhật hàng tuần và gửi báo cáo tình hình định kỳ cho Ban Giám đốc."
     }
   },
   {
@@ -277,11 +277,11 @@
     "prompt": "Bạn sẽ xử lý các trường hợp xuất toán này và điều chỉnh quy trình như thế nào để tránh rủi ro tương tự?",
     "sourceRef": "Quyết định 130/QĐ-BYT, TT 18/2022/TT-BYT",
     "levels": {
-      "1": "Yêu cầu khoa Dự phòng ký bổ sung xác nhận vào 5 giấy chứng nhận và gửi lại cho Bảo hiểm xã hội mà không kiểm tra thêm.",
-      "2": "Kiểm tra lại toàn bộ hồ sơ KSK của khoa Dự phòng trong tháng, lập danh sách thiếu xác nhận và đề nghị bổ sung theo đúng mẫu quy định.",
-      "3": "Phối hợp với trưởng khoa Dự phòng để rà soát quy trình cấp giấy chứng nhận, thiết lập bước xác nhận cuối cùng trước khi in và lưu bản sao có chữ ký điện tử.",
-      "4": "Cập nhật quy trình KSK theo TT 25/2026, bổ sung bước kiểm tra chéo giữa KHNV và trưởng khoa trước khi phát hành giấy chứng nhận, đồng thời đưa vào đánh giá định kỳ theo CV 3120/SYT-NVY.",
-      "5": "Tích hợp chức năng xác nhận tự động trong phần mềm quản lý KSK, yêu cầu xác nhận của trưởng khoa trước khi hệ thống cho phép in giấy chứng nhận, đồng thời lưu vết toàn bộ hành vi theo QĐ 130/QĐ-BYT."
+      "1": "Yêu cầu khoa Dự phòng ký bổ sung xác nhận vào 5 giấy chứng nhận và gửi lại cho Bảo hiểm xã hội mà không kiểm tra thêm hoặc ghi nhận.",
+      "2": "Kiểm tra lại toàn bộ hồ sơ KSK của khoa Dự phòng trong tháng, lập danh sách thiếu xác nhận và đề nghị bổ sung theo đúng mẫu quy định của phòng khám.",
+      "3": "Phối hợp với trưởng khoa Dự phòng để rà soát quy trình cấp giấy chứng nhận, in checklist giấy dán tại bàn làm việc và lưu bản photo có chữ ký vào tủ hồ sơ.",
+      "4": "Cập nhật quy trình KSK bằng văn bản nội bộ, bổ sung bước kiểm tra chéo giữa KHNV và trưởng khoa trước khi phát hành giấy chứng nhận, chia sẻ trong giao ban hàng tuần.",
+      "5": "Đề xuất thêm cột xác nhận vào file Excel quản lý KSK, yêu cầu trưởng khoa ký và đóng dấu giấy chứng nhận trước khi in, lưu scan PDF vào thư mục chia sẻ chung và báo cáo định kỳ cho Ban Giám đốc."
     }
   },
   {
@@ -292,15 +292,15 @@
       "khnv"
     ],
     "targetTier": 4,
-    "scenario": "Sau 3 tháng triển khai tự đánh giá 23 tiêu chí SYT TP.HCM v2.0, kết quả cho thấy chỉ số duy trì hồ sơ KSK đạt 92% nhưng chỉ số giám sát CME (giáo dục liên tục) chỉ đạt 65%. Đồng thời, báo cáo phản ánh từ nhân viên cho thấy việc cập nhật hồ sơ đào tạo còn chậm, thiếu đồng bộ giữa các khoa.",
-    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nào để nâng cao hiệu quả giám sát CME và đồng bộ hóa quản lý đào tạo trong toàn viện?",
+    "scenario": "Sau3 tháng triển khai tự đánh giá chất lượng phòng khám, kết quả cho thấy chỉ số duy trì hồ sơ KSK đạt 92% nhưng chỉ số giám sát đào tạo liên tục chỉ đạt 65%. Đồng thời, báo cáo phản ánh từ nhân viên cho thấy việc cập nhật hồ sơ đào tạo còn chậm, thiếu đồng bộ giữa các khoa.",
+    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nào để nâng cao hiệu quả giám sát đào tạo liên tục và đồng bộ hóa quản lý đào tạo trong toàn viện?",
     "sourceRef": "CV 3120/SYT-NVY, NĐ 96/2023",
     "levels": {
-      "1": "Gửi văn bản nhắc nhở các khoa cập nhật hồ sơ CME trong vòng 7 ngày và không có cơ chế kiểm tra sau đó.",
-      "2": "Tổ chức kiểm tra đột xuất 2 khoa mỗi tháng, tổng hợp kết quả và báo cáo định kỳ hàng quý cho Ban Giám đốc.",
-      "3": "Xây dựng biểu mẫu thống nhất cho hồ sơ CME, hướng dẫn chi tiết cách cập nhật và thiết lập lịch nhắc định kỳ qua email cho trưởng khoa.",
-      "4": "Đề xuất ban hành quy chế quản lý CME nội bộ, tích hợp vào hệ thống quản lý nhân sự, đồng thời đưa chỉ tiêu cập nhật CME vào đánh giá thi đua khoa năm.",
-      "5": "Triển khai nền tảng quản lý CME số hóa tích hợp với hệ thống nhân sự và phần mềm đào tạo, tự động đồng bộ dữ liệu, sinh báo cáo theo CV 3120/SYT-NVY và hỗ trợ đánh giá năng lực theo mô hình Patricia Benner."
+      "1": "Gửi văn bản nhắc nhở các khoa cập nhật hồ sơ đào tạo trong vòng 7 ngày và không có cơ chế kiểm tra hoặc theo dõi sau đó.",
+      "2": "Tổ chức kiểm tra đột xuất 2 khoa mỗi tháng, tổng hợp kết quả vào sổ theo dõi và báo cáo định kỳ hàng quý cho Ban Giám đốc qua email.",
+      "3": "Xây dựng biểu mẫu giấy thống nhất cho hồ sơ đào tạo, hướng dẫn chi tiết cách cập nhật và thiết lập lịch nhắc định kỳ qua Zalo cho trưởng khoa.",
+      "4": "Đề xuất ban hành quy chế quản lý đào tạo nội bộ, tích hợp vào file Excel quản lý nhân sự, đồng thời đưa chỉ tiêu cập nhật đào tạo vào đánh giá thi đua khoa cuối năm.",
+      "5": "Thiết lập file Excel tổng hợp hồ sơ đào tạo của toàn viện, phối hợp với IT tạo cột nhắc nhở hạn chứng chỉ, cập nhật hàng tuần và gửi báo cáo tình hình định kỳ cho Ban Giám đốc."
     }
   },
   {
@@ -349,15 +349,15 @@
       "khnv"
     ],
     "targetTier": 2,
-    "scenario": "Một phản ánh từ người dân cho biết giấy khám sức khỏe định kỳ (KSK) do phòng khám cấp không được chấp nhận tại nơi làm việc vì thiếu dấu mộc và chữ ký của bác sĩ khám. Bạn xác định đây là lỗi trong quy trình đóng dấu sau in theo Thông tư 25/2026/TT-BYT.",
+    "scenario": "Một phản ánh từ người dân cho biết giấy khám sức khỏe định kỳ do phòng khám cấp không được chấp nhận tại nơi làm việc vì thiếu dấu mộc và chữ ký của bác sĩ khám. Bạn xác định đây là lỗi trong quy trình đóng dấu sau in.",
     "prompt": "Để khắc phục sai sót và ngăn tái diễn, bạn nên ưu tiên hành động nào?",
     "sourceRef": "Thông tư 25/2026/TT-BYT",
     "levels": {
-      "1": "Không phản hồi người dân, chỉ nhắc nhở bác sĩ ký lại giấy khi có dịp gặp mặt tại phòng họp.",
-      "2": "In lại giấy KSK cho người dân và đóng dấu thủ công, không cập nhật quy trình hoặc ghi nhận sự cố.",
-      "3": "Kiểm tra lại danh sách bác sĩ có thẩm quyền ký trên hệ thống, rà soát quy trình in – ký – đóng dấu và điều chỉnh checklist vận hành.",
-      "4": "Tổ chức buổi tập huấn nhanh cho đội ngũ KHNV và bác sĩ về quy trình đóng dấu KSK theo TT 25/2026, kèm biên bản và kiểm tra sau đào tạo.",
-      "5": "Đề xuất tích hợp cảnh báo tự động trong phần mềm khi giấy KSK thiếu yếu tố ký/dấu, đồng thời cập nhật SOP vận hành mới có kiểm soát đa tầng."
+      "1": "Không phản hồi người dân ngay, chỉ nhắc nhở bác sĩ ký lại giấy khi có dịp gặp mặt tại phòng họp hoặc giao ban tuần sau.",
+      "2": "Gọi điện xin lỗi người dân, in lại giấy KSK và đóng dấu thủ công, nhưng không ghi nhận sự cố hoặc cập nhật quy trình xử lý.",
+      "3": "Kiểm tra lại danh sách bác sĩ có thẩm quyền ký trên sổ theo dõi, rà soát quy trình in – ký – đóng dấu và điều chỉnh checklist giấy dán tại bàn làm việc.",
+      "4": "Tổ chức buổi tập huấn nhanh 30 phút cho đội ngũ KHNV và bác sĩ về quy trình đóng dấu KSK, lập biên bản và kiểm tra ngẫu nhiên 10 mẫu giấy sau đào tạo.",
+      "5": "Đề xuất bổ sung cột kiểm tra ký/dấu vào file Excel quản lý KSK, yêu cầu nhân viên KHNV tick xác nhận trước khi trả giấy cho người dân, cập nhật quy trình thành văn bản và chia sẻ trong giao ban."
     }
   },
   {
@@ -387,15 +387,15 @@
       "khnv"
     ],
     "targetTier": 4,
-    "scenario": "Trong quá trình giám sát GPHN và CME theo Nghị định 96/2023, bạn phát hiện 30% bác sĩ chưa hoàn thành đủ giờ học bồi dưỡng bắt buộc, chủ yếu do thiếu cơ chế nhắc nhở và chưa tích hợp dữ liệu học tập vào hệ thống quản lý nhân sự.",
-    "prompt": "Bạn được giao chủ trì cải tiến hệ thống giám sát GPHN/CME. Giải pháp bền vững và khả thi nhất là gì?",
+    "scenario": "Trong quá trình theo dõi chứng chỉ hành nghề và giờ học bồi dưỡng chuyên môn định kỳ của bác sĩ, bạn phát hiện 30% chưa hoàn thành đủ giờ học bắt buộc trong năm, chủ yếu do thiếu cơ chế nhắc nhở và chưa có sổ theo dõi tập trung giữa phòng KHNV với phòng Tổ chức cán bộ.",
+    "prompt": "Bạn được giao chủ trì cải tiến cách theo dõi giờ học bồi dưỡng chuyên môn. Giải pháp bền vững và khả thi nhất là gì?",
     "sourceRef": "Nghị định 96/2023/NĐ-CP",
     "levels": {
-      "1": "Gửi email nhắc nhở chung cho toàn bộ bác sĩ và coi như đã hoàn tất trách nhiệm giám sát.",
-      "2": "Lập danh sách thủ công hàng tháng và gửi nhắc riêng cho từng người, không gắn với hệ thống quản lý nhân sự.",
-      "3": "Xây dựng quy trình phối hợp giữa KHNV – Phòng Tổ chức cán bộ – Đơn vị đào tạo để cập nhật dữ liệu học tập định kỳ mỗi quý.",
-      "4": "Tích hợp module theo dõi GPHN/CME vào hệ thống HRM, thiết lập cảnh báo tự động khi còn 30 ngày đến hạn hoàn thành.",
-      "5": "Thiết kế hệ sinh thái giám sát chuyên môn liên thông: từ đăng ký học – ghi nhận điểm – cập nhật hồ sơ – đánh giá năng lực – đề xuất đào tạo cá nhân hóa."
+      "1": "Gửi email nhắc nhở chung cho toàn bộ bác sĩ một lần và coi như đã hoàn tất trách nhiệm giám sát.",
+      "2": "Lập bảng Excel theo dõi thủ công hàng tháng, gọi điện nhắc riêng từng người nhưng không phối hợp với phòng Tổ chức cán bộ.",
+      "3": "Xây dựng quy trình phối hợp giữa KHNV, phòng Tổ chức cán bộ và đơn vị đào tạo để cập nhật sổ theo dõi định kỳ mỗi quý.",
+      "4": "Thống nhất với phòng Tổ chức cán bộ dùng chung sổ theo dõi trên HIS, gọi điện nhắc bác sĩ khi còn 1tháng đến hạn hoàn thành.",
+      "5": "Thiết kế sổ theo dõi tập trung từ đăng ký học đến ghi nhận giờ hoàn thành, báo cáo giao ban hằng tháng và đề xuất lịch đào tạo phù hợp cho từng bác sĩ."
     }
   },
   {
@@ -406,15 +406,15 @@
       "khnv"
     ],
     "targetTier": 1,
-    "scenario": "Hôm nay, bạn là nhân viên mới được phân công hỗ trợ KHNV. Một bác sĩ gửi email yêu cầu in lại giấy chứng nhận nghỉ việc hưởng BHXH cho bệnh nhân đã cấp cách đây 3 ngày, nhưng hệ thống không hiển thị bản gốc trong phần mềm quản lý hồ sơ. Bạn chưa từng xử lý trường hợp này trước đây và chưa được đào tạo bài bản về quy trình in lại theo Thông tư 18/2022.",
+    "scenario": "Hôm nay, bạn là nhân viên mới được phân công hỗ trợ KHNV. Một bác sĩ gửi email yêu cầu in lại giấy nghỉ hưởng BHXH cho bệnh nhân đã cấp cách đây 3 ngày, nhưng bạn không tìm thấy bản gốc trong HIS. Bạn chưa từng xử lý trường hợp này và chưa được đào tạo bài bản về quy trình in lại.",
     "prompt": "Bạn sẽ làm gì tiếp theo để đảm bảo tuân thủ quy định và hỗ trợ kịp thời?",
     "sourceRef": "TT 18/2022/TT-BYT",
     "levels": {
-      "1": "Tạm thời từ chối yêu cầu vì không tìm thấy bản gốc trên hệ thống và đề nghị bác sĩ kiểm tra lại tên bệnh nhân hoặc ngày cấp.",
-      "2": "Liên hệ trực tiếp bác sĩ để xác nhận lại thông tin bệnh nhân và ngày cấp, sau đó báo cáo trưởng nhóm KHNV để được hướng dẫn cụ thể.",
-      "3": "Kiểm tra lại nhật ký in ấn và thư mục lưu trữ cục bộ theo ngày, đối chiếu mã hồ sơ với sổ đăng ký giấy chứng nhận, ghi chú đầy đủ vào nhật ký xử lý.",
-      "4": "Tra cứu mã hồ sơ trong hệ thống quản lý BHYT và cơ sở dữ liệu KSK để xác minh lịch sử cấp giấy, đồng thời cập nhật nhật ký theo mẫu quy định tại Phụ lục 3 TT 18/2022.",
-      "5": "Thiết lập checklist kiểm tra song song giữa hệ thống phần mềm và sổ sách giấy khi in lại, kèm xác nhận chữ ký kép của bác sĩ và người phụ trách KHNV trước khi phát hành."
+      "1": "Tạm thời từ chối yêu cầu vì không tìm thấy bản gốc trên HIS và đề nghị bác sĩ kiểm tra lại tên bệnh nhân hoặc ngày cấp.",
+      "2": "Gọi điện cho bác sĩ xác nhận lại thông tin bệnh nhân và ngày cấp, sau đó báo cáo trưởng nhóm KHNV để được hướng dẫn cụ thể.",
+      "3": "Kiểm tra lại nhật ký in ấn và thư mục lưu trữ theo ngày, đối chiếu mã hồ sơ với sổ đăng ký giấy nghỉ, ghi chú đầy đủ vào sổ xử lý.",
+      "4": "Tra cứu mã hồ sơ trong HIS và sổ đăng ký BHYT để xác minh lịch sử cấp giấy, đối chiếu chữ ký bác sĩ trên sổ gốc trước khi in lại.",
+      "5": "Thiết lập bảng kiểm tra song song giữa HIS và sổ giấy khi in lại, xác nhận chữ ký kép của bác sĩ và trưởng KHNV trước khi phát hành cho bệnh nhân."
     }
   },
   {
@@ -425,15 +425,15 @@
       "khnv"
     ],
     "targetTier": 2,
-    "scenario": "Trong đợt rà soát định kỳ hồ sơ khám chữa bệnh, bạn phát hiện 7/120 hồ sơ KSK do phòng khám tổ chức tháng trước thiếu xác nhận chữ ký của bác sĩ khám và không có dấu mộc tròn theo đúng yêu cầu tại Điều 12 Thông tư 25/2026/TT-BYT. Các hồ sơ này đã được gửi cho doanh nghiệp và một số đã nộp lên cơ quan BHXH.",
+    "scenario": "Trong đợt rà soát định kỳ hồ sơ khám chữa bệnh, bạn phát hiện 7/120 hồ sơ KSK do phòng khám tổ chức tháng trước thiếu xác nhận chữ ký của bác sĩ khám và không có dấu mộc tròn theo quy định. Các hồ sơ này đã được gửi cho doanh nghiệp và một số đã nộp lên cơ quan BHXH.",
     "prompt": "Bạn cần xử lý như thế nào để đảm bảo tính pháp lý và phòng ngừa tái diễn?",
     "sourceRef": "TT 25/2026/TT-BYT",
     "levels": {
-      "1": "Gửi email nhắc bác sĩ bổ sung chữ ký và dấu mộc ngay lập tức mà không kiểm tra lại tính toàn vẹn của các hồ sơ khác.",
+      "1": "Gọi điện nhắc bác sĩ bổ sung chữ ký và dấu mộc ngay lập tức mà không kiểm tra lại tính toàn vẹn của các hồ sơ khác.",
       "2": "Lập danh sách cụ thể các hồ sơ thiếu, gửi văn bản yêu cầu bổ sung xác nhận trong vòng 48 giờ và lưu biên bản xử lý nội bộ.",
-      "3": "Kiểm tra lại toàn bộ 120 hồ sơ KSK để xác định mức độ sai sót, đối chiếu với sổ đăng ký khám và báo cáo trưởng phòng KHNV trước khi gửi yêu cầu bổ sung.",
-      "4": "Phối hợp với bộ phận y tế lao động để xác minh lại kết quả khám thực tế, lập biên bản điều chỉnh hồ sơ và cập nhật theo Mẫu 05a TT 25/2026 trước khi gửi lại doanh nghiệp.",
-      "5": "Xây dựng quy trình kiểm tra chéo hai bước (người nhập liệu – người kiểm tra) trước khi đóng gói hồ sơ KSK, tích hợp cảnh báo tự động trên phần mềm khi thiếu yếu tố bắt buộc."
+      "3": "Kiểm tra lại toàn bộ 120 hồ sơ KSK để xác định mức độ sai sót, đối chiếu với sổ đăng ký khám và báo cáo trưởng phòng KHNV trước khi yêu cầu bổ sung.",
+      "4": "Phối hợp với bộ phận y tế lao động xác minh lại kết quả khám thực tế, lập biên bản điều chỉnh hồ sơ theo mẫu quy định trước khi gửi lại doanh nghiệp.",
+      "5": "Xây dựng quy trình kiểm tra chéo hai bước giữa người nhập liệu và người kiểm tra trước khi đóng gói hồ sơ KSK, báo cáo giao ban và đề xuất bổ sung checklist in sẵn."
     }
   },
   {
@@ -444,15 +444,15 @@
       "khnv"
     ],
     "targetTier": 2,
-    "scenario": "Kết quả tự đánh giá 23 tiêu chí SYT TP.HCM v2.0 (CV 3120/SYT-NVY) cho thấy điểm thấp nhất ở tiêu chí 17.3: 'Tỷ lệ hồ sơ xuất toán BHYT ngoài phạm vi chuyên môn vượt ngưỡng 5%'. Dữ liệu tháng gần nhất cho thấy tỷ lệ đạt 7,2%, chủ yếu do kê khai sai mã dịch vụ kỹ thuật và thiếu giấy chỉ định chuyển tuyến.",
+    "scenario": "Kết quả tự đánh giá chất lượng khám chữa bệnh cho thấy điểm thấp nhất ở tiêu chí tỷ lệ hồ sơ xuất toán BHYT ngoài phạm vi chuyên môn. Dữ liệu tháng gần nhất cho thấy tỷ lệ đạt 7,2% vượt ngưỡng cho phép, chủ yếu do kê khai sai mã dịch vụ kỹ thuật và thiếu giấy chỉ định chuyển tuyến.",
     "prompt": "Bạn cần triển khai biện pháp nào để khắc phục và duy trì tỷ lệ dưới ngưỡng cho phép?",
     "sourceRef": "CV 3120/SYT-NVY; QĐ 130/QĐ-BYT",
     "levels": {
       "1": "Gửi thông báo chung cho toàn khoa yêu cầu thận trọng hơn khi kê khai mã dịch vụ mà không cung cấp hướng dẫn cụ thể.",
-      "2": "Tổng hợp danh sách các mã dịch vụ bị xuất toán nhiều nhất và gửi bảng tra cứu kèm ví dụ minh họa cho đội ngũ bác sĩ và điều dưỡng.",
-      "3": "Phân tích nguyên nhân sâu bằng biểu đồ Pareto, đối chiếu với hồ sơ thực tế, sau đó tổ chức buổi tập huấn ngắn cho nhóm lâm sàng về quy định QĐ 130 và cách tra cứu mã chuẩn.",
-      "4": "Triển khai mô-đun kiểm tra tự động trên phần mềm trước khi gửi hồ sơ BHYT, kèm cảnh báo màu đỏ nếu thiếu giấy chỉ định hoặc mã không khớp với chẩn đoán.",
-      "5": "Thiết lập cơ chế đánh giá chéo hàng tuần giữa KHNV và bộ phận kế toán BHYT, đồng thời cập nhật danh mục mã dịch vụ mới vào hệ thống mỗi quý theo hướng dẫn của Bảo hiểm Xã hội TP.HCM."
+      "2": "Tổng hợp danh sách các mã dịch vụ bị xuất toán nhiều nhất và gửi bảng tra cứu kèmví dụ minh họa cho đội ngũ bác sĩ và điều dưỡng.",
+      "3": "Phân tích nguyên nhân sâu bằng biểu đồ Pareto, đối chiếu với hồ sơ thực tế, sau đó tổ chức buổi tập huấn ngắn cho nhóm lâm sàng về cách tra cứu mã chuẩn.",
+      "4": "Phối hợp với bộ phận kế toán BHYT lập danh sách mã dịch vụ dễ nhầm, in sẵn bảng tra cứu dán tại mỗi phòng khám và nhắc bác sĩ kiểm tra trước khi gửi hồ sơ.",
+      "5": "Thiết lập cơ chế đánh giá chéo hàng tuần giữa KHNV và kế toán BHYT, cập nhật danh mục mã dịch vụ mới mỗi quý theo hướng dẫn Bảo hiểm Xã hội, báo cáo giao ban."
     }
   },
   {
@@ -468,10 +468,10 @@
     "sourceRef": "TT 25/2026/TT-BYT; NĐ 96/2023",
     "levels": {
       "1": "Chuyển đơn phản ánh cho phòng Hành chính – Tổng hợp xử lý vì đây là vấn đề hợp đồng, không thuộc phạm vi KHNV.",
-      "2": "Liên hệ lab đối tác để xác minh thời điểm nhận mẫu và gửi báo cáo giải trình tới doanh nghiệp trong vòng 3 ngày làm việc.",
-      "3": "Điều tra toàn bộ chuỗi quy trình từ lấy mẫu đến trả kết quả trong tháng qua, lập biểu đồ Gantt, xác định điểm nghẽn và đề xuất điều chỉnh quy trình phối hợp với lab.",
+      "2": "Gọi điện cho lab đối tác để xác minh thời điểm nhận mẫu và gửi báo cáo giải trình tới doanh nghiệp trong vòng 3 ngày làm việc.",
+      "3": "Điều tra toàn bộ chuỗi quy trình từ lấy mẫu đến trả kết quả trong tháng qua, lập biểu đồ Gantt, xác định điểm nghẽn và đề xuất điều chỉnh quy trình với lab.",
       "4": "Soạn văn bản chính thức gửi doanh nghiệp, gồm lời xin lỗi, bảng tổng hợp 12 ca cụ thể với thời gian thực tế, cam kết cải tiến và đề xuất kiểm tra chéo định kỳ.",
-      "5": "Xây dựng hệ thống theo dõi điện tử tiến độ xét nghiệm với mã QR riêng cho mỗi ca KSK, tích hợp cảnh báo tự động khi chậm quá 48 giờ kể từ lúc gửi mẫu."
+      "5": "Xây dựng sổ theo dõi tiến độ xét nghiệm bằng mã số riêng cho mỗi ca KSK, gọi điện nhắc lab khi chậm quá 48 giờ, báo cáo giao ban và đề xuất điều chỉnh hợp đồng."
     }
   },
   {
@@ -482,15 +482,15 @@
       "khnv"
     ],
     "targetTier": 4,
-    "scenario": "Sau 6 tháng triển khai tự đánh giá 23 tiêu chí SYT TP.HCM v2.0, bạn nhận thấy tiêu chí 22.1 (‘Tỷ lệ phản ánh/khiếu nại được xử lý đúng hạn ≥ 95%’) liên tục đạt dưới 80%. Nguyên nhân gốc là thiếu cơ chế phân loại mức độ ưu tiên, không có mẫu báo cáo thống kê định kỳ và chưa phân công người chịu trách nhiệm theo dõi từ đầu đến cuối mỗi phản ánh.",
-    "prompt": "Bạn sẽ đề xuất giải pháp hệ thống nào để nâng cao hiệu quả xử lý phản ánh và đạt chuẩn SYT v2.0?",
+    "scenario": "Sau 6 tháng theo dõi, bạn nhận thấy phản ánh khách hàng thường được xử lý chậm hơn cam kết 7 ngày làm việc. Nguyên nhân chính là chưa có người chịu trách nhiệm theo dõi từ đầu đến cuối, chưa phân loại mức độ khẩn cấp, và thiếu cơ chế báo cáo định kỳ cho trưởng phòng.",
+    "prompt": "Bạn sẽ đề xuất cách tổ chức lại quy trình xử lý phản ánh như thế nào để rút ngắn thời gian và nâng cao trách nhiệm?",
     "sourceRef": "CV 3120/SYT-NVY",
     "levels": {
-      "1": "Gửi email nhắc nhở chung cho toàn bộ nhân sự về tầm quan trọng của việc xử lý phản ánh đúng hạn mà không thay đổi quy trình.",
-      "2": "Xây dựng bảng theo dõi Excel gồm tên người phản ánh, nội dung, thời hạn xử lý và trạng thái, cập nhật thủ công hàng tuần.",
-      "3": "Thiết kế biểu mẫu báo cáo phản ánh chuẩn hóa theo CV 3120, phân loại thành 3 mức độ (thường – khẩn – nghiêm trọng), kèm lộ trình xử lý và người phụ trách cụ thể.",
-      "4": "Tích hợp module quản lý phản ánh vào phần mềm quản lý phòng khám, tự động gửi nhắc nhở trước 24h hạn chót và sinh báo cáo tự động cho Ban Giám đốc hàng tháng.",
-      "5": "Xây dựng hệ thống phản ánh đa kênh (email, cổng thông tin, hộp thư vật lý) với mã tracking duy nhất, tích hợp AI phân loại nội dung và đề xuất giải pháp dựa trên cơ sở dữ liệu xử lý thành công trong 24 tháng qua."
+      "1": "Gửi email nhắc nhở chung cho toàn phòng về việc trả lời phản ánh đúng hạn, không thay đổi cách phân công hay theo dõi cụ thể.",
+      "2": "Lập bảng Excel theo dõi tên người phản ánh, nội dung, hạn xử lý và trạng thái, cập nhật thủ công mỗi tuần và gửi trưởng phòng.",
+      "3": "Thiết kế biểu mẫu tiếp nhận phản ánh chuẩn, phân loại 3 mức độ (thường – khẩn – nghiêm trọng), ghi rõ người phụ trách và thời hạn xử lý từng trường hợp.",
+      "4": "Phân công người theo dõi chuyên trách, gọi điện nhắc đồng nghiệp trước 1 ngày đến hạn, tổng hợp báo cáo hàng tháng và trình Ban Giám đốc tại giao ban.",
+      "5": "Xây dựng sổ theo dõi phản ánh có mã tracking riêng, phân loại theo nhóm nguyên nhân, tổng hợp hàng tháng và đề xuất điều chỉnh quy trình dựa trên xu hướng lặp lại trong giao ban KHNV."
     }
   },
   {
@@ -501,15 +501,15 @@
       "khnv"
     ],
     "targetTier": 1,
-    "scenario": "Hôm nay, bạn là nhân viên mới được phân công hỗ trợ phòng KHNV. Một bác sĩ gửi yêu cầu in lại giấy chứng nhận nghỉ việc hưởng BHXH cho bệnh nhân đã khám cách đây 3 ngày. Bạn chưa nắm rõ quy trình sửa đổi theo Thông tư 18/2022 và chưa được đào tạo về hệ thống quản lý hồ sơ điện tử.",
-    "prompt": "Bạn sẽ xử lý yêu cầu này như thế nào để đảm bảo tuân thủ quy định và không gây chậm trễ?",
+    "scenario": "Hôm nay, bạn là nhân viên mới được phân công hỗ trợ KHNV. Một bác sĩ gửi yêu cầu in lại giấy chứng nhận nghỉ việc hưởng BHXH cho bệnh nhân đã khám cách đây 3 ngày. Bạn chưa nắm rõ quy trình in lại và chưa được đào tạo về hệ thống quản lý hồ sơ.",
+    "prompt": "Bạn sẽ xử lý yêu cầu này như thế nào để đảm bảo đúng quy trình và không gây chậm trễ?",
     "sourceRef": "Thông tư 18/2022/TT-BYT",
     "levels": {
-      "1": "Tự in lại giấy chứng nhận theo yêu cầu bác sĩ mà không kiểm tra lại dữ liệu gốc hoặc cập nhật hệ thống, bỏ qua bước xác nhận hiệu lực và thời hạn hiệu lực của giấy.",
-      "2": "Kiểm tra tên bệnh nhân và ngày khám trong sổ đăng ký, sau đó in lại bản sao từ file PDF lưu cục bộ mà không đối chiếu với hồ sơ điện tử hay cập nhật trạng thái xử lý.",
-      "3": "Tra cứu mã hồ sơ trên hệ thống, xác minh thông tin bệnh nhân và lần khám gần nhất, sau đó in lại bản có đóng dấu và ghi chú 'Bản in lại' kèm ngày thực hiện.",
-      "4": "Đối chiếu nội dung giấy gốc trong hệ thống quản lý hồ sơ, xác nhận tính hợp lệ với bác sĩ ký, cập nhật trạng thái 'đã in lại' và lưu nhật ký hành động theo quy định tại Điều 12 TT 18/2022.",
-      "5": "Ghi nhận yêu cầu vào sổ theo dõi in lại giấy nghỉ, lập báo cáo định kỳ hàng tuần gửi trưởng phòng để phân tích nguyên nhân tái phát và đề xuất điều chỉnh quy trình nhập liệu đầu vào."
+      "1": "Tự in lại giấy chứng nhận theo yêu cầu bác sĩ mà không kiểm tra lại thông tin gốc hoặc xác nhận hiệu lực của giấy đã cấp.",
+      "2": "Kiểm tra tên bệnh nhân và ngày khám trong sổ đăng ký, sau đó in lại từ file lưu cục bộ mà không đối chiếu hồ sơ điện tử hay cập nhật trạng thái.",
+      "3": "Tra cứu mã hồ sơ trên hệ thống HIS, xác minh thông tin bệnh nhân và lần khám, sau đó in lại bản có đóng dấu và ghi chú 'Bản in lại' kèm ngày thực hiện.",
+      "4": "Đối chiếu nội dung giấy gốc trong HIS, xác nhận tính hợp lệ với bác sĩ ký qua điện thoại, cập nhật trạng thái'đã in lại' và ghi nhật ký hành động vào sổ KHNV.",
+      "5": "Ghi nhận yêu cầu vào sổ theo dõi in lại giấy nghỉ, tổng hợp hàng tuần và trình trưởng phòng để phân tích nguyên nhân yêu cầu in lại nhiều, đề xuất cải tiến nhập liệu đầu vào."
     }
   },
   {
@@ -539,15 +539,15 @@
       "khnv"
     ],
     "targetTier": 2,
-    "scenario": "Một bệnh nhân phản ánh qua email rằng giấy chứng nhận nghỉ việc hưởng BHXH cấp ngày 15/4 bị sai tên (ghi nhầm thành 'Nguyễn Văn Anh' thay vì 'Nguyễn Văn An'), khiến cơ quan BHXH từ chối tiếp nhận. Bệnh nhân yêu cầu khắc phục trong vòng 24 giờ.",
+    "scenario": "Một bệnh nhân phản ánh qua email rằng giấy chứng nhận nghỉ việc hưởng BHXH cấp ngày 15/4 bị sai tên (ghi nhầm 'Nguyễn Văn Anh' thay vì 'Nguyễn Văn An'), khiến cơ quan BHXH từ chối tiếp nhận. Bệnh nhân yêu cầu khắc phục trong vòng 24 giờ.",
     "prompt": "Bạn là người phụ trách xử lý phản ánh tại KHNV. Bạn sẽ tiến hành các bước nào để giải quyết đúng quy trình và đảm bảo quyền lợi người bệnh?",
     "sourceRef": "Quyết định 130/QĐ-BYT, CV 3120/SYT-NVY",
     "levels": {
       "1": "Gửi email trả lời xin lỗi và hứa sẽ sửa trong tuần tới, không xác minh lại hồ sơ gốc hay liên hệ bác sĩ ký.",
-      "2": "In lại giấy chứng nhận với tên đúng, đóng dấu và gửi qua bưu điện, không cập nhật lại hệ thống hoặc lưu nhật ký xử lý.",
+      "2": "In lại giấy chứng nhận với tên đúng, đóng dấu và gửi qua bưu điện, không cập nhật lại hệ thống hoặc lưu nhật ký xử lý phản ánh.",
       "3": "Xác minh lại hồ sơ gốc và bản scan đã ký, sau đó in lại bản chính thức có ghi chú 'Bản thay thế' và gửi kèm biên bản điều chỉnh có chữ ký bác sĩ.",
-      "4": "Lập biên bản điều chỉnh hồ sơ theo Mẫu 03-CV 3120/SYT-NVY, gửi bác sĩ ký xác nhận, cập nhật hệ thống và gửi bản chính thức kèm biên bản đến bệnh nhân trong vòng 24 giờ.",
-      "5": "Phân tích nguyên nhân sai sót trong quy trình nhập liệu tên bệnh nhân, đề xuất cải tiến phần mềm tự kiểm tra trùng lặp tên và tích hợp cảnh báo sai chính tả trước khi in."
+      "4": "Lập biên bản điều chỉnh hồ sơ có chữ ký bác sĩ xác nhận, cập nhật thông tin trong HIS, gửi bản chính thức kèm biên bản đến bệnh nhân trong 24 giờ và lưu hồ sơ KHNV.",
+      "5": "Rà soát quy trình nhập liệu tên bệnh nhân, kiểm tra lại 10 hồ sơ gần nhất có lỗi tương tự, tổng hợp nguyên nhân và đề xuất bổ sung bước kiểm tra chéo trong giao ban KHNV."
     }
   },
   {
@@ -558,15 +558,15 @@
       "khnv"
     ],
     "targetTier": 3,
-    "scenario": "Kết quả tự đánh giá 23 tiêu chí SYT TP.HCM v2.0 (CV 3120/SYT-NVY) cho thấy điểm thấp ở tiêu chí 12.3: 'Tỷ lệ hồ sơ KSK hoàn chỉnh đạt ≥98%'. Đội ngũ KHNV hiện thiếu hướng dẫn chi tiết về kiểm tra chéo giữa bảng kê, phiếu khám và biểu mẫu báo cáo.",
+    "scenario": "Kết quả tự đánh giá chất lượng cho thấy tỷ lệ hồ sơ khám sức khỏe (KSK) hoàn chỉnh chỉ đạt 85%, thấp hơn mục tiêu 98%. Đội ngũ KHNV thiếu hướng dẫn chi tiết về kiểm tra chéo giữa bảng kê, phiếu khám và biểu mẫu báo cáo.",
     "prompt": "Bạn được giao chủ trì cải tiến quy trình kiểm soát chất lượng hồ sơ KSK. Bạn sẽ bắt đầu từ đâu để đảm bảo tính khả thi và bền vững?",
     "sourceRef": "Công văn 3120/SYT-NVY",
     "levels": {
-      "1": "Yêu cầu tất cả nhân viên KHNV ký cam kết hoàn thành 100% hồ sơ, không xây dựng tài liệu hỗ trợ hay giám sát thực tế.",
-      "2": "Soạn một bảng kiểm tra 5 mục đơn giản và gửi email nhắc nhở định kỳ cho toàn bộ đội ngũ KHNV.",
-      "3": "Tổ chức buổi họp nhóm để rà soát từng bước trong quy trình KSK, xác định điểm nghẽn và đề xuất thêm 2 bước kiểm tra độc lập trước khi nộp hồ sơ.",
-      "4": "Xây dựng ma trận kiểm soát 3 lớp (người thu thập – người nhập liệu – người tổng hợp), tích hợp vào sổ tay vận hành KHNV và triển khai thử nghiệm 2 đợt KSK.",
-      "5": "Thiết kế hệ thống đánh giá chất lượng hồ sơ KSK tự động trên nền tảng số, tích hợp cảnh báo sớm và báo cáo phân tích xu hướng theo tháng cho Ban Giám đốc."
+      "1": "Yêu cầu tất cả nhân viên KHNV ký cam kết hoàn thành 100% hồ sơ đúng hạn, không xây dựng tài liệu hỗ trợ hay giám sát thực tế.",
+      "2": "Soạn bảng kiểm tra 5 mục đơn giản và gửi email nhắc nhở định kỳ cho toàn đội KHNV, không có đánh giá hiệu quả cải tiến.",
+      "3": "Tổ chức họp nhóm để rà soát từng bước trong quy trình KSK, xác định điểm nghẽn và đề xuất thêm 2 bước kiểm tra độc lập trước khi nộp hồ sơ.",
+      "4": "Xây dựng ma trận kiểm soát 3 lớp (người thu thập – người nhập liệu – người tổng hợp), lồng vào sổ tay vận hành KHNV và triển khai thử nghiệm 2 đợt KSK kế tiếp.",
+      "5": "Thiết kế checklist kiểm soát chi tiết cho từng loại hồ sơ KSK, đào tạo toàn KHNV, theo dõi 3 tháng và tổng hợp xu hướng sai sót để trình Ban Giám đốc điều chỉnh quy trình."
     }
   },
   {
@@ -577,15 +577,15 @@
       "khnv"
     ],
     "targetTier": 4,
-    "scenario": "Sau 3 quý liên tiếp, tỷ lệ xuất toán BHYT tại phòng khám tăng 12% so với cùng kỳ năm ngoái. Phân tích sơ bộ cho thấy 68% trường hợp xuất toán liên quan đến sai sót trong khai báo mã dịch vụ và chẩn đoán không khớp với quy định tại QĐ 130/QĐ-BYT.",
+    "scenario": "Sau 3 quý liên tiếp, tỷ lệ xuất toán BHYT tại phòng khám tăng12% so với cùng kỳ năm ngoái. Phân tích sơ bộ cho thấy 68% trường hợp liên quan đến sai mã dịch vụ và chẩn đoán không khớp với danh mục BHYT hiện hành.",
     "prompt": "Bạn là chuyên viên KHNV được giao chủ trì cải tiến hệ thống quản trị hồ sơ nhằm giảm xuất toán BHYT. Bạn sẽ triển khai giải pháp nào mang tính hệ thống và bền vững?",
     "sourceRef": "Quyết định 130/QĐ-BYT",
     "levels": {
-      "1": "Gửi email nhắc nhở bác sĩ và điều dưỡng không được sai mã, không có cơ chế kiểm soát hoặc hỗ trợ thực tế.",
-      "2": "Tổ chức 1 buổi tập huấn ngắn về mã dịch vụ, không có đánh giá đầu ra hay theo dõi hiệu quả sau đào tạo.",
-      "3": "Xây dựng bảng tra cứu mã dịch vụ – chẩn đoán tương thích theo QĐ 130 và đưa vào hệ thống hỗ trợ nhập liệu tại bàn khám.",
-      "4": "Triển khai kiểm tra chéo bắt buộc giữa bác sĩ và nhân viên KHNV trước khi gửi hồ sơ BHYT, đồng thời tích hợp cảnh báo tự động khi có bất khớp mã.",
-      "5": "Thiết lập hệ thống giám sát hồ sơ BHYT thời gian thực với phân tích AI, báo cáo tự động hàng tuần về nhóm nguyên nhân xuất toán và đề xuất điều chỉnh chính sách chuyên môn cho Ban Giám đốc."
+      "1": "Gửi email nhắc nhở bác sĩ và điều dưỡng không được sai mã BHYT, không có cơ chế kiểm soát hoặc hỗ trợ thực tế sau đó.",
+      "2": "Tổ chức 1 buổi tập huấn ngắn về mã dịch vụ BHYT cho bác sĩ, không có đánh giá đầu ra hay theo dõi hiệu quả cải tiến sau đào tạo.",
+      "3": "Xây dựng bảng tra cứu mã dịch vụ – chẩn đoán tương thích, in ra để bác sĩ và KHNV tham khảo khi nhập liệu và duyệt hồ sơ trước khi gửi BHXH.",
+      "4": "Triển khai kiểm tra chéo bắt buộc giữa bác sĩ và nhân viên KHNV trước khi gửi, gọi điện nhắc bác sĩ bổ sung khi phát hiện bất khớp mã, và ghi nhận vào sổ KHNV.",
+      "5": "Lập báo cáo hàng tuần về nhóm nguyên nhân xuất toán, phân tích xu hướng mã sai lặp lại nhiều, trình Ban Giám đốc trong giao ban và đề xuất điều chỉnh quy trình duyệt hồ sơ chuyên môn."
     }
   }
 ]
