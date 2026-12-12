@@ -741,6 +741,30 @@ export function WeeklyOwnerReportView({ initialWeekKey }: { initialWeekKey?: str
                             Chưa làm
                           </span>
                         )}
+                        {s.statusThisWeek !== "not_started" && s.confidenceLevel && (
+                          <p
+                            className={`mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              s.confidenceLevel === "high"
+                                ? "bg-teal-50 text-teal-700 border border-teal-200/70"
+                                : s.confidenceLevel === "medium"
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200/70"
+                                  : "bg-slate-100 text-slate-600 border border-slate-300/80"
+                            }`}
+                            title={`Bỏ qua chọn lọc: ${s.selectiveSkipCount ?? 0} câu · Dừng sớm đoạn cuối: ${s.dropOffSkipCount ?? 0} câu`}
+                          >
+                            {s.confidenceLevel === "high"
+                              ? "Tin cậy cao"
+                              : s.confidenceLevel === "medium"
+                                ? "Tin cậy TB"
+                                : "Tin cậy thấp · Không tính TB tập thể"}
+                          </p>
+                        )}
+                        {s.statusThisWeek !== "not_started" &&
+                          ((s.selectiveSkipCount ?? 0) > 0 || (s.dropOffSkipCount ?? 0) > 0) && (
+                            <p className="mt-0.5 text-[10px] text-slate-500">
+                              Bỏ qua: {s.selectiveSkipCount ?? 0} chọn lọc · {s.dropOffSkipCount ?? 0} đoạn cuối
+                            </p>
+                          )}
                         {s.consensusStatus === "not_reached" && (
                           <p className="mt-1 inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-200">
                             <AlertTriangle className="h-3 w-3" /> Chưa đồng thuận ({s.consensusPercent ?? 0}%)
@@ -848,6 +872,55 @@ export function WeeklyOwnerReportView({ initialWeekKey }: { initialWeekKey?: str
                         <span className="font-bold">Hướng khắc phục câu hỏi toàn dự án: </span>
                         {item.remediationDirective}
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          {/* 5b. Cảnh báo chất lượng câu hỏi từ tín hiệu bỏ qua */}
+          {ownerReport.flaggedSkippedQuestions &&
+            ownerReport.flaggedSkippedQuestions.length > 0 && (
+              <div className="glass-card rounded-3xl p-5 space-y-3 border border-amber-200/80 bg-amber-50/30">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      Cảnh báo Chất lượng Câu hỏi từ Tín hiệu Bỏ qua ({ownerReport.flaggedSkippedQuestions.length} câu)
+                    </h3>
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      Phát hiện tự động các tình huống có tỷ lệ bỏ qua chọn lọc &ge; 30% (&ge; 3 lượt gặp) hoặc &ge; 2 phản hồi &ldquo;Không đúng vị trí / Câu hỏi chưa rõ&rdquo;. Chủ dự án có thể duyệt viết lại hoặc loại khỏi ngân hàng ngay tại Dashboard Quản lý.
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  {ownerReport.flaggedSkippedQuestions.slice(0, 6).map((item) => (
+                    <div
+                      key={item.scenarioKey}
+                      className="rounded-2xl bg-white/90 border border-amber-200/70 p-3 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="rounded-full bg-teal-50 px-2 py-0.5 font-semibold text-teal-800 border border-teal-200/70">
+                          {item.domainCode}
+                        </span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                          {item.positionName}
+                        </span>
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
+                          Bỏ qua chọn lọc {Math.round(item.selectiveSkipRate * 100)}% ({item.selectiveSkipCount}/{item.encounteredCount})
+                        </span>
+                        {item.excludedFromBank && (
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-700">
+                            Đã loại khỏi ngân hàng
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-800 leading-relaxed line-clamp-2">
+                        {item.scenario}
+                      </p>
+                      <p className="text-[11px] text-amber-800 font-medium">
+                        Lý do gắn cờ: {item.triggerReasons.join(" · ")}
+                      </p>
                     </div>
                   ))}
                 </div>

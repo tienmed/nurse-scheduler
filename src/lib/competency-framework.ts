@@ -730,15 +730,25 @@ export interface AdaptiveSurveyPlan {
 
 /**
  * Thuật toán thích ứng: nhận diện 1-2 miền năng lực còn yếu/chậm phát triển
- * để tăng tỷ trọng (~40%) ở bài khảo sát tuần sau.
+ * (hoặc miền bị thiếu phủ do bỏ qua ở tuần gần nhất) để tăng tỷ trọng (~40%) ở bài khảo sát tuần sau.
  */
 export function computeAdaptivePlan(
   historySummaries: CompetencySummary[],
   totalQuestions = 24,
+  options?: {
+    priorityMissingDomains?: CompetencyDomainCode[];
+  },
 ): AdaptiveSurveyPlan {
   const safeTotal = Math.max(20, Math.min(30, totalQuestions));
+  const missingPriority = Array.from(
+    new Set(
+      (options?.priorityMissingDomains || []).filter((d): d is CompetencyDomainCode =>
+        COMPETENCY_DOMAIN_CODES.includes(d),
+      ),
+    ),
+  );
 
-  if (historySummaries.length === 0) {
+  if (historySummaries.length === 0 && missingPriority.length === 0) {
     // Khởi điểm tuần đầu: phân bổ đều 6 miền (mỗi miền 4 câu với tổng 24)
     const base = Math.floor(safeTotal / 6);
     const rem = safeTotal % 6;
@@ -777,8 +787,14 @@ export function computeAdaptivePlan(
     avgByDomain[code] = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 2.5;
   }
 
-  const ranked = [...COMPETENCY_DOMAIN_CODES].sort((a, b) => avgByDomain[a] - avgByDomain[b]);
-  const weakDomains: CompetencyDomainCode[] = [ranked[0], ranked[1]];
+  const rankedByScore = [...COMPETENCY_DOMAIN_CODES].sort((a, b) => avgByDomain[a] - avgByDomain[b]);
+  // Ưu tiên tối đa 2 miền thiếu phủ từ tuần gần nhất; nếu ít hơn 2 thì bù bằng miền điểm thấp nhất
+  const prioritizedPool = [
+    ...missingPriority,
+    ...rankedByScore.filter((d) => !missingPriority.includes(d)),
+  ];
+  const weakDomains: CompetencyDomainCode[] = [prioritizedPool[0], prioritizedPool[1]];
+  const ranked = prioritizedPool;
 
   // ~40% cho 2 miền yếu (mỗi miền 5 câu với tổng 24 = 10 câu), phần còn lại chia cho 4 miền kia
   const focusBudget = Math.round(safeTotal * 0.42);

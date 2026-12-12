@@ -246,6 +246,11 @@ async function main() {
           snapshot.surveys,
           participant.id,
           weekKey,
+          {
+            responses: snapshot.responses,
+            skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+            excludedBankScenarios: snapshot.excludedBankScenarios,
+          },
         );
         const reaudited = await auditAndReplenishExistingSurvey(
           existing.questions,
@@ -289,6 +294,9 @@ async function main() {
         existingSurvey: existing,
         allSurveys: snapshot.surveys,
         allSummaries: snapshot.summaries,
+        allResponses: snapshot.responses,
+        skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+        excludedBankScenarios: snapshot.excludedBankScenarios,
         weeklyHotspots,
         projectDirection,
         practicalLessons,

@@ -6,6 +6,20 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-27] Phân Tích & Xử Lý Câu Hỏi Khảo Sát Bị Bỏ Qua (`drop_off` vs `selective`, Marker-Row `skip-meta-*`, Lọc `< 50%` & Rào Chắn 6 CG)
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Trước đây câu hỏi bị bỏ qua chỉ dừng ở mức đếm `answeredCount/totalQuestions` và giữ mốc cũ cho `missingDomains`; bài chỉ trả lời vài câu vẫn có thể làm nhiễu trung bình tập thể; Hội đồng 6 CG chưa biết mẫu hình bỏ qua; câu bị nhiều người bỏ qua chưa có cơ chế gắn cờ kiểm định chất lượng.
+  - Nếu ghi lý do bỏ qua vào tab `competency_responses`, các luồng cũ (`rowToResponse` mặc định `bennerLevel = 3` và đếm `uniqueQuestionIndexes`) sẽ hiểu nhầm là câu đã trả lời.
+- **Quy tắc bắt buộc:**
+  1. **Lưu Marker-Row sạch trên `competency_surveys` (không đổi `SHEET_HEADERS`):** Lưu lý do bỏ qua 1-chạm không bắt buộc qua `skip-meta-${weekKey}-${staffId}` (`__skip_meta__`) và danh sách câu bị Chủ dự án loại khỏi ngân hàng qua `bank-excluded-scenarios` (`__bank_excluded__`). Tự động xóa `skip-meta` nếu điều dưỡng quay lại chọn đáp án.
+  2. **Phân loại `drop_off` vs `selective` & Lọc nhiễu tập thể (`competency-skip-analytics.ts`):** Tuyệt đối không trừ điểm Benner vì bỏ qua; gắn 3 mức độ tin cậy (`high >= 80%` đủ 6 miền / `medium 50–79%` / `low < 50%`); bài `< 50%` vẫn tính tỷ lệ tham gia nhưng loại khỏi trung bình/trung vị tập thể.
+  3. **Rào chắn 6 Chuyên gia & Kiểm định chất lượng đề:** Prompt Hội đồng 6 CG kèm luật cấm trừ `assessedBennerLevel` vì bỏ qua; gắn cờ câu hỏi khi tỷ lệ bỏ qua chọn lọc `>= 30%` (`>= 3` người thực sự gặp, không tính oan `drop_off`) hoặc `>= 2` phản hồi *"Không đúng vị trí / Câu hỏi chưa rõ"* kèm nút duyệt tay *Viết lại (AI + CVI)* / *Loại khỏi ngân hàng*.
+  4. **Vòng đời tuần sau:** Không lặp câu `selective` và `excludedBankScenarios`; cho phép tái dùng hợp lý câu `drop_off` chưa đọc tới; ưu tiên tăng tình huống mới cho các miền thiếu phủ của tuần trước (`priorityMissingDomains` trong `computeAdaptivePlan`).
+- **Phạm vi áp dụng:** [Competency Skip Analytics | 6-Expert Guardrail | Question Quality | `competency-skip-analytics.ts`, `competency-store.ts`, `competency-weekly-report.ts`, `mobile-survey-runner.tsx`, `flagged-skipped-questions-panel.tsx`]
+
+---
+
 ### [P0-OPS-26] Bất Đồng Hội Đồng 6 Chuyên Gia → Gợi Ý Khắc Phục Toàn Đề Án (Sáng Thứ 2) & Chuẩn 100% Thực Tế Phòng Khám
 - **Ngày ghi nhận:** 2026-12-12
 - **Bối cảnh & Nguyên nhân gốc rễ:**

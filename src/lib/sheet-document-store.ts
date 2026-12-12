@@ -54,6 +54,8 @@ const MARKER_SURVEY_ID_PREFIXES = [
   "push-subscriptions-global",
   "vtyt-room-",
   "eval-panel-",
+  "skip-meta-",
+  "bank-excluded-scenarios",
   CVI_AUDIT_MARKER_PREFIX,
 ] as const;
 

@@ -447,6 +447,75 @@ export interface WeeklyEvalTimelinePoint {
   phaseFocusSnippet: string;
 }
 
+export type SkipReasonCode =
+  | "never_encountered"
+  | "wrong_position"
+  | "unclear_question"
+  | "later";
+
+export type SkipPatternKind = "drop_off" | "selective";
+
+export type SurveyConfidenceLevel = "high" | "medium" | "low";
+
+export interface QuestionSkipMeta {
+  questionIndex: number;
+  reason: SkipReasonCode;
+  skippedAt: string;
+}
+
+export interface ClassifiedSkippedQuestion {
+  questionIndex: number;
+  domainCode: CompetencyDomainCode;
+  positionName: string;
+  positionScope: PositionScope;
+  scenario: string;
+  pattern: SkipPatternKind;
+  reason: SkipReasonCode | null;
+}
+
+export interface SurveySkipProfile {
+  totalQuestions: number;
+  answeredCount: number;
+  skippedCount: number;
+  completionRatio: number;
+  confidenceLevel: SurveyConfidenceLevel;
+  eligibleForTeamAverage: boolean;
+  dropOffCount: number;
+  selectiveSkipCount: number;
+  missingDomains: CompetencyDomainCode[];
+  skippedQuestions: ClassifiedSkippedQuestion[];
+  reasonCounts: Record<SkipReasonCode, number>;
+  skippedDomainsCount: Record<CompetencyDomainCode, number>;
+}
+
+export interface FlaggedSkippedQuestionAlert {
+  scenarioKey: string;
+  scenario: string;
+  domainCode: CompetencyDomainCode;
+  positionName: string;
+  encounteredCount: number;
+  selectiveSkipCount: number;
+  selectiveSkipRate: number;
+  mismatchFeedbackCount: number;
+  reasonBreakdown: Record<SkipReasonCode, number>;
+  triggerReasons: string[];
+  sampleSurveyRefs: Array<{
+    surveyId: string;
+    staffId: string;
+    weekKey: string;
+    questionIndex: number;
+  }>;
+  excludedFromBank?: boolean;
+}
+
+export interface ExcludedBankScenarioItem {
+  scenarioKey: string;
+  scenario: string;
+  excludedAt: string;
+  excludedBy: string;
+  reason?: string;
+}
+
 export interface WeeklyOwnerStaffProgressItem {
   staffId: string;
   staffName: string;
@@ -461,6 +530,11 @@ export interface WeeklyOwnerStaffProgressItem {
   statusThisWeek: "completed" | "in_progress" | "not_started";
   answeredCount: number;
   totalQuestions: number;
+  confidenceLevel?: SurveyConfidenceLevel;
+  eligibleForTeamAverage?: boolean;
+  dropOffSkipCount?: number;
+  selectiveSkipCount?: number;
+  skipReasonSummary?: Partial<Record<SkipReasonCode, number>>;
   completedWeeksTotal: number;
   currentBennerLevel: number | null;
   prevBennerLevel: number | null;
@@ -765,6 +839,13 @@ export interface WeeklyOwnerEvaluationReport {
   projectWideDisagreementInsights?: WeeklyDisagreementRemediationItem[];
   expertReview?: WeeklyReportExpertPanelReview;
   expertGovernanceSummary?: PeriodicExpertGovernanceReport["summary"];
+  flaggedSkippedQuestions?: FlaggedSkippedQuestionAlert[];
+  skipOverview?: {
+    totalSelectiveSkips: number;
+    totalDropOffSkips: number;
+    lowConfidenceStaffCount: number;
+    excludedFromTeamAvgCount: number;
+  };
   cohortBreakdown?: {
     internal: {
       totalTargetStaff: number;

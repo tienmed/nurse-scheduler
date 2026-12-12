@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Eye,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -19,7 +20,9 @@ import type {
   CompetencyDomainCode,
   CompetencyRadarScores,
   PublicCompetencyQuestion,
+  SkipReasonCode,
 } from "@/lib/types";
+import { SKIP_REASON_CODES, SKIP_REASON_LABELS } from "@/lib/competency-skip-analytics";
 
 interface SurveyApiData {
   windowStatus: {
@@ -46,6 +49,7 @@ interface SurveyApiData {
     questions: PublicCompetencyQuestion[];
   } | null;
   savedAnswers: Record<number, string>;
+  savedSkipReasons?: Record<number, SkipReasonCode>;
   accessMode?: "official" | "trial";
   consentGroup?: "accepted" | "pending" | "declined";
   latestSummary: {
@@ -72,6 +76,14 @@ interface SurveyApiData {
   } | null;
   completedWeeksCount: number;
   authSource?: "token" | "otp" | "google" | "demo";
+  ownerPreview?: {
+    active: boolean;
+    targetStaffId: string;
+    targetStaffName: string;
+    targetIsExternal: boolean;
+    simulatedOpen: boolean;
+    realWindowIsOpen: boolean;
+  } | null;
   personalRoadmap?: {
     projectWeekNumber: number;
     completedWeeksCount: number;
@@ -125,7 +137,15 @@ const SCOPE_LABELS = {
  * - Tự động lưu nháp ngay khi chạm chọn nút khối.
  * - Hoàn tất hiển thị Biểu đồ Radar 6 trục (lớp trước vs hiện tại) + nhận xét diễn tiến AI nội viện.
  */
-export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {}) {
+export function MobileSurveyRunner({
+  accessToken,
+  previewStaffId,
+  simulateOpen = false,
+}: {
+  accessToken?: string;
+  previewStaffId?: string;
+  simulateOpen?: boolean;
+} = {}) {
   const [data, setData] = useState<SurveyApiData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -133,19 +153,31 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
   const [inSurvey, setInSurvey] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [skipReasons, setSkipReasons] = useState<Record<number, SkipReasonCode>>({});
   const [anonymousFeedback, setAnonymousFeedback] = useState("");
   const [savingIdx, setSavingIdx] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [trialNotRecorded, setTrialNotRecorded] = useState(false);
+  const [previewSubmitNotice, setPreviewSubmitNotice] = useState<string | null>(null);
 
-  const surveyEndpoint = accessToken
-    ? `/api/competency/survey?t=${encodeURIComponent(accessToken)}`
-    : "/api/competency/survey";
+  const isOwnerPreview = Boolean(previewStaffId);
+
+  const surveyEndpoint = (() => {
+    const params = new URLSearchParams();
+    if (accessToken) params.set("t", accessToken);
+    if (previewStaffId) params.set("asStaffId", previewStaffId);
+    if (previewStaffId && simulateOpen) params.set("simulateOpen", "1");
+    const qs = params.toString();
+    return qs ? `/api/competency/survey?${qs}` : "/api/competency/survey";
+  })();
 
   async function fetchSurvey() {
     try {
       setLoading(true);
       setError(null);
+      setInSurvey(false);
+      setTrialNotRecorded(false);
+      setPreviewSubmitNotice(null);
       const res = await fetch(surveyEndpoint, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json.ok) {
@@ -153,6 +185,7 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
       }
       setData(json);
       setAnswers(json.savedAnswers || {});
+      setSkipReasons(json.savedSkipReasons || {});
 
       // Nếu đang làm dở thì nhảy tới câu chưa chọn đầu tiên
       if (json.survey && json.survey.status === "in_progress") {
@@ -160,6 +193,8 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
           (q: PublicCompetencyQuestion) => !json.savedAnswers?.[q.index],
         );
         if (firstUnanswered >= 0) setCurrentIndex(firstUnanswered);
+      } else {
+        setCurrentIndex(0);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra.");
@@ -170,11 +205,23 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
 
   useEffect(() => {
     fetchSurvey();
-  }, []);
+  }, [surveyEndpoint]);
 
   async function handleSelectOption(questionIndex: number, optionId: string) {
     if (!data?.survey) return;
     setAnswers((prev) => ({ ...prev, [questionIndex]: optionId }));
+    setSkipReasons((prev) => {
+      if (!prev[questionIndex]) return prev;
+      const next = { ...prev };
+      delete next[questionIndex];
+      return next;
+    });
+
+    // Chế độ Chủ dự án xem góc nhìn người tham gia: chỉ cập nhật state cục bộ, tuyệt đối không ghi Google Sheets
+    if (isOwnerPreview || data.ownerPreview?.active) {
+      return;
+    }
+
     setSavingIdx(questionIndex);
 
     try {
@@ -196,8 +243,47 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
     }
   }
 
+  async function handleSelectSkipReason(questionIndex: number, reason: SkipReasonCode) {
+    if (!data?.survey) return;
+    setSkipReasons((prev) => ({ ...prev, [questionIndex]: reason }));
+
+    // Tự động chuyển sang câu kế tiếp mượt mà sau 1 chạm (nếu chưa phải câu cuối)
+    if (currentIndex < data.survey.questions.length - 1) {
+      setCurrentIndex((i) => Math.min(data.survey!.questions.length - 1, i + 1));
+    }
+
+    if (isOwnerPreview || data.ownerPreview?.active) {
+      return;
+    }
+
+    try {
+      await fetch(surveyEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_skip_reason",
+          surveyId: data.survey.id,
+          questionIndex,
+          reason,
+          ...(accessToken ? { accessToken } : {}),
+        }),
+      });
+    } catch {
+      // Fail-safe nền, không làm gián đoạn trải nghiệm khảo sát
+    }
+  }
+
   async function handleSubmit(optInOfficial = false) {
     if (!data?.survey) return;
+
+    // Chế độ Chủ dự án xem thử: không gọi POST, chỉ hiển thị thông báo đã bấm thử an toàn
+    if (isOwnerPreview || data.ownerPreview?.active) {
+      setPreviewSubmitNotice(
+        `Bạn vừa bấm thử hoàn tất giao diện khảo sát (${Object.keys(answers).length}/${data.survey.totalQuestions} câu) dưới góc nhìn của ${data.staff.name}. Không có dữ liệu nào bị ghi vào Google Sheets.`,
+      );
+      setInSurvey(false);
+      return;
+    }
     try {
       setSubmitting(true);
       setError(null);
@@ -310,13 +396,22 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
 
   async function handleExitToOverview() {
     setInSurvey(false);
-    if (data?.accessMode !== "trial" && answeredCount > 0) {
+    if (!isOwnerPreview && !data?.ownerPreview?.active && data?.accessMode !== "trial" && answeredCount > 0) {
       await fetchSurvey();
     }
   }
 
+  const canEnterSurveyInPreview = Boolean(
+    (isOwnerPreview || data.ownerPreview?.active) && survey && windowStatus.isOpen,
+  );
+
   // GIAO DIỆN LÀM BÀI KHẢO SÁT NÚT KHỐI (1 CÂU / MÀN HÌNH)
-  if (inSurvey && survey && windowStatus.isOpen && (!isCompletedThisWeek || hasRemainingQuestions)) {
+  if (
+    inSurvey &&
+    survey &&
+    windowStatus.isOpen &&
+    (canEnterSurveyInPreview || !isCompletedThisWeek || hasRemainingQuestions)
+  ) {
     const q = survey.questions[currentIndex];
     const selectedId = answers[q.index];
     const progressPct = Math.round(((currentIndex + 1) / survey.questions.length) * 100);
@@ -324,6 +419,15 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
 
     return (
       <div className="space-y-4">
+        {(isOwnerPreview || data.ownerPreview?.active) && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50/95 px-4 py-2.5 text-xs text-amber-950 leading-relaxed flex items-center gap-2">
+            <Eye className="h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              <strong>Chế độ Chủ dự án xem thử ({staff.name}):</strong> Bạn có thể bấm chọn thử mọi
+              phương án và chuyển câu tự do — <strong>không ghi dữ liệu vào Google Sheets</strong>.
+            </span>
+          </div>
+        )}
         {data.accessMode === "trial" && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900 leading-relaxed">
             <strong>Chế độ Trải nghiệm Tự do:</strong> Buổi trải nghiệm này{" "}
@@ -467,6 +571,34 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
           )}
         </div>
 
+        {/* Dải chip lý do bỏ qua 1-chạm KHÔNG bắt buộc (chỉ hiện khi chưa chọn đáp án) */}
+        {!selectedId && (
+          <div className="rounded-2xl bg-slate-50/90 border border-slate-200/70 px-3 py-2.5 space-y-1.5">
+            <p className="text-[11px] font-medium text-slate-500">
+              Bỏ qua nhanh (tùy chọn — giúp dự án hiểu ngữ cảnh và cải thiện câu hỏi tốt hơn):
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {SKIP_REASON_CODES.map((code) => {
+                const active = skipReasons[q.index] === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => handleSelectSkipReason(q.index, code)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      active
+                        ? "bg-teal-600 text-white shadow-sm"
+                        : "bg-white text-slate-600 border border-slate-200 hover:border-teal-300 hover:text-teal-700"
+                    }`}
+                  >
+                    {SKIP_REASON_LABELS[code]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {!isLast && answeredCount > 0 && (
           <div className="flex justify-end">
             <button
@@ -529,14 +661,26 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
           </div>
           <span
             className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${
-              windowStatus.isOpen
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                : "bg-slate-100 text-slate-600"
+              data.ownerPreview?.simulatedOpen
+                ? "bg-amber-50 text-amber-800 border border-amber-300"
+                : windowStatus.isOpen
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : "bg-slate-100 text-slate-600"
             }`}
           >
-            {windowStatus.isOpen ? "Đang mở cổng" : "Ngoài khung giờ"}
+            {data.ownerPreview?.simulatedOpen
+              ? "Đang mô phỏng mở cổng"
+              : windowStatus.isOpen
+                ? "Đang mở cổng"
+                : "Ngoài khung giờ"}
           </span>
         </div>
+
+        {previewSubmitNotice && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 leading-relaxed">
+            {previewSubmitNotice}
+          </div>
+        )}
 
         {windowStatus.isOpen ? (
           trialNotRecorded ? (
@@ -589,6 +733,25 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
                   Bổ sung thêm {remainingQuestionsCount} câu còn lại để báo cáo đầy đủ hơn
                 </button>
               )}
+              {(isOwnerPreview || data.ownerPreview?.active) && survey && !hasRemainingQuestions && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentIndex(0);
+                    setInSurvey(true);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-amber-900 hover:bg-amber-100 transition"
+                >
+                  <Eye className="h-4 w-4" />
+                  Xem thử giao diện từng câu hỏi ({totalQ} câu — chỉ đọc)
+                </button>
+              )}
+            </div>
+          ) : !survey && (isOwnerPreview || data.ownerPreview?.active) ? (
+            <div className="rounded-2xl bg-amber-50/80 border border-amber-200/90 p-4 text-xs sm:text-sm text-amber-950 leading-relaxed">
+              <strong>Tuần {windowStatus.weekKey} chưa có bộ câu hỏi sẵn sàng cho {staff.name}.</strong>{" "}
+              (Chế độ xem thử không tự động sinh đề mới để tránh thay đổi dữ liệu trên Google Sheets;
+              bạn có thể sinh bộ câu hỏi tại mục <strong>Quản lý &amp; Kiểm duyệt</strong> trước khi xem thử.)
             </div>
           ) : (
             <div className="space-y-3">
@@ -769,7 +932,17 @@ export function MobileSurveyRunner({ accessToken }: { accessToken?: string } = {
       )}
 
       {/* Biểu đồ Radar 6 trục & Báo cáo Cá nhân theo diễn tiến */}
-      <MobilePushReminderCard accessToken={accessToken} />
+      {isOwnerPreview || data.ownerPreview?.active ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
+          <Eye className="h-4 w-4 shrink-0 text-slate-400" />
+          <span>
+            Vị trí hiển thị <strong>Thẻ Bật nhắc lịch Web Push trên điện thoại</strong> của người
+            tham gia (tạm khóa khi Chủ dự án xem thử để không gán nhầm thiết bị).
+          </span>
+        </div>
+      ) : (
+        <MobilePushReminderCard accessToken={accessToken} />
+      )}
 
       {activeReport ? (
         <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-5">

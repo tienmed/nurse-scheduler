@@ -52,6 +52,7 @@ import {
   resolveExpertDisplayRole,
 } from "@/lib/cvi-evidence-export";
 import { PracticalLessonsPanel } from "@/components/competency/practical-lessons-panel";
+import { FlaggedSkippedQuestionsPanel } from "@/components/competency/flagged-skipped-questions-panel";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -215,6 +216,8 @@ interface AdminApiPayload {
   positions?: Array<{ id: string; name: string }>;
   anonymousFeedbacks?: Array<{ text: string; createdAt: string }>;
   externalSubscribers?: ExternalSubscriber[];
+  flaggedSkippedQuestions?: import("@/lib/types").FlaggedSkippedQuestionAlert[];
+  excludedBankScenarios?: import("@/lib/types").ExcludedBankScenarioItem[];
   teamOverview: {
     totalNurses: number;
     participatedCount: number;
@@ -1997,6 +2000,14 @@ export function ManagerCompetencyDashboard({
               prev ? { ...prev, practicalLessonsRegistry: nextRegistry } : prev,
             )
           }
+          onNotice={(msg) => setToast(msg)}
+        />
+
+        {/* Kiểm định chất lượng câu hỏi từ tín hiệu bỏ qua chọn lọc */}
+        <FlaggedSkippedQuestionsPanel
+          alerts={data.flaggedSkippedQuestions || []}
+          excludedScenarios={data.excludedBankScenarios || []}
+          onUpdated={() => loadAdminData(selectedWeekKey || data.windowStatus.weekKey)}
           onNotice={(msg) => setToast(msg)}
         />
 

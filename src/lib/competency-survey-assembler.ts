@@ -30,14 +30,19 @@ import {
   type PositionFitStatus,
 } from "@/lib/competency-orientation";
 import { isAssignableNursingStaff } from "@/lib/schedule";
+import { classifySurveySkips } from "@/lib/competency-skip-analytics";
 import type {
   AppData,
+  CompetencyDomainCode,
   CompetencyQuestion,
+  CompetencyResponse,
   CompetencySummary,
   CompetencySurvey,
+  ExcludedBankScenarioItem,
   ExternalSubscriber,
   Position,
   PracticalLessonItem,
+  QuestionSkipMeta,
   StaffMember,
 } from "@/lib/types";
 
@@ -248,6 +253,9 @@ export interface AssembleWeeklySurveyInput {
   existingSurvey?: CompetencySurvey | null;
   allSurveys: CompetencySurvey[];
   allSummaries: CompetencySummary[];
+  allResponses?: CompetencyResponse[];
+  skipMetaBySurveyKey?: Record<string, Record<number, QuestionSkipMeta>>;
+  excludedBankScenarios?: ExcludedBankScenarioItem[];
   weeklyHotspots: string[];
   projectDirection: ProjectOwnerDirection;
   practicalLessons?: PracticalLessonItem[];
@@ -285,7 +293,31 @@ export async function assembleWeeklySurveyForParticipant(
     allSurveys,
     participant.id,
     weekKey,
+    {
+      responses: input.allResponses,
+      skipMetaBySurveyKey: input.skipMetaBySurveyKey,
+      excludedBankScenarios: input.excludedBankScenarios,
+    },
   );
+  // [QWEN3] Tìm các miền bị thiếu phủ ở tuần khảo sát gần nhất để ưu tiên tình huống mới bù phủ
+  let priorityMissingDomains: CompetencyDomainCode[] = [];
+  if (Array.isArray(input.allResponses) && input.allResponses.length > 0) {
+    const prevStaffSurveys = allSurveys
+      .filter((s) => s.staffId === participant.id && s.weekKey !== weekKey)
+      .sort((a, b) => b.weekKey.localeCompare(a.weekKey));
+    const latestPrevSurvey = prevStaffSurveys[0];
+    if (latestPrevSurvey) {
+      const prevResps = input.allResponses.filter((r) => r.surveyId === latestPrevSurvey.id);
+      if (prevResps.length > 0) {
+        const prevSkipProfile = classifySurveySkips(
+          latestPrevSurvey,
+          prevResps,
+          input.skipMetaBySurveyKey?.[`${latestPrevSurvey.weekKey}::${participant.id}`],
+        );
+        priorityMissingDomains = prevSkipProfile.missingDomains;
+      }
+    }
+  }
   // [QWEN3] Thu thập các practicalLessonIds mà điều dưỡng này đã từng gặp ở các tuần trước để xoay vòng công bằng
   const seenPracticalLessonIds = Array.from(
     new Set(
@@ -294,7 +326,9 @@ export async function assembleWeeklySurveyForParticipant(
         .flatMap((s) => (s.questions || []).flatMap((q) => q.practicalLessonIds || [])),
     ),
   );
-  const plan = computeAdaptivePlan(historySummaries, input.questionCount ?? 24);
+  const plan = computeAdaptivePlan(historySummaries, input.questionCount ?? 24, {
+    priorityMissingDomains,
+  });
   const generator = input.generator ?? generatePersonalizedSurveyQuestions;
 
   const { questions, generatedBy, recommendedStatus } = await generator(

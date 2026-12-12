@@ -158,6 +158,11 @@ export async function POST(request: Request) {
           store.surveys,
           participant.id,
           weekKey,
+          {
+            responses: store.responses,
+            skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+            excludedBankScenarios: snapshot.excludedBankScenarios,
+          },
         );
         const reaudited = await auditAndReplenishExistingSurvey(
           existing.questions,
@@ -223,6 +228,9 @@ export async function POST(request: Request) {
         existingSurvey: existing,
         allSurveys: store.surveys,
         allSummaries: store.summaries,
+        allResponses: store.responses,
+        skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+        excludedBankScenarios: snapshot.excludedBankScenarios,
         weeklyHotspots,
         projectDirection,
         practicalLessons,

@@ -1,6 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { getUserContext, resolveRequestActor } from "@/lib/session";
+import {
+  applySimulatedOpenWindow,
+  resolveParticipantByStaffId,
+} from "@/lib/competency-owner-preview";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
 import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
 import { confirmProjectConsentByEmail } from "@/lib/project-consent-store";
@@ -18,19 +22,26 @@ import {
 } from "@/lib/competency-framework";
 import {
   addAnonymousFeedback,
+  clearSurveySkipMetaForQuestion,
   loadCompetencySnapshot,
   loadCompetencyStore,
   saveCompetencyResponse,
   saveCompetencySummary,
   saveCompetencySurvey,
   saveIndividualExpertEvaluation,
+  saveSurveySkipMeta,
 } from "@/lib/competency-store";
+import {
+  classifySurveySkips,
+  isValidSkipReasonCode,
+} from "@/lib/competency-skip-analytics";
 import {
   applyOrientationToStaffProfile,
   assembleWeeklySurveyForParticipant,
 } from "@/lib/competency-survey-assembler";
 import {
   buildPersonalReportInsights,
+  evaluateCompetencyWith6ExpertPanel,
   generateLongitudinalNarrativeWithAI,
   type PersonalReportSummary,
 } from "@/lib/competency-ai";
@@ -43,6 +54,86 @@ import type {
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/**
+ * [QWEN3] Chạy nền Hội đồng 6 Chuyên gia Độc lập qua Next.js 16 `after()` sau khi trả response cho điều dưỡng:
+ * - Không làm treo màn hình kết quả / lưu câu trả lời trên mobile.
+ * - Chỉ kích hoạt khi bài đạt 100% câu hỏi (không phải trial) và chưa đủ 6/6 chuyên gia.
+ * - Bảo lưu tuyệt đối 100% nhận định gốc của các chuyên gia đã hoàn tất trước đó.
+ */
+function scheduleBackground6ExpertEvaluation(params: {
+  staffName: string;
+  staffId: string;
+  surveyId: string;
+  weekKey: string;
+  primaryPositionName: string;
+  adjacentPositionNames: string[];
+  currentRadar: ReturnType<typeof computeRadarCoverageFromResponses>["radar"];
+  prevRadar: ReturnType<typeof computeRadarCoverageFromResponses>["radar"] | null;
+  weakDomains: CompetencyDomainCode[];
+  completedWeeksCount: number;
+  answeredCount: number;
+  totalQuestions: number;
+  rawEvidence: Array<{
+    positionName: string;
+    domain: string;
+    scenario: string;
+    chosenOptionText: string;
+  }>;
+  skipProfile?: ReturnType<typeof classifySurveySkips>;
+  existingOpinions: NonNullable<
+    ReturnType<Awaited<ReturnType<typeof loadCompetencySnapshot>>["getIndividualExpertEvaluation"]>
+  >["opinions"];
+}): void {
+  if (
+    params.totalQuestions <= 0 ||
+    params.answeredCount < params.totalQuestions ||
+    params.existingOpinions.length >= 6
+  ) {
+    return;
+  }
+
+  const run = async () => {
+    try {
+      const panelRes = await evaluateCompetencyWith6ExpertPanel({
+        staffName: params.staffName,
+        staffId: params.staffId,
+        surveyId: params.surveyId,
+        weekKey: params.weekKey,
+        primaryPositionName: params.primaryPositionName,
+        adjacentPositionNames: params.adjacentPositionNames,
+        currentRadar: params.currentRadar,
+        prevRadar: params.prevRadar,
+        weakDomains: params.weakDomains,
+        completedWeeksCount: params.completedWeeksCount,
+        answeredCount: params.answeredCount,
+        totalQuestions: params.totalQuestions,
+        rawEvidence: params.rawEvidence,
+        skipProfile: params.skipProfile,
+        existingOpinions: params.existingOpinions,
+        skipAuditLog: false,
+      });
+
+      if (
+        panelRes?.fullReport &&
+        panelRes.fullReport.opinions.length > params.existingOpinions.length
+      ) {
+        await saveIndividualExpertEvaluation(panelRes.fullReport);
+      }
+    } catch (err) {
+      console.error(
+        `⚠️ [Background 6-Expert Eval] Không thể hoàn tất chấm nền cho ${params.staffName} (${params.weekKey}):`,
+        err,
+      );
+    }
+  };
+
+  try {
+    after(run);
+  } catch {
+    // Fallback an toàn ngoài request scope (ví dụ unit test)
+  }
+}
 
 function resolveCurrentParticipant(
   appData: Awaited<ReturnType<typeof getAppData>>,
@@ -120,6 +211,10 @@ export async function GET(request: Request) {
     }
 
     const windowStatus = isWeekendSurveyWindowOpen();
+    const asStaffId = reqUrl.searchParams.get("asStaffId")?.trim() || "";
+    const simulateOpenParam = reqUrl.searchParams.get("simulateOpen");
+    const wantsSimulateOpen = simulateOpenParam === "1" || simulateOpenParam === "true";
+
     const [appData, snapshot] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
       loadCompetencySnapshot(),
@@ -129,10 +224,51 @@ export async function GET(request: Request) {
     const crossTrainingTargets = snapshot.crossTrainingTargets;
     const projectDirection = snapshot.projectDirection;
 
-    const currentParticipant = resolveCurrentParticipant(
-      appData,
-      tokenPayload?.email || otpSession?.email || user?.email || "",
-    );
+    let ownerPreviewMeta: {
+      active: boolean;
+      targetStaffId: string;
+      targetStaffName: string;
+      targetIsExternal: boolean;
+      simulatedOpen: boolean;
+      realWindowIsOpen: boolean;
+    } | null = null;
+    let effectiveWindowStatus = windowStatus;
+    let currentParticipant: ReturnType<typeof resolveCurrentParticipant> = null;
+
+    if (asStaffId) {
+      const { actor } = await resolveRequestActor({ request, appData });
+      if (!actor?.capabilities.isProjectOwner) {
+        return NextResponse.json(
+          { ok: false, error: "Chỉ Chủ dự án mới có quyền xem dưới góc nhìn người tham gia khác." },
+          { status: 403 },
+        );
+      }
+
+      const previewTarget = resolveParticipantByStaffId(appData, asStaffId);
+      if (!previewTarget) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy người tham gia được chọn." },
+          { status: 404 },
+        );
+      }
+
+      const simResult = applySimulatedOpenWindow(windowStatus, wantsSimulateOpen);
+      effectiveWindowStatus = simResult.effectiveWindowStatus;
+      currentParticipant = previewTarget;
+      ownerPreviewMeta = {
+        active: true,
+        targetStaffId: previewTarget.id,
+        targetStaffName: previewTarget.name,
+        targetIsExternal: previewTarget.isExternal,
+        simulatedOpen: simResult.simulatedOpen,
+        realWindowIsOpen: simResult.realWindowIsOpen,
+      };
+    } else {
+      currentParticipant = resolveCurrentParticipant(
+        appData,
+        tokenPayload?.email || otpSession?.email || user?.email || "",
+      );
+    }
     if (!currentParticipant) {
       return NextResponse.json(
         { ok: false, error: "Tài khoản chưa được kích hoạt tham gia Chương trình Phát triển bản thân." },
@@ -161,7 +297,8 @@ export async function GET(request: Request) {
     );
 
     // Nếu cổng đang mở (T7-CN) mà chưa kịp pre-generate tối T6, sinh ngay tự động qua cùng pipeline chuẩn
-    if (!survey && windowStatus.isOpen) {
+    // Tuyệt đối KHÔNG tự sinh/ghi đè survey vào Google Sheets khi đang ở chế độ Chủ dự án xem thử (read-only)
+    if (!survey && windowStatus.isOpen && !ownerPreviewMeta) {
       survey = await assembleWeeklySurveyForParticipant({
         participant: {
           id: currentParticipant.id,
@@ -335,7 +472,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      windowStatus,
+      windowStatus: effectiveWindowStatus,
+      ownerPreview: ownerPreviewMeta,
       staff: {
         id: currentParticipant.id,
         name: currentParticipant.name,
@@ -356,6 +494,14 @@ export async function GET(request: Request) {
           : null,
       surveyPendingReview: survey?.status === "pending_cvi",
       savedAnswers: tokenPayload?.mode === "trial" ? {} : savedAnswers,
+      savedSkipReasons:
+        tokenPayload?.mode === "trial" || !survey
+          ? {}
+          : Object.fromEntries(
+              Object.entries(snapshot.getSurveySkipMeta(survey.weekKey, currentParticipant.id)).map(
+                ([idx, meta]) => [idx, meta.reason],
+              ),
+            ),
       accessMode: tokenPayload?.mode || "official",
       consentGroup: tokenPayload?.consentGroup || "accepted",
       latestSummary: personalReport
@@ -529,6 +675,21 @@ export async function POST(request: Request) {
   try {
     const reqUrl = new URL(request.url);
     const body = await request.json();
+
+    // Phòng thủ chiều sâu: chặn tuyệt đối mọi thao tác ghi khi đang ở chế độ Chủ dự án xem thử
+    if (
+      reqUrl.searchParams.get("asStaffId") ||
+      body?.ownerPreview ||
+      body?.asStaffId
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Đang ở chế độ Chủ dự án xem thử (chỉ đọc) — không ghi dữ liệu vào Google Sheets.",
+        },
+        { status: 403 },
+      );
+    }
     const tokenPayload = verifyCompetencyAccessToken(
       typeof body?.accessToken === "string" ? body.accessToken : reqUrl.searchParams.get("t"),
     );
@@ -549,7 +710,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const action = body?.action as "save_answer" | "submit";
+    const action = body?.action as "save_answer" | "submit" | "save_skip_reason";
     const surveyId = String(body?.surveyId || "");
     const isTrialMode = tokenPayload?.mode === "trial" && !Boolean(body?.optInOfficial);
 
@@ -584,6 +745,25 @@ export async function POST(request: Request) {
       );
     }
 
+    if (action === "save_skip_reason") {
+      const questionIndex = Number(body?.questionIndex);
+      const reason = body?.reason;
+      const question = survey.questions.find((q) => q.index === questionIndex);
+      if (!question || !isValidSkipReasonCode(reason)) {
+        return NextResponse.json(
+          { ok: false, error: "Thông tin lý do bỏ qua không hợp lệ." },
+          { status: 400 },
+        );
+      }
+
+      if (isTrialMode) {
+        return NextResponse.json({ ok: true, saved: false, trialMode: true });
+      }
+
+      await saveSurveySkipMeta(survey.weekKey, currentParticipant.id, questionIndex, reason);
+      return NextResponse.json({ ok: true, saved: true, questionIndex, reason });
+    }
+
     if (action === "save_answer") {
       const questionIndex = Number(body?.questionIndex);
       const selectedOptionId = String(body?.selectedOptionId || "");
@@ -615,6 +795,10 @@ export async function POST(request: Request) {
       };
 
       await saveCompetencyResponse(responseRecord);
+      // Nếu câu này trước đó có gắn lý do bỏ qua -> tự động xóa vì điều dưỡng đã trả lời
+      await clearSurveySkipMetaForQuestion(survey.weekKey, currentParticipant.id, questionIndex).catch(
+        () => {},
+      );
 
       if (survey.status === "ready") {
         await saveCompetencySurvey({
@@ -622,6 +806,73 @@ export async function POST(request: Request) {
           status: "in_progress",
           updatedAt: new Date().toISOString(),
         });
+      }
+
+      // Nếu câu vừa lưu giúp bài chạm 100% câu hỏi -> tự động kích hoạt Hội đồng 6 Chuyên gia chạy nền qua `after()`
+      if (survey.questions.length > 0) {
+        const mergedByQuestion = new Map<number, CompetencyResponse>();
+        for (const r of store.responses) {
+          if (r.surveyId === survey.id) {
+            mergedByQuestion.set(r.questionIndex, r);
+          }
+        }
+        mergedByQuestion.set(responseRecord.questionIndex, responseRecord);
+
+        if (mergedByQuestion.size >= survey.questions.length) {
+          const existingEvalReport = snapshot.getIndividualExpertEvaluation(
+            survey.weekKey,
+            currentParticipant.id,
+          );
+          if (!existingEvalReport || existingEvalReport.respondedCount < 6) {
+            const mergedResponses = Array.from(mergedByQuestion.values());
+            const rawEvidence: Array<{
+              positionName: string;
+              domain: string;
+              scenario: string;
+              chosenOptionText: string;
+            }> = [];
+            for (const q of survey.questions) {
+              const r = mergedByQuestion.get(q.index);
+              if (!r) continue;
+              const opt = q.options.find((o) => o.id === r.selectedOptionId);
+              if (!opt) continue;
+              rawEvidence.push({
+                positionName: q.positionName || currentParticipant.profile.primaryPositionName,
+                domain: q.domainCode,
+                scenario: q.scenario,
+                chosenOptionText: opt.text,
+              });
+            }
+            const prevSummaries = store.summaries
+              .filter((sm) => sm.staffId === currentParticipant.id && sm.weekKey !== survey.weekKey)
+              .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+            const prevRadar = prevSummaries[0]?.radar || null;
+            const coverage = computeRadarCoverageFromResponses(mergedResponses, prevRadar);
+            const weakDomains: CompetencyDomainCode[] = [...COMPETENCY_DOMAIN_CODES]
+              .sort((a, b) => coverage.radar[a] - coverage.radar[b])
+              .slice(0, 2);
+            const skipMetaMap = snapshot.getSurveySkipMeta(survey.weekKey, currentParticipant.id);
+            const skipProfile = classifySurveySkips(survey, mergedResponses, skipMetaMap);
+
+            scheduleBackground6ExpertEvaluation({
+              staffName: currentParticipant.name,
+              staffId: currentParticipant.id,
+              surveyId: survey.id,
+              weekKey: survey.weekKey,
+              primaryPositionName: currentParticipant.profile.primaryPositionName,
+              adjacentPositionNames: currentParticipant.profile.adjacentPositionNames,
+              currentRadar: coverage.radar,
+              prevRadar,
+              weakDomains,
+              completedWeeksCount: prevSummaries.length + 1,
+              answeredCount: rawEvidence.length,
+              totalQuestions: survey.questions.length,
+              rawEvidence,
+              skipProfile,
+              existingOpinions: existingEvalReport?.opinions || [],
+            });
+          }
+        }
       }
 
       return NextResponse.json({ ok: true, saved: true });
@@ -710,6 +961,12 @@ export async function POST(request: Request) {
         survey.weekKey,
         currentParticipant.id,
       );
+      const skipMetaMap = snapshot.getSurveySkipMeta(survey.weekKey, currentParticipant.id);
+      const skipProfile = classifySurveySkips(survey, finalResponses, skipMetaMap);
+
+      const isCompleted100Percent =
+        survey.questions.length > 0 &&
+        coverage.answeredTotalCount >= survey.questions.length;
 
       const { aiNarrativeNurse, aiInsightManager, panelReport } =
         await generateLongitudinalNarrativeWithAI({
@@ -728,8 +985,10 @@ export async function POST(request: Request) {
           coveredDomains: coverage.coveredDomains,
           missingDomains: coverage.missingDomains,
           rawEvidence,
+          skipProfile,
           existingOpinions: existingEvalReport?.opinions || [],
           skipAuditLog: isTrialMode,
+          deferExpertPanel: !isTrialMode && isCompleted100Percent,
         });
 
       const isPartial =
@@ -801,6 +1060,30 @@ export async function POST(request: Request) {
               ]
             : []),
         ]);
+
+        // Tự động chạy nền Hội đồng 6 Chuyên gia qua Next.js 16 `after()` sau khi đã lưu kết quả và trả response
+        if (
+          isCompleted100Percent &&
+          (!existingEvalReport || existingEvalReport.respondedCount < 6)
+        ) {
+          scheduleBackground6ExpertEvaluation({
+            staffName: currentParticipant.name,
+            staffId: currentParticipant.id,
+            surveyId: survey.id,
+            weekKey: survey.weekKey,
+            primaryPositionName: profile.primaryPositionName,
+            adjacentPositionNames: profile.adjacentPositionNames,
+            currentRadar,
+            prevRadar,
+            weakDomains,
+            completedWeeksCount: prevSummaries.length + 1,
+            answeredCount: coverage.answeredTotalCount,
+            totalQuestions: survey.questions.length,
+            rawEvidence,
+            skipProfile,
+            existingOpinions: existingEvalReport?.opinions || [],
+          });
+        }
       }
 
       return NextResponse.json({

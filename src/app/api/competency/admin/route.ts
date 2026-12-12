@@ -31,7 +31,9 @@ import {
   saveProjectDirection,
   saveStaffOrientation,
   saveWeeklyHotspots,
+  setExcludedBankScenario,
 } from "@/lib/competency-store";
+import { aggregateFlaggedSkippedQuestions } from "@/lib/competency-skip-analytics";
 import {
   buildPracticalLessonsPdcaExportMarkdown,
   createManualPracticalLessonItem,
@@ -443,6 +445,14 @@ export async function GET(request: Request) {
       crossTrainingTargets,
       anonymousFeedbacks,
       externalSubscribers: appData.externalSubscribers || [],
+      excludedBankScenarios: snapshot.excludedBankScenarios,
+      flaggedSkippedQuestions: aggregateFlaggedSkippedQuestions({
+        surveys: store.surveys,
+        responses: store.responses,
+        skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+        excludedScenarioKeys: snapshot.excludedBankScenarios.map((e) => e.scenarioKey),
+        weekKeys: availableWeeks.slice(0, 4).map((w) => w.weekKey),
+      }),
       teamOverview: {
         totalNurses: nursingStaff.length,
         participatedCount: completedReports.length,
@@ -496,7 +506,13 @@ export async function POST(request: Request) {
       | "synthesize_practical_lessons"
       | "update_practical_lesson"
       | "create_practical_lesson"
-      | "export_practical_lessons_pdca";
+      | "export_practical_lessons_pdca"
+      | "accept_failed_cvi_question"
+      | "reject_failed_cvi_question"
+      | "acknowledge_red_team_flag"
+      | "rewrite_red_team_question"
+      | "exclude_bank_scenario"
+      | "rewrite_flagged_skipped_question";
 
     if (action === "synthesize_practical_lessons") {
       const windowStatus = isWeekendSurveyWindowOpen();
@@ -1392,6 +1408,111 @@ export async function POST(request: Request) {
         improved: rewriteRes.improved,
         surveyStatus: nextStatus,
         cviSummary,
+      });
+    }
+
+    if (action === "exclude_bank_scenario") {
+      const scenario = typeof body?.scenario === "string" ? body.scenario.trim() : "";
+      const exclude = body?.exclude !== false;
+      const reason = typeof body?.reason === "string" ? body.reason.trim() : undefined;
+      if (!scenario) {
+        return NextResponse.json(
+          { ok: false, error: "Thiếu nội dung tình huống cần cập nhật." },
+          { status: 400 },
+        );
+      }
+      const excludedBankScenarios = await setExcludedBankScenario({
+        scenario,
+        exclude,
+        excludedBy: "Chủ dự án",
+        reason,
+      });
+      return NextResponse.json({
+        ok: true,
+        excluded: exclude,
+        excludedBankScenarios,
+      });
+    }
+
+    if (action === "rewrite_flagged_skipped_question") {
+      const surveyId = String(body?.surveyId || "").trim();
+      const questionIndex = Number(body?.questionIndex);
+      const note =
+        typeof body?.note === "string" && body.note.trim()
+          ? body.note.trim()
+          : "Câu hỏi bị nhiều điều dưỡng bỏ qua chọn lọc hoặc báo chưa rõ/lệch vị trí — hãy viết lại ngắn gọn, thực tế và sát đúng chức năng nhiệm vụ hơn.";
+      if (!surveyId || !Number.isFinite(questionIndex)) {
+        return NextResponse.json(
+          { ok: false, error: "Thiếu thông tin câu hỏi cần viết lại." },
+          { status: 400 },
+        );
+      }
+      const [appData, snapshot] = await Promise.all([
+        getAppData({ ignoreHorizon: true }),
+        loadCompetencySnapshot(),
+      ]);
+      const survey = snapshot.surveys.find((s) => s.id === surveyId);
+      if (!survey) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy bộ khảo sát mẫu để viết lại." },
+          { status: 404 },
+        );
+      }
+      const qIdx = survey.questions.findIndex((q) => q.index === questionIndex);
+      if (qIdx === -1) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy câu hỏi cần viết lại." },
+          { status: 404 },
+        );
+      }
+      const targetQuestion = survey.questions[qIdx];
+      const staffMember = appData.staff.find((s) => s.id === survey.staffId);
+      const extMember = (appData.externalSubscribers || []).find(
+        (e) => `ext-${e.id}` === survey.staffId || e.id === survey.staffId,
+      );
+      const profile = staffMember
+        ? resolveStaffPositionMatrix(staffMember, appData.positions, appData.weeklySchedule)
+        : extMember
+          ? resolveExternalNurseProfile(extMember)
+          : null;
+      if (!profile) {
+        return NextResponse.json(
+          { ok: false, error: "Không xác định được hồ sơ vị trí cho câu hỏi này." },
+          { status: 400 },
+        );
+      }
+      const projectDirection = snapshot.projectDirection;
+      const rewritten = await regenerateSingleQuestionWithAI(
+        targetQuestion,
+        profile,
+        survey.weekKey,
+        note,
+        projectDirection,
+      );
+      // Nếu bộ đề chưa hoàn tất thì cập nhật trực tiếp; nếu đã xong thì trả bản viết lại + đánh dấu loại câu cũ khỏi ngân hàng
+      let updatedSurveyStatus = survey.status;
+      if (survey.status !== "completed" && survey.status !== "in_progress") {
+        const updatedQuestions = [...survey.questions];
+        updatedQuestions[qIdx] = rewritten;
+        const cviSummary = computeSurveyCviSummary(updatedQuestions);
+        updatedSurveyStatus =
+          survey.status === "pending_cvi" &&
+          cviSummary.pendingCount === 0 &&
+          updatedQuestions.length >= EXPECTED_WEEKLY_SURVEY_QUESTION_COUNT &&
+          cviSummary.meetsOfficialThreshold
+            ? "ready"
+            : survey.status;
+        await saveCompetencySurvey({
+          ...survey,
+          questions: updatedQuestions,
+          status: updatedSurveyStatus,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      return NextResponse.json({
+        ok: true,
+        question: rewritten,
+        surveyStatus: updatedSurveyStatus,
       });
     }
 

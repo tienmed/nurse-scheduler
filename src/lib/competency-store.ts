@@ -34,16 +34,24 @@ import {
   type SheetDocumentStore,
 } from "@/lib/sheet-document-store";
 import { migrateLegacyHotspotsIntoRegistry } from "@/lib/competency-practical-lessons";
+import {
+  classifySurveySkips,
+  isValidSkipReasonCode,
+  normalizeScenarioKey,
+} from "@/lib/competency-skip-analytics";
 import type {
   CompetencyResponse,
   CompetencySummary,
   CompetencySurvey,
+  ExcludedBankScenarioItem,
   ExpertPanelActivityLogEntry,
   ExpertPanelStage,
   IndividualExpertPanelReport,
   PracticalLessonItem,
   PracticalLessonsRegistry,
   PracticalLessonsSynthesisSummary,
+  QuestionSkipMeta,
+  SkipReasonCode,
   WeeklyOwnerEvaluationReport,
   WeeklyTeamEvaluationReport,
   WebPushSubscriptionRecord,
@@ -87,6 +95,10 @@ export const INDIVIDUAL_EVAL_PANEL_STAFF_ID = "__eval_panel_archive__";
 export const INDIVIDUAL_EVAL_PANEL_PREFIX = "eval-panel-";
 export const PRACTICAL_LESSONS_STAFF_ID = "__practical_lessons__";
 export const PRACTICAL_LESSONS_MARKER_ID = "practical-lessons-registry";
+export const SKIP_META_STAFF_ID = "__skip_meta__";
+export const SKIP_META_PREFIX = "skip-meta-";
+export const BANK_EXCLUDED_SCENARIOS_STAFF_ID = "__bank_excluded__";
+export const BANK_EXCLUDED_SCENARIOS_MARKER_ID = "bank-excluded-scenarios";
 
 export type WeeklyInviteSource = "manual_single" | "manual_bulk" | "cron_saturday";
 
@@ -132,6 +144,9 @@ export interface CompetencySnapshot {
   getIndividualExpertEvaluation(weekKey: string, staffId: string): IndividualExpertPanelReport | null;
   practicalLessonsRegistry: PracticalLessonsRegistry;
   practicalLessons: PracticalLessonItem[];
+  skipMetaBySurveyKey: Record<string, Record<number, QuestionSkipMeta>>;
+  getSurveySkipMeta(weekKey: string, staffId: string): Record<number, QuestionSkipMeta>;
+  excludedBankScenarios: ExcludedBankScenarioItem[];
 }
 
 /**
@@ -226,6 +241,8 @@ function buildSnapshotFromRaw(
   const weeklyExternalTeamReports: WeeklyTeamEvaluationReport[] = [];
   const inviteLogsByWeek: Record<string, Record<string, WeeklyInviteSentRecord>> = {};
   const individualExpertEvaluations: Record<string, IndividualExpertPanelReport> = {};
+  const skipMetaBySurveyKey: Record<string, Record<number, QuestionSkipMeta>> = {};
+  let excludedBankScenarios: ExcludedBankScenarioItem[] = [];
   let practicalLessonsRegistry: PracticalLessonsRegistry = {
     items: [],
     lastSynthesis: null,
@@ -338,6 +355,52 @@ function buildSnapshotFromRaw(
         }
         inviteLogsByWeek[wk] = cleaned;
       }
+      continue;
+    }
+
+    if (rec.staffId === SKIP_META_STAFF_ID || rec.id.startsWith(SKIP_META_PREFIX)) {
+      const payload = docStore.readSurveyMarkerPayload<{
+        weekKey?: string;
+        staffId?: string;
+        items?: Record<string, QuestionSkipMeta>;
+      }>(rec);
+      const wk = payload?.weekKey || rec.weekKey;
+      const sid = payload?.staffId || "";
+      if (wk && sid && payload?.items && typeof payload.items === "object") {
+        const cleaned: Record<number, QuestionSkipMeta> = {};
+        for (const [k, v] of Object.entries(payload.items)) {
+          const idx = Number(v?.questionIndex ?? k);
+          if (!Number.isFinite(idx) || !isValidSkipReasonCode(v?.reason)) continue;
+          cleaned[idx] = {
+            questionIndex: idx,
+            reason: v.reason,
+            skippedAt: String(v.skippedAt || rec.updatedAt || ""),
+          };
+        }
+        skipMetaBySurveyKey[`${wk}::${sid}`] = cleaned;
+      }
+      continue;
+    }
+
+    if (
+      rec.staffId === BANK_EXCLUDED_SCENARIOS_STAFF_ID ||
+      rec.id === BANK_EXCLUDED_SCENARIOS_MARKER_ID
+    ) {
+      const payload = docStore.readSurveyMarkerPayload<{
+        items?: ExcludedBankScenarioItem[];
+      }>(rec);
+      if (Array.isArray(payload?.items)) {
+        excludedBankScenarios = payload.items
+          .filter((it) => Boolean(it && it.scenario && it.scenario.trim().length > 0))
+          .map((it) => ({
+            scenarioKey: it.scenarioKey || normalizeScenarioKey(it.scenario),
+            scenario: it.scenario.trim(),
+            excludedAt: String(it.excludedAt || rec.updatedAt || ""),
+            excludedBy: String(it.excludedBy || "manager"),
+            reason: it.reason ? String(it.reason).trim() : undefined,
+          }));
+      }
+      continue;
     }
   }
 
@@ -400,6 +463,11 @@ function buildSnapshotFromRaw(
     },
     practicalLessonsRegistry,
     practicalLessons: practicalLessonsRegistry.items,
+    skipMetaBySurveyKey,
+    getSurveySkipMeta(weekKey: string, staffId: string): Record<number, QuestionSkipMeta> {
+      return skipMetaBySurveyKey[`${weekKey}::${staffId}`] || {};
+    },
+    excludedBankScenarios,
   };
 }
 
@@ -681,18 +749,58 @@ export function getStaffPreviousScenarios(
   surveys: CompetencySurvey[],
   staffId: string,
   excludeWeekKey?: string,
+  options?: {
+    responses?: CompetencyResponse[];
+    skipMetaBySurveyKey?: Record<string, Record<number, QuestionSkipMeta>>;
+    excludedBankScenarios?: ExcludedBankScenarioItem[];
+  },
 ): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
+  const addScenario = (raw?: string) => {
+    const sc = (raw || "").trim();
+    if (sc && !seen.has(sc)) {
+      seen.add(sc);
+      result.push(sc);
+    }
+  };
+
+  for (const ex of options?.excludedBankScenarios || []) {
+    addScenario(ex.scenario);
+  }
+
+  const hasResponses = Array.isArray(options?.responses);
+  const responsesBySurveyId = new Map<string, CompetencyResponse[]>();
+  if (hasResponses) {
+    for (const r of options!.responses!) {
+      if (r.staffId !== staffId) continue;
+      const list = responsesBySurveyId.get(r.surveyId) || [];
+      list.push(r);
+      responsesBySurveyId.set(r.surveyId, list);
+    }
+  }
+
   for (const s of surveys) {
     if (s.staffId !== staffId) continue;
     if (excludeWeekKey && s.weekKey === excludeWeekKey) continue;
+
+    // Nếu có truyền responses, chỉ chặn lặp các câu ĐÃ TRẢ LỜI hoặc BỎ QUA CHỌN LỌC (selective).
+    // Câu bỏ qua đoạn cuối do bận (drop_off) có thể tái dùng hợp lý ở tuần sau nếu điều dưỡng chưa xem tới.
+    let dropOffIndexSet: Set<number> | null = null;
+    if (hasResponses) {
+      const svResps = responsesBySurveyId.get(s.id) || [];
+      const metaMap = options?.skipMetaBySurveyKey?.[`${s.weekKey}::${s.staffId}`] || {};
+      const skipProfile = classifySurveySkips(s, svResps, metaMap);
+      dropOffIndexSet = new Set(
+        skipProfile.skippedQuestions
+          .filter((sk) => sk.pattern === "drop_off")
+          .map((sk) => sk.questionIndex),
+      );
+    }
+
     for (const q of s.questions || []) {
-      const sc = (q.scenario || "").trim();
-      if (sc && !seen.has(sc)) {
-        seen.add(sc);
-        result.push(sc);
-      }
+      if (dropOffIndexSet && dropOffIndexSet.has(q.index)) continue;
+      addScenario(q.scenario);
     }
   }
   return result;
@@ -1023,4 +1131,137 @@ export async function markPracticalLessonsAppliedForWeek(
   if (changed) {
     await savePracticalLessonsRegistry({ ...current, items: nextItems }, docStore);
   }
+}
+
+/**
+ * [QWEN3] Lưu lý do bỏ qua 1-chạm (tùy chọn) vào Marker-Row `skip-meta-${weekKey}-${staffId}`
+ * trên tab `competency_surveys` (bảo toàn 100% SHEET_HEADERS, không làm bẩn `competency_responses`).
+ */
+export async function saveSurveySkipMeta(
+  weekKey: string,
+  staffId: string,
+  questionIndex: number,
+  reason: SkipReasonCode,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<Record<number, QuestionSkipMeta>> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  const current = { ...snapshot.getSurveySkipMeta(weekKey, staffId) };
+  const nowIso = new Date().toISOString();
+  current[questionIndex] = {
+    questionIndex,
+    reason,
+    skippedAt: nowIso,
+  };
+  const markerId = `${SKIP_META_PREFIX}${weekKey}-${staffId}`;
+  await docStore.saveSurveyMarkerDocument({
+    id: markerId,
+    weekKey,
+    staffId: SKIP_META_STAFF_ID,
+    staffName: `Lý do bỏ qua câu hỏi — ${staffId}`,
+    primaryPositionId: "skip-meta",
+    primaryPositionName: "Tín hiệu bỏ qua khảo sát",
+    generatedBy: "survey-runner",
+    payload: {
+      weekKey,
+      staffId,
+      items: current,
+    },
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  return current;
+}
+
+/**
+ * [QWEN3] Tự động xóa lý do bỏ qua nếu điều dưỡng quay lại chọn đáp án cho câu hỏi đó.
+ */
+export async function clearSurveySkipMetaForQuestion(
+  weekKey: string,
+  staffId: string,
+  questionIndex: number,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<void> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  const current = snapshot.getSurveySkipMeta(weekKey, staffId);
+  if (!current[questionIndex]) return;
+  const next = { ...current };
+  delete next[questionIndex];
+  const nowIso = new Date().toISOString();
+  const markerId = `${SKIP_META_PREFIX}${weekKey}-${staffId}`;
+  await docStore.saveSurveyMarkerDocument({
+    id: markerId,
+    weekKey,
+    staffId: SKIP_META_STAFF_ID,
+    staffName: `Lý do bỏ qua câu hỏi — ${staffId}`,
+    primaryPositionId: "skip-meta",
+    primaryPositionName: "Tín hiệu bỏ qua khảo sát",
+    generatedBy: "survey-runner",
+    payload: {
+      weekKey,
+      staffId,
+      items: next,
+    },
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+}
+
+/**
+ * [QWEN3] Đọc danh sách tình huống bị Chủ dự án loại khỏi ngân hàng từ Marker-Row.
+ */
+export async function getExcludedBankScenarios(
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<ExcludedBankScenarioItem[]> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  return snapshot.excludedBankScenarios;
+}
+
+/**
+ * [QWEN3] Thêm hoặc gỡ một tình huống khỏi danh sách loại trừ ngân hàng (duyệt tay từ Chủ dự án).
+ */
+export async function setExcludedBankScenario(
+  params: {
+    scenario: string;
+    exclude: boolean;
+    excludedBy: string;
+    reason?: string;
+  },
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<ExcludedBankScenarioItem[]> {
+  const scenarioClean = String(params.scenario || "").trim();
+  const key = normalizeScenarioKey(scenarioClean);
+  if (!key) return getExcludedBankScenarios(docStore);
+
+  const snapshot = await loadCompetencySnapshot(docStore);
+  const nowIso = new Date().toISOString();
+  const existing = snapshot.excludedBankScenarios.filter((it) => it.scenarioKey !== key);
+  const next: ExcludedBankScenarioItem[] = params.exclude
+    ? [
+        {
+          scenarioKey: key,
+          scenario: scenarioClean,
+          excludedAt: nowIso,
+          excludedBy: params.excludedBy || "manager",
+          reason: params.reason?.trim() || undefined,
+        },
+        ...existing,
+      ].slice(0, 120)
+    : existing;
+
+  await docStore.saveSurveyMarkerDocument({
+    id: BANK_EXCLUDED_SCENARIOS_MARKER_ID,
+    weekKey: "global",
+    staffId: BANK_EXCLUDED_SCENARIOS_STAFF_ID,
+    staffName: "Danh sách tình huống loại khỏi ngân hàng khảo sát",
+    primaryPositionId: "bank-excluded",
+    primaryPositionName: "Kiểm định chất lượng đề",
+    generatedBy: "manager-review",
+    payload: {
+      items: next,
+      updatedAt: nowIso,
+    },
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  return next;
 }

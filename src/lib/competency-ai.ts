@@ -20,7 +20,9 @@ import type {
   RedTeamQuestionSeverity,
   StrategicQuestionKind,
   SurveyCviSummary,
+  SurveySkipProfile,
 } from "@/lib/types";
+import { buildSkipSummaryForExpertPrompt } from "@/lib/competency-skip-analytics";
 import {
   assertBlindingClean,
   buildEvidenceFirstSystemPrompt,
@@ -391,6 +393,113 @@ Trả về JSON Array gồm đúng 1 phần tử:
   }
 
   return buildFallbackStrategicQuestion(profile, weekKey, kind, fallbackVariantOffset);
+}
+
+/**
+ * [QWEN3] Chuẩn hóa JSON trả về khi AI viết lại 1 câu hỏi chiến lược (`career_orientation` hoặc `hospital_readiness`),
+ * bảo toàn tuyệt đối `questionKind`, `strategicTopic`, `sourceRef` và nhãn `careerTrack` / `readinessLevel`
+ * trên đủ 5 phương án để tránh mất chỉ số Định hướng nghề nghiệp / Sẵn sàng Bệnh viện sau vòng viết lại CVI.
+ */
+export function parseRewrittenStrategicQuestion(
+  item: Record<string, unknown>,
+  original: CompetencyQuestion,
+  strategicKind: StrategicQuestionKind,
+  seedKey: string,
+): CompetencyQuestion | null {
+  if (
+    !item ||
+    typeof item.scenario !== "string" ||
+    typeof item.prompt !== "string" ||
+    !Array.isArray(item.options)
+  ) {
+    return null;
+  }
+  const scenario = item.scenario.trim();
+  const prompt = item.prompt.trim();
+  if (scenario.length < 20 || prompt.length < 10) {
+    return null;
+  }
+  const baseSourceRef =
+    original.sourceRef &&
+    !/vòng tinh chỉnh|tình huống gốc/i.test(original.sourceRef)
+      ? original.sourceRef
+      : "Phát triển năng lực thực hành nghề nghiệp điều dưỡng";
+
+  if (strategicKind === "career_orientation") {
+    const byTrack = new Map<CareerTrackCode, CompetencyOption>();
+    for (const rawOpt of item.options) {
+      const o = rawOpt as Record<string, unknown>;
+      const trackRaw = String(o.careerTrack || "").trim() as CareerTrackCode;
+      const lvlFallback = Number(o.bennerLevel);
+      const track = CAREER_TRACK_CODES.includes(trackRaw)
+        ? trackRaw
+        : CAREER_TRACK_CODES.find((c) => CAREER_TRACK_META[c].levelValue === lvlFallback);
+      const text = String(o.text || "").trim();
+      if (track && text.length >= 12 && !byTrack.has(track)) {
+        byTrack.set(track, {
+          id: `q-strat-opt-${track}`,
+          text,
+          bennerLevel: CAREER_TRACK_META[track].levelValue,
+          careerTrack: track,
+        });
+      }
+    }
+    if (byTrack.size !== 5) return null;
+    const ordered = CAREER_TRACK_CODES.map((t) => byTrack.get(t)!);
+    return {
+      id: original.id,
+      index: original.index,
+      domainCode: original.domainCode,
+      positionScope: original.positionScope,
+      positionName: original.positionName,
+      scenario,
+      prompt,
+      sourceRef: baseSourceRef,
+      questionKind: "career_orientation",
+      strategicTopic: String(
+        item.strategicTopic || original.strategicTopic || "ai_career_orientation",
+      ).trim(),
+      options: shuffleOptionsDeterministic(ordered, seedKey),
+      cviAudit: original.cviAudit?.borrowedFromGroup
+        ? { ...original.cviAudit }
+        : undefined,
+    };
+  }
+
+  const byLevel = new Map<BennerLevel, CompetencyOption>();
+  for (const rawOpt of item.options) {
+    const o = rawOpt as Record<string, unknown>;
+    const lvl = Number(o.readinessLevel ?? o.bennerLevel) as BennerLevel;
+    const text = String(o.text || "").trim();
+    if (lvl >= 1 && lvl <= 5 && text.length >= 12 && !byLevel.has(lvl)) {
+      byLevel.set(lvl, {
+        id: `q-strat-opt-r${lvl}`,
+        text,
+        bennerLevel: lvl,
+        readinessLevel: lvl,
+      });
+    }
+  }
+  if (byLevel.size !== 5) return null;
+  const ordered = ([1, 2, 3, 4, 5] as BennerLevel[]).map((l) => byLevel.get(l)!);
+  return {
+    id: original.id,
+    index: original.index,
+    domainCode: original.domainCode,
+    positionScope: original.positionScope,
+    positionName: original.positionName,
+    scenario,
+    prompt,
+    sourceRef: baseSourceRef,
+    questionKind: "hospital_readiness",
+    strategicTopic: String(
+      item.strategicTopic || original.strategicTopic || "ai_hospital_readiness",
+    ).trim(),
+    options: shuffleOptionsDeterministic(ordered, seedKey),
+    cviAudit: original.cviAudit?.borrowedFromGroup
+      ? { ...original.cviAudit }
+      : undefined,
+  };
 }
 
 /**
@@ -1306,6 +1415,14 @@ export async function rewriteFailedQuestionFromExpertNotes(
     ? `\n- Trọng tâm nghiệp vụ đặc thù của vị trí: ${coreFocusList.join("; ")}`
     : "";
 
+  const isStrategic = isStrategicQuestion(failedQuestion);
+  const strategicKind: StrategicQuestionKind | null = isStrategic
+    ? failedQuestion.questionKind === "career_orientation" ||
+      failedQuestion.questionKind === "hospital_readiness"
+      ? failedQuestion.questionKind
+      : getWeeklyStrategicQuestionKind(weekKey)
+    : null;
+
   let bestQuestion: CompetencyQuestion = failedQuestion;
   let workingQuestion: CompetencyQuestion = failedQuestion;
   let improved = false;
@@ -1327,44 +1444,84 @@ export async function rewriteFailedQuestionFromExpertNotes(
     const sortedOptions = [...workingQuestion.options].sort(
       (a, b) => (a.bennerLevel ?? 0) - (b.bennerLevel ?? 0),
     );
-    const currentOptionsBlock = sortedOptions
-      .map((o, idx) => `  - Bậc ${o.bennerLevel ?? idx + 1}: ${o.text}`)
-      .join("\n");
+    const currentOptionsBlock = isStrategic
+      ? strategicKind === "career_orientation"
+        ? sortedOptions
+            .map((o, idx) => `  - Lộ trình ${o.careerTrack || idx + 1}: ${o.text}`)
+            .join("\n")
+        : sortedOptions
+            .map((o, idx) => `  - Mức sẵn sàng ${o.readinessLevel ?? o.bennerLevel ?? idx + 1}: ${o.text}`)
+            .join("\n")
+      : sortedOptions
+          .map((o, idx) => `  - Bậc ${o.bennerLevel ?? idx + 1}: ${o.text}`)
+          .join("\n");
 
-    const systemPrompt = [
-      "Bạn là biên tập viên chuyên sâu về thiết kế câu hỏi đánh giá năng lực tình huống (SJT) điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner.",
-      "Nhiệm vụ của bạn là VIẾT LẠI câu chữ và 5 phương án trả lời của 1 câu hỏi SJT chưa đạt chuẩn I-CVI.",
-      "NGUYÊN TẮC BẤT DI BẤT DỊCH: PHẢI GIỮ NGUYÊN TÌNH HUỐNG LÕI ĐANG CÓ (cùng bối cảnh, cùng vấn đề thực tế), KHÔNG thay bằng tình huống khác, nhưng sửa triệt để toàn bộ điểm yếu theo ghi chú đánh giá độc lập của Hội đồng 6 chuyên gia và kinh nghiệm soạn thảo câu hỏi SJT.",
-      "Chỉ trả về DUY NHẤT một JSON Array chứa ĐÚNG 1 phần tử câu hỏi hợp lệ, KHÔNG kèm lời giải thích hay markdown.",
-      "",
-      "KINH NGHIỆM SOẠN THẢO CÂU HỎI SJT CHUẨN HÓA:",
-      SJT_CRAFTING_BEST_PRACTICES,
-    ].join("\n");
+    const systemPrompt = isStrategic
+      ? strategicKind === "career_orientation"
+        ? [
+            "Bạn là chuyên gia phát triển nhân lực điều dưỡng.",
+            "Nhiệm vụ của bạn là VIẾT LẠI câu chữ và 5 phương án của 1 câu hỏi ĐỊNH HƯỚNG PHÁT TRIỂN NGHỀ NGHIỆP chưa đạt chuẩn I-CVI hoặc cần gỡ thiên kiến.",
+            "NGUYÊN TẮC BẮT BUỘC: GIỮ NGUYÊN TÌNH HUỐNG LÕI ĐANG CÓ và GIỮ NGUYÊN 5 LỘ TRÌNH NGHỀ NGHIỆP NGANG HÀNG (clinical_specialist, management_coord, education_quality, cross_functional, stable_outpatient). Văn phong tôn trọng, tích cực, cân bằng độ dài (~20–30 từ/phương án), KHÔNG mang tính đúng/sai hay phân bậc cao/thấp.",
+            "Chỉ trả về DUY NHẤT một JSON Array chứa ĐÚNG 1 phần tử hợp lệ, KHÔNG kèm lời giải thích hay markdown.",
+          ].join("\n")
+        : [
+            "Bạn là chuyên gia phát triển nhân lực điều dưỡng.",
+            "Nhiệm vụ của bạn là VIẾT LẠI câu chữ và 5 phương án của 1 câu hỏi MỨC ĐỘ SẴN SÀNG MỞ RỘNG DỊCH VỤ (thang readinessLevel 1..5) chưa đạt chuẩn I-CVI hoặc cần gỡ thiên kiến.",
+            "NGUYÊN TẮC BẮT BUỘC: GIỮ NGUYÊN TÌNH HUỐNG LÕI mở rộng dịch vụ gián tiếp (TUYỆT ĐỐI không hỏi thẳng có sang bệnh viện không), cân bằng độ dài 5 mức độ sẵn sàng (~20–30 từ/phương án), văn phong tôn trọng mọi lựa chọn.",
+            "Chỉ trả về DUY NHẤT một JSON Array chứa ĐÚNG 1 phần tử hợp lệ, KHÔNG kèm lời giải thích hay markdown.",
+          ].join("\n")
+      : [
+          "Bạn là biên tập viên chuyên sâu về thiết kế câu hỏi đánh giá năng lực tình huống (SJT) điều dưỡng ngoại trú theo khung 5 bậc Patricia Benner.",
+          "Nhiệm vụ của bạn là VIẾT LẠI câu chữ và 5 phương án trả lời của 1 câu hỏi SJT chưa đạt chuẩn I-CVI.",
+          "NGUYÊN TẮC BẤT DI BẤT DỊCH: PHẢI GIỮ NGUYÊN TÌNH HUỐNG LÕI ĐANG CÓ (cùng bối cảnh, cùng vấn đề thực tế), KHÔNG thay bằng tình huống khác, nhưng sửa triệt để toàn bộ điểm yếu theo ghi chú đánh giá độc lập của Hội đồng 6 chuyên gia và kinh nghiệm soạn thảo câu hỏi SJT.",
+          "Chỉ trả về DUY NHẤT một JSON Array chứa ĐÚNG 1 phần tử câu hỏi hợp lệ, KHÔNG kèm lời giải thích hay markdown.",
+          "",
+          "KINH NGHIỆM SOẠN THẢO CÂU HỎI SJT CHUẨN HÓA:",
+          SJT_CRAFTING_BEST_PRACTICES,
+        ].join("\n");
 
-    const userPrompt = [
-      isExternalNonBhyt
-        ? "ĐẶC THÙ ĐỐI TƯỢNG ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM: Nhân sự hiện không làm việc tại phòng khám nên không có tình huống vận hành phòng khám; chỉ tập trung đánh giá TƯ DUY điều dưỡng, NĂNG LỰC THÍCH ỨNG và NĂNG LỰC CHUYÊN MÔN CHUYÊN BIỆT (nếu có). TUYỆT ĐỐI không đưa quy trình HIS/BHYT hay mặt bằng nội bộ phòng khám vào câu hỏi."
-        : NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
-      "",
-      `THÔNG TIN CÂU HỎI CẦN VIẾT LẠI (Vòng tinh chỉnh ${attempt}/${maxAttempts}):`,
-      `- Miền năng lực (giữ nguyên): ${workingQuestion.domainCode} (${COMPETENCY_DOMAINS[workingQuestion.domainCode].fullLabel})`,
-      `- Vị trí áp dụng (giữ nguyên): ${workingQuestion.positionName} (phạm vi ${workingQuestion.positionScope}, nhóm chính ${profile.primaryGroup})${coreFocusLine}`,
-      isExternalNonBhyt
-        ? "- LƯU Ý ĐẶC BIỆT: Nhân sự thuộc nhóm Ngoài PK — giữ đúng trọng tâm đánh giá tư duy, năng lực thích ứng và chuyên môn chuyên biệt (nếu có), TUYỆT ĐỐI không đưa quy trình HIS/BHYT nội bộ phòng khám."
-        : "",
-      `- Tình huống gốc (BẮT BUỘC GIỮ NGUYÊN TÌNH HUỐNG LÕI NÀY, chỉ viết lại mạch lạc, sát thực tế và khắc phục lỗi):`,
-      `  "${workingQuestion.scenario}"`,
-      `- Câu hỏi dẫn hiện tại: "${workingQuestion.prompt}"`,
-      `- 5 phương án hiện tại cần cân chỉnh lại câu chữ & độ dài:`,
-      currentOptionsBlock,
-      "",
-      `GHI CHÚ ĐÁNH GIÁ ĐỘC LẬP TỪ HỘI ĐỒNG 6 CHUYÊN GIA (BẮT BUỘC KHẮC PHỤC TRIỆT ĐỂ):`,
-      notesBlock,
-      "",
-      `Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode ("${workingQuestion.domainCode}"), positionScope ("${workingQuestion.positionScope}"), positionName ("${workingQuestion.positionName}"), scenario, prompt, sourceRef, options (đủ 5 phần tử với bennerLevel 1..5 và text ~20–32 từ, không nhắc tên mô hình/thông tư trong text).`,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const userPrompt = isStrategic
+      ? [
+          `THÔNG TIN CÂU HỎI CHIẾN LƯỢC CẦN VIẾT LẠI (Vòng tinh chỉnh ${attempt}/${maxAttempts}):`,
+          `- Loại câu hỏi (BẮT BUỘC GIỮ NGUYÊN): ${strategicKind === "career_orientation" ? "Định hướng phát triển nghề nghiệp (career_orientation)" : "Mức độ sẵn sàng mở rộng dịch vụ (hospital_readiness)"}`,
+          `- Vị trí áp dụng (giữ nguyên): ${workingQuestion.positionName}`,
+          `- Tình huống gốc (GIỮ NGUYÊN TÌNH HUỐNG LÕI NÀY, chỉ viết lại tự nhiên, mạch lạc và khắc phục góp ý):`,
+          `  "${workingQuestion.scenario}"`,
+          `- Câu hỏi dẫn hiện tại: "${workingQuestion.prompt}"`,
+          `- 5 phương án hiện tại cần cân chỉnh câu chữ & độ dài (~20–30 từ):`,
+          currentOptionsBlock,
+          "",
+          `GHI CHÚ ĐÁNH GIÁ ĐỘC LẬP TỪ HỘI ĐỒNG 6 CHUYÊN GIA (BẮT BUỘC KHẮC PHỤC TRIỆT ĐỂ):`,
+          notesBlock,
+          "",
+          strategicKind === "career_orientation"
+            ? `Trả về JSON Array gồm đúng 1 phần tử: { "strategicTopic": "${workingQuestion.strategicTopic || "ai_career_orientation"}", "scenario": "...", "prompt": "...", "options": [ { "careerTrack": "clinical_specialist", "text": "..." }, { "careerTrack": "management_coord", "text": "..." }, { "careerTrack": "education_quality", "text": "..." }, { "careerTrack": "cross_functional", "text": "..." }, { "careerTrack": "stable_outpatient", "text": "..." } ] }.`
+            : `Trả về JSON Array gồm đúng 1 phần tử: { "strategicTopic": "${workingQuestion.strategicTopic || "ai_hospital_readiness"}", "scenario": "...", "prompt": "...", "options": [ { "readinessLevel": 1, "text": "..." }, { "readinessLevel": 2, "text": "..." }, { "readinessLevel": 3, "text": "..." }, { "readinessLevel": 4, "text": "..." }, { "readinessLevel": 5, "text": "..." } ] }.`,
+        ].join("\n")
+      : [
+          isExternalNonBhyt
+            ? "ĐẶC THÙ ĐỐI TƯỢNG ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM: Nhân sự hiện không làm việc tại phòng khám nên không có tình huống vận hành phòng khám; chỉ tập trung đánh giá TƯ DUY điều dưỡng, NĂNG LỰC THÍCH ỨNG và NĂNG LỰC CHUYÊN MÔN CHUYÊN BIỆT (nếu có). TUYỆT ĐỐI không đưa quy trình HIS/BHYT hay mặt bằng nội bộ phòng khám vào câu hỏi."
+            : NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
+          "",
+          `THÔNG TIN CÂU HỎI CẦN VIẾT LẠI (Vòng tinh chỉnh ${attempt}/${maxAttempts}):`,
+          `- Miền năng lực (giữ nguyên): ${workingQuestion.domainCode} (${COMPETENCY_DOMAINS[workingQuestion.domainCode].fullLabel})`,
+          `- Vị trí áp dụng (giữ nguyên): ${workingQuestion.positionName} (phạm vi ${workingQuestion.positionScope}, nhóm chính ${profile.primaryGroup})${coreFocusLine}`,
+          isExternalNonBhyt
+            ? "- LƯU Ý ĐẶC BIỆT: Nhân sự thuộc nhóm Ngoài PK — giữ đúng trọng tâm đánh giá tư duy, năng lực thích ứng và chuyên môn chuyên biệt (nếu có), TUYỆT ĐỐI không đưa quy trình HIS/BHYT nội bộ phòng khám."
+            : "",
+          `- Tình huống gốc (BẮT BUỘC GIỮ NGUYÊN TÌNH HUỐNG LÕI NÀY, chỉ viết lại mạch lạc, sát thực tế và khắc phục lỗi):`,
+          `  "${workingQuestion.scenario}"`,
+          `- Câu hỏi dẫn hiện tại: "${workingQuestion.prompt}"`,
+          `- 5 phương án hiện tại cần cân chỉnh lại câu chữ & độ dài:`,
+          currentOptionsBlock,
+          "",
+          `GHI CHÚ ĐÁNH GIÁ ĐỘC LẬP TỪ HỘI ĐỒNG 6 CHUYÊN GIA (BẮT BUỘC KHẮC PHỤC TRIỆT ĐỂ):`,
+          notesBlock,
+          "",
+          `Trả về JSON Array gồm đúng 1 phần tử với các khóa: domainCode ("${workingQuestion.domainCode}"), positionScope ("${workingQuestion.positionScope}"), positionName ("${workingQuestion.positionName}"), scenario, prompt, sourceRef, options (đủ 5 phần tử với bennerLevel 1..5 và text ~20–32 từ, không nhắc tên mô hình/thông tư trong text).`,
+        ]
+          .filter(Boolean)
+          .join("\n");
 
     const aiRaw = await callShopAIKeyOrLocalQuestionAuthor(
       systemPrompt,
@@ -1382,38 +1539,54 @@ export async function rewriteFailedQuestionFromExpertNotes(
         parsedArr = [singleObj];
       }
     }
-    const normalized = parsedArr
-      ? validateAndNormalizeAIQuestions(
-          parsedArr,
-          `${weekKey}-rw${attempt}`,
-          profile.staffId,
-          workingQuestion.index,
-        )
-      : [];
-    if (normalized.length === 0) {
-      continue;
+
+    let candidate: CompetencyQuestion | null = null;
+    if (isStrategic && strategicKind) {
+      const item = parsedArr?.[0] as Record<string, unknown> | undefined;
+      if (item) {
+        candidate = parseRewrittenStrategicQuestion(
+          item,
+          failedQuestion,
+          strategicKind,
+          `${weekKey}-${profile.staffId}-strat-rw${attempt}`,
+        );
+      }
+    } else {
+      const normalized = parsedArr
+        ? validateAndNormalizeAIQuestions(
+            parsedArr,
+            `${weekKey}-rw${attempt}`,
+            profile.staffId,
+            workingQuestion.index,
+          )
+        : [];
+      if (normalized.length > 0) {
+        const rawRewritten = normalized[0];
+        candidate = {
+          ...rawRewritten,
+          id: failedQuestion.id,
+          index: failedQuestion.index,
+          domainCode: failedQuestion.domainCode,
+          positionScope: failedQuestion.positionScope,
+          positionName: failedQuestion.positionName,
+          sourceRef: rawRewritten.sourceRef || failedQuestion.sourceRef,
+          cviAudit: failedQuestion.cviAudit?.borrowedFromGroup
+            ? {
+                ...failedQuestion.cviAudit,
+              }
+            : undefined,
+        };
+      }
     }
 
-    const rawRewritten = normalized[0];
-    const candidate: CompetencyQuestion = {
-      ...rawRewritten,
-      id: failedQuestion.id,
-      index: failedQuestion.index,
-      domainCode: failedQuestion.domainCode,
-      positionScope: failedQuestion.positionScope,
-      positionName: failedQuestion.positionName,
-      sourceRef: rawRewritten.sourceRef || failedQuestion.sourceRef,
-      cviAudit: failedQuestion.cviAudit?.borrowedFromGroup
-        ? {
-            ...failedQuestion.cviAudit,
-          }
-        : undefined,
-    };
+    if (!candidate) {
+      continue;
+    }
 
     const reaudit = await evaluateQuestionsWith6ExpertCvi([candidate], profile, {
       previousScenarios: options?.previousScenarios,
       weekKey,
-      applyHardRules: true,
+      applyHardRules: !isStrategic,
       transport: options?.transport,
       skipActivityLog: true,
     });
@@ -2615,7 +2788,8 @@ export async function auditAndReplenishExistingSurvey(
     options?.allowBorrowReplenish !== false &&
     !hasMoreAuditOrRetryWork &&
     panelOk &&
-    combinedPassed.length < targetTotal;
+    (combinedPassed.length < targetTotal ||
+      (wantsStrategic && !combinedPassed.some((q) => isStrategicQuestion(q))));
     round++
   ) {
     replenishRoundsUsed = round;
@@ -2674,6 +2848,30 @@ export async function auditAndReplenishExistingSurvey(
         }
       }
       if (isQuestionCviPassed(auditedStrategic) && !isQuestionRedTeamBlocked(auditedStrategic)) {
+        if (combinedPassed.length >= targetTotal) {
+          // Nếu bộ đề đã đủ 25 câu thường nhưng thiếu câu chiến lược (do lỗi mất nhãn trước đây),
+          // thay thế 1 câu thường thuộc miền đang dư nhất bằng câu chiến lược đạt CVI.
+          const domainCounts = new Map<CompetencyDomainCode, number>();
+          for (const item of combinedPassed) {
+            if (!isStrategicQuestion(item)) {
+              domainCounts.set(item.domainCode, (domainCounts.get(item.domainCode) || 0) + 1);
+            }
+          }
+          let removeIdx = -1;
+          let maxCount = -1;
+          for (let idx = combinedPassed.length - 1; idx >= 0; idx--) {
+            const item = combinedPassed[idx];
+            if (isStrategicQuestion(item)) continue;
+            const c = domainCounts.get(item.domainCode) || 0;
+            if (c > maxCount) {
+              maxCount = c;
+              removeIdx = idx;
+            }
+          }
+          if (removeIdx >= 0) {
+            combinedPassed.splice(removeIdx, 1);
+          }
+        }
         combinedPassed.push(auditedStrategic);
         replenishedCount++;
       } else if (isQuestionExhaustedFailed(auditedStrategic, rewriteAttempts)) {
@@ -3381,6 +3579,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
     scenario: string;
     chosenOptionText: string;
   }>;
+  skipProfile?: SurveySkipProfile | null;
   existingOpinions?: IndividualExpertOpinion[];
   skipAuditLog?: boolean;
   skipDisagreementAI?: boolean;
@@ -3398,6 +3597,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
     answeredCount,
     totalQuestions,
     rawEvidence,
+    skipProfile,
     existingOpinions = [],
     skipAuditLog = false,
     skipDisagreementAI = false,
@@ -3408,6 +3608,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
   const effectiveWeekKey = weekKey || nowIso.slice(0, 10);
   const subjectCode = staffId ? createBlindSubjectCode(staffId, "HS") : "HS-ANON";
   const hasRawEvidence = Array.isArray(rawEvidence) && rawEvidence.length > 0;
+  const skipSummaryBlock = buildSkipSummaryForExpertPrompt(skipProfile);
 
   // Gửi đầy đủ 100% bằng chứng hành vi thô (tất cả 25/25 câu, không cắt bỏ 9 câu cuối)
   const rawPromptBody = hasRawEvidence
@@ -3422,6 +3623,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
           (ev, idx) =>
             `  [${idx + 1}] (${ev.positionName} | ${ev.domain}) Tình huống: ${ev.scenario.slice(0, 260)} => Lựa chọn: ${ev.chosenOptionText.slice(0, 260)}`,
         ),
+        ...(skipSummaryBlock ? ["", skipSummaryBlock] : []),
         "",
         "Hãy đánh giá HOÀN TOÀN ĐỘC LẬP theo đúng chuẩn Evidence-First từ toàn bộ bằng chứng thô trên, tuyệt đối không làm tròn điểm để tạo đồng thuận.",
       ].join("\n")
@@ -3433,6 +3635,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
         `- Số kỳ quan sát: ${completedWeeksCount}${answeredCount && totalQuestions ? ` (kỳ hiện tại có ${answeredCount}/${totalQuestions} mẫu phản hồi)` : ""}`,
         `- Phân bố chỉ số quan sát 6 miền kỳ hiện tại (thang 1.0-5.0, chưa gán nhãn kết luận): ${JSON.stringify(currentRadar)}`,
         `- Phân bố kỳ trước (đối chiếu chuỗi thời gian): ${prevRadar ? JSON.stringify(prevRadar) : "Chưa có dữ liệu kỳ trước"}`,
+        ...(skipSummaryBlock ? ["", skipSummaryBlock] : []),
         "",
         "Hãy đánh giá HOÀN TOÀN ĐỘC LẬP theo đúng chuẩn Evidence-First, chỉ rõ giới hạn dữ liệu nếu chưa có bản ghi tình huống thô.",
       ].join("\n");
@@ -3862,8 +4065,11 @@ export async function generateLongitudinalNarrativeWithAI(params: {
     scenario: string;
     chosenOptionText: string;
   }>;
+  skipProfile?: SurveySkipProfile | null;
   existingOpinions?: IndividualExpertOpinion[];
   skipAuditLog?: boolean;
+  /** Khi true, Route Handler tự chạy Hội đồng 6 Chuyên gia ở nền qua Next.js `after()` để không chặn response */
+  deferExpertPanel?: boolean;
 }): Promise<{
   aiNarrativeNurse: string;
   aiInsightManager: string;
@@ -3961,7 +4167,7 @@ export async function generateLongitudinalNarrativeWithAI(params: {
 
   const [aiRaw, panelReport] = await Promise.all([
     callLocalTier1AI(systemPrompt, userPrompt, "gemma4", 15000),
-    isCompleted100Percent
+    isCompleted100Percent && !params.deferExpertPanel
       ? evaluateCompetencyWith6ExpertPanel(params)
       : Promise.resolve(null),
   ]);

@@ -295,6 +295,11 @@ async function main() {
             snapshot.surveys,
             participant.id,
             weekKey,
+            {
+              responses: snapshot.responses,
+              skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+              excludedBankScenarios: snapshot.excludedBankScenarios,
+            },
           );
 
           if (readOnlyQuestions) {

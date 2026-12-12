@@ -38,6 +38,11 @@ import {
 } from "@/lib/competency-practical-lessons";
 import { evaluateCompetencyWith6ExpertPanel } from "@/lib/competency-ai";
 import {
+  aggregateFlaggedSkippedQuestions,
+  classifySurveySkips,
+  MIN_COMPLETION_RATIO_FOR_TEAM_AVG,
+} from "@/lib/competency-skip-analytics";
+import {
   assertBlindingClean,
   buildEvidenceFirstSystemPrompt,
   buildPeriodicExpertGovernanceReport,
@@ -243,6 +248,8 @@ export interface BuildWeeklyReportsInput {
   crossTrainingTargets: Record<string, StaffOrientationConfig>;
   anonymousFeedbacks: Array<{ text: string; createdAt: string }>;
   individualExpertEvaluations?: Record<string, IndividualExpertPanelReport>;
+  skipMetaBySurveyKey?: Record<string, Record<number, import("@/lib/types").QuestionSkipMeta>>;
+  excludedBankScenarios?: import("@/lib/types").ExcludedBankScenarioItem[];
   now?: Date;
 }
 
@@ -331,10 +338,23 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     const participatedCount = uniqueStaff.size;
     const participationRate =
       totalTargetStaff > 0 ? Math.min(100, Math.round((participatedCount / totalTargetStaff) * 100)) : 0;
-    const benners = wkSummaries
+
+    // Lọc nhiễu thống kê tập thể: chỉ đưa vào trung bình/trung vị tập thể khi đạt >= 50% số câu hỏi
+    const eligibleWkSummaries = wkSummaries.filter((sm) => {
+      const sv = realSurveys.find((s) => s.staffId === sm.staffId && s.weekKey === wk);
+      if (!sv || !Array.isArray(sv.questions) || sv.questions.length === 0) return true;
+      const svResps = input.responses.filter(
+        (r) => r.staffId === sm.staffId && r.weekKey === wk,
+      );
+      if (svResps.length === 0) return true;
+      const answered = new Set(svResps.map((r) => r.questionIndex)).size;
+      return answered / sv.questions.length >= MIN_COMPLETION_RATIO_FOR_TEAM_AVG;
+    });
+
+    const benners = eligibleWkSummaries
       .map((sm) => averageRadar(sm.radar))
       .filter((v): v is number => v !== null);
-    const avgRadar = computeAvgRadar(wkSummaries.map((sm) => sm.radar));
+    const avgRadar = computeAvgRadar(eligibleWkSummaries.map((sm) => sm.radar));
 
     return {
       weekKey: wk,
@@ -368,6 +388,18 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     );
     const answeredCount = new Set(thisWeekResponses.map((r) => r.questionIndex)).size;
     const totalQuestions = thisWeekSurvey?.questions?.length || 25;
+    const thisWeekSkipMeta =
+      input.skipMetaBySurveyKey?.[`${targetWeekKey}::${member.staffId}`] || null;
+    const skipProfile =
+      thisWeekSurvey && (answeredCount > 0 || (thisWeekSkipMeta && Object.keys(thisWeekSkipMeta).length > 0))
+        ? classifySurveySkips(thisWeekSurvey, thisWeekResponses, thisWeekSkipMeta)
+        : null;
+    const skipReasonSummary: Partial<Record<import("@/lib/types").SkipReasonCode, number>> | undefined =
+      skipProfile
+        ? Object.fromEntries(
+            Object.entries(skipProfile.reasonCounts).filter(([, count]) => count > 0),
+          )
+        : undefined;
 
     let statusThisWeek: "completed" | "in_progress" | "not_started" = "not_started";
     if (thisWeekSummary || thisWeekSurvey?.status === "completed") {
@@ -498,6 +530,14 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       statusThisWeek,
       answeredCount,
       totalQuestions,
+      confidenceLevel: skipProfile?.confidenceLevel,
+      eligibleForTeamAverage: skipProfile ? skipProfile.eligibleForTeamAverage : statusThisWeek === "completed",
+      dropOffSkipCount: skipProfile?.dropOffCount ?? 0,
+      selectiveSkipCount: skipProfile?.selectiveSkipCount ?? 0,
+      skipReasonSummary:
+        skipReasonSummary && Object.keys(skipReasonSummary).length > 0
+          ? skipReasonSummary
+          : undefined,
       completedWeeksTotal: memberSummaries.length,
       currentBennerLevel,
       prevBennerLevel,
@@ -539,13 +579,14 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
   const positionGroupSummary: WeeklyOwnerPositionGroupSummary[] = Array.from(posGroups.entries())
     .map(([positionName, items]) => {
       const participated = items.filter((i) => i.statusThisWeek !== "not_started");
-      const benners = items
+      const eligibleItems = items.filter((i) => i.eligibleForTeamAverage !== false);
+      const benners = eligibleItems
         .map((i) => i.currentBennerLevel)
         .filter((v): v is number => v !== null);
-      const deltas = items
+      const deltas = eligibleItems
         .map((i) => i.deltaFromPrev)
         .filter((v): v is number => v !== null);
-      const radars = items
+      const radars = eligibleItems
         .map((i) => i.radar)
         .filter((r): r is CompetencyRadarScores => r !== null);
       const avgRadar = computeAvgRadar(radars);
@@ -849,6 +890,23 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     executiveNarrative,
     nextWeekPriorities,
     projectWideDisagreementInsights,
+    flaggedSkippedQuestions: aggregateFlaggedSkippedQuestions({
+      surveys: realSurveys,
+      responses: input.responses,
+      skipMetaBySurveyKey: input.skipMetaBySurveyKey,
+      excludedScenarioKeys: (input.excludedBankScenarios || []).map((e) => e.scenarioKey),
+      weekKeys: sortedWeeks.slice(-4),
+    }),
+    skipOverview: {
+      totalSelectiveSkips: staffProgress.reduce((sum, s) => sum + (s.selectiveSkipCount ?? 0), 0),
+      totalDropOffSkips: staffProgress.reduce((sum, s) => sum + (s.dropOffSkipCount ?? 0), 0),
+      lowConfidenceStaffCount: staffProgress.filter(
+        (s) => s.statusThisWeek !== "not_started" && s.confidenceLevel === "low",
+      ).length,
+      excludedFromTeamAvgCount: staffProgress.filter(
+        (s) => s.statusThisWeek !== "not_started" && s.eligibleForTeamAverage === false,
+      ).length,
+    },
   };
 
   const teamReport: WeeklyTeamEvaluationReport = {
@@ -1687,6 +1745,8 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
         .filter((x): x is NonNullable<typeof x> => x !== null);
 
       try {
+        const svSkipMeta = snapshot.getSurveySkipMeta(targetWeekKey, sv.staffId);
+        const svSkipProfile = classifySurveySkips(sv, svResps, svSkipMeta);
         const panelRes = await evaluateCompetencyWith6ExpertPanel({
           staffName: member?.name || extMember?.name || sv.staffName,
           staffId: sv.staffId,
@@ -1701,6 +1761,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
           answeredCount: rawEvidence.length,
           totalQuestions: sv.questions.length,
           rawEvidence,
+          skipProfile: svSkipProfile,
           existingOpinions: existingEval?.opinions || [],
         });
         const fullReport = panelRes?.fullReport;
@@ -1743,6 +1804,8 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
     crossTrainingTargets,
     anonymousFeedbacks,
     individualExpertEvaluations,
+    skipMetaBySurveyKey: snapshot.skipMetaBySurveyKey,
+    excludedBankScenarios: snapshot.excludedBankScenarios,
   });
 
   // Làm giàu phần nhận định bằng AI Tầng 1 Local (0đ), có fallback rule-based an toàn
