@@ -178,6 +178,27 @@ export interface StaffPositionMatrix {
     group: PositionGroupKey;
     bennerLevel?: number;
   }>;
+  /** [QWEN3] Vị trí mới màu Tím do Tổ Thẩm định gợi ý tự động thêm (tối đa 2 vị trí/người) */
+  autoSuggestedTargets?: Array<{
+    positionId: string;
+    positionName: string;
+    group: PositionGroupKey;
+    bennerLevel?: number;
+  }>;
+  /** [QWEN3] Khi true: 100% câu hỏi khảo sát tuần xoay quanh đúng các vị trí đã chọn (không sinh cho vị trí chính nếu không tích chọn) */
+  selectedPositionsStrict?: boolean;
+  /** [QWEN3] Kế hoạch phân bổ tỉ trọng câu hỏi động theo màu trạng thái (Xanh/Cam/Đỏ/Tím) */
+  dynamicPositionPlan?: Array<{
+    positionId: string;
+    positionName: string;
+    group: PositionGroupKey;
+    questionCount: number;
+    color: "green" | "orange" | "red" | "purple" | "neutral";
+    isLongTermTarget: boolean;
+    isAutoSuggested: boolean;
+    focusDepth: "deep_sustainability" | "exploratory_verify" | "red_recheck" | "balanced";
+    bennerLevel?: number;
+  }>;
   /** [QWEN3] Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
   cskhFocus?: boolean;
   /** [QWEN3] Bật định hướng mảng BHYT (chuyên môn & phối hợp phòng ngừa/xử lý xuất toán) - mặc định bật cho điều dưỡng nội bộ */

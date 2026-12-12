@@ -38,11 +38,18 @@ import {
   synthesizePracticalLessonsFromExpertEvaluations,
 } from "@/lib/competency-practical-lessons";
 import {
-  consultStaffOrientationWithExpertPanel,
   evaluateCompetencyWith6ExpertPanel,
   regenerateSingleQuestionWithAI,
   rewriteQuestionForRedTeamBias,
 } from "@/lib/competency-ai";
+import {
+  evaluatePositionFitStatuses,
+  mergeAutoSuggestedTargets,
+} from "@/lib/competency-orientation";
+import {
+  extractAutoSuggestedTargetItems,
+  runOwnerStrategicAdvisoryPanel,
+} from "@/lib/competency-owner-advisory-panel";
 import {
   computeStaffParticipation,
   summarizeTeamParticipation,
@@ -230,6 +237,16 @@ export async function GET(request: Request) {
         orientationMode: ct?.mode || "explore",
         adaptabilityTargets: ct?.adaptabilityTargets || [],
         sustainabilityTargets: ct?.sustainabilityTargets || [],
+        autoSuggestedTargets: ct?.autoSuggestedTargets || [],
+        dismissedSuggestedIds: ct?.dismissedSuggestedIds || [],
+        retainedRedPositionIds: ct?.retainedRedPositionIds || [],
+        positionFitStatuses: evaluatePositionFitStatuses({
+          allPositions: appData.positions,
+          orientation: ct || null,
+          primaryPositionName: profile.primaryPositionName,
+          surveys: store.surveys.filter((sv) => sv.staffId === member.id),
+          responses: store.responses.filter((r) => r.staffId === member.id),
+        }),
         cskhFocus: Boolean(ct?.cskhFocus),
         bhytFocus: ct ? ct.bhytFocus : true,
         expertConsultation: expertConsultations[member.id] || null,
@@ -472,6 +489,9 @@ export async function POST(request: Request) {
       | "save_project_direction"
       | "save_cross_training"
       | "consult_staff_orientation"
+      | "adopt_long_term_target"
+      | "dismiss_suggested_target"
+      | "resolve_red_position"
       | "upsert_external_subscriber"
       | "synthesize_practical_lessons"
       | "update_practical_lesson"
@@ -662,6 +682,13 @@ export async function POST(request: Request) {
           : undefined;
       const adaptabilityTargets = parseTargetList(body?.adaptabilityTargets);
       const sustainabilityTargets = parseTargetList(body?.sustainabilityTargets);
+      const autoSuggestedTargets = parseTargetList(body?.autoSuggestedTargets);
+      const dismissedSuggestedIds = Array.isArray(body?.dismissedSuggestedIds)
+        ? body.dismissedSuggestedIds.map((x: unknown) => String(x || "").trim()).filter(Boolean)
+        : undefined;
+      const retainedRedPositionIds = Array.isArray(body?.retainedRedPositionIds)
+        ? body.retainedRedPositionIds.map((x: unknown) => String(x || "").trim()).filter(Boolean)
+        : undefined;
       const targets = parseTargetList(body?.targets);
       const mode =
         body?.mode === "explore" || body?.mode === "specialize"
@@ -676,6 +703,9 @@ export async function POST(request: Request) {
       const updated = await saveStaffOrientation(staffId, {
         adaptabilityTargets,
         sustainabilityTargets,
+        autoSuggestedTargets,
+        dismissedSuggestedIds,
+        retainedRedPositionIds,
         targets,
         mode,
         cskhFocus,
@@ -686,6 +716,138 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         staffId,
+        orientation: updated[staffId] || null,
+      });
+    }
+
+    if (action === "adopt_long_term_target") {
+      const staffId = String(body?.staffId || "").trim();
+      const positionId = String(body?.positionId || "").trim();
+      const positionName = String(body?.positionName || "").trim();
+      if (!staffId || !positionId || !positionName) {
+        return NextResponse.json(
+          { ok: false, error: "Thiếu staffId, positionId hoặc positionName." },
+          { status: 400 },
+        );
+      }
+      const currentMap = await getCrossTrainingTargets();
+      const existing = currentMap[staffId] || null;
+      const nextSust = [
+        ...(existing?.sustainabilityTargets || []).filter((t) => t.positionId !== positionId),
+        { positionId, positionName },
+      ];
+      const nextAuto = (existing?.autoSuggestedTargets || []).filter(
+        (t) => t.positionId !== positionId,
+      );
+      const nextDismissed = (existing?.dismissedSuggestedIds || []).filter(
+        (id) => id !== positionId,
+      );
+      const updated = await saveStaffOrientation(staffId, {
+        adaptabilityTargets: existing?.adaptabilityTargets || [],
+        sustainabilityTargets: nextSust,
+        autoSuggestedTargets: nextAuto,
+        dismissedSuggestedIds: nextDismissed,
+        retainedRedPositionIds: existing?.retainedRedPositionIds || [],
+        cskhFocus: existing?.cskhFocus,
+        bhytFocus: existing?.bhytFocus,
+      });
+      return NextResponse.json({
+        ok: true,
+        staffId,
+        orientation: updated[staffId] || null,
+      });
+    }
+
+    if (action === "dismiss_suggested_target") {
+      const staffId = String(body?.staffId || "").trim();
+      const positionId = String(body?.positionId || "").trim();
+      if (!staffId || !positionId) {
+        return NextResponse.json(
+          { ok: false, error: "Thiếu staffId hoặc positionId." },
+          { status: 400 },
+        );
+      }
+      const currentMap = await getCrossTrainingTargets();
+      const existing = currentMap[staffId] || null;
+      const nextAuto = (existing?.autoSuggestedTargets || []).filter(
+        (t) => t.positionId !== positionId,
+      );
+      const nextDismissed = Array.from(
+        new Set([...(existing?.dismissedSuggestedIds || []), positionId]),
+      );
+      const updated = await saveStaffOrientation(staffId, {
+        adaptabilityTargets: existing?.adaptabilityTargets || [],
+        sustainabilityTargets: existing?.sustainabilityTargets || [],
+        autoSuggestedTargets: nextAuto,
+        dismissedSuggestedIds: nextDismissed,
+        retainedRedPositionIds: existing?.retainedRedPositionIds || [],
+        cskhFocus: existing?.cskhFocus,
+        bhytFocus: existing?.bhytFocus,
+      });
+      return NextResponse.json({
+        ok: true,
+        staffId,
+        orientation: updated[staffId] || null,
+      });
+    }
+
+    if (action === "resolve_red_position") {
+      const staffId = String(body?.staffId || "").trim();
+      const positionId = String(body?.positionId || "").trim();
+      const decision = body?.decision === "unselect" ? "unselect" : "retain";
+      if (!staffId || !positionId) {
+        return NextResponse.json(
+          { ok: false, error: "Thiếu staffId hoặc positionId." },
+          { status: 400 },
+        );
+      }
+      const currentMap = await getCrossTrainingTargets();
+      const existing = currentMap[staffId] || null;
+      if (decision === "unselect") {
+        const nextAdapt = (existing?.adaptabilityTargets || []).filter(
+          (t) => t.positionId !== positionId,
+        );
+        const nextSust = (existing?.sustainabilityTargets || []).filter(
+          (t) => t.positionId !== positionId,
+        );
+        const nextAuto = (existing?.autoSuggestedTargets || []).filter(
+          (t) => t.positionId !== positionId,
+        );
+        const nextRetained = (existing?.retainedRedPositionIds || []).filter(
+          (id) => id !== positionId,
+        );
+        const updated = await saveStaffOrientation(staffId, {
+          adaptabilityTargets: nextAdapt,
+          sustainabilityTargets: nextSust,
+          autoSuggestedTargets: nextAuto,
+          dismissedSuggestedIds: existing?.dismissedSuggestedIds || [],
+          retainedRedPositionIds: nextRetained,
+          cskhFocus: existing?.cskhFocus,
+          bhytFocus: existing?.bhytFocus,
+        });
+        return NextResponse.json({
+          ok: true,
+          staffId,
+          decision,
+          orientation: updated[staffId] || null,
+        });
+      }
+      const nextRetained = Array.from(
+        new Set([...(existing?.retainedRedPositionIds || []), positionId]),
+      );
+      const updated = await saveStaffOrientation(staffId, {
+        adaptabilityTargets: existing?.adaptabilityTargets || [],
+        sustainabilityTargets: existing?.sustainabilityTargets || [],
+        autoSuggestedTargets: existing?.autoSuggestedTargets || [],
+        dismissedSuggestedIds: existing?.dismissedSuggestedIds || [],
+        retainedRedPositionIds: nextRetained,
+        cskhFocus: existing?.cskhFocus,
+        bhytFocus: existing?.bhytFocus,
+      });
+      return NextResponse.json({
+        ok: true,
+        staffId,
+        decision,
         orientation: updated[staffId] || null,
       });
     }
@@ -714,7 +876,7 @@ export async function POST(request: Request) {
       const primaryPositionName = primaryProfile.primaryPositionName;
       const isExternalNoInternalBhyt = isExternalWithoutInternalBhyt(primaryProfile.primaryGroup);
       const staffName = member ? member.name : extMember!.name;
-      const ct = crossTrainingTargets[staffId];
+      const ct = crossTrainingTargets[staffId] || null;
 
       const summaries = store.summaries
         .filter((sm) => isRealCompetencySummaryRow(sm) && sm.staffId === staffId)
@@ -722,15 +884,14 @@ export async function POST(request: Request) {
       const surveys = store.surveys.filter((sv) => sv.staffId === staffId);
       const responses = store.responses.filter((r) => r.staffId === staffId);
 
-      const consultation = await consultStaffOrientationWithExpertPanel({
+      // Chạy Tổ Thẩm định Chuyên môn 3 chuyên gia chiến lược (tách biệt hoàn toàn 6 chuyên gia CVI)
+      const consultation = await runOwnerStrategicAdvisoryPanel({
         staffId,
         staffName,
         primaryPositionName,
         weekKey: summaries[0]?.weekKey || surveys[0]?.weekKey,
-        adaptabilityTargets: ct?.adaptabilityTargets || [],
-        sustainabilityTargets: ct?.sustainabilityTargets || [],
-        orientationTargets: ct?.targets || [],
-        orientationMode: ct?.mode || "explore",
+        allPositions: member ? appData.positions : [],
+        orientation: ct,
         cskhFocus: Boolean(ct?.cskhFocus),
         bhytFocus: isExternalNoInternalBhyt ? false : (ct ? ct.bhytFocus : true),
         summaries,
@@ -740,7 +901,43 @@ export async function POST(request: Request) {
       });
 
       await saveExpertOrientationConsultation(staffId, consultation);
-      return NextResponse.json({ ok: true, consultation });
+
+      // Tự động gắn tối đa 1-2 vị trí gợi ý mới (màu Tím) vào cấu hình định hướng nhân sự nội bộ
+      let updatedOrientation = ct;
+      if (member) {
+        const autoSuggestedItems = extractAutoSuggestedTargetItems(consultation);
+        if (autoSuggestedItems.length > 0) {
+          const merged = mergeAutoSuggestedTargets(ct, autoSuggestedItems, 2);
+          if (merged) {
+            const updatedMap = await saveStaffOrientation(staffId, {
+              adaptabilityTargets: merged.adaptabilityTargets,
+              sustainabilityTargets: merged.sustainabilityTargets,
+              autoSuggestedTargets: merged.autoSuggestedTargets,
+              dismissedSuggestedIds: merged.dismissedSuggestedIds,
+              retainedRedPositionIds: merged.retainedRedPositionIds,
+              cskhFocus: merged.cskhFocus,
+              bhytFocus: merged.bhytFocus,
+            });
+            updatedOrientation = updatedMap[staffId] || merged;
+            // Cập nhật lại positionFitStatuses sau khi đã gắn Tím để UI hiển thị đồng bộ ngay
+            consultation.positionFitStatuses = evaluatePositionFitStatuses({
+              allPositions: appData.positions,
+              orientation: updatedOrientation,
+              primaryPositionName,
+              surveys,
+              responses,
+            });
+            await saveExpertOrientationConsultation(staffId, consultation);
+          }
+        }
+      }
+
+      return NextResponse.json({
+        ok: true,
+        consultation,
+        orientation: updatedOrientation,
+        positionFitStatuses: consultation.positionFitStatuses || [],
+      });
     }
 
     if (action === "upsert_external_subscriber") {

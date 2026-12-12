@@ -88,6 +88,24 @@ interface StaffReport {
   crossTrainingTargetPositionName?: string;
   adaptabilityTargets?: Array<{ positionId: string; positionName: string }>;
   sustainabilityTargets?: Array<{ positionId: string; positionName: string }>;
+  autoSuggestedTargets?: Array<{ positionId: string; positionName: string }>;
+  dismissedSuggestedIds?: string[];
+  retainedRedPositionIds?: string[];
+  positionFitStatuses?: Array<{
+    positionId: string;
+    positionName: string;
+    color: "green" | "orange" | "red" | "purple" | "neutral";
+    avgScore: number;
+    sampleCount: number;
+    surveyRounds: number;
+    trendDelta: number;
+    isLongTermTarget: boolean;
+    isAdaptabilityTarget: boolean;
+    isAutoSuggested: boolean;
+    retainedDespiteRed: boolean;
+    suggestUnselect: boolean;
+    reason: string;
+  }>;
   orientationTargets?: Array<{ positionId: string; positionName: string }>;
   orientationMode?: "explore" | "specialize";
   cskhFocus?: boolean;
@@ -97,6 +115,49 @@ interface StaffReport {
     staffName: string;
     generatedAt: string;
     generatedBy: "qwen3-local" | "rule-based-fallback";
+    advisoryPanelType?: "owner_strategic_advisory_3_experts" | "legacy_6_expert_panel";
+    panelMembers?: Array<{
+      expertId: string;
+      expertRole: string;
+      summary: string;
+      recommendedLongTermTrack: string;
+      suggestedPositionNames: string[];
+      unselectWarnings: string[];
+      advice: string[];
+    }>;
+    positionFitStatuses?: Array<{
+      positionId: string;
+      positionName: string;
+      color: "green" | "orange" | "red" | "purple" | "neutral";
+      avgScore: number;
+      sampleCount: number;
+      surveyRounds: number;
+      trendDelta: number;
+      isLongTermTarget: boolean;
+      isAdaptabilityTarget: boolean;
+      isAutoSuggested: boolean;
+      retainedDespiteRed: boolean;
+      suggestUnselect: boolean;
+      reason: string;
+    }>;
+    autoSuggestedPositions?: Array<{
+      positionId: string;
+      positionName: string;
+      reason: string;
+      confidence: number;
+      suggestedAt?: string;
+    }>;
+    recommendedLongTermTargets?: Array<{
+      positionId: string;
+      positionName: string;
+      reason: string;
+    }>;
+    unselectRecommendations?: Array<{
+      positionId: string;
+      positionName: string;
+      reason: string;
+      roundsWithoutImprovement: number;
+    }>;
     summary: string;
     aptitudes: string[];
     positionComparisons: Array<{
@@ -831,12 +892,106 @@ export function ManagerCompetencyDashboard() {
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Không thể chạy tham vấn chuyên gia.");
       }
-      setToast("Đã cập nhật bản Tham vấn Hội đồng Chuyên gia (100% AI Nội viện).");
+      setToast("Đã cập nhật tham vấn Tổ Thẩm định Chuyên môn (3 Chuyên gia Chiến lược — AI Nội viện 0đ).");
       await loadAdminData();
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Có lỗi khi chạy tham vấn chuyên gia.");
     } finally {
       setConsultingStaffId(null);
+    }
+  }
+
+  async function handleAdoptLongTermTarget(
+    staffId: string,
+    positionId: string,
+    positionName: string,
+  ) {
+    try {
+      setSavingCrossTrain(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "adopt_long_term_target",
+          staffId,
+          positionId,
+          positionName,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể đặt vị trí mục tiêu lâu dài.");
+      }
+      setToast(`Đã đặt "${positionName}" làm Vị trí Mục tiêu lâu dài.`);
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi đặt vị trí mục tiêu lâu dài.");
+    } finally {
+      setSavingCrossTrain(false);
+    }
+  }
+
+  async function handleDismissSuggestedTarget(
+    staffId: string,
+    positionId: string,
+    positionName: string,
+  ) {
+    try {
+      setSavingCrossTrain(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "dismiss_suggested_target",
+          staffId,
+          positionId,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể gỡ vị trí gợi ý.");
+      }
+      setToast(`Đã bỏ chọn vị trí gợi ý "${positionName}" (sẽ không tự thêm lại).`);
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi gỡ vị trí gợi ý.");
+    } finally {
+      setSavingCrossTrain(false);
+    }
+  }
+
+  async function handleResolveRedPosition(
+    staffId: string,
+    positionId: string,
+    positionName: string,
+    decision: "unselect" | "retain",
+  ) {
+    try {
+      setSavingCrossTrain(true);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "resolve_red_position",
+          staffId,
+          positionId,
+          decision,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể cập nhật quyết định vị trí cảnh báo Đỏ.");
+      }
+      setToast(
+        decision === "unselect"
+          ? `Đã chủ động bỏ chọn vị trí không phù hợp "${positionName}".`
+          : `Đã giữ chọn "${positionName}" — hệ thống tiếp tục phân tích 2–3 câu/kỳ.`,
+      );
+      await loadAdminData();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Có lỗi khi xử lý vị trí cảnh báo.");
+    } finally {
+      setSavingCrossTrain(false);
     }
   }
 
@@ -2399,30 +2554,153 @@ export function ManagerCompetencyDashboard() {
                     .trim()
                     .toLowerCase();
 
+                  const fitList =
+                    activeStaff.positionFitStatuses && activeStaff.positionFitStatuses.length > 0
+                      ? activeStaff.positionFitStatuses
+                      : activeStaff.expertConsultation?.positionFitStatuses || [];
+                  const fitByPosId = new Map(fitList.map((f) => [f.positionId, f]));
+                  const autoSuggestedList = activeStaff.autoSuggestedTargets || [];
+                  const redAlertPositions = fitList.filter(
+                    (f) =>
+                      f.color === "red" &&
+                      (currentAdaptability.some((t) => t.positionId === f.positionId) ||
+                        currentSustainability.some((t) => t.positionId === f.positionId) ||
+                        autoSuggestedList.some((t) => t.positionId === f.positionId)),
+                  );
+
+                  const getSelectedChipClass = (
+                    color: "green" | "orange" | "red" | "purple" | "neutral" | undefined,
+                    defaultSelectedClass: string,
+                  ) => {
+                    if (color === "green")
+                      return "bg-emerald-600 text-white border-emerald-600 shadow-sm";
+                    if (color === "orange")
+                      return "bg-amber-500 text-white border-amber-500 shadow-sm";
+                    if (color === "red")
+                      return "bg-rose-600 text-white border-rose-600 shadow-sm";
+                    if (color === "purple")
+                      return "bg-purple-600 text-white border-purple-600 shadow-sm";
+                    return defaultSelectedClass;
+                  };
+
+                  const getUnselectedRingClass = (
+                    color: "green" | "orange" | "red" | "purple" | "neutral" | undefined,
+                    defaultClass: string,
+                  ) => {
+                    if (color === "green")
+                      return "bg-emerald-50/70 text-emerald-800 border-emerald-300 hover:bg-emerald-100/80";
+                    if (color === "orange")
+                      return "bg-amber-50/70 text-amber-800 border-amber-300 hover:bg-amber-100/80";
+                    if (color === "red")
+                      return "bg-rose-50/70 text-rose-800 border-rose-300 hover:bg-rose-100/80";
+                    if (color === "purple")
+                      return "bg-purple-50/80 text-purple-800 border-purple-300 hover:bg-purple-100/80";
+                    return defaultClass;
+                  };
+
                   return (
                     <div className="rounded-2xl bg-gradient-to-br from-teal-50/60 via-white to-indigo-50/50 border border-teal-100 p-3.5 sm:p-4 space-y-3">
-                      <div>
+                      <div className="space-y-1.5">
                         <p className="text-xs font-bold text-slate-900">
-                          Định hướng đánh giá (2 mảng độc lập) &amp; Mảng trọng tâm
+                          Định hướng vị trí khảo sát (100% câu hỏi xoay quanh các vị trí đã chọn) &amp; Mục tiêu lâu dài
                         </p>
-                        <p className="text-[11px] text-slate-600 mt-0.5">
-                          Có thể chọn riêng từng mảng hoặc bật đồng thời cả 2 mảng trên cùng một nhân sự; chọn nhiều mục rồi bấm <strong>Lưu định hướng</strong> 1 lần (không tải lại trang).
+                        <p className="text-[11px] text-slate-600">
+                          Hệ thống tự focus dần tỉ trọng câu hỏi vào các vị trí phù hợp theo thời gian. Nếu chưa chọn vị trí nào, hệ thống tạm dùng vị trí hiện tại ({activeStaff.primaryPositionName}).
                         </p>
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] font-semibold">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Xanh: Phù hợp
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">
+                            <span className="h-2 w-2 rounded-full bg-amber-500" /> Cam: Chưa cải thiện
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-rose-800">
+                            <span className="h-2 w-2 rounded-full bg-rose-500" /> Đỏ: Không phù hợp (Gợi ý bỏ)
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-purple-800">
+                            <span className="h-2 w-2 rounded-full bg-purple-500" /> Tím: Mới gợi ý tự động thêm
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Khối 1: Mảng Đánh giá đa vị trí (Tính thích ứng) */}
+                      {/* Cảnh báo Cam -> Đỏ cho vị trí mong muốn chủ quan không cải thiện sau >= 3 đợt */}
+                      {redAlertPositions.length > 0 && (
+                        <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 space-y-2">
+                          <p className="text-xs font-bold text-rose-900">
+                            ⚠️ Cảnh báo vị trí không cải thiện (Cam → Đỏ) — Gợi ý Chủ dự án xem xét bỏ chọn
+                          </p>
+                          <div className="space-y-2">
+                            {redAlertPositions.map((rp) => (
+                              <div
+                                key={`red-alert-${rp.positionId}`}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/90 border border-rose-200/80 px-2.5 py-2"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-bold text-rose-900">
+                                    {rp.positionName}
+                                    {rp.isLongTermTarget ? " (Mục tiêu lâu dài)" : ""} — TB{" "}
+                                    {rp.avgScore.toFixed(2)}/5 ({rp.surveyRounds} đợt)
+                                  </p>
+                                  <p className="text-[11px] text-rose-700/90 mt-0.5">{rp.reason}</p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={savingCrossTrain}
+                                    onClick={() =>
+                                      handleResolveRedPosition(
+                                        activeStaff.staffId,
+                                        rp.positionId,
+                                        rp.positionName,
+                                        "unselect",
+                                      )
+                                    }
+                                    className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                                  >
+                                    Bỏ chọn vị trí này
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={savingCrossTrain}
+                                    onClick={() =>
+                                      handleResolveRedPosition(
+                                        activeStaff.staffId,
+                                        rp.positionId,
+                                        rp.positionName,
+                                        "retain",
+                                      )
+                                    }
+                                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                      rp.retainedDespiteRed
+                                        ? "bg-amber-100 text-amber-900 border-amber-300"
+                                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                                    }`}
+                                  >
+                                    {rp.retainedDespiteRed
+                                      ? "✓ Đang giữ để tiếp tục phân tích"
+                                      : "Vẫn giữ để phân tích tiếp"}
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Khối 1: Các vị trí khảo sát & thích ứng */}
                       <div className="rounded-xl bg-teal-50/60 border border-teal-200/70 p-3 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div>
                             <p className="text-xs font-bold text-teal-900">
-                              1. Đánh giá đa vị trí (Tính thích ứng)
+                              1. Các vị trí khảo sát &amp; thích ứng (Đa vị trí)
                             </p>
                             <p className="text-[11px] text-teal-700/85">
-                              Đánh giá tính thích ứng với những vị trí được chọn (chọn nhiều vị trí).
+                              Đánh giá tính thích ứng với các vị trí được chọn (gắn màu trạng thái trực tiếp theo kết quả thực tế).
                             </p>
                           </div>
                           <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
                             Đã chọn: {currentAdaptability.length}
+                            {autoSuggestedList.length > 0 ? ` + ${autoSuggestedList.length} gợi ý tím` : ""}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -2430,44 +2708,85 @@ export function ManagerCompetencyDashboard() {
                             const isSelected = currentAdaptability.some(
                               (t) => t.positionId === pos.id,
                             );
+                            const isAutoPurple = autoSuggestedList.some(
+                              (t) => t.positionId === pos.id,
+                            );
+                            const fit = fitByPosId.get(pos.id);
+                            const badgeColor = fit?.color || (isAutoPurple ? "purple" : undefined);
+                            const chipClass = isSelected
+                              ? getSelectedChipClass(
+                                  badgeColor,
+                                  "bg-teal-600 text-white border-teal-600 shadow-sm",
+                                )
+                              : isAutoPurple
+                                ? "bg-purple-600 text-white border-purple-600 shadow-sm"
+                                : getUnselectedRingClass(
+                                    badgeColor,
+                                    "bg-white text-slate-700 border-teal-200/80 hover:border-teal-400 hover:bg-teal-50",
+                                  );
                             return (
-                              <button
-                                key={`adapt-${pos.id}`}
-                                type="button"
-                                disabled={savingCrossTrain}
-                                onClick={() => {
-                                  ensureDraftSynced();
-                                  const nextTargets = isSelected
-                                    ? currentAdaptability.filter((t) => t.positionId !== pos.id)
-                                    : [
-                                        ...currentAdaptability,
-                                        { positionId: pos.id, positionName: pos.name },
-                                      ];
-                                  setDraftAdaptabilityTargets(nextTargets);
-                                }}
-                                className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
-                                  isSelected
-                                    ? "bg-teal-600 text-white border-teal-600 shadow-sm"
-                                    : "bg-white text-slate-700 border-teal-200/80 hover:border-teal-400 hover:bg-teal-50"
-                                }`}
-                              >
-                                {isSelected ? "✓ " : "+ "}
-                                {pos.name}
-                              </button>
+                              <div key={`adapt-${pos.id}`} className="inline-flex items-center">
+                                <button
+                                  type="button"
+                                  disabled={savingCrossTrain}
+                                  title={fit?.reason || pos.name}
+                                  onClick={() => {
+                                    ensureDraftSynced();
+                                    const nextTargets = isSelected
+                                      ? currentAdaptability.filter((t) => t.positionId !== pos.id)
+                                      : [
+                                          ...currentAdaptability,
+                                          { positionId: pos.id, positionName: pos.name },
+                                        ];
+                                    setDraftAdaptabilityTargets(nextTargets);
+                                  }}
+                                  className={`px-2.5 py-1 text-xs font-medium border transition ${
+                                    isAutoPurple && !isSelected ? "rounded-l-xl border-r-0" : "rounded-xl"
+                                  } ${chipClass}`}
+                                >
+                                  {isSelected ? "✓ " : isAutoPurple ? "✦ " : "+ "}
+                                  {pos.name}
+                                  {fit && fit.surveyRounds > 0 && (
+                                    <span className="ml-1 text-[10px] opacity-90 font-mono">
+                                      ({fit.avgScore.toFixed(1)} · {fit.surveyRounds}đ)
+                                    </span>
+                                  )}
+                                  {isAutoPurple && !isSelected && (
+                                    <span className="ml-1 text-[10px] opacity-90">(Tím)</span>
+                                  )}
+                                </button>
+                                {isAutoPurple && !isSelected && (
+                                  <button
+                                    type="button"
+                                    disabled={savingCrossTrain}
+                                    title="Bỏ chọn vị trí gợi ý mới (không tự thêm lại)"
+                                    onClick={() =>
+                                      handleDismissSuggestedTarget(
+                                        activeStaff.staffId,
+                                        pos.id,
+                                        pos.name,
+                                      )
+                                    }
+                                    className="rounded-r-xl bg-purple-700 text-purple-100 border border-purple-700 px-1.5 py-1 text-xs font-bold hover:bg-purple-800"
+                                  >
+                                    ×
+                                  </button>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
                       </div>
 
-                      {/* Khối 2: Mảng Chuyên sâu (Khả năng bền vững tương lai) */}
+                      {/* Khối 2: Vị trí Mục tiêu lâu dài (Chuyên sâu / Bền vững tương lai) */}
                       <div className="rounded-xl bg-indigo-50/60 border border-indigo-200/70 p-3 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div>
                             <p className="text-xs font-bold text-indigo-950">
-                              2. Chuyên sâu (Khả năng bền vững tương lai)
+                              2. Vị trí Mục tiêu lâu dài (Chuyên sâu &amp; Bền vững tương lai)
                             </p>
                             <p className="text-[11px] text-indigo-700/85">
-                              Đánh giá khả năng bền vững với những vị trí này trong tương lai (chọn nhiều vị trí, kể cả vị trí hiện tại).
+                              Chủ dự án có thể chọn trước hoặc bấm &ldquo;Chọn làm mục tiêu lâu dài&rdquo; sau khi xem tham vấn Tổ Thẩm định.
                             </p>
                           </div>
                           <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
@@ -2482,11 +2801,22 @@ export function ManagerCompetencyDashboard() {
                             const isCurrentPrimary =
                               primaryPosNormalized.length > 0 &&
                               pos.name.trim().toLowerCase() === primaryPosNormalized;
+                            const fit = fitByPosId.get(pos.id);
+                            const chipClass = isSelected
+                              ? getSelectedChipClass(
+                                  fit?.color,
+                                  "bg-indigo-600 text-white border-indigo-600 shadow-sm",
+                                )
+                              : getUnselectedRingClass(
+                                  fit?.color,
+                                  "bg-white text-slate-700 border-indigo-200/80 hover:border-indigo-400 hover:bg-indigo-50",
+                                );
                             return (
                               <button
                                 key={`sustain-${pos.id}`}
                                 type="button"
                                 disabled={savingCrossTrain}
+                                title={fit?.reason || pos.name}
                                 onClick={() => {
                                   ensureDraftSynced();
                                   const nextTargets = isSelected
@@ -2497,20 +2827,17 @@ export function ManagerCompetencyDashboard() {
                                       ];
                                   setDraftSustainabilityTargets(nextTargets);
                                 }}
-                                className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${
-                                  isSelected
-                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                                    : "bg-white text-slate-700 border-indigo-200/80 hover:border-indigo-400 hover:bg-indigo-50"
-                                }`}
+                                className={`rounded-xl px-2.5 py-1 text-xs font-medium border transition ${chipClass}`}
                               >
-                                {isSelected ? "✓ " : "+ "}
+                                {isSelected ? "★ " : "+ "}
                                 {pos.name}
+                                {fit && fit.surveyRounds > 0 && (
+                                  <span className="ml-1 text-[10px] opacity-90 font-mono">
+                                    ({fit.avgScore.toFixed(1)} · {fit.surveyRounds}đ)
+                                  </span>
+                                )}
                                 {isCurrentPrimary && (
-                                  <span
-                                    className={`ml-1 text-[10px] font-semibold ${
-                                      isSelected ? "text-indigo-100" : "text-indigo-600"
-                                    }`}
-                                  >
+                                  <span className="ml-1 text-[10px] font-semibold opacity-85">
                                     (Hiện tại)
                                   </span>
                                 )}
@@ -2617,15 +2944,15 @@ export function ManagerCompetencyDashboard() {
                   );
                 })()}
 
-                {/* KHUNG THAM VẤN HỘI ĐỒNG CHUYÊN GIA CHO CHỦ DỰ ÁN */}
+                {/* KHUNG THAM VẤN TỔ THẨM ĐỊNH CHUYÊN MÔN HỖ TRỢ CHỦ DỰ ÁN (3 CHUYÊN GIA CHIẾN LƯỢC) */}
                 <div className="min-w-0 overflow-hidden rounded-2xl bg-indigo-50/50 border border-indigo-100 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-bold text-indigo-950">
-                        Tham vấn Hội đồng Chuyên gia cho Chủ dự án (Tố chất &amp; Định hướng dài hạn)
+                        Tổ Thẩm định Chuyên môn Hỗ trợ Chủ dự án (3 Chuyên gia Chiến lược)
                       </p>
                       <p className="text-[11px] text-indigo-700/80">
-                        Tổng hợp dữ liệu khảo sát các tuần để nhận diện tố chất &amp; so sánh hiệu quả đa vị trí (AI Nội viện 0đ).
+                        Tách biệt hoàn toàn với 6 chuyên gia chấm đề CVI — tự động chạy sáng Thứ 2 hằng tuần (AI Nội viện 0đ) để phân loại Xanh/Cam/Đỏ/Tím &amp; gợi ý mục tiêu lâu dài.
                       </p>
                     </div>
                     <button
@@ -2637,8 +2964,8 @@ export function ManagerCompetencyDashboard() {
                       {consultingStaffId === activeStaff.staffId
                         ? "Đang tham vấn..."
                         : activeStaff.expertConsultation
-                          ? "Cập nhật tham vấn"
-                          : "Chạy tham vấn chuyên gia"}
+                          ? "Chạy lại Tổ Thẩm định"
+                          : "Chạy Tổ Thẩm định"}
                     </button>
                   </div>
 
@@ -2647,6 +2974,117 @@ export function ManagerCompetencyDashboard() {
                       <p className="leading-relaxed text-slate-800">
                         {activeStaff.expertConsultation.summary}
                       </p>
+
+                      {/* Nhận định từ 3 chuyên gia chiến lược độc lập */}
+                      {activeStaff.expertConsultation.panelMembers &&
+                        activeStaff.expertConsultation.panelMembers.length > 0 && (
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            {activeStaff.expertConsultation.panelMembers.map((pm) => (
+                              <div
+                                key={pm.expertId}
+                                className="rounded-xl bg-white/90 border border-indigo-100 p-2.5 space-y-1"
+                              >
+                                <p className="text-[10px] font-bold text-indigo-900 leading-snug">
+                                  {pm.expertRole}
+                                </p>
+                                <p className="text-[11px] leading-relaxed text-slate-700">
+                                  {pm.summary}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                      {/* Bảng phân loại màu vị trí & nút 1 chạm Chọn làm mục tiêu lâu dài */}
+                      {((activeStaff.positionFitStatuses &&
+                        activeStaff.positionFitStatuses.length > 0) ||
+                        (activeStaff.expertConsultation.positionFitStatuses &&
+                          activeStaff.expertConsultation.positionFitStatuses.length > 0)) && (
+                        <div className="min-w-0 rounded-xl bg-white/85 border border-indigo-100 p-2.5 space-y-2">
+                          <p className="text-[11px] font-bold text-slate-700">
+                            Phân loại độ phù hợp theo vị trí (Xanh / Cam / Đỏ / Tím):
+                          </p>
+                          <div className="space-y-1.5">
+                            {(activeStaff.positionFitStatuses &&
+                            activeStaff.positionFitStatuses.length > 0
+                              ? activeStaff.positionFitStatuses
+                              : activeStaff.expertConsultation.positionFitStatuses || []
+                            ).map((st) => {
+                              const badgeStyle =
+                                st.color === "green"
+                                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                  : st.color === "orange"
+                                    ? "bg-amber-100 text-amber-800 border-amber-200"
+                                    : st.color === "red"
+                                      ? "bg-rose-100 text-rose-800 border-rose-200"
+                                      : st.color === "purple"
+                                        ? "bg-purple-100 text-purple-800 border-purple-200"
+                                        : "bg-slate-100 text-slate-700 border-slate-200";
+                              const colorLabel =
+                                st.color === "green"
+                                  ? "Phù hợp"
+                                  : st.color === "orange"
+                                    ? "Chưa cải thiện"
+                                    : st.color === "red"
+                                      ? "Không phù hợp"
+                                      : st.color === "purple"
+                                        ? "Gợi ý mới"
+                                        : "Đang thu thập";
+                              const canAdoptLongTerm =
+                                !activeStaff.isExternal &&
+                                !st.isLongTermTarget &&
+                                !st.positionId.startsWith("name:") &&
+                                (st.color === "green" || st.color === "purple");
+                              return (
+                                <div
+                                  key={`fit-row-${st.positionId}`}
+                                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50/90 px-2.5 py-1.5 text-[11px]"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-semibold text-slate-800">
+                                        {st.positionName}
+                                      </span>
+                                      <span
+                                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeStyle}`}
+                                      >
+                                        {colorLabel}
+                                      </span>
+                                      {st.isLongTermTarget && (
+                                        <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
+                                          ★ Mục tiêu lâu dài
+                                        </span>
+                                      )}
+                                      {st.sampleCount > 0 && (
+                                        <span className="font-mono text-[10px] font-bold text-slate-600">
+                                          {st.avgScore.toFixed(2)}/5 ({st.surveyRounds} đợt · {st.sampleCount} câu)
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-[10px] text-slate-600 mt-0.5">{st.reason}</p>
+                                  </div>
+                                  {canAdoptLongTerm && (
+                                    <button
+                                      type="button"
+                                      disabled={savingCrossTrain}
+                                      onClick={() =>
+                                        handleAdoptLongTermTarget(
+                                          activeStaff.staffId,
+                                          st.positionId,
+                                          st.positionName,
+                                        )
+                                      }
+                                      className="shrink-0 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                                    >
+                                      ★ Chọn làm mục tiêu lâu dài
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {activeStaff.expertConsultation.aptitudes.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">

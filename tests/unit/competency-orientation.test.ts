@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   buildOrientationConfigFromInput,
+  computeDynamicPositionQuestionPlan,
   computeOrientationQuestionBudgets,
+  evaluatePositionFitStatuses,
+  mergeAutoSuggestedTargets,
   normalizeOrientationEntry,
   type StaffOrientationConfig,
 } from "@/lib/competency-orientation";
+import { inferHeuristicPositionSuggestions } from "@/lib/competency-owner-advisory-panel";
 import { buildFallbackQuestions } from "@/lib/competency-fallback-bank";
 import type {
   AdaptiveSurveyPlan,
@@ -361,6 +365,235 @@ describe("[QWEN3] Competency Orientation - Hai mảng định hướng độc l�
 
       expect(hasAdaptQuestion).toBe(true);
       expect(hasSustQuestion).toBe(true);
+    });
+
+    it("chế độ selectedPositionsStrict: 100% câu hỏi chỉ lấy đúng trong các vị trí đã chọn (không sinh cho vị trí chính nếu không tích chọn)", () => {
+      const strictProfile: StaffPositionMatrix = {
+        staffId: "NV_STRICT",
+        staffName: "Điều dưỡng Strict",
+        primaryPositionId: "POS_SA",
+        primaryPositionName: "Phòng Siêu âm",
+        primaryGroup: "sieu_am",
+        primaryHours: 200,
+        adjacentPositionIds: ["POS_SH"],
+        adjacentPositionNames: ["Đo sinh hiệu"],
+        supportPositionNames: ["Kiểm soát nhiễm khuẩn"],
+        accumulatedHours: { POS_SA: 200 },
+        totalHours: 200,
+        anchorBennerLevel: 3,
+        currentBennerLevel: 3,
+        adaptabilityTargets: [
+          { positionId: "POS_TN", positionName: "Tiếp nhận", group: "tiep_nhan", bennerLevel: 2 },
+        ],
+        sustainabilityTargets: [
+          { positionId: "POS_KHNV", positionName: "Phòng KHNV", group: "khnv", bennerLevel: 3 },
+        ],
+        selectedPositionsStrict: true,
+        dynamicPositionPlan: [
+          {
+            positionId: "POS_KHNV",
+            positionName: "Phòng KHNV",
+            group: "khnv",
+            questionCount: 5,
+            color: "green",
+            isLongTermTarget: true,
+            isAutoSuggested: false,
+            focusDepth: "deep_sustainability",
+            bennerLevel: 3,
+          },
+          {
+            positionId: "POS_TN",
+            positionName: "Tiếp nhận",
+            group: "tiep_nhan",
+            questionCount: 3,
+            color: "purple",
+            isLongTermTarget: false,
+            isAutoSuggested: true,
+            focusDepth: "exploratory_verify",
+            bennerLevel: 2,
+          },
+        ],
+      };
+
+      const plan: AdaptiveSurveyPlan = {
+        totalQuestions: 8,
+        weakDomains: ["C1", "P2"],
+        countsByDomain: { C1: 2, C2: 1, C3: 1, P1: 1, P2: 2, P3: 1 },
+        focusReason: "Test 100% vị trí đã chọn",
+      };
+
+      const questions = buildFallbackQuestions(strictProfile, plan, "2026-12-12");
+      expect(questions).toHaveLength(8);
+      const allowedNames = new Set(["Phòng KHNV", "Tiếp nhận"]);
+      for (const q of questions) {
+        expect(allowedNames.has(q.positionName)).toBe(true);
+      }
+      expect(questions.some((q) => q.positionName === "Phòng Siêu âm")).toBe(false);
+    });
+  });
+
+  describe("evaluatePositionFitStatuses, computeDynamicPositionQuestionPlan & mergeAutoSuggestedTargets", () => {
+    const allPositions = [
+      { id: "POS_TN", name: "Tiếp nhận" },
+      { id: "POS_SH", name: "Đo sinh hiệu" },
+      { id: "POS_KHNV", name: "Phòng KHNV" },
+      { id: "POS_CC", name: "Phòng cấp cứu" },
+      { id: "POS_NOI1", name: "Phòng khám Nội 1" },
+    ];
+
+    it("phân loại chính xác 5 màu (Xanh, Cam, Đỏ gợi ý bỏ chọn, Tím mới gợi ý, Trung tính)", () => {
+      const orientation: StaffOrientationConfig = {
+        positionId: "POS_KHNV",
+        positionName: "Phòng KHNV",
+        targets: [
+          { positionId: "POS_KHNV", positionName: "Phòng KHNV" },
+          { positionId: "POS_TN", positionName: "Tiếp nhận" },
+          { positionId: "POS_SH", positionName: "Đo sinh hiệu" },
+          { positionId: "POS_NOI1", positionName: "Phòng khám Nội 1" },
+          { positionId: "POS_CC", positionName: "Phòng cấp cứu" },
+        ],
+        mode: "explore",
+        adaptabilityTargets: [
+          { positionId: "POS_SH", positionName: "Đo sinh hiệu" },
+          { positionId: "POS_NOI1", positionName: "Phòng khám Nội 1" },
+        ],
+        sustainabilityTargets: [
+          { positionId: "POS_KHNV", positionName: "Phòng KHNV" },
+          { positionId: "POS_TN", positionName: "Tiếp nhận" },
+        ],
+        autoSuggestedTargets: [{ positionId: "POS_CC", positionName: "Phòng cấp cứu" }],
+        retainedRedPositionIds: ["POS_TN"],
+        cskhFocus: false,
+        bhytFocus: true,
+      };
+
+      const surveys = [
+        {
+          id: "sv1",
+          weekKey: "2026-11-23",
+          questions: [
+            { index: 0, positionName: "Phòng KHNV" },
+            { index: 1, positionName: "Tiếp nhận" },
+            { index: 2, positionName: "Đo sinh hiệu" },
+            { index: 3, positionName: "Phòng khám Nội 1" },
+          ],
+        },
+        {
+          id: "sv2",
+          weekKey: "2026-11-30",
+          questions: [
+            { index: 0, positionName: "Phòng KHNV" },
+            { index: 1, positionName: "Tiếp nhận" },
+            { index: 2, positionName: "Đo sinh hiệu" },
+          ],
+        },
+        {
+          id: "sv3",
+          weekKey: "2026-12-07",
+          questions: [
+            { index: 0, positionName: "Phòng KHNV" },
+            { index: 1, positionName: "Tiếp nhận" },
+          ],
+        },
+      ];
+
+      const responses = [
+        // Phòng KHNV: 3 đợt điểm cao (3.8 -> 4.0 -> 4.2) => Xanh
+        { surveyId: "sv1", questionIndex: 0, bennerLevel: 4 },
+        { surveyId: "sv2", questionIndex: 0, bennerLevel: 4 },
+        { surveyId: "sv3", questionIndex: 0, bennerLevel: 5 },
+        // Tiếp nhận: 3 đợt không cải thiện (2 -> 2 -> 2) => Đỏ (gợi ý bỏ chọn)
+        { surveyId: "sv1", questionIndex: 1, bennerLevel: 2 },
+        { surveyId: "sv2", questionIndex: 1, bennerLevel: 2 },
+        { surveyId: "sv3", questionIndex: 1, bennerLevel: 2 },
+        // Đo sinh hiệu: 2 đợt thấp (3 -> 2) => Cam
+        { surveyId: "sv1", questionIndex: 2, bennerLevel: 3 },
+        { surveyId: "sv2", questionIndex: 2, bennerLevel: 2 },
+        // Nội 1: mới 1 đợt => Trung tính
+        { surveyId: "sv1", questionIndex: 3, bennerLevel: 3 },
+      ];
+
+      const statuses = evaluatePositionFitStatuses({
+        allPositions,
+        orientation,
+        primaryPositionName: "Phòng khám Nội 1",
+        surveys,
+        responses,
+      });
+
+      const byId = new Map(statuses.map((s) => [s.positionId, s]));
+      expect(byId.get("POS_KHNV")?.color).toBe("green");
+      expect(byId.get("POS_TN")?.color).toBe("red");
+      expect(byId.get("POS_TN")?.suggestUnselect).toBe(true);
+      expect(byId.get("POS_TN")?.retainedDespiteRed).toBe(true);
+      expect(byId.get("POS_SH")?.color).toBe("orange");
+      expect(byId.get("POS_NOI1")?.color).toBe("neutral");
+      expect(byId.get("POS_CC")?.color).toBe("purple");
+
+      // Kiểm tra phân bổ tỉ trọng động 24 câu: ưu tiên Xanh + Mục tiêu lâu dài, khóa Đỏ <= 3 câu
+      const dynamicPlan = computeDynamicPositionQuestionPlan({
+        selectedTargets: [
+          { positionId: "POS_KHNV", positionName: "Phòng KHNV" },
+          { positionId: "POS_TN", positionName: "Tiếp nhận" },
+          { positionId: "POS_SH", positionName: "Đo sinh hiệu" },
+          { positionId: "POS_CC", positionName: "Phòng cấp cứu" },
+        ],
+        sustainabilityIds: new Set(["POS_KHNV", "POS_TN"]),
+        autoSuggestedIds: new Set(["POS_CC"]),
+        fitStatuses: statuses,
+        totalQuestions: 24,
+      });
+
+      const sumQ = dynamicPlan.reduce((a, b) => a + b.questionCount, 0);
+      expect(sumQ).toBe(24);
+      const khnvAlloc = dynamicPlan.find((p) => p.positionId === "POS_KHNV")!;
+      const tnAlloc = dynamicPlan.find((p) => p.positionId === "POS_TN")!;
+      const ccAlloc = dynamicPlan.find((p) => p.positionId === "POS_CC")!;
+      expect(khnvAlloc.questionCount).toBeGreaterThan(tnAlloc.questionCount);
+      expect(tnAlloc.questionCount).toBeLessThanOrEqual(3);
+      expect(ccAlloc.questionCount).toBeGreaterThanOrEqual(3);
+    });
+
+    it("mergeAutoSuggestedTargets giới hạn tối đa 2 vị trí Tím và không thêm lại vị trí đã bị dismiss", () => {
+      const existing: StaffOrientationConfig = {
+        positionId: "POS_KHNV",
+        positionName: "Phòng KHNV",
+        targets: [{ positionId: "POS_KHNV", positionName: "Phòng KHNV" }],
+        mode: "specialize",
+        adaptabilityTargets: [],
+        sustainabilityTargets: [{ positionId: "POS_KHNV", positionName: "Phòng KHNV" }],
+        dismissedSuggestedIds: ["POS_TN"],
+        cskhFocus: false,
+        bhytFocus: true,
+      };
+
+      const merged = mergeAutoSuggestedTargets(
+        existing,
+        [
+          { positionId: "POS_TN", positionName: "Tiếp nhận" },
+          { positionId: "POS_CC", positionName: "Phòng cấp cứu" },
+          { positionId: "POS_SH", positionName: "Đo sinh hiệu" },
+          { positionId: "POS_NOI1", positionName: "Phòng khám Nội 1" },
+        ],
+        2,
+      );
+
+      expect(merged?.autoSuggestedTargets).toEqual([
+        { positionId: "POS_CC", positionName: "Phòng cấp cứu" },
+        { positionId: "POS_SH", positionName: "Đo sinh hiệu" },
+      ]);
+    });
+
+    it("inferHeuristicPositionSuggestions gợi ý đúng vị trí mới khớp tố chất Radar 6 miền", () => {
+      const suggestions = inferHeuristicPositionSuggestions({
+        allPositions,
+        excludedPositionIds: new Set(["POS_NOI1"]),
+        domainAverages: { C1: 4.5, C2: 4.1, C3: 3.3, P1: 3.2, P2: 3.0, P3: 3.1 },
+        maxSuggestions: 2,
+      });
+
+      expect(suggestions.length).toBeGreaterThan(0);
+      expect(suggestions[0].positionId).toBe("POS_TN");
     });
   });
 });

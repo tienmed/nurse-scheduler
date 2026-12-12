@@ -10,6 +10,42 @@ export interface CrossTrainingTargetItem {
   positionName: string;
 }
 
+export type PositionFitColor = "green" | "orange" | "red" | "purple" | "neutral";
+
+export interface PositionFitStatus {
+  positionId: string;
+  positionName: string;
+  color: PositionFitColor;
+  avgScore: number;
+  sampleCount: number;
+  surveyRounds: number;
+  trendDelta: number;
+  isLongTermTarget: boolean;
+  isAdaptabilityTarget: boolean;
+  isAutoSuggested: boolean;
+  retainedDespiteRed: boolean;
+  suggestUnselect: boolean;
+  reason: string;
+}
+
+export interface AutoSuggestedPositionItem {
+  positionId: string;
+  positionName: string;
+  reason: string;
+  confidence: number;
+  suggestedAt?: string;
+}
+
+export interface OwnerAdvisoryExpertOpinion {
+  expertId: "hr_planner" | "career_aptitude_advisor" | "clinic_strategy_director";
+  expertRole: string;
+  summary: string;
+  recommendedLongTermTrack: string;
+  suggestedPositionNames: string[];
+  unselectWarnings: string[];
+  advice: string[];
+}
+
 export interface StaffOrientationConfig {
   /** Tương thích ngược: vị trí mục tiêu đầu tiên */
   positionId: string;
@@ -20,8 +56,14 @@ export interface StaffOrientationConfig {
   mode: "explore" | "specialize";
   /** Mảng 1 — Đánh giá đa vị trí: đánh giá tính thích ứng với những vị trí được chọn */
   adaptabilityTargets: CrossTrainingTargetItem[];
-  /** Mảng 2 — Chuyên sâu: đánh giá khả năng bền vững với những vị trí này trong tương lai */
+  /** Mảng 2 — Vị trí Mục tiêu lâu dài (Chuyên sâu / Khả năng bền vững tương lai) */
   sustainabilityTargets: CrossTrainingTargetItem[];
+  /** Vị trí mới màu Tím do Tổ Thẩm định gợi ý tự động thêm (tối đa 2 vị trí/người) */
+  autoSuggestedTargets?: CrossTrainingTargetItem[];
+  /** Các positionId gợi ý màu Tím mà Chủ dự án đã chủ động bấm × bỏ chọn (không tự thêm lại) */
+  dismissedSuggestedIds?: string[];
+  /** Các positionId màu Đỏ mà Chủ dự án chủ động giữ chọn để tiếp tục phân tích */
+  retainedRedPositionIds?: string[];
   /** Bật định hướng mảng Chăm sóc khách hàng (CSKH trước & trong khám) */
   cskhFocus: boolean;
   /** Bật định hướng mảng BHYT (chuyên môn & liên kết phối hợp phòng ngừa/xử lý xuất toán) - mặc định true */
@@ -34,6 +76,22 @@ export interface ExpertOrientationConsultation {
   staffName: string;
   generatedAt: string;
   generatedBy: "qwen3-local" | "rule-based-fallback";
+  /** Phân biệt rõ Tổ Thẩm định 3 chuyên gia hỗ trợ Chủ dự án với 6 chuyên gia CVI bản khảo sát */
+  advisoryPanelType?: "owner_strategic_advisory_3_experts" | "legacy_6_expert_panel";
+  panelMembers?: OwnerAdvisoryExpertOpinion[];
+  positionFitStatuses?: PositionFitStatus[];
+  autoSuggestedPositions?: AutoSuggestedPositionItem[];
+  recommendedLongTermTargets?: Array<{
+    positionId: string;
+    positionName: string;
+    reason: string;
+  }>;
+  unselectRecommendations?: Array<{
+    positionId: string;
+    positionName: string;
+    reason: string;
+    roundsWithoutImprovement: number;
+  }>;
   summary: string;
   aptitudes: string[];
   positionComparisons: Array<{
@@ -113,9 +171,30 @@ export function normalizeOrientationEntry(
     }
   }
 
+  const autoSuggestedTargets = dedupeOrientationTargets(obj.autoSuggestedTargets).slice(0, 2);
+  const dismissedSuggestedIds = Array.isArray(obj.dismissedSuggestedIds)
+    ? Array.from(
+        new Set(
+          obj.dismissedSuggestedIds
+            .map((x) => String(x || "").trim())
+            .filter(Boolean),
+        ),
+      )
+    : [];
+  const retainedRedPositionIds = Array.isArray(obj.retainedRedPositionIds)
+    ? Array.from(
+        new Set(
+          obj.retainedRedPositionIds
+            .map((x) => String(x || "").trim())
+            .filter(Boolean),
+        ),
+      )
+    : [];
+
   const combinedTargets = dedupeOrientationTargets([
     ...adaptabilityTargets,
     ...sustainabilityTargets,
+    ...autoSuggestedTargets,
   ]);
 
   const cskhFocus = Boolean(obj.cskhFocus);
@@ -124,6 +203,9 @@ export function normalizeOrientationEntry(
   if (
     adaptabilityTargets.length === 0 &&
     sustainabilityTargets.length === 0 &&
+    autoSuggestedTargets.length === 0 &&
+    dismissedSuggestedIds.length === 0 &&
+    retainedRedPositionIds.length === 0 &&
     !cskhFocus &&
     bhytFocus
   ) {
@@ -131,7 +213,9 @@ export function normalizeOrientationEntry(
   }
 
   const mode: "explore" | "specialize" =
-    sustainabilityTargets.length > 0 && adaptabilityTargets.length === 0
+    sustainabilityTargets.length > 0 &&
+    adaptabilityTargets.length === 0 &&
+    autoSuggestedTargets.length === 0
       ? "specialize"
       : "explore";
 
@@ -142,6 +226,9 @@ export function normalizeOrientationEntry(
     mode,
     adaptabilityTargets,
     sustainabilityTargets,
+    autoSuggestedTargets,
+    dismissedSuggestedIds,
+    retainedRedPositionIds,
     cskhFocus,
     bhytFocus,
     updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : undefined,
@@ -155,6 +242,9 @@ export function buildOrientationConfigFromInput(
   input: {
     adaptabilityTargets?: CrossTrainingTargetItem[];
     sustainabilityTargets?: CrossTrainingTargetItem[];
+    autoSuggestedTargets?: CrossTrainingTargetItem[];
+    dismissedSuggestedIds?: string[];
+    retainedRedPositionIds?: string[];
     targets?: CrossTrainingTargetItem[];
     mode?: "explore" | "specialize";
     cskhFocus?: boolean;
@@ -166,7 +256,10 @@ export function buildOrientationConfigFromInput(
 ): StaffOrientationConfig | null {
   const hasExplicitNewFields =
     Array.isArray(input.adaptabilityTargets) ||
-    Array.isArray(input.sustainabilityTargets);
+    Array.isArray(input.sustainabilityTargets) ||
+    Array.isArray(input.autoSuggestedTargets) ||
+    Array.isArray(input.dismissedSuggestedIds) ||
+    Array.isArray(input.retainedRedPositionIds);
 
   let adaptabilityTargets: CrossTrainingTargetItem[] = [];
   let sustainabilityTargets: CrossTrainingTargetItem[] = [];
@@ -199,10 +292,47 @@ export function buildOrientationConfigFromInput(
     }
   }
 
+  const manualIds = new Set([
+    ...adaptabilityTargets.map((t) => t.positionId),
+    ...sustainabilityTargets.map((t) => t.positionId),
+  ]);
+  const rawDismissed = Array.isArray(input.dismissedSuggestedIds)
+    ? input.dismissedSuggestedIds
+    : existing?.dismissedSuggestedIds || [];
+  const dismissedSuggestedIds = Array.from(
+    new Set(
+      rawDismissed
+        .map((x) => String(x || "").trim())
+        .filter((id) => Boolean(id) && !manualIds.has(id)),
+    ),
+  );
+  const dismissedSet = new Set(dismissedSuggestedIds);
+
+  const rawAutoSuggested = Array.isArray(input.autoSuggestedTargets)
+    ? dedupeOrientationTargets(input.autoSuggestedTargets)
+    : existing?.autoSuggestedTargets || [];
+  const autoSuggestedTargets = rawAutoSuggested
+    .filter((t) => !manualIds.has(t.positionId) && !dismissedSet.has(t.positionId))
+    .slice(0, 2);
+
   const combinedTargets = dedupeOrientationTargets([
     ...adaptabilityTargets,
     ...sustainabilityTargets,
+    ...autoSuggestedTargets,
   ]);
+  const combinedIdSet = new Set(combinedTargets.map((t) => t.positionId));
+
+  const rawRetained = Array.isArray(input.retainedRedPositionIds)
+    ? input.retainedRedPositionIds
+    : existing?.retainedRedPositionIds || [];
+  const retainedRedPositionIds = Array.from(
+    new Set(
+      rawRetained
+        .map((x) => String(x || "").trim())
+        .filter((id) => Boolean(id) && combinedIdSet.has(id)),
+    ),
+  );
+
   const cskhFocus =
     typeof input.cskhFocus === "boolean"
       ? input.cskhFocus
@@ -215,6 +345,9 @@ export function buildOrientationConfigFromInput(
   if (
     adaptabilityTargets.length === 0 &&
     sustainabilityTargets.length === 0 &&
+    autoSuggestedTargets.length === 0 &&
+    dismissedSuggestedIds.length === 0 &&
+    retainedRedPositionIds.length === 0 &&
     !cskhFocus &&
     bhytFocus
   ) {
@@ -222,7 +355,9 @@ export function buildOrientationConfigFromInput(
   }
 
   const mode: "explore" | "specialize" =
-    sustainabilityTargets.length > 0 && adaptabilityTargets.length === 0
+    sustainabilityTargets.length > 0 &&
+    adaptabilityTargets.length === 0 &&
+    autoSuggestedTargets.length === 0
       ? "specialize"
       : "explore";
 
@@ -233,6 +368,9 @@ export function buildOrientationConfigFromInput(
     mode,
     adaptabilityTargets,
     sustainabilityTargets,
+    autoSuggestedTargets,
+    dismissedSuggestedIds,
+    retainedRedPositionIds,
     cskhFocus,
     bhytFocus,
     updatedAt: new Date().toISOString(),
@@ -271,4 +409,434 @@ export function computeOrientationQuestionBudgets(
     maxAdaptability: 0,
     maxSustainability: Math.min(4, Math.max(2, sustainabilityCount * 2)),
   };
+}
+
+/**
+ * Chuẩn hóa tên vị trí để đối chiếu giữa câu hỏi đã lưu và danh mục vị trí phòng khám.
+ */
+function normalizePositionKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/^phong\s+kham\s+/i, "")
+    .replace(/^khu\s+vuc\s+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function getAllSelectedOrientationTargets(
+  config?: StaffOrientationConfig | null,
+): CrossTrainingTargetItem[] {
+  if (!config) return [];
+  return dedupeOrientationTargets([
+    ...(config.sustainabilityTargets || []),
+    ...(config.adaptabilityTargets || []),
+    ...(config.autoSuggestedTargets || []),
+  ]);
+}
+
+/**
+ * [QWEN3] Đánh giá khách quan màu trạng thái từng vị trí (Xanh / Cam / Đỏ / Tím / Trung tính)
+ * từ chuỗi lịch sử khảo sát nhiều đợt:
+ * - Tím (purple): Vị trí mới Tổ Thẩm định gợi ý tự động thêm khi chưa đủ >= 2 đợt khảo sát.
+ * - Trung tính (neutral): Vị trí Chủ dự án chọn nhưng chưa đủ >= 2 đợt khảo sát.
+ * - Xanh (green): >= 2 đợt VÀ (điểm TB >= 3.5 HOẶC tăng trưởng rõ >= +0.35 với TB >= 3.2).
+ * - Đỏ (red): >= 3 đợt liên tiếp VÀ (điểm TB < 3.0 HOẶC không cải thiện: TB < 3.2 và trendDelta <= +0.05) -> gợi ý bỏ chọn.
+ * - Cam (orange): >= 2 đợt VÀ (điểm TB < 3.2 HOẶC đi ngang/giảm trendDelta <= 0).
+ */
+export function evaluatePositionFitStatuses(params: {
+  allPositions: Array<{ id: string; name: string }>;
+  orientation?: StaffOrientationConfig | null;
+  primaryPositionName: string;
+  surveys: Array<{
+    id: string;
+    weekKey: string;
+    questions: Array<{ index?: number; positionName?: string }>;
+  }>;
+  responses: Array<{
+    surveyId: string;
+    questionIndex: number;
+    bennerLevel: number;
+  }>;
+}): PositionFitStatus[] {
+  const { allPositions, orientation, primaryPositionName, surveys, responses } = params;
+  const adaptIds = new Set((orientation?.adaptabilityTargets || []).map((t) => t.positionId));
+  const sustIds = new Set((orientation?.sustainabilityTargets || []).map((t) => t.positionId));
+  const autoIds = new Set((orientation?.autoSuggestedTargets || []).map((t) => t.positionId));
+  const retainedRedIds = new Set(orientation?.retainedRedPositionIds || []);
+
+  // Ánh xạ tên vị trí -> positionId chuẩn
+  const posByNormName = new Map<string, { id: string; name: string }>();
+  for (const pos of allPositions) {
+    posByNormName.set(normalizePositionKey(pos.name), pos);
+  }
+  const resolvePosition = (rawName: string): { id: string; name: string } | null => {
+    const norm = normalizePositionKey(rawName);
+    if (!norm) return null;
+    const exact = posByNormName.get(norm);
+    if (exact) return exact;
+    for (const [key, val] of posByNormName.entries()) {
+      if (key.includes(norm) || norm.includes(key)) {
+        return val;
+      }
+    }
+    return null;
+  };
+
+  // Ghép câu hỏi theo surveyId::questionIndex kèm weekKey
+  const surveyMeta = new Map<string, string>();
+  const questionPosMap = new Map<string, { positionId: string; positionName: string; weekKey: string }>();
+  for (const sv of surveys) {
+    surveyMeta.set(sv.id, sv.weekKey);
+    (sv.questions || []).forEach((q, idx) => {
+      const qIdx = typeof q.index === "number" ? q.index : idx;
+      const rawPosName = (q.positionName || primaryPositionName || "").trim();
+      const matched = resolvePosition(rawPosName);
+      const positionId = matched?.id || `name:${normalizePositionKey(rawPosName)}`;
+      const positionName = matched?.name || rawPosName;
+      if (positionName) {
+        questionPosMap.set(`${sv.id}::${qIdx}`, {
+          positionId,
+          positionName,
+          weekKey: sv.weekKey,
+        });
+      }
+    });
+  }
+
+  // Gom thống kê theo từng vị trí & từng tuần (đợt khảo sát)
+  const statsByPos = new Map<
+    string,
+    {
+      positionId: string;
+      positionName: string;
+      totalSum: number;
+      totalCount: number;
+      byWeek: Map<string, { sum: number; count: number }>;
+    }
+  >();
+
+  for (const r of responses) {
+    if (!r.bennerLevel || r.bennerLevel <= 0) continue;
+    const meta = questionPosMap.get(`${r.surveyId}::${r.questionIndex}`);
+    if (!meta) continue;
+    let entry = statsByPos.get(meta.positionId);
+    if (!entry) {
+      entry = {
+        positionId: meta.positionId,
+        positionName: meta.positionName,
+        totalSum: 0,
+        totalCount: 0,
+        byWeek: new Map(),
+      };
+      statsByPos.set(meta.positionId, entry);
+    }
+    entry.totalSum += r.bennerLevel;
+    entry.totalCount += 1;
+    const wk = entry.byWeek.get(meta.weekKey) || { sum: 0, count: 0 };
+    wk.sum += r.bennerLevel;
+    wk.count += 1;
+    entry.byWeek.set(meta.weekKey, wk);
+  }
+
+  // Danh sách vị trí cần đánh giá: toàn bộ vị trí đã chọn (Khối 1 + Khối 2 + Tím) + mọi vị trí từng có mẫu khảo sát
+  const candidateMap = new Map<string, { positionId: string; positionName: string }>();
+  for (const t of getAllSelectedOrientationTargets(orientation)) {
+    candidateMap.set(t.positionId, t);
+  }
+  for (const [posId, st] of statsByPos.entries()) {
+    if (!candidateMap.has(posId)) {
+      candidateMap.set(posId, { positionId: posId, positionName: st.positionName });
+    }
+  }
+
+  const results: PositionFitStatus[] = [];
+
+  for (const cand of candidateMap.values()) {
+    const st = statsByPos.get(cand.positionId);
+    const isLongTermTarget = sustIds.has(cand.positionId);
+    const isAdaptabilityTarget = adaptIds.has(cand.positionId);
+    const isAutoSuggested = autoIds.has(cand.positionId);
+    const retainedDespiteRed = retainedRedIds.has(cand.positionId);
+
+    if (!st || st.totalCount === 0) {
+      results.push({
+        positionId: cand.positionId,
+        positionName: cand.positionName,
+        color: isAutoSuggested ? "purple" : "neutral",
+        avgScore: 0,
+        sampleCount: 0,
+        surveyRounds: 0,
+        trendDelta: 0,
+        isLongTermTarget,
+        isAdaptabilityTarget,
+        isAutoSuggested,
+        retainedDespiteRed,
+        suggestUnselect: false,
+        reason: isAutoSuggested
+          ? "Vị trí mới do Tổ Thẩm định gợi ý tự động thêm — chờ kiểm chứng từ kỳ khảo sát kế tiếp."
+          : "Chưa có mẫu khảo sát ở vị trí này — hệ thống sẽ bắt đầu đo từ kỳ kế tiếp.",
+      });
+      continue;
+    }
+
+    const weekEntries = Array.from(st.byWeek.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, val]) => val.sum / val.count);
+    const surveyRounds = weekEntries.length;
+    const avgScore = Math.round((st.totalSum / st.totalCount) * 100) / 100;
+    let trendDelta = 0;
+    if (surveyRounds >= 2) {
+      const latestAvg = weekEntries[surveyRounds - 1];
+      const earlierAvg =
+        weekEntries.slice(0, surveyRounds - 1).reduce((a, b) => a + b, 0) /
+        (surveyRounds - 1);
+      trendDelta = Math.round((latestAvg - earlierAvg) * 100) / 100;
+    }
+
+    let color: PositionFitColor = "neutral";
+    let suggestUnselect = false;
+    let reason = "";
+
+    if (surveyRounds < 2) {
+      color = isAutoSuggested ? "purple" : "neutral";
+      reason = isAutoSuggested
+        ? `Vị trí gợi ý mới (${avgScore}/5 trên 1 đợt) — cần thêm 1 đợt nữa để chốt độ phù hợp.`
+        : `Đang thu thập dữ liệu (${avgScore}/5 trên 1 đợt, ${st.totalCount} câu) — cần tối thiểu 2 đợt để kết luận.`;
+    } else if (
+      surveyRounds >= 3 &&
+      (avgScore < 3.0 || (avgScore < 3.2 && trendDelta <= 0.05))
+    ) {
+      color = "red";
+      suggestUnselect = true;
+      reason = `Không cải thiện sau ${surveyRounds} đợt liên tiếp (TB ${avgScore}/5, xu hướng ${trendDelta >= 0 ? "+" : ""}${trendDelta}) — gợi ý Chủ dự án bỏ chọn vị trí này.`;
+    } else if (avgScore >= 3.5 || (avgScore >= 3.2 && trendDelta >= 0.35)) {
+      color = "green";
+      reason = `Phù hợp rõ qua ${surveyRounds} đợt (TB ${avgScore}/5, xu hướng ${trendDelta >= 0 ? "+" : ""}${trendDelta}) — nên tiếp tục focus phát triển.`;
+    } else if (avgScore < 3.2 || trendDelta <= 0) {
+      color = "orange";
+      reason = `Chưa cải thiện qua ${surveyRounds} đợt (TB ${avgScore}/5, xu hướng ${trendDelta >= 0 ? "+" : ""}${trendDelta}) — cần theo dõi thêm 1 đợt trước khi quyết định.`;
+    } else if (avgScore >= 3.35) {
+      color = "green";
+      reason = `Đáp ứng tốt & có tiến triển qua ${surveyRounds} đợt (TB ${avgScore}/5, +${trendDelta}).`;
+    } else {
+      color = "neutral";
+      reason = `Đang tiến triển bước đầu qua ${surveyRounds} đợt (TB ${avgScore}/5, +${trendDelta}).`;
+    }
+
+    results.push({
+      positionId: cand.positionId,
+      positionName: cand.positionName,
+      color,
+      avgScore,
+      sampleCount: st.totalCount,
+      surveyRounds,
+      trendDelta,
+      isLongTermTarget,
+      isAdaptabilityTarget,
+      isAutoSuggested,
+      retainedDespiteRed,
+      suggestUnselect,
+      reason,
+    });
+  }
+
+  const colorOrder: Record<PositionFitColor, number> = {
+    green: 0,
+    purple: 1,
+    orange: 2,
+    neutral: 3,
+    red: 4,
+  };
+  return results.sort((a, b) => {
+    if (a.isLongTermTarget !== b.isLongTermTarget) return a.isLongTermTarget ? -1 : 1;
+    if (colorOrder[a.color] !== colorOrder[b.color]) {
+      return colorOrder[a.color] - colorOrder[b.color];
+    }
+    return b.avgScore - a.avgScore;
+  });
+}
+
+export interface DynamicPositionQuestionAllocation {
+  positionId: string;
+  positionName: string;
+  questionCount: number;
+  color: PositionFitColor;
+  isLongTermTarget: boolean;
+  isAutoSuggested: boolean;
+  focusDepth: "deep_sustainability" | "exploratory_verify" | "red_recheck" | "balanced";
+}
+
+/**
+ * [QWEN3] Phân bổ 100% câu hỏi tuần xoay quanh các vị trí đã chọn cho từng cá nhân,
+ * tự động focus dần theo thời gian dựa trên trạng thái màu (Xanh/Cam/Đỏ/Tím):
+ * - Nếu chưa chọn vị trí nào -> trả [] (caller fallback về vị trí chính hiện tại).
+ * - Vị trí Xanh & Mục tiêu lâu dài được tăng dần tỉ trọng và độ sâu (`deep_sustainability`).
+ * - Vị trí Tím (mới gợi ý tự động thêm) được cấp tối thiểu 3 câu để kiểm chứng nhanh (`exploratory_verify`).
+ * - Vị trí Đỏ (Chủ dự án vẫn giữ chọn) được khóa ở mức gọn 2-3 câu/kỳ để tiếp tục theo dõi (`red_recheck`).
+ */
+export function computeDynamicPositionQuestionPlan(params: {
+  selectedTargets: CrossTrainingTargetItem[];
+  sustainabilityIds: Set<string>;
+  autoSuggestedIds: Set<string>;
+  fitStatuses?: PositionFitStatus[];
+  totalQuestions: number;
+}): DynamicPositionQuestionAllocation[] {
+  const { selectedTargets, sustainabilityIds, autoSuggestedIds, fitStatuses = [], totalQuestions } =
+    params;
+  if (selectedTargets.length === 0 || totalQuestions <= 0) return [];
+
+  const statusMap = new Map<string, PositionFitStatus>();
+  for (const st of fitStatuses) {
+    statusMap.set(st.positionId, st);
+  }
+
+  const items = selectedTargets.map((t) => {
+    const st = statusMap.get(t.positionId);
+    const isLongTermTarget = sustainabilityIds.has(t.positionId);
+    const isAutoSuggested = autoSuggestedIds.has(t.positionId);
+    const color: PositionFitColor = st?.color || (isAutoSuggested ? "purple" : "neutral");
+
+    let weight = 1.6;
+    let focusDepth: DynamicPositionQuestionAllocation["focusDepth"] = "balanced";
+
+    if (color === "red") {
+      weight = 0.6;
+      focusDepth = "red_recheck";
+    } else if (isLongTermTarget && color === "green") {
+      weight = 3.2;
+      focusDepth = "deep_sustainability";
+    } else if (color === "green") {
+      weight = 2.4;
+      focusDepth = "deep_sustainability";
+    } else if (isLongTermTarget) {
+      weight = 2.3;
+      focusDepth = "deep_sustainability";
+    } else if (color === "purple" || isAutoSuggested) {
+      weight = 1.9;
+      focusDepth = "exploratory_verify";
+    } else if (color === "orange") {
+      weight = 1.7;
+      focusDepth = "balanced";
+    }
+
+    return {
+      positionId: t.positionId,
+      positionName: t.positionName,
+      color,
+      isLongTermTarget,
+      isAutoSuggested,
+      focusDepth,
+      weight,
+      questionCount: 0,
+    };
+  });
+
+  // 1. Nếu chỉ có 1 vị trí duy nhất -> dồn 100% vào vị trí đó
+  if (items.length === 1) {
+    return [
+      {
+        positionId: items[0].positionId,
+        positionName: items[0].positionName,
+        questionCount: totalQuestions,
+        color: items[0].color,
+        isLongTermTarget: items[0].isLongTermTarget,
+        isAutoSuggested: items[0].isAutoSuggested,
+        focusDepth: items[0].focusDepth,
+      },
+    ];
+  }
+
+  // 2. Cấp trước định mức gọn cho các vị trí Đỏ (2-3 câu/vị trí nếu còn vị trí khác)
+  let remaining = totalQuestions;
+  const nonRedItems = items.filter((i) => i.color !== "red");
+  const redItems = items.filter((i) => i.color === "red");
+
+  if (nonRedItems.length > 0 && redItems.length > 0) {
+    const redCapPerPos = totalQuestions >= 16 ? 3 : 2;
+    for (const r of redItems) {
+      const alloc = Math.min(redCapPerPos, Math.max(1, Math.floor(remaining / (items.length + 1))));
+      r.questionCount = alloc;
+      remaining -= alloc;
+    }
+  }
+
+  const activePool = nonRedItems.length > 0 ? nonRedItems : items;
+  const totalWeight = activePool.reduce((acc, item) => acc + item.weight, 0) || 1;
+
+  // 3. Phân bổ theo trọng số cho phần còn lại
+  for (const item of activePool) {
+    const raw = Math.floor((remaining * item.weight) / totalWeight);
+    const minFloor =
+      item.color === "purple" && totalQuestions >= activePool.length * 3 ? 3 : 1;
+    item.questionCount = Math.max(minFloor, raw);
+  }
+
+  // 4. Cân bằng chuẩn tổng == totalQuestions
+  let currentSum = items.reduce((acc, i) => acc + i.questionCount, 0);
+  const priorityOrder = [...activePool].sort((a, b) => b.weight - a.weight);
+  let cursor = 0;
+  while (currentSum < totalQuestions && priorityOrder.length > 0) {
+    priorityOrder[cursor % priorityOrder.length].questionCount += 1;
+    currentSum += 1;
+    cursor += 1;
+  }
+  const trimOrder = [...activePool].sort((a, b) => a.weight - b.weight);
+  cursor = 0;
+  while (currentSum > totalQuestions && trimOrder.length > 0) {
+    const candidate = trimOrder[cursor % trimOrder.length];
+    if (candidate.questionCount > 1) {
+      candidate.questionCount -= 1;
+      currentSum -= 1;
+    }
+    cursor += 1;
+    if (cursor > totalQuestions * 4) break;
+  }
+
+  return items.map((i) => ({
+    positionId: i.positionId,
+    positionName: i.positionName,
+    questionCount: i.questionCount,
+    color: i.color,
+    isLongTermTarget: i.isLongTermTarget,
+    isAutoSuggested: i.isAutoSuggested,
+    focusDepth: i.focusDepth,
+  }));
+}
+
+/**
+ * Gộp tối đa 2 vị trí gợi ý mới (màu Tím) từ Tổ Thẩm định vào cấu hình định hướng của nhân sự,
+ * tôn trọng tuyệt đối các vị trí Chủ dự án đã chọn sẵn hoặc đã chủ động bấm × bỏ chọn.
+ */
+export function mergeAutoSuggestedTargets(
+  existing: StaffOrientationConfig | null | undefined,
+  suggestions: CrossTrainingTargetItem[],
+  maxAutoSuggestions = 2,
+): StaffOrientationConfig | null {
+  const adapt = existing?.adaptabilityTargets || [];
+  const sust = existing?.sustainabilityTargets || [];
+  const manualIds = new Set([...adapt.map((t) => t.positionId), ...sust.map((t) => t.positionId)]);
+  const dismissedSet = new Set(existing?.dismissedSuggestedIds || []);
+
+  const mergedAuto = dedupeOrientationTargets([
+    ...(existing?.autoSuggestedTargets || []),
+    ...suggestions,
+  ])
+    .filter((t) => !manualIds.has(t.positionId) && !dismissedSet.has(t.positionId))
+    .slice(0, maxAutoSuggestions);
+
+  return buildOrientationConfigFromInput(
+    {
+      adaptabilityTargets: adapt,
+      sustainabilityTargets: sust,
+      autoSuggestedTargets: mergedAuto,
+      dismissedSuggestedIds: existing?.dismissedSuggestedIds || [],
+      retainedRedPositionIds: existing?.retainedRedPositionIds || [],
+      cskhFocus: existing?.cskhFocus,
+      bhytFocus: existing?.bhytFocus,
+    },
+    existing || null,
+  );
 }

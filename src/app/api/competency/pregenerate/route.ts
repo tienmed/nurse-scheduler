@@ -81,7 +81,11 @@ export async function POST(request: Request) {
     const practicalLessons = snapshot.practicalLessons;
     const appliedPracticalLessonIds = new Set<string>();
 
-    let targetParticipants = listWeeklySurveyParticipants(appData, crossTrainingTargets);
+    let targetParticipants = listWeeklySurveyParticipants(
+      appData,
+      crossTrainingTargets,
+      snapshot.expertConsultations,
+    );
     if (targetStaffId) {
       targetParticipants = targetParticipants.filter((p) => p.id === targetStaffId);
     }

@@ -2445,54 +2445,82 @@ export function buildFallbackQuestions(
     return true;
   });
 
-  // Kho câu hỏi tăng dần cho nhiều vị trí mục tiêu phát triển / đào tạo chéo (2 mảng độc lập adaptability + sustainability hoặc legacy)
+  // Kho câu hỏi tăng dần cho nhiều vị trí mục tiêu phát triển / đào tạo chéo (2 mảng độc lập + vị trí mới màu Tím)
   const dualTrackTargets = [
-    ...(profile.adaptabilityTargets || []),
     ...(profile.sustainabilityTargets || []),
+    ...(profile.adaptabilityTargets || []),
+    ...(profile.autoSuggestedTargets || []),
   ];
   const dedupedDualTargets = Array.from(
     new Map(dualTrackTargets.map((t) => [t.positionId || `${t.group}:${t.positionName}`, t])).values(),
   );
+  const strictDynamicPlan =
+    profile.selectedPositionsStrict &&
+    Array.isArray(profile.dynamicPositionPlan) &&
+    profile.dynamicPositionPlan.length > 0
+      ? profile.dynamicPositionPlan
+      : [];
   const orientationTargets =
-    dedupedDualTargets.length > 0
-      ? dedupedDualTargets
-      : profile.orientationTargets && profile.orientationTargets.length > 0
-        ? profile.orientationTargets.filter((t) => t.group !== profile.primaryGroup)
-        : profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
-          ? [
-              {
-                positionId: profile.crossTrainingTargetPositionId || "",
-                positionName: profile.crossTrainingTargetPositionName || "",
-                group: profile.crossTrainingTargetGroup,
-                bennerLevel: profile.crossTrainingBennerLevel ?? 1.5,
-              },
-            ]
-          : [];
+    strictDynamicPlan.length > 0
+      ? strictDynamicPlan.map((p) => ({
+          positionId: p.positionId,
+          positionName: p.positionName,
+          group: p.group,
+          bennerLevel: p.bennerLevel ?? 2.0,
+        }))
+      : dedupedDualTargets.length > 0
+        ? dedupedDualTargets
+        : profile.orientationTargets && profile.orientationTargets.length > 0
+          ? profile.orientationTargets.filter((t) => t.group !== profile.primaryGroup)
+          : profile.crossTrainingTargetGroup && profile.crossTrainingTargetGroup !== profile.primaryGroup
+            ? [
+                {
+                  positionId: profile.crossTrainingTargetPositionId || "",
+                  positionName: profile.crossTrainingTargetPositionName || "",
+                  group: profile.crossTrainingTargetGroup,
+                  bennerLevel: profile.crossTrainingBennerLevel ?? 1.5,
+                },
+              ]
+            : [];
   const orientationMode = profile.orientationMode || (orientationTargets.length > 1 ? "explore" : "specialize");
 
   const crossPoolsByTarget = orientationTargets.map((target) => {
-    const targetTier = bennerToTargetTier(target.bennerLevel ?? 1.5);
+    const planEntry = strictDynamicPlan.find((p) => p.positionId === target.positionId);
+    const baseTier = bennerToTargetTier(target.bennerLevel ?? 1.5);
+    const targetTier =
+      planEntry?.focusDepth === "deep_sustainability"
+        ? Math.min(4, baseTier + 1)
+        : baseTier;
     const pool = combinedTemplates
       .filter((tpl) => {
-        if (!tpl.onlyGroups?.includes(target.group)) return false;
-        if (tpl.excludeGroups?.includes(target.group)) return false;
+        if (tpl.onlyGroups && !tpl.onlyGroups.includes(target.group)) return false;
+        if (tpl.excludeGroups && tpl.excludeGroups.includes(target.group)) return false;
         return true;
       })
       .sort((a, b) => {
         const aSeen = seenFingerprints.has(normalizeScenarioFingerprint(a.scenario)) ? 1 : 0;
         const bSeen = seenFingerprints.has(normalizeScenarioFingerprint(b.scenario)) ? 1 : 0;
         if (aSeen !== bSeen) return aSeen - bSeen;
+        const aSpec = a.onlyGroups?.includes(target.group) ? 0 : 1;
+        const bSpec = b.onlyGroups?.includes(target.group) ? 0 : 1;
+        if (aSpec !== bSpec) return aSpec - bSpec;
         const aDist = Math.abs(inferTemplateTier(a) - targetTier);
         const bDist = Math.abs(inferTemplateTier(b) - targetTier);
         return aDist - bDist;
       });
-    return { target, pool };
+    return {
+      target,
+      pool,
+      remainingQuota: planEntry?.questionCount ?? 0,
+    };
   });
 
+  const isStrictSelectedMode = strictDynamicPlan.length > 0;
   let crossInjectedCount = 0;
   let crossTargetRoundRobin = 0;
-  const maxCrossInject =
-    crossPoolsByTarget.length === 0
+  const maxCrossInject = isStrictSelectedMode
+    ? plan.totalQuestions
+    : crossPoolsByTarget.length === 0
       ? 0
       : orientationMode === "explore"
         ? Math.min(6, Math.max(4, crossPoolsByTarget.length * 2))
@@ -2561,8 +2589,52 @@ export function buildFallbackQuestions(
       let tpl: FallbackScenarioTemplate | undefined;
       let activeCrossTarget: { positionId: string; positionName: string; group: PositionGroupKey } | null = null;
 
-      // Ưu tiên lồng ghép câu hỏi CSKH trước & trong khám nếu nhân sự được bật cskhFocus
-      if (cskhInjectedCount < maxCskhInject && i === 0) {
+      // [QWEN3] Khi bật chế độ 100% xoay quanh các vị trí đã chọn (tự focus theo Xanh/Cam/Đỏ/Tím):
+      // Mọi câu hỏi đều rút từ đúng danh sách vị trí đã chọn theo định mức remainingQuota
+      if (isStrictSelectedMode && crossPoolsByTarget.length > 0) {
+        const rankedEntries = crossPoolsByTarget
+          .map((entry, idx) => ({ entry, idx }))
+          .sort((a, b) => b.entry.remainingQuota - a.entry.remainingQuota);
+
+        for (const { entry, idx } of rankedEntries) {
+          if (entry.remainingQuota <= 0 && rankedEntries.some((x) => x.entry.remainingQuota > 0)) {
+            continue;
+          }
+          // Ưu tiên lồng ghép CSKH/BHYT đúng bối cảnh vị trí đã chọn nếu đang bật
+          let match: FallbackScenarioTemplate | undefined;
+          if (cskhInjectedCount < maxCskhInject && i === 0) {
+            match = entry.pool.find(
+              (c) => c.key.startsWith("cskh-") && c.domainCode === domainCode && !usedKeys.has(c.key),
+            );
+            if (match) cskhInjectedCount++;
+          }
+          if (!match && bhytInjectedCount < maxBhytInject && (i === 0 || (i === 1 && needed >= 2))) {
+            match = entry.pool.find(
+              (c) => c.key.startsWith("bhyt-") && c.domainCode === domainCode && !usedKeys.has(c.key),
+            );
+            if (match) bhytInjectedCount++;
+          }
+          if (!match) {
+            match = entry.pool.find(
+              (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
+            );
+          }
+          if (!match) {
+            match = entry.pool.find((c) => !usedKeys.has(c.key));
+          }
+          if (match) {
+            tpl = match;
+            activeCrossTarget = entry.target;
+            entry.remainingQuota = Math.max(0, entry.remainingQuota - 1);
+            crossInjectedCount++;
+            crossTargetRoundRobin = (idx + 1) % crossPoolsByTarget.length;
+            break;
+          }
+        }
+      }
+
+      // Ưu tiên lồng ghép câu hỏi CSKH trước & trong khám nếu nhân sự được bật cskhFocus (chế độ fallback vị trí chính)
+      if (!tpl && !isStrictSelectedMode && cskhInjectedCount < maxCskhInject && i === 0) {
         const cskhMatch = cskhPool.find(
           (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
         );
@@ -2573,7 +2645,7 @@ export function buildFallbackQuestions(
       }
 
       // Lồng ghép câu hỏi mảng BHYT (chuyên môn & phối hợp xuất toán/sai sót) khi nhân sự bật bhytFocus
-      if (!tpl && bhytInjectedCount < maxBhytInject && (i === 0 || (i === 1 && needed >= 2))) {
+      if (!tpl && !isStrictSelectedMode && bhytInjectedCount < maxBhytInject && (i === 0 || (i === 1 && needed >= 2))) {
         const bhytMatch = bhytPool.find(
           (c) => c.domainCode === domainCode && !usedKeys.has(c.key),
         );
@@ -2583,8 +2655,8 @@ export function buildFallbackQuestions(
         }
       }
 
-      // Lồng ghép câu hỏi tăng dần từ kho các vị trí mục tiêu định hướng (xoay vòng đều ở chế độ explore)
-      if (!tpl && crossInjectedCount < maxCrossInject && i === needed - 1 && crossPoolsByTarget.length > 0) {
+      // Lồng ghép câu hỏi tăng dần từ kho các vị trí mục tiêu định hướng (chế độ cũ không strict)
+      if (!tpl && !isStrictSelectedMode && crossInjectedCount < maxCrossInject && i === needed - 1 && crossPoolsByTarget.length > 0) {
         for (let attempt = 0; attempt < crossPoolsByTarget.length; attempt++) {
           const idx = (crossTargetRoundRobin + attempt) % crossPoolsByTarget.length;
           const entry = crossPoolsByTarget[idx];

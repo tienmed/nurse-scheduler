@@ -20,9 +20,15 @@ import {
 export type StaffCompetencyProfile = ReturnType<typeof resolveStaffPositionMatrix>;
 import {
   getStaffPreviousScenarios,
+  type ExpertOrientationConsultation,
   type ProjectOwnerDirection,
   type StaffOrientationConfig,
 } from "@/lib/competency-store";
+import {
+  computeDynamicPositionQuestionPlan,
+  getAllSelectedOrientationTargets,
+  type PositionFitStatus,
+} from "@/lib/competency-orientation";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import type {
   AppData,
@@ -88,6 +94,8 @@ export function applyOrientationToStaffProfile(
   profile: StaffCompetencyProfile,
   orientation: StaffOrientationConfig | undefined,
   positions: readonly Position[],
+  positionFitStatuses?: PositionFitStatus[],
+  totalQuestions = 24,
 ): StaffCompetencyProfile {
   // Mặc định bật mảng BHYT cho toàn bộ điều dưỡng nội bộ trừ khi Chủ dự án chủ động tắt
   profile.bhytFocus = orientation ? orientation.bhytFocus : true;
@@ -108,15 +116,52 @@ export function applyOrientationToStaffProfile(
     positions,
     profile.accumulatedHours,
   );
+  profile.autoSuggestedTargets = mapOrientationTargetItems(
+    orientation.autoSuggestedTargets,
+    positions,
+    profile.accumulatedHours,
+  );
   profile.orientationTargets = mapOrientationTargetItems(
     orientation.targets,
     positions,
     profile.accumulatedHours,
   );
 
+  const selectedTargets = getAllSelectedOrientationTargets(orientation);
+  if (selectedTargets.length > 0) {
+    const sustIds = new Set((orientation.sustainabilityTargets || []).map((t) => t.positionId));
+    const autoIds = new Set((orientation.autoSuggestedTargets || []).map((t) => t.positionId));
+    const rawPlan = computeDynamicPositionQuestionPlan({
+      selectedTargets,
+      sustainabilityIds: sustIds,
+      autoSuggestedIds: autoIds,
+      fitStatuses: positionFitStatuses || [],
+      totalQuestions,
+    });
+    const mappedPlan = rawPlan
+      .map((item) => {
+        const targetPos = positions.find((p) => p.id === item.positionId);
+        if (!targetPos) return null;
+        const targetHours = profile.accumulatedHours[targetPos.id] ?? 0;
+        return {
+          ...item,
+          group: classifyPositionGroup(targetPos),
+          bennerLevel:
+            targetHours >= 120 ? 3.5 : targetHours >= 40 ? 2.5 : targetHours > 0 ? 2 : 1.5,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+    if (mappedPlan.length > 0) {
+      profile.selectedPositionsStrict = true;
+      profile.dynamicPositionPlan = mappedPlan;
+    }
+  }
+
   const firstTarget =
-    profile.adaptabilityTargets[0] ||
     profile.sustainabilityTargets[0] ||
+    profile.adaptabilityTargets[0] ||
+    profile.autoSuggestedTargets[0] ||
     profile.orientationTargets[0];
   if (firstTarget) {
     profile.crossTrainingTargetGroup = firstTarget.group;
@@ -133,13 +178,19 @@ export function buildInternalParticipant(
   member: StaffMember,
   appData: Pick<AppData, "positions" | "weeklySchedule">,
   crossTrainingTargets: Record<string, StaffOrientationConfig>,
+  expertConsultations?: Record<string, ExpertOrientationConsultation>,
 ): AssembledParticipant {
   const profile = resolveStaffPositionMatrix(
     member,
     appData.positions,
     appData.weeklySchedule,
   );
-  applyOrientationToStaffProfile(profile, crossTrainingTargets[member.id], appData.positions);
+  applyOrientationToStaffProfile(
+    profile,
+    crossTrainingTargets[member.id],
+    appData.positions,
+    expertConsultations?.[member.id]?.positionFitStatuses,
+  );
   return {
     id: member.id,
     name: member.name,
@@ -171,10 +222,13 @@ export function buildExternalParticipant(ext: ExternalSubscriber): AssembledPart
 export function listWeeklySurveyParticipants(
   appData: Pick<AppData, "staff" | "positions" | "weeklySchedule" | "externalSubscribers">,
   crossTrainingTargets: Record<string, StaffOrientationConfig>,
+  expertConsultations?: Record<string, ExpertOrientationConsultation>,
 ): AssembledParticipant[] {
   const internalTargets = appData.staff
     .filter(isAssignableNursingStaff)
-    .map((member) => buildInternalParticipant(member, appData, crossTrainingTargets));
+    .map((member) =>
+      buildInternalParticipant(member, appData, crossTrainingTargets, expertConsultations),
+    );
 
   const externalTargets = (appData.externalSubscribers || [])
     .filter(

@@ -1644,19 +1644,45 @@ export async function generatePersonalizedSurveyQuestions(
     sustainabilityList.length,
   );
 
+  const strictDynamicPlan =
+    !isExternalNonInternal &&
+    profile.selectedPositionsStrict &&
+    Array.isArray(profile.dynamicPositionPlan) &&
+    profile.dynamicPositionPlan.length > 0
+      ? profile.dynamicPositionPlan
+      : [];
+
+  const strictSelectedBlock =
+    strictDynamicPlan.length > 0
+      ? `\n- QUY TẮC BẮT BUỘC — 100% CÂU HỎI XOAY QUANH CÁC VỊ TRÍ ĐÃ CHỌN (KHÔNG sinh câu hỏi cho vị trí chính "${profile.primaryPositionName}" nếu vị trí đó KHÔNG nằm trong danh sách dưới đây):\n${strictDynamicPlan
+          .map((p) => {
+            const batchShare = Math.max(1, Math.round((p.questionCount / 24) * 8));
+            const depthNote =
+              p.focusDepth === "deep_sustainability"
+                ? "tập trung chiều sâu chuyên môn bền vững, xử lý phức tạp & chuẩn hóa PDCA"
+                : p.focusDepth === "exploratory_verify"
+                  ? "vị trí gợi ý mới (màu Tím) — tình huống kiểm chứng tố chất thích ứng thực tế"
+                  : p.focusDepth === "red_recheck"
+                    ? "vị trí đang theo dõi lại sau cảnh báo (màu Đỏ) — chỉ 1 câu kiểm chứng ngắn gọn"
+                    : "tình huống thực chiến đánh giá tính thích ứng";
+            return `  + "${p.positionName}" (${p.isLongTermTarget ? "Mục tiêu lâu dài, " : ""}khoảng ${batchShare}/8 câu trong batch này): ${depthNote}.`;
+          })
+          .join("\n")}\n  -> Mọi phần tử JSON trả về BẮT BUỘC gán đúng "positionName" là một trong các vị trí đã chọn nêu trên.`
+      : "";
+
   const adaptabilityBlock =
-    !isExternalNonInternal && adaptabilityList.length > 0
+    !isExternalNonInternal && strictDynamicPlan.length === 0 && adaptabilityList.length > 0
       ? `\n- MẢNG ĐÁNH GIÁ ĐA VỊ TRÍ (TÍNH THÍCH ỨNG) DO CHỦ DỰ ÁN CHỈ ĐỊNH: ${adaptabilityList
           .map((t) => `"${t.positionName}" (mức khởi điểm Bậc ${t.bennerLevel ?? 1.5}/5)`)
           .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxAdaptability} tình huống thực tế (xoay xở khi tăng cường/kiêm nhiệm đột xuất, chuyển đổi bối cảnh nhanh, phối hợp liên phòng, xử lý khi chưa quen nhịp) để đánh giá TÍNH THÍCH ỨNG của nhân sự với các vị trí này.`
       : "";
   const sustainabilityBlock =
-    !isExternalNonInternal && sustainabilityList.length > 0
+    !isExternalNonInternal && strictDynamicPlan.length === 0 && sustainabilityList.length > 0
       ? `\n- MẢNG CHUYÊN SÂU (KHẢ NĂNG BỀN VỮNG TRONG TƯƠNG LAI) DO CHỦ DỰ ÁN CHỈ ĐỊNH: ${sustainabilityList
           .map((t) => `"${t.positionName}" (mốc hiện tại Bậc ${t.bennerLevel ?? profile.currentBennerLevel ?? 2.5}/5)`)
           .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxSustainability} tình huống thực chiến có chiều sâu (làm chủ chuyên môn phức tạp, duy trì ổn định dưới áp lực kéo dài/chống kiệt sức, chủ động chuẩn hóa quy trình/cải tiến PDCA, kèm cặp đồng nghiệp mới và gắn bó dài hạn) để đánh giá KHẢ NĂNG BỀN VỮNG với các vị trí này trong tương lai.`
       : "";
-  const crossTrainBlock = `${adaptabilityBlock}${sustainabilityBlock}`;
+  const crossTrainBlock = `${strictSelectedBlock}${adaptabilityBlock}${sustainabilityBlock}`;
   const cskhFocusBlock =
     !isExternalNonInternal && profile.cskhFocus
       ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`

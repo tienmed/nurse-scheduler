@@ -489,6 +489,9 @@ export async function saveStaffOrientation(
   input: {
     adaptabilityTargets?: CrossTrainingTargetItem[];
     sustainabilityTargets?: CrossTrainingTargetItem[];
+    autoSuggestedTargets?: CrossTrainingTargetItem[];
+    dismissedSuggestedIds?: string[];
+    retainedRedPositionIds?: string[];
     targets?: CrossTrainingTargetItem[];
     mode?: "explore" | "specialize";
     cskhFocus?: boolean;

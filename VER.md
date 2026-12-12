@@ -1,5 +1,16 @@
 # NurseFlow Versioning
 
+## v1.12.7 (2026-12-12)
+### Khảo Sát 100% Xoay Quanh Vị Trí Đã Chọn, Tổ Thẩm Định 3 Chuyên Gia Hỗ Trợ Chủ Dự Án & Mã Màu Xanh/Cam/Đỏ/Tím Tự Focus [QWEN3]
+- **Tổ Thẩm Định Chuyên Môn Hỗ Trợ Chủ Dự Án (`src/lib/competency-owner-advisory-panel.ts`):**
+  - Tách biệt hoàn toàn khỏi Hội đồng 6 Chuyên gia đánh giá độc lập bản khảo sát (CVI), gồm 3 chuyên gia chiến lược nhân sự y tế (Quản trị Nhân lực & Quy hoạch Điều dưỡng, Cố vấn Tố chất & Thích ứng Nghề nghiệp, Giám đốc Điều hành & Chiến lược Phòng khám), chạy 100% AI Tầng 1 Local (`0đ`).
+  - Tự động chạy sau mỗi kỳ khảo sát (sáng Thứ Hai `11:30` trong `generateAndSaveWeeklyEvaluationReports`) và hỗ trợ chạy lại thủ công trên Dashboard Quản lý.
+- **Hệ Thống Mã Màu Trạng Thái & Cơ Chế Tự Focus Dần Theo Thời Gian (`src/lib/competency-orientation.ts`, `competency-survey-assembler.ts`, `competency-fallback-bank.ts`, `competency-ai.ts`):**
+  - Phân loại khách quan qua chuỗi nhiều đợt khảo sát: **Xanh** (Phù hợp: TB `>= 3.5` hoặc tăng trưởng rõ qua `>= 2` đợt), **Cam** (Chưa cải thiện sau `>= 2` đợt), **Đỏ** (Không phù hợp sau `>= 3` đợt liên tiếp — gợi ý bỏ chọn), **Tím** (Vị trí mới Tổ Thẩm định gợi ý tự động thêm, tối đa 1–2 vị trí/người).
+  - Khi nhân sự đã được chọn `>= 1` vị trí, **100% câu hỏi khảo sát tuần** xoay quanh đúng danh sách vị trí đã chọn (tạm fallback vị trí chính khi chưa chọn vị trí nào); tự động tăng tỉ trọng & độ sâu chuyên sâu cho vị trí Xanh/Mục tiêu lâu dài, giữ mức gọn `2–3` câu/kỳ cho vị trí Đỏ nếu Chủ dự án vẫn giữ chọn để phân tích tiếp.
+- **API & Giao Diện Chủ Dự Án (`src/app/api/competency/admin/route.ts`, `pregenerate/route.ts`, `manager-competency-dashboard.tsx`):**
+  - Gắn trực tiếp màu Xanh/Cam/Đỏ/Tím + điểm TB & số đợt trên từng nút chọn vị trí; bổ sung nút 1 chạm **Chọn làm mục tiêu lâu dài**, bỏ chọn vị trí gợi ý Tím (`×`), và hộp cảnh báo **Cam → Đỏ** kèm 2 nút **Bỏ chọn vị trí này** / **Vẫn giữ để phân tích tiếp** (ẩn tuyệt đối phía giao diện Điều dưỡng `/phat-trien`, không đổi `SHEET_HEADERS`).
+
 ## v1.12.6 (2026-12-12)
 ### Vòng Phản Hồi Kinh Nghiệm Thực Tiễn Chuyên Gia 3 Tầng (Closed-Loop PDCA) Điều Chỉnh Câu Hỏi Tuần Tiếp Theo [QWEN3]
 - **Mô-đun Lõi & Lưu Trữ Marker-Row An Toàn (`src/lib/competency-practical-lessons.ts`, `src/lib/competency-store.ts`, `src/lib/types.ts`):**

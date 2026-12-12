@@ -19,12 +19,19 @@ import {
   loadCompetencySnapshot,
   loadCompetencyStore,
   saveCompetencySummary,
+  saveExpertOrientationConsultation,
   saveIndividualExpertEvaluation,
   savePracticalLessonsRegistry,
+  saveStaffOrientation,
   saveWeeklyEvaluationReports,
   type ProjectOwnerDirection,
   type StaffOrientationConfig,
 } from "@/lib/competency-store";
+import { mergeAutoSuggestedTargets } from "@/lib/competency-orientation";
+import {
+  extractAutoSuggestedTargetItems,
+  runOwnerStrategicAdvisoryPanel,
+} from "@/lib/competency-owner-advisory-panel";
 import { synthesizePracticalLessonsFromExpertEvaluations } from "@/lib/competency-practical-lessons";
 import { evaluateCompetencyWith6ExpertPanel } from "@/lib/competency-ai";
 import {
@@ -1372,6 +1379,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
   teamReport: WeeklyTeamEvaluationReport;
   saved: boolean;
   practicalLessonsSummary?: PracticalLessonsSynthesisSummary | null;
+  ownerAdvisoryUpdatedCount?: number;
 }> {
   const targetWeekKey = options?.weekKey?.trim() || resolveCompletedSurveyWeekKey(new Date());
 
@@ -1630,12 +1638,78 @@ Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn 
     // fail-safe: không làm gián đoạn việc xuất báo cáo tuần
   }
 
+  // [QWEN3] Tự động chạy Tổ Thẩm định Chuyên môn 3 Chuyên gia Hỗ trợ Chủ dự án (tách biệt 6 chuyên gia CVI)
+  // cho các nhân sự nội bộ có tham gia khảo sát tuần này -> cập nhật màu Xanh/Cam/Đỏ/Tím & gợi ý vị trí mới
+  let ownerAdvisoryUpdatedCount = 0;
+  if (!options?.dryRun && !options?.skipAI) {
+    try {
+      const participatedStaffIds = Array.from(
+        new Set(
+          store.surveys
+            .filter((sv) => sv.weekKey === targetWeekKey)
+            .map((sv) => sv.staffId),
+        ),
+      );
+      for (const staffId of participatedStaffIds) {
+        const member = appData.staff.find((s) => s.id === staffId);
+        if (!member) continue;
+        const staffResponses = store.responses.filter((r) => r.staffId === staffId);
+        if (staffResponses.length === 0) continue;
+        const staffSummaries = store.summaries
+          .filter((sm) => isRealCompetencySummaryRow(sm) && sm.staffId === staffId)
+          .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+        if (staffSummaries.length === 0) continue;
+        const staffSurveys = store.surveys.filter((sv) => sv.staffId === staffId);
+        const profile = resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule);
+        const ct = crossTrainingTargets[staffId] || null;
+        try {
+          const consultation = await runOwnerStrategicAdvisoryPanel({
+            staffId,
+            staffName: member.name,
+            primaryPositionName: profile.primaryPositionName,
+            weekKey: targetWeekKey,
+            allPositions: appData.positions,
+            orientation: ct,
+            cskhFocus: Boolean(ct?.cskhFocus),
+            bhytFocus: ct ? ct.bhytFocus : true,
+            summaries: staffSummaries,
+            surveys: staffSurveys,
+            responses: staffResponses,
+            projectDirection,
+          });
+          await saveExpertOrientationConsultation(staffId, consultation);
+          const autoSuggested = extractAutoSuggestedTargetItems(consultation);
+          if (autoSuggested.length > 0) {
+            const merged = mergeAutoSuggestedTargets(ct, autoSuggested, 2);
+            if (merged) {
+              await saveStaffOrientation(staffId, {
+                adaptabilityTargets: merged.adaptabilityTargets,
+                sustainabilityTargets: merged.sustainabilityTargets,
+                autoSuggestedTargets: merged.autoSuggestedTargets,
+                dismissedSuggestedIds: merged.dismissedSuggestedIds,
+                retainedRedPositionIds: merged.retainedRedPositionIds,
+                cskhFocus: merged.cskhFocus,
+                bhytFocus: merged.bhytFocus,
+              });
+            }
+          }
+          ownerAdvisoryUpdatedCount += 1;
+        } catch {
+          // fail-safe cho từng nhân sự
+        }
+      }
+    } catch {
+      // fail-safe: không làm gián đoạn việc xuất báo cáo tuần
+    }
+  }
+
   return {
     weekKey: targetWeekKey,
     ownerReport,
     teamReport,
     saved,
     practicalLessonsSummary,
+    ownerAdvisoryUpdatedCount,
   };
 }
 
