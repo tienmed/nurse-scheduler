@@ -82,6 +82,19 @@ export function isReasoningModelWithoutTemperature(model: string): boolean {
   return lower.startsWith("o3") || lower.startsWith("o1") || lower.startsWith("o4-mini");
 }
 
+/**
+ * Các model có thinking/reasoning tokens tính gộp vào ngân sách output (gemini-3.5-*, gemini-2.5-*, o3/o1/o4-mini)
+ * cần sàn tối thiểu 4096 tokens để không bị cắt cụt JSON giữa chừng khi đánh giá bài khảo sát 25 câu.
+ */
+export function resolveEffectiveShopAIKeyMaxTokens(model: string, requestedMaxTokens: number): number {
+  const lower = (model || "").trim().toLowerCase();
+  const isThinkingBudgetModel =
+    isReasoningModelWithoutTemperature(lower) ||
+    lower.startsWith("gemini-3.5") ||
+    lower.startsWith("gemini-2.5");
+  return isThinkingBudgetModel ? Math.max(requestedMaxTokens, 4096) : requestedMaxTokens;
+}
+
 export function resolveShopAIKeyRuntimeConfig(): ShopAIKeyRuntimeConfig {
   const flagRaw = (process.env.EXPERT_PANEL_SHOPAIKEY_ENABLED || "").trim().toLowerCase();
   if (flagRaw === "false" || flagRaw === "0" || flagRaw === "off") {
@@ -175,10 +188,11 @@ export function buildShopAIKeyPayload(req: ShopAIKeyCompletionRequest): Record<s
     stream: req.stream,
   };
 
+  const effectiveMaxTokens = resolveEffectiveShopAIKeyMaxTokens(req.model, req.maxTokens);
   if (isReasoningModelWithoutTemperature(req.model)) {
-    payload.max_completion_tokens = req.maxTokens;
+    payload.max_completion_tokens = effectiveMaxTokens;
   } else {
-    payload.max_tokens = req.maxTokens;
+    payload.max_tokens = effectiveMaxTokens;
     payload.temperature = req.temperature;
   }
 

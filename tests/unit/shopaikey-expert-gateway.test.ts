@@ -34,8 +34,20 @@ describe("ShopAIKey Expert Gateway & 4-Family Independent Panel Routing", () => 
       stream: true,
     });
     expect(o3Payload.temperature).toBeUndefined();
-    expect(o3Payload.max_completion_tokens).toBe(1600);
+    expect(o3Payload.max_completion_tokens).toBe(4096);
     expect(o3Payload.stream).toBe(true);
+
+    const geminiThinkingPayload = buildShopAIKeyPayload({
+      model: "gemini-3.5-flash",
+      systemPrompt: "sys",
+      userPrompt: "usr",
+      maxTokens: 1600,
+      temperature: 0.2,
+      timeoutMs: 20000,
+      stream: true,
+    });
+    expect(geminiThinkingPayload.temperature).toBe(0.2);
+    expect(geminiThinkingPayload.max_tokens).toBe(4096);
 
     const claudePayload = buildShopAIKeyPayload({
       model: "claude-sonnet-4-6",
