@@ -1,0 +1,307 @@
+import { describe, expect, it } from "vitest";
+import {
+  annotateQuestionsWithPracticalLessons,
+  buildPracticalLessonsPdcaExportMarkdown,
+  selectActivePracticalLessonsForParticipant,
+  synthesizePracticalLessonsFromExpertEvaluations,
+} from "@/lib/competency-practical-lessons";
+import { stripBennerLevels } from "@/lib/competency-framework";
+import {
+  getPracticalLessonsRegistry,
+  loadCompetencySnapshot,
+  markPracticalLessonsAppliedForWeek,
+  savePracticalLessonsRegistry,
+} from "@/lib/competency-store";
+import { createSheetDocumentStore } from "@/lib/sheet-document-store";
+import { createMemorySheetTransport } from "@/lib/sheet-transport";
+import type {
+  CompetencyQuestion,
+  IndividualExpertPanelReport,
+  WeeklyOwnerEvaluationReport,
+} from "@/lib/types";
+
+function makeSampleEvaluation(
+  overrides?: Partial<IndividualExpertPanelReport>,
+): IndividualExpertPanelReport {
+  return {
+    id: "eval-panel-2026-12-07-staff-1",
+    surveyId: "cs-2026-12-07-staff-1",
+    weekKey: "2026-12-07",
+    staffId: "staff-1",
+    staffName: "Nguyễn Thị An",
+    primaryPositionName: "Phòng khám Nội",
+    answeredCount: 25,
+    totalQuestions: 25,
+    evaluationMode: "blind_6_independent_initial",
+    status: "completed",
+    consensusStatus: "not_reached",
+    respondedCount: 6,
+    totalExperts: 6,
+    missingExpertIds: [],
+    medianBenner: 2.5,
+    minBenner: 2,
+    maxBenner: 4,
+    spread: 2,
+    agreedCount: 3,
+    consensusPercent: 50,
+    needsDirectObservation: true,
+    opinions: [
+      {
+        expertId: "head_nurse",
+        expertName: "Điều dưỡng trưởng ngoại trú",
+        assessedBennerLevel: 2,
+        strength: "Giao tiếp nhẹ nhàng với người bệnh lớn tuổi.",
+        gap: "Chưa chủ động rà soát tiền sử dị ứng thuốc và bàn giao ca sáng-chiều khi bệnh nhân chờ kết quả CLS.",
+        identifiedRisk: "Nguy cơ bỏ sót tương tác thuốc và chậm xử trí bệnh nhân chờ lâu.",
+        nextWeekAction: "Thực hành tình huống rà soát đơn thuốc dị ứng và bàn giao ca chuẩn SBAR.",
+      },
+      {
+        expertId: "doctor_khnv",
+        expertName: "Bác sĩ Phòng KHNV",
+        assessedBennerLevel: 3,
+        strength: "Nắm cơ bản quy trình BHYT.",
+        gap: "Cần tăng cường kiểm tra giấy chứng nhận nghỉ việc hưởng BHXH trước khi trả người bệnh.",
+        identifiedRisk: "Dễ phải nhập và in lại chứng từ BHXH.",
+        nextWeekAction: "Luyện tình huống kiểm soát sai sót chứng từ BHYT/BHXH trước khi kết thúc khám.",
+      },
+    ],
+    disagreementSynthesis: {
+      summary: "Chuyên gia đánh giá phân kỳ giữa năng lực giao tiếp tốt và rà soát an toàn thuốc.",
+      divergencePoints: [
+        "Phân kỳ ở mức độ chủ động xử trí khi phát hiện nghi ngờ tương tác thuốc lúc cao điểm.",
+      ],
+      outlierExperts: [
+        {
+          expertId: "head_nurse",
+          expertName: "Điều dưỡng trưởng ngoại trú",
+          assessedBennerLevel: 2,
+          deviationFromMedian: -0.5,
+          reasonExcerpt: "Thiếu kiểm tra chéo dị ứng.",
+        },
+      ],
+      ownerReviewChecklist: [
+        "Kiểm chứng phản xạ rà soát dị ứng thuốc dưới áp lực đông bệnh nhân.",
+      ],
+      generatedBy: "deterministic",
+      generatedAt: "2026-12-08T04:00:00.000Z",
+    },
+    formattedManagerSummary: "",
+    modelsUsed: { qwen3: 6, gemma4: 0 },
+    blindingVerified: true,
+    evaluatedAt: "2026-12-08T04:00:00.000Z",
+    evaluatedAtVn: "08/12/2026, 11:00:00",
+    ...overrides,
+  };
+}
+
+function makeSampleOwnerReport(): WeeklyOwnerEvaluationReport {
+  return {
+    id: "weekly-eval-owner-2026-12-07",
+    weekKey: "2026-12-07",
+    weekLabel: "07/12/2026 – 13/12/2026",
+    generatedAt: "2026-12-08T04:30:00.000Z",
+    generatedAtVn: "08/12/2026, 11:30:00",
+    generatedBy: "rule-based",
+    phaseSnapshot: {
+      projectWeekNumber: 3,
+      phaseFocus: "CSKH và An toàn người bệnh",
+      endGoal: "Chuẩn SYT v2.0",
+    },
+    kpiOverview: {
+      totalTargetStaff: 10,
+      completedCount: 8,
+      inProgressCount: 1,
+      notStartedCount: 1,
+      participationRate: 80,
+      medianBennerLevel: 2.8,
+      prevMedianBennerLevel: 2.6,
+      baselineMedianBennerLevel: 2.5,
+      deltaFromPrev: 0.2,
+      deltaFromBaseline: 0.3,
+      avgRadar: null,
+      needsObservationCount: 2,
+    },
+    timelineTrend: [],
+    staffProgress: [],
+    positionGroupSummary: [],
+    anonymousFeedbacks: [],
+    executiveNarrative: "Tổng hợp tuần",
+    nextWeekPriorities: [
+      "Tăng cường tình huống bàn giao ca sáng-chiều chuẩn SBAR tại các phòng khám chuyên khoa đông khách.",
+    ],
+    expertReview: {
+      reviewedAt: "2026-12-08T04:35:00.000Z",
+      reviewedAtVn: "08/12/2026, 11:35:00",
+      reviewedBy: "ai-local",
+      approvedCount: 6,
+      coreApprovedCount: 3,
+      totalExperts: 6,
+      cviScore: 1,
+      privacyAuditPassed: true,
+      overallStatus: "approved_with_dissent",
+      panelSummary: "Đạt chuẩn",
+      opinions: [],
+      dissentNotes: [
+        "Cần giảm các tình huống lý thuyết chung, tăng kịch bản xử trí áp lực thật lúc cao điểm.",
+      ],
+    },
+  };
+}
+
+describe("competency-practical-lessons (Closed-Loop PDCA)", () => {
+  it("tổng hợp đầy đủ 3 tầng (Toàn Đề án, Nhóm vị trí, Cá nhân + Vùng xám bất đồng) từ đánh giá 6 chuyên gia", async () => {
+    const eval1 = makeSampleEvaluation();
+    const ownerReport = makeSampleOwnerReport();
+
+    const { registry, summary } = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: "2026-12-07",
+      individualEvaluations: [eval1],
+      ownerReport,
+      skipAI: true,
+    });
+
+    expect(summary.projectCount).toBeGreaterThanOrEqual(2);
+    expect(summary.positionGroupCount).toBeGreaterThanOrEqual(1);
+    expect(summary.staffCount).toBeGreaterThanOrEqual(2); // gồm 1 bài học gap + 1 bài học vùng xám bất đồng
+    expect(registry.items.some((i) => i.source === "expert_disagreement")).toBe(true);
+    expect(registry.items.some((i) => i.source === "weekly_report_panel")).toBe(true);
+  });
+
+  it("tự động đề xuất khép vòng PDCA (Đã cải thiện) khi tuần sau điều dưỡng đạt >= 3.2 đồng thuận và không còn gap cũ", async () => {
+    const week1 = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: "2026-12-07",
+      individualEvaluations: [makeSampleEvaluation()],
+      ownerReport: makeSampleOwnerReport(),
+      skipAI: true,
+    });
+
+    const improvedEval = makeSampleEvaluation({
+      id: "eval-panel-2026-12-14-staff-1",
+      surveyId: "cs-2026-12-14-staff-1",
+      weekKey: "2026-12-14",
+      consensusStatus: "reached",
+      medianBenner: 3.5,
+      spread: 0.5,
+      needsDirectObservation: false,
+      disagreementSynthesis: null,
+      opinions: [
+        {
+          expertId: "head_nurse",
+          expertName: "Điều dưỡng trưởng ngoại trú",
+          assessedBennerLevel: 3.5,
+          strength: "Làm chủ tốt quy trình an toàn thuốc và bàn giao ca.",
+          gap: "Tiếp tục rèn kỹ năng kèm cặp đồng nghiệp mới trong nhóm.",
+          identifiedRisk: "Chưa phát hiện rủi ro nghiêm trọng.",
+          nextWeekAction: "Tham gia hướng dẫn tình huống mẫu cho nhân sự mới.",
+        },
+      ],
+    });
+
+    const week2 = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: "2026-12-14",
+      individualEvaluations: [improvedEval],
+      existingRegistry: week1.registry,
+      skipAI: true,
+    });
+
+    expect(week2.summary.resolutionSuggestedCount).toBeGreaterThanOrEqual(1);
+    const staffOldLesson = week2.registry.items.find(
+      (i) => i.tier === "staff" && i.weekKey === "2026-12-07" && i.resolutionSuggestion,
+    );
+    expect(staffOldLesson?.resolutionSuggestion?.weekKey).toBe("2026-12-14");
+  });
+
+  it("chọn đúng cửa sổ 4 tuần + ghim ưu tiên, gắn truy vết nội bộ và stripBennerLevels ẩn 100% phía Điều dưỡng", async () => {
+    const { registry } = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: "2026-12-07",
+      individualEvaluations: [makeSampleEvaluation()],
+      ownerReport: makeSampleOwnerReport(),
+      skipAI: true,
+    });
+
+    // Chọn cho tuần kế tiếp (trong cửa sổ 28 ngày)
+    const ctx = selectActivePracticalLessonsForParticipant(
+      registry.items,
+      {
+        staffId: "staff-1",
+        primaryGroup: "phong_kham",
+        primaryPositionName: "Phòng khám Nội",
+      },
+      "2026-12-14",
+    );
+
+    expect(ctx.lessons.length).toBeGreaterThanOrEqual(3);
+    expect(ctx.promptBlock).toContain("KINH NGHIỆM THỰC TIỄN RÚT RA");
+    expect(ctx.cviCriteriaBlock).toContain("TIÊU CHÍ THỰC CHIẾN");
+
+    // Điều dưỡng ngoài PK không nhận bài học toàn đề án nội bộ phòng khám
+    const extCtx = selectActivePracticalLessonsForParticipant(
+      registry.items,
+      {
+        staffId: "ext-1",
+        primaryGroup: "dieu_duong_tong_quat",
+        primaryPositionName: "Điều dưỡng Tổng quát (Ngoài PK)",
+      },
+      "2026-12-14",
+      { isExternalNonInternal: true },
+    );
+    expect(extCtx.lessons.every((l) => l.tier !== "project")).toBe(true);
+
+    // Gắn nhãn truy vết trên câu hỏi và kiểm chứng stripBennerLevels xóa sạch
+    const sampleQ: CompetencyQuestion = {
+      id: "q-1",
+      index: 0,
+      domainCode: "C1",
+      positionScope: "primary",
+      positionName: "Phòng khám Nội",
+      scenario: "Điều dưỡng rà soát tiền sử dị ứng thuốc và bàn giao ca sáng-chiều chuẩn SBAR cho bệnh nhân chờ CLS.",
+      prompt: "Bạn xử trí thế nào?",
+      sourceRef: "SBAR, IPSG",
+      options: [
+        { id: "a", text: "PA1", bennerLevel: 1 },
+        { id: "b", text: "PA2", bennerLevel: 2 },
+        { id: "c", text: "PA3", bennerLevel: 3 },
+        { id: "d", text: "PA4", bennerLevel: 4 },
+        { id: "e", text: "PA5", bennerLevel: 5 },
+      ],
+    };
+
+    const annotated = annotateQuestionsWithPracticalLessons([sampleQ], ctx.lessons);
+    expect(annotated.questions[0].practicalLessonIds?.length).toBeGreaterThan(0);
+    expect(annotated.questions[0].practicalLessonNote).toBeTruthy();
+
+    const publicQuestions = stripBennerLevels(annotated.questions) as unknown as Array<
+      Record<string, unknown>
+    >;
+    expect(publicQuestions[0].practicalLessonIds).toBeUndefined();
+    expect(publicQuestions[0].practicalLessonNote).toBeUndefined();
+
+    // Xuất Nhật ký PDCA Markdown
+    const md = buildPracticalLessonsPdcaExportMarkdown(registry);
+    expect(md).toContain("NHẬT KÝ KINH NGHIỆM THỰC TIỄN ĐỀ ÁN");
+    expect(md).toContain("Plan/Check");
+  });
+
+  it("lưu Marker-Row an toàn vào SheetDocumentStore (không lẫn surveys thật) và đánh dấu appliedWeekKeys", async () => {
+    const transport = createMemorySheetTransport();
+    const docStore = createSheetDocumentStore({ transport });
+
+    const { registry } = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: "2026-12-07",
+      individualEvaluations: [makeSampleEvaluation()],
+      ownerReport: makeSampleOwnerReport(),
+      skipAI: true,
+    });
+
+    await savePracticalLessonsRegistry(registry, docStore);
+    const snapshot = await loadCompetencySnapshot(docStore);
+    expect(snapshot.surveys).toHaveLength(0);
+    expect(snapshot.practicalLessons.length).toBe(registry.items.length);
+
+    const firstId = registry.items[0].id;
+    await markPracticalLessonsAppliedForWeek([firstId], "2026-12-14", docStore);
+    const reloaded = await getPracticalLessonsRegistry(docStore);
+    const updatedItem = reloaded.items.find((i) => i.id === firstId);
+    expect(updatedItem?.appliedWeekKeys).toContain("2026-12-14");
+  });
+});

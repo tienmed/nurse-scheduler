@@ -316,6 +316,9 @@ export interface CompetencyQuestion {
   flagReason?: string;
   redTeamFlag?: string;
   cviAudit?: QuestionCviAudit;
+  /** [QWEN3] Nhãn truy vết nội bộ các kinh nghiệm thực tiễn chuyên gia đã định hướng sinh câu hỏi (ẩn tuyệt đối phía Điều dưỡng) */
+  practicalLessonIds?: string[];
+  practicalLessonNote?: string;
 }
 
 export interface PublicCompetencyQuestion {
@@ -864,4 +867,67 @@ export interface SundayPushReminderResult {
   skippedCompletedCount: number;
   errors: string[];
   message: string;
+}
+
+export type PracticalLessonTier = "project" | "position_group" | "staff";
+export type PracticalLessonStatus = "active" | "pinned" | "resolved" | "dismissed";
+export type PracticalLessonSource =
+  | "expert_individual"
+  | "expert_disagreement"
+  | "weekly_report_panel"
+  | "owner_manual";
+
+export interface PracticalLessonResolutionSuggestion {
+  suggestedAt: string;
+  weekKey: string;
+  reason: string;
+}
+
+export interface PracticalLessonItem {
+  id: string;
+  tier: PracticalLessonTier;
+  status: PracticalLessonStatus;
+  source: PracticalLessonSource;
+  /** Tuần phát hiện lần đầu (YYYY-MM-DD — Thứ Hai đầu tuần) */
+  weekKey: string;
+  /** Tuần gần nhất được chuyên gia củng cố / nhắc lại */
+  lastReinforcedWeekKey: string;
+  positionGroup?: string;
+  positionName?: string;
+  staffId?: string;
+  staffName?: string;
+  domainCodes: CompetencyDomainCode[];
+  title: string;
+  finding: string;
+  questionAdjustmentDirective: string;
+  evidenceCount: number;
+  expertSources: string[];
+  ownerEdited?: boolean;
+  resolutionSuggestion?: PracticalLessonResolutionSuggestion | null;
+  resolvedAt?: string | null;
+  resolvedReason?: string | null;
+  /** Danh sách tuần đã nạp bài học này vào sinh đề khảo sát (bằng chứng PDCA Do/Act) */
+  appliedWeekKeys: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PracticalLessonsSynthesisSummary {
+  weekKey: string;
+  synthesizedAt: string;
+  synthesizedAtVn: string;
+  generatedBy: "ai-local" | "deterministic";
+  totalLessons: number;
+  totalActive: number;
+  projectCount: number;
+  positionGroupCount: number;
+  staffCount: number;
+  newOrUpdatedCount: number;
+  resolutionSuggestedCount: number;
+}
+
+export interface PracticalLessonsRegistry {
+  items: PracticalLessonItem[];
+  lastSynthesis: PracticalLessonsSynthesisSummary | null;
+  updatedAt: string;
 }

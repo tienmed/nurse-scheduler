@@ -20,10 +20,12 @@ import {
   loadCompetencyStore,
   saveCompetencySummary,
   saveIndividualExpertEvaluation,
+  savePracticalLessonsRegistry,
   saveWeeklyEvaluationReports,
   type ProjectOwnerDirection,
   type StaffOrientationConfig,
 } from "@/lib/competency-store";
+import { synthesizePracticalLessonsFromExpertEvaluations } from "@/lib/competency-practical-lessons";
 import { evaluateCompetencyWith6ExpertPanel } from "@/lib/competency-ai";
 import {
   assertBlindingClean,
@@ -47,6 +49,7 @@ import type {
   ExternalSubscriber,
   IndividualExpertPanelReport,
   Position,
+  PracticalLessonsSynthesisSummary,
   StaffMember,
   WeeklyEvalTimelinePoint,
   WeeklyOwnerEvaluationReport,
@@ -1368,6 +1371,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
   ownerReport: WeeklyOwnerEvaluationReport;
   teamReport: WeeklyTeamEvaluationReport;
   saved: boolean;
+  practicalLessonsSummary?: PracticalLessonsSynthesisSummary | null;
 }> {
   const targetWeekKey = options?.weekKey?.trim() || resolveCompletedSurveyWeekKey(new Date());
 
@@ -1607,11 +1611,31 @@ Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn 
     saved = true;
   }
 
+  // [QWEN3] Tự động rút Kinh nghiệm Thực tiễn 3 tầng từ đánh giá độc lập 6 chuyên gia + Báo cáo tuần vừa duyệt
+  let practicalLessonsSummary = null;
+  try {
+    const individualEvals = Object.values(snapshot.individualExpertEvaluations);
+    const synth = await synthesizePracticalLessonsFromExpertEvaluations({
+      weekKey: targetWeekKey,
+      individualEvaluations: individualEvals,
+      ownerReport,
+      existingRegistry: snapshot.practicalLessonsRegistry,
+      skipAI: options?.skipAI,
+    });
+    practicalLessonsSummary = synth.summary;
+    if (!options?.dryRun) {
+      await savePracticalLessonsRegistry(synth.registry);
+    }
+  } catch {
+    // fail-safe: không làm gián đoạn việc xuất báo cáo tuần
+  }
+
   return {
     weekKey: targetWeekKey,
     ownerReport,
     teamReport,
     saved,
+    practicalLessonsSummary,
   };
 }
 

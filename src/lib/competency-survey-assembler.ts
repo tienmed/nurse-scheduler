@@ -31,6 +31,7 @@ import type {
   CompetencySurvey,
   ExternalSubscriber,
   Position,
+  PracticalLessonItem,
   StaffMember,
 } from "@/lib/types";
 
@@ -50,6 +51,7 @@ export type WeeklySurveyQuestionGenerator = (
   options: {
     previousScenarios: string[];
     projectDirection: ProjectOwnerDirection;
+    practicalLessons?: PracticalLessonItem[];
   },
 ) => Promise<{
   questions: CompetencyQuestion[];
@@ -193,6 +195,7 @@ export interface AssembleWeeklySurveyInput {
   allSummaries: CompetencySummary[];
   weeklyHotspots: string[];
   projectDirection: ProjectOwnerDirection;
+  practicalLessons?: PracticalLessonItem[];
   questionCount?: number;
   nowIso?: string;
   /** Seam inject để kiểm thử in-process không cần gọi AI thật. */
@@ -239,6 +242,7 @@ export async function assembleWeeklySurveyForParticipant(
     {
       previousScenarios,
       projectDirection,
+      practicalLessons: input.practicalLessons,
     },
   );
 

@@ -17,6 +17,7 @@ import {
 } from "@/lib/competency-framework";
 import {
   getCrossTrainingTargets,
+  getPracticalLessonsRegistry,
   getProjectDirection,
   hasAlreadySentWeeklyInvite,
   isRealCompetencySummaryRow,
@@ -26,10 +27,15 @@ import {
   saveCompetencySurvey,
   saveExpertOrientationConsultation,
   saveIndividualExpertEvaluation,
+  savePracticalLessonsRegistry,
   saveProjectDirection,
   saveStaffOrientation,
   saveWeeklyHotspots,
 } from "@/lib/competency-store";
+import {
+  buildPracticalLessonsPdcaExportMarkdown,
+  synthesizePracticalLessonsFromExpertEvaluations,
+} from "@/lib/competency-practical-lessons";
 import {
   consultStaffOrientationWithExpertPanel,
   evaluateCompetencyWith6ExpertPanel,
@@ -40,7 +46,13 @@ import {
   computeStaffParticipation,
   summarizeTeamParticipation,
 } from "@/lib/competency-participation";
-import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
+import type {
+  CompetencyDomainCode,
+  CompetencyRadarScores,
+  PracticalLessonItem,
+  PracticalLessonStatus,
+  PracticalLessonTier,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -408,6 +420,7 @@ export async function GET(request: Request) {
       },
       weeklyHotspots,
       projectDirection,
+      practicalLessonsRegistry: snapshot.practicalLessonsRegistry,
       positions: appData.positions.map((p) => ({ id: p.id, name: p.name })),
       crossTrainingTargets,
       anonymousFeedbacks,
@@ -458,7 +471,153 @@ export async function POST(request: Request) {
       | "save_project_direction"
       | "save_cross_training"
       | "consult_staff_orientation"
-      | "upsert_external_subscriber";
+      | "upsert_external_subscriber"
+      | "synthesize_practical_lessons"
+      | "update_practical_lesson"
+      | "create_practical_lesson"
+      | "export_practical_lessons_pdca";
+
+    if (action === "synthesize_practical_lessons") {
+      const windowStatus = isWeekendSurveyWindowOpen();
+      const targetWeekKey =
+        typeof body?.weekKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.weekKey.trim())
+          ? body.weekKey.trim()
+          : windowStatus.weekKey;
+      const snapshot = await loadCompetencySnapshot();
+      const ownerReport =
+        snapshot.weeklyOwnerReports.find((r) => r.weekKey === targetWeekKey) || null;
+      const synth = await synthesizePracticalLessonsFromExpertEvaluations({
+        weekKey: targetWeekKey,
+        individualEvaluations: Object.values(snapshot.individualExpertEvaluations),
+        ownerReport,
+        existingRegistry: snapshot.practicalLessonsRegistry,
+      });
+      const savedRegistry = await savePracticalLessonsRegistry(synth.registry);
+      return NextResponse.json({
+        ok: true,
+        practicalLessonsRegistry: savedRegistry,
+        summary: synth.summary,
+      });
+    }
+
+    if (action === "update_practical_lesson") {
+      const lessonId = String(body?.lessonId || "").trim();
+      if (!lessonId) {
+        return NextResponse.json({ ok: false, error: "Thiếu lessonId." }, { status: 400 });
+      }
+      const registry = await getPracticalLessonsRegistry();
+      const idx = registry.items.findIndex((i) => i.id === lessonId);
+      if (idx === -1) {
+        return NextResponse.json({ ok: false, error: "Không tìm thấy bài học." }, { status: 404 });
+      }
+      const nowIso = new Date().toISOString();
+      const prev = registry.items[idx];
+      const nextStatus = (
+        ["active", "pinned", "resolved", "dismissed"].includes(String(body?.status || ""))
+          ? body.status
+          : prev.status
+      ) as PracticalLessonStatus;
+      const editedText =
+        typeof body?.title === "string" ||
+        typeof body?.finding === "string" ||
+        typeof body?.questionAdjustmentDirective === "string";
+
+      const updatedItem: PracticalLessonItem = {
+        ...prev,
+        status: nextStatus,
+        title: typeof body?.title === "string" && body.title.trim() ? body.title.trim().slice(0, 140) : prev.title,
+        finding:
+          typeof body?.finding === "string" && body.finding.trim()
+            ? body.finding.trim().slice(0, 400)
+            : prev.finding,
+        questionAdjustmentDirective:
+          typeof body?.questionAdjustmentDirective === "string" &&
+          body.questionAdjustmentDirective.trim()
+            ? body.questionAdjustmentDirective.trim().slice(0, 320)
+            : prev.questionAdjustmentDirective,
+        ownerEdited: editedText ? true : prev.ownerEdited,
+        resolvedAt: nextStatus === "resolved" ? prev.resolvedAt || nowIso : null,
+        resolvedReason:
+          nextStatus === "resolved"
+            ? String(body?.resolvedReason || prev.resolvedReason || "Chủ dự án xác nhận đã cải thiện.").slice(0, 260)
+            : null,
+        resolutionSuggestion: nextStatus === "resolved" ? null : prev.resolutionSuggestion,
+        updatedAt: nowIso,
+      };
+      const nextItems = [...registry.items];
+      nextItems[idx] = updatedItem;
+      const savedRegistry = await savePracticalLessonsRegistry({
+        ...registry,
+        items: nextItems,
+      });
+      return NextResponse.json({ ok: true, practicalLessonsRegistry: savedRegistry });
+    }
+
+    if (action === "create_practical_lesson") {
+      const windowStatus = isWeekendSurveyWindowOpen();
+      const weekKey =
+        typeof body?.weekKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.weekKey.trim())
+          ? body.weekKey.trim()
+          : windowStatus.weekKey;
+      const tier = (
+        ["project", "position_group", "staff"].includes(String(body?.tier || ""))
+          ? body.tier
+          : "project"
+      ) as PracticalLessonTier;
+      const title = String(body?.title || "").trim().slice(0, 140);
+      const finding = String(body?.finding || title).trim().slice(0, 400);
+      const directive = String(body?.questionAdjustmentDirective || "").trim().slice(0, 320);
+      if (!title || !directive) {
+        return NextResponse.json(
+          { ok: false, error: "Cần nhập tiêu đề và chỉ dẫn điều chỉnh câu hỏi." },
+          { status: 400 },
+        );
+      }
+      const domainCodes = Array.isArray(body?.domainCodes)
+        ? (body.domainCodes.filter((d: unknown) =>
+            COMPETENCY_DOMAIN_CODES.includes(d as CompetencyDomainCode),
+          ) as CompetencyDomainCode[])
+        : (["C1"] as CompetencyDomainCode[]);
+      const nowIso = new Date().toISOString();
+      const newItem: PracticalLessonItem = {
+        id: `pl-man-${Date.now().toString(36)}`,
+        tier,
+        status: "pinned",
+        source: "owner_manual",
+        weekKey,
+        lastReinforcedWeekKey: weekKey,
+        positionName: typeof body?.positionName === "string" ? body.positionName.trim() || undefined : undefined,
+        staffId: typeof body?.staffId === "string" ? body.staffId.trim() || undefined : undefined,
+        staffName: typeof body?.staffName === "string" ? body.staffName.trim() || undefined : undefined,
+        domainCodes: domainCodes.length > 0 ? domainCodes : ["C1"],
+        title,
+        finding,
+        questionAdjustmentDirective: directive,
+        evidenceCount: 1,
+        expertSources: ["Chủ dự án (Quan sát trực tiếp)"],
+        ownerEdited: true,
+        appliedWeekKeys: [],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      const registry = await getPracticalLessonsRegistry();
+      const savedRegistry = await savePracticalLessonsRegistry({
+        ...registry,
+        items: [newItem, ...registry.items],
+      });
+      return NextResponse.json({ ok: true, practicalLessonsRegistry: savedRegistry, item: newItem });
+    }
+
+    if (action === "export_practical_lessons_pdca") {
+      const registry = await getPracticalLessonsRegistry();
+      const markdown = buildPracticalLessonsPdcaExportMarkdown(registry);
+      const wk = registry.lastSynthesis?.weekKey || isWeekendSurveyWindowOpen().weekKey;
+      return NextResponse.json({
+        ok: true,
+        markdown,
+        fileName: `Nhat_ky_Kinh_nghiem_Thuc_tien_PDCA_${wk}.md`,
+      });
+    }
 
     if (action === "save_project_direction") {
       const endGoal = String(body?.endGoal || "");

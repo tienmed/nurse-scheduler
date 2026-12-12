@@ -175,6 +175,7 @@ export async function GET(request: Request) {
         allSummaries: store.summaries,
         weeklyHotspots,
         projectDirection,
+        practicalLessons: store.practicalLessons,
       });
       await saveCompetencySurvey(survey);
     }

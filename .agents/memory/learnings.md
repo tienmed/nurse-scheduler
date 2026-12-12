@@ -6,6 +6,18 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-24] Vòng Phản Hồi Kinh Nghiệm Thực Tiễn 6 Chuyên Gia 3 Tầng (Closed-Loop PDCA) Cho Bộ Câu Hỏi Tuần Sau
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Hệ thống đã lưu đánh giá độc lập 6/6 chuyên gia từng bài trả lời (`IndividualExpertPanelReport`) và phản biện báo cáo tuần (`WeeklyOwnerEvaluationReport`), nhưng chưa có cơ chế khép vòng để biến nhận định thực tiễn đó thành chỉ dẫn điều chỉnh bộ câu hỏi các tuần tiếp theo.
+- **Quy tắc bắt buộc:**
+  1. **Lưu trữ Marker-Row an toàn & không rò rỉ phía Điều dưỡng:** Kho Kinh nghiệm 3 tầng (`project` / `position_group` / `staff`) lưu tại Marker-Row `practical-lessons-registry` (`__practical_lessons__`) trong `competency-store.ts` (giữ nguyên `SHEET_HEADERS`, tự tinh gọn `< 44KB`). Nhãn truy vết `practicalLessonIds` / `practicalLessonNote` trên câu hỏi chỉ hiện ở Dashboard Quản lý và tự động bị loại bỏ bởi `stripBennerLevels`.
+  2. **Cửa sổ hiệu lực 4 tuần + Tự động đề xuất khép vòng PDCA:** `selectActivePracticalLessonsForParticipant` chỉ nạp bài học `pinned` hoặc `active` trong 28 ngày gần nhất (không đưa bài học nội bộ `project` vào nhóm Điều dưỡng ngoài PK); `evaluateResolutionSuggestions` tự động đề xuất trạng thái `resolved` ("Đã cải thiện") khi nhân sự/nhóm đạt `medianBenner >= 3.2` đồng thuận và không còn bị nhắc lại `gap`.
+  3. **Tự động kích hoạt có kiểm soát:** Tự tổng hợp ngay cuối `generateAndSaveWeeklyEvaluationReports` (sau Thứ Hai 11:30) để áp dụng vào sinh đề Thứ Sáu 16:45 (3 điểm chạm: prompt 4–6 câu thực chiến, tiêu chí chấm CVI, nhãn truy vết) và cho phép Chủ dự án xem/sửa/ghim/tắt/thêm mới/xuất Nhật ký PDCA tại `PracticalLessonsPanel`.
+- **Phạm vi áp dụng:** [Competency Survey | Closed-Loop PDCA | `competency-practical-lessons.ts`, `competency-ai.ts`, `competency-weekly-report.ts`, `practical-lessons-panel.tsx`]
+
+---
+
 ### [P0-OPS-23] Hội Đồng 6 Chuyên Gia Đa Họ Model ShopAIKey (4 Họ: Google + Anthropic + OpenAI + Local Qwen4) & Zero-PII Cloud Gate
 - **Ngày ghi nhận:** 2026-12-12
 - **Bối cảnh & Nguyên nhân gốc rễ:**

@@ -11,6 +11,7 @@ import {
 import {
   getStaffPreviousScenarios,
   loadCompetencySnapshot,
+  markPracticalLessonsAppliedForWeek,
   saveCompetencySurvey,
 } from "@/lib/competency-store";
 import { auditAndReplenishExistingSurvey } from "@/lib/competency-ai";
@@ -77,6 +78,8 @@ export async function POST(request: Request) {
     const weeklyHotspots = snapshot.getWeeklyHotspots(weekKey);
     const crossTrainingTargets = snapshot.crossTrainingTargets;
     const projectDirection = snapshot.projectDirection;
+    const practicalLessons = snapshot.practicalLessons;
+    const appliedPracticalLessonIds = new Set<string>();
 
     let targetParticipants = listWeeklySurveyParticipants(appData, crossTrainingTargets);
     if (targetStaffId) {
@@ -217,6 +220,7 @@ export async function POST(request: Request) {
         allSummaries: store.summaries,
         weeklyHotspots,
         projectDirection,
+        practicalLessons,
       });
 
       const summary = computeSurveyCviSummary(survey.questions);
@@ -242,6 +246,11 @@ export async function POST(request: Request) {
       }
 
       await saveCompetencySurvey(survey);
+      for (const q of survey.questions) {
+        if (Array.isArray(q.practicalLessonIds)) {
+          for (const lid of q.practicalLessonIds) appliedPracticalLessonIds.add(lid);
+        }
+      }
       results.push({
         staffId: participant.id,
         staffName: participant.name,
@@ -253,6 +262,13 @@ export async function POST(request: Request) {
         cviPassRate: summary.passRate,
         borrowedCount: summary.borrowedCount,
       });
+    }
+
+    if (appliedPracticalLessonIds.size > 0) {
+      await markPracticalLessonsAppliedForWeek(
+        Array.from(appliedPracticalLessonIds),
+        weekKey,
+      ).catch(() => {});
     }
 
     return NextResponse.json({

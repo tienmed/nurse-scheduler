@@ -1,5 +1,17 @@
 # NurseFlow Versioning
 
+## v1.12.6 (2026-12-12)
+### Vòng Phản Hồi Kinh Nghiệm Thực Tiễn Chuyên Gia 3 Tầng (Closed-Loop PDCA) Điều Chỉnh Câu Hỏi Tuần Tiếp Theo [QWEN3]
+- **Mô-đun Lõi & Lưu Trữ Marker-Row An Toàn (`src/lib/competency-practical-lessons.ts`, `src/lib/competency-store.ts`, `src/lib/types.ts`):**
+  - Tự động chuyển hóa đánh giá độc lập 6/6 chuyên gia từng bài trả lời (`gap`, `identifiedRisk`, `nextWeekAction`), điểm bất đồng chuyên gia (vùng xám thực chiến) và phản biện 6 chuyên gia ở Báo cáo tuần thành **Kho Kinh nghiệm Thực tiễn 3 tầng** (`Toàn Đề án` / `Nhóm vị trí` / `Cá nhân hóa`).
+  - Lưu trữ bằng Marker-Row `practical-lessons-registry` (`staffId = "__practical_lessons__"`) trên tab `competency_surveys`, bảo toàn 100% `SHEET_HEADERS` và tự tinh gọn dưới 44KB.
+  - Vòng đời PDCA chống loãng prompt (chỉ nạp mục hiệu lực trong cửa sổ 4 tuần gần nhất hoặc đang `pinned`), tự động đề xuất khép vòng **"Đã cải thiện"** khi nhân sự/nhóm đạt trung vị Benner `>= 3.2` đồng thuận và không còn bị nhắc lại khoảng trống, hỗ trợ xuất **Nhật ký Kinh nghiệm Thực tiễn Đề án (PDCA Markdown)**.
+- **Tích Hợp Toàn Diện 3 Điểm Chạm (`src/lib/competency-ai.ts`, `src/lib/competency-survey-assembler.ts`, `src/lib/competency-weekly-report.ts`, `pregenerate/route.ts`, `survey/route.ts`):**
+  - Tự động tổng hợp kinh nghiệm ngay sau Báo cáo tuần Thứ Hai `11:30` (`generateAndSaveWeeklyEvaluationReports`) ở trạng thái tự kích hoạt có kiểm soát cho đợt sinh đề Thứ Sáu `16:45`.
+  - (1) Dành 4–6 câu/bộ chuyển hóa thành tình huống thực chiến kiểm chứng khoảng trống & vùng xám tuần trước (cách ly bài học nội bộ khỏi Điều dưỡng ngoài PK); (2) Bổ sung tiêu chí thực chiến vào Hội đồng 6 chuyên gia chấm CVI; (3) Gắn nhãn truy vết nội bộ (`practicalLessonIds`, `practicalLessonNote`) chỉ hiển thị cho Quản lý và xóa sạch qua `stripBennerLevels` phía Điều dưỡng.
+- **API & Giao Diện Quản Trị Chủ Dự Án (`src/app/api/competency/admin/route.ts`, `src/components/competency/practical-lessons-panel.tsx`, `manager-competency-dashboard.tsx`):**
+  - Bổ sung bảng quản trị **Kinh nghiệm Thực tiễn từ 6 Chuyên gia (PDCA)** cho phép Chủ dự án lọc 3 tầng/trạng thái, chạy rút kinh nghiệm thủ công, ghim ưu tiên, chỉnh sửa, xác nhận Đã cải thiện, tắt/bật lại, thêm bài học từ quan sát thực tế và tải Nhật ký PDCA (`.md`).
+
 ## v1.12.5 (2026-12-10)
 ### Theo Dõi VTYT Tiêu Hao Cá Nhân Theo Phòng Chuyên Khoa (Phương Án 2) Đồng Bộ Tự Động Từ HIS [QWEN3]
 - **Phân Công Chuẩn 23 Phòng ↔ 14 Điều Dưỡng & Logic Cảnh Báo Sớm (`src/lib/vtyt-assignments.ts`, `src/lib/vtyt-store.ts`):**

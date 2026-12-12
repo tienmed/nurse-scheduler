@@ -50,6 +50,7 @@ import {
   resolveExpertDisplayName,
   resolveExpertDisplayRole,
 } from "@/lib/cvi-evidence-export";
+import { PracticalLessonsPanel } from "@/components/competency/practical-lessons-panel";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -57,6 +58,7 @@ import type {
   CompetencySummary,
   ExternalSubscriber,
   IndividualExpertPanelReport,
+  PracticalLessonsRegistry,
   StaffStrategicProfile,
   TeamStrategicOverview,
 } from "@/lib/types";
@@ -147,6 +149,7 @@ interface AdminApiPayload {
     phaseFocus: string;
     updatedAt?: string;
   };
+  practicalLessonsRegistry?: PracticalLessonsRegistry;
   positions?: Array<{ id: string; name: string }>;
   anonymousFeedbacks?: Array<{ text: string; createdAt: string }>;
   externalSubscribers?: ExternalSubscriber[];
@@ -1813,6 +1816,23 @@ export function ManagerCompetencyDashboard() {
             </div>
           </div>
         </details>
+
+        {/* Kho Kinh nghiệm Thực tiễn 3 tầng rút từ đánh giá độc lập 6 chuyên gia (Vòng lặp PDCA) */}
+        <PracticalLessonsPanel
+          registry={data.practicalLessonsRegistry}
+          selectedWeekKey={selectedWeekKey || data.windowStatus.weekKey}
+          positions={data.positions || []}
+          staffOptions={(data.staffReports || []).map((s) => ({
+            staffId: s.staffId,
+            staffName: s.staffName,
+          }))}
+          onRegistryUpdated={(nextRegistry) =>
+            setData((prev) =>
+              prev ? { ...prev, practicalLessonsRegistry: nextRegistry } : prev,
+            )
+          }
+          onNotice={(msg) => setToast(msg)}
+        />
 
         {/* Kho Tư Liệu Trường Hợp Thực Tế cho AI Nội Viện */}
         <div className="rounded-2xl border border-teal-100 bg-teal-50/40 p-3.5 sm:p-4 space-y-2.5">
@@ -3556,6 +3576,14 @@ export function ManagerCompetencyDashboard() {
                       )}
 
                       <p className="text-sm text-slate-800 leading-relaxed">{q.scenario}</p>
+                      {q.practicalLessonNote && (
+                        <div className="rounded-xl border border-teal-200 bg-teal-50/80 px-2.5 py-1.5 text-[11px] text-teal-900">
+                          <span className="font-bold">
+                            🎯 Điều chỉnh từ Kinh nghiệm Thực tiễn Chuyên gia (ẩn với Điều dưỡng):
+                          </span>{" "}
+                          <span>{q.practicalLessonNote}</span>
+                        </div>
+                      )}
                       <p className="text-[11px] text-slate-500">Nguồn: {q.sourceRef}</p>
 
                       <div className="grid grid-cols-1 gap-1 pt-1">

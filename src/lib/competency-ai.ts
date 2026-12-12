@@ -13,6 +13,7 @@ import type {
   IndividualExpertOpinion,
   IndividualExpertPanelReport,
   PositionScope,
+  PracticalLessonItem,
   QuestionCviAudit,
   QuestionExpertCviScore,
   RedTeamAuditResult,
@@ -38,6 +39,10 @@ import {
   runTwoPhaseIndependentPanel,
   sanitizeBlindedText,
 } from "@/lib/independent-expert-panel";
+import {
+  annotateQuestionsWithPracticalLessons,
+  selectActivePracticalLessonsForParticipant,
+} from "@/lib/competency-practical-lessons";
 import { appendExpertPanelActivityLog } from "@/lib/competency-store";
 import {
   CAREER_TRACK_CODES,
@@ -183,10 +188,22 @@ function validateAndNormalizeAIQuestions(
       positionScope: (validScopes.has(q.positionScope || "")
         ? q.positionScope
         : "primary") as PositionScope,
-      positionName: (q.positionName || "Phòng khám ngoại trú").trim(),
+      positionName: (typeof q.positionName === "string" && q.positionName.trim()
+        ? q.positionName
+        : "Phòng khám ngoại trú"
+      ).trim(),
       scenario: q.scenario.trim(),
-      prompt: (q.prompt || "Bạn sẽ ưu tiên xử lý tình huống này theo hướng nào?").trim(),
-      sourceRef: (q.sourceRef || "Tập san Điều dưỡng NurseFlow & Quy chuẩn Bộ Y tế").trim(),
+      prompt: (typeof q.prompt === "string" && q.prompt.trim()
+        ? q.prompt
+        : "Bạn sẽ ưu tiên xử lý tình huống này theo hướng nào?"
+      ).trim(),
+      sourceRef: (typeof q.sourceRef === "string" && q.sourceRef.trim()
+        ? q.sourceRef
+        : Array.isArray(q.sourceRef)
+          ? q.sourceRef.map((x) => String(x)).filter(Boolean).join("; ") ||
+            "Tập san Điều dưỡng NurseFlow & Quy chuẩn Bộ Y tế"
+          : "Tập san Điều dưỡng NurseFlow & Quy chuẩn Bộ Y tế"
+      ).trim(),
       options: shuffled,
     });
   }
@@ -477,6 +494,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
     previousScenarios?: string[];
     weekKey?: string;
     applyHardRules?: boolean;
+    practicalCriteriaBlock?: string;
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
     onQuestionAudited?: (
@@ -552,6 +570,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
     const rawAuditUser = [
       NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       externalScopeFact,
+      options?.practicalCriteriaBlock || "",
       "",
       `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
       `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
@@ -1482,6 +1501,7 @@ export async function generatePersonalizedSurveyQuestions(
   options?: {
     previousScenarios?: string[];
     projectDirection?: { endGoal: string; phaseFocus: string };
+    practicalLessons?: PracticalLessonItem[];
     transport?: LocalTier1AiTransport;
     skipActivityLog?: boolean;
     autoRewriteFailed?: boolean;
@@ -1526,6 +1546,12 @@ export async function generatePersonalizedSurveyQuestions(
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat";
   const isExternalSanPhu = profile.primaryGroup === "san_phu";
   const isExternalNonInternal = isExternalGeneral || isExternalSanPhu;
+  const practicalLessonsCtx = selectActivePracticalLessonsForParticipant(
+    options?.practicalLessons,
+    profile,
+    weekKey,
+    { isExternalNonInternal },
+  );
   const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusBlock = coreFocusList
     ? `\n- Trọng tâm nghiệp vụ ĐẶC THÙ bắt buộc xoay quanh:\n${coreFocusList.map((t) => `  + ${t}`).join("\n")}`
@@ -1615,16 +1641,16 @@ export async function generatePersonalizedSurveyQuestions(
     ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
 - Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${antiRepeatBlock}`
     : isExternalSanPhu
       ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGOẠI TRÚ ĐIỀU DƯỠNG SẢN - PHỤ KHOA / NỮ HỘ SINH bằng tiếng Việt cho nữ hộ sinh có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa:
 - Chuyên môn chính: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${antiRepeatBlock}`
       : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -1714,6 +1740,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
     previousScenarios,
     weekKey,
     applyHardRules: true,
+    practicalCriteriaBlock: practicalLessonsCtx.cviCriteriaBlock || undefined,
     transport: options?.transport,
     skipActivityLog: options?.skipActivityLog,
   });
@@ -2098,8 +2125,10 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
       ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`
       : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`;
 
+  const annotated = annotateQuestionsWithPracticalLessons(reindexed, practicalLessonsCtx.lessons);
+
   return {
-    questions: reindexed,
+    questions: annotated.questions,
     generatedBy,
     recommendedStatus,
     cviSummary,

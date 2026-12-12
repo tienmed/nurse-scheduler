@@ -40,6 +40,9 @@ import type {
   ExpertPanelActivityLogEntry,
   ExpertPanelStage,
   IndividualExpertPanelReport,
+  PracticalLessonItem,
+  PracticalLessonsRegistry,
+  PracticalLessonsSynthesisSummary,
   WeeklyOwnerEvaluationReport,
   WeeklyTeamEvaluationReport,
   WebPushSubscriptionRecord,
@@ -81,6 +84,8 @@ export const WEEKLY_EVAL_TEAM_EXTERNAL_STAFF_ID = "__eval_team_external__";
 export const INVITE_LOG_STAFF_ID = "__invite_log__";
 export const INDIVIDUAL_EVAL_PANEL_STAFF_ID = "__eval_panel_archive__";
 export const INDIVIDUAL_EVAL_PANEL_PREFIX = "eval-panel-";
+export const PRACTICAL_LESSONS_STAFF_ID = "__practical_lessons__";
+export const PRACTICAL_LESSONS_MARKER_ID = "practical-lessons-registry";
 
 export type WeeklyInviteSource = "manual_single" | "manual_bulk" | "cron_saturday";
 
@@ -124,6 +129,8 @@ export interface CompetencySnapshot {
   getWeeklyInviteLogs(weekKey: string): Record<string, WeeklyInviteSentRecord>;
   individualExpertEvaluations: Record<string, IndividualExpertPanelReport>;
   getIndividualExpertEvaluation(weekKey: string, staffId: string): IndividualExpertPanelReport | null;
+  practicalLessonsRegistry: PracticalLessonsRegistry;
+  practicalLessons: PracticalLessonItem[];
 }
 
 /**
@@ -218,6 +225,11 @@ function buildSnapshotFromRaw(
   const weeklyExternalTeamReports: WeeklyTeamEvaluationReport[] = [];
   const inviteLogsByWeek: Record<string, Record<string, WeeklyInviteSentRecord>> = {};
   const individualExpertEvaluations: Record<string, IndividualExpertPanelReport> = {};
+  let practicalLessonsRegistry: PracticalLessonsRegistry = {
+    items: [],
+    lastSynthesis: null,
+    updatedAt: "",
+  };
 
   for (const rec of raw.surveys) {
     if (isRealCompetencySurveyRow(rec)) {
@@ -279,6 +291,21 @@ function buildSnapshotFromRaw(
       const payload = docStore.readSurveyMarkerPayload<IndividualExpertPanelReport>(rec);
       if (payload && typeof payload === "object" && payload.weekKey && payload.staffId) {
         individualExpertEvaluations[`${payload.weekKey}::${payload.staffId}`] = payload;
+      }
+      continue;
+    }
+
+    if (
+      rec.staffId === PRACTICAL_LESSONS_STAFF_ID ||
+      rec.id === PRACTICAL_LESSONS_MARKER_ID
+    ) {
+      const payload = docStore.readSurveyMarkerPayload<PracticalLessonsRegistry>(rec);
+      if (payload && typeof payload === "object" && Array.isArray(payload.items)) {
+        practicalLessonsRegistry = {
+          items: payload.items.filter((it) => Boolean(it && it.id && it.title)),
+          lastSynthesis: payload.lastSynthesis ?? null,
+          updatedAt: payload.updatedAt || rec.updatedAt || "",
+        };
       }
       continue;
     }
@@ -362,6 +389,8 @@ function buildSnapshotFromRaw(
     ): IndividualExpertPanelReport | null {
       return individualExpertEvaluations[`${weekKey}::${staffId}`] || null;
     },
+    practicalLessonsRegistry,
+    practicalLessons: practicalLessonsRegistry.items,
   };
 }
 
@@ -880,4 +909,106 @@ export async function listIndividualExpertEvaluations(
   const snapshot = await loadCompetencySnapshot(docStore);
   const all = Object.values(snapshot.individualExpertEvaluations);
   return weekKey ? all.filter((r) => r.weekKey === weekKey) : all;
+}
+
+const MAX_PRACTICAL_LESSONS_CELL_CHARS = 44_000;
+
+function compactPracticalLessonsRegistryForSheet(
+  registry: PracticalLessonsRegistry,
+): PracticalLessonsRegistry {
+  // Bảo toàn toàn bộ mục pinned & active trước; cắt dần mục dismissed/resolved cũ nhất nếu chạm ngưỡng ô Sheets
+  const priorityOrder = (status: PracticalLessonItem["status"]): number => {
+    if (status === "pinned") return 0;
+    if (status === "active") return 1;
+    if (status === "resolved") return 2;
+    return 3;
+  };
+  let items = [...registry.items].sort((a, b) => {
+    const diff = priorityOrder(a.status) - priorityOrder(b.status);
+    if (diff !== 0) return diff;
+    return (b.lastReinforcedWeekKey || b.weekKey || "").localeCompare(
+      a.lastReinforcedWeekKey || a.weekKey || "",
+    );
+  });
+
+  const buildCandidate = (list: PracticalLessonItem[]): PracticalLessonsRegistry => ({
+    items: list,
+    lastSynthesis: registry.lastSynthesis ?? null,
+    updatedAt: registry.updatedAt,
+  });
+
+  let candidate = buildCandidate(items);
+  while (items.length > 12 && JSON.stringify(candidate).length > MAX_PRACTICAL_LESSONS_CELL_CHARS) {
+    items = items.slice(0, items.length - 1);
+    candidate = buildCandidate(items);
+  }
+  return candidate;
+}
+
+/**
+ * [QWEN3] Đọc toàn bộ Kho Kinh nghiệm Thực tiễn Đề án (3 tầng PDCA) từ Marker-Row.
+ */
+export async function getPracticalLessonsRegistry(
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<PracticalLessonsRegistry> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  return snapshot.practicalLessonsRegistry;
+}
+
+/**
+ * [QWEN3] Lưu Kho Kinh nghiệm Thực tiễn Đề án (3 tầng PDCA) vào Marker-Row trên `competency_surveys`
+ * (bảo toàn 100% SHEET_HEADERS, ẩn tuyệt đối khỏi giao diện Điều dưỡng).
+ */
+export async function savePracticalLessonsRegistry(
+  registry: PracticalLessonsRegistry,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<PracticalLessonsRegistry> {
+  const nowIso = new Date().toISOString();
+  const normalized = compactPracticalLessonsRegistryForSheet({
+    ...registry,
+    updatedAt: nowIso,
+  });
+  await docStore.saveSurveyMarkerDocument({
+    id: PRACTICAL_LESSONS_MARKER_ID,
+    weekKey: normalized.lastSynthesis?.weekKey || "global",
+    staffId: PRACTICAL_LESSONS_STAFF_ID,
+    staffName: "Kho Kinh nghiệm Thực tiễn Chuyên gia (PDCA)",
+    primaryPositionId: "practical-lessons",
+    primaryPositionName: "Kinh nghiệm Thực tiễn Đề án",
+    generatedBy: normalized.lastSynthesis?.generatedBy || "deterministic",
+    payload: normalized,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  return normalized;
+}
+
+/**
+ * [QWEN3] Đánh dấu các bài học đã được nạp vào sinh đề cho tuần `weekKey` (bằng chứng PDCA Do/Act).
+ */
+export async function markPracticalLessonsAppliedForWeek(
+  lessonIds: string[],
+  weekKey: string,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<void> {
+  if (!lessonIds.length || !weekKey) return;
+  const idSet = new Set(lessonIds);
+  const current = await getPracticalLessonsRegistry(docStore);
+  let changed = false;
+  const nowIso = new Date().toISOString();
+  const nextItems = current.items.map((item) => {
+    if (!idSet.has(item.id)) return item;
+    if (Array.isArray(item.appliedWeekKeys) && item.appliedWeekKeys.includes(weekKey)) {
+      return item;
+    }
+    changed = true;
+    return {
+      ...item,
+      appliedWeekKeys: [...(item.appliedWeekKeys || []), weekKey].sort(),
+      updatedAt: nowIso,
+    };
+  });
+  if (changed) {
+    await savePracticalLessonsRegistry({ ...current, items: nextItems }, docStore);
+  }
 }
