@@ -60,9 +60,19 @@ import type {
   TeamStrategicOverview,
 } from "@/lib/types";
 
+interface WeeklyInviteSentInfo {
+  staffId: string;
+  email: string;
+  name?: string;
+  sentAt: string;
+  source: "manual_single" | "manual_bulk" | "cron_saturday";
+}
+
 interface StaffReport {
   staffId: string;
   staffName: string;
+  email?: string;
+  inviteEmailSent?: WeeklyInviteSentInfo | null;
   primaryPositionName: string;
   adjacentPositionNames: string[];
   totalHours: number;
@@ -210,7 +220,136 @@ export function ManagerCompetencyDashboard() {
   const [extIncludeCompetency, setExtIncludeCompetency] = useState(true);
   const [savingExternal, setSavingExternal] = useState(false);
   const [sendingInviteEmails, setSendingInviteEmails] = useState(false);
+  const [sendingSingleInviteStaffId, setSendingSingleInviteStaffId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  function formatInviteSourceLabel(source?: WeeklyInviteSentInfo["source"]): string {
+    if (source === "manual_single") return "Gửi thủ công từng người";
+    if (source === "cron_saturday") return "Tự động 07:00 Thứ 7";
+    return "Gửi hàng loạt (3 nhóm)";
+  }
+
+  function markStaffInviteSentInState(staffId: string, sentRecord: WeeklyInviteSentInfo) {
+    setData((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        staffReports: prev.staffReports.map((r) =>
+          r.staffId === staffId ? { ...r, inviteEmailSent: sentRecord } : r,
+        ),
+      };
+    });
+  }
+
+  /**
+   * [QWEN3] Gửi email mời khảo sát thủ công cho ĐÚNG 1 nhân sự trong tuần hiện tại.
+   * Có kiểm tra dryRun + khóa chống gửi trùng > 1 lần/tuần đồng bộ với Cron T7 & gửi hàng loạt.
+   */
+  async function handleSendSingleInviteEmail(staff: StaffReport) {
+    if (data?.isHistoricalWeek) {
+      setToast("Chuyển về tuần hiện tại để gửi email mời khảo sát.");
+      return;
+    }
+    if (staff.inviteEmailSent) {
+      setToast(
+        `${staff.staffName} đã được gửi email mời khảo sát tuần này lúc ${formatVnDateTime(
+          staff.inviteEmailSent.sentAt,
+        )} (${formatInviteSourceLabel(staff.inviteEmailSent.source)}). Không thể gửi trùng quá 1 lần/tuần.`,
+      );
+      return;
+    }
+    if (staff.participation?.status === "completed") {
+      setToast(`${staff.staffName} đã hoàn thành bài khảo sát tuần này.`);
+      return;
+    }
+    if (!staff.email || !staff.email.includes("@")) {
+      setToast(`${staff.staffName} chưa có địa chỉ email hợp lệ.`);
+      return;
+    }
+
+    const targetWeekKey = data?.selectedWeekKey || data?.windowStatus.weekKey || "";
+    try {
+      setSendingSingleInviteStaffId(staff.staffId);
+      setToast(`Đang kiểm tra trạng thái gửi email cho ${staff.staffName}...`);
+
+      const dryRes = await fetch("/api/cron/survey-saturday-invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dryRun: true,
+          staffId: staff.staffId,
+          weekKey: targetWeekKey || undefined,
+        }),
+      });
+      const dryJson = await dryRes.json();
+      if (!dryRes.ok || !dryJson.success) {
+        if (dryJson.alreadySent && dryJson.sentRecord) {
+          markStaffInviteSentInState(staff.staffId, dryJson.sentRecord);
+        }
+        throw new Error(dryJson.error || `Không thể kiểm tra điều kiện gửi email cho ${staff.staffName}.`);
+      }
+
+      const rec = dryJson.recipient || {};
+      const consentLabel =
+        rec.consentGroup === "accepted"
+          ? "Đã đồng ý tham gia"
+          : rec.consentGroup === "declined"
+            ? "Không đồng ý (chế độ trải nghiệm an toàn, không ghi dữ liệu)"
+            : "Chưa đăng ký / Chưa phản hồi";
+      const surveyWarning =
+        rec.surveyStatus === "pending_cvi"
+          ? "\n⚠️ Lưu ý: Bộ câu hỏi tuần này của nhân sự đang ở trạng thái CHỜ DUYỆT CVI (chưa mở chính thức)."
+          : rec.surveyStatus === "missing"
+            ? "\n⚠️ Lưu ý: Nhân sự chưa được sinh sẵn bộ câu hỏi tuần này."
+            : "";
+      const weekNumLabel = dryJson.programWeekNumber
+        ? `Tuần ${dryJson.programWeekNumber} (${dryJson.weekKey})`
+        : `tuần ${dryJson.weekKey}`;
+
+      const confirmed = window.confirm(
+        `Xác nhận gửi email mời khảo sát ${weekNumLabel} cho riêng ${staff.staffName}?\n\n` +
+          `• Email nhận: ${rec.email || staff.email}\n` +
+          `• Nhóm đồng thuận: ${consentLabel}\n` +
+          `• Chống gửi trùng: Mỗi người chỉ nhận tối đa 1 email/tuần (sau khi gửi, Cron sáng Thứ 7 và nút gửi hàng loạt sẽ tự động bỏ qua nhân sự này).` +
+          surveyWarning,
+      );
+      if (!confirmed) {
+        setToast(`Đã hủy gửi email cho ${staff.staffName}.`);
+        return;
+      }
+
+      setToast(`Đang gửi email mời khảo sát ${weekNumLabel} cho ${staff.staffName}...`);
+      const sendRes = await fetch("/api/cron/survey-saturday-invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dryRun: false,
+          staffId: staff.staffId,
+          weekKey: targetWeekKey || undefined,
+        }),
+      });
+      const sendJson = await sendRes.json();
+      if (!sendRes.ok || !sendJson.success) {
+        if (sendJson.alreadySent && sendJson.sentRecord) {
+          markStaffInviteSentInState(staff.staffId, sendJson.sentRecord);
+        }
+        throw new Error(sendJson.error || sendJson.errors?.[0] || `Gửi email cho ${staff.staffName} thất bại.`);
+      }
+
+      if (sendJson.sentRecord) {
+        markStaffInviteSentInState(staff.staffId, sendJson.sentRecord);
+      }
+      setToast(
+        `Đã gửi email mời khảo sát ${weekNumLabel} cho ${staff.staffName} (${rec.email || staff.email}) lúc ${formatVnDateTime(
+          sendJson.sentRecord?.sentAt || new Date().toISOString(),
+        )}.`,
+      );
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : `Lỗi gửi email cho ${staff.staffName}.`);
+    } finally {
+      setSendingSingleInviteStaffId(null);
+    }
+  }
 
   /**
    * [QWEN3] Kiểm tra trước số lượng 3 nhóm điều dưỡng (dryRun) rồi xác nhận gửi email mời khảo sát
@@ -248,12 +387,17 @@ export function ManagerCompetencyDashboard() {
       const weekNumLabel = dryJson.programWeekNumber
         ? `Tuần ${dryJson.programWeekNumber} (${dryJson.weekKey})`
         : `tuần ${dryJson.weekKey}`;
+      const skipNote =
+        Number(dryJson.skippedAlreadySentCount || 0) > 0
+          ? `• Tự động bỏ qua ${dryJson.skippedAlreadySentCount} điều dưỡng đã được gửi email trước đó trong tuần (chống gửi trùng > 1 lần/tuần).\n`
+          : "";
       const confirmed = window.confirm(
         `Xác nhận gửi email mời khảo sát ${weekNumLabel} tới ${dryJson.recipientCount} điều dưỡng?\n\n` +
           `• Nhóm Đã đồng ý: ${b.accepted} người (${b.acceptedReturning ?? 0} đã làm đợt trước, ${b.acceptedNew ?? 0} chưa làm đợt trước)\n` +
           `• Nhóm Chưa đăng ký / Chưa phản hồi: ${b.pending} người (${b.pendingReturning ?? 0} đã từng thử đợt trước, ${b.pendingNew ?? 0} chưa làm đợt trước)\n` +
-          `• Nhóm Không đồng ý: ${b.declined} người (chế độ trải nghiệm an toàn, không ghi nhận dữ liệu)\n\n` +
-          `Mỗi email được cá nhân hóa theo trạng thái đăng ký + lịch sử tham gia đợt trước (nhấn mạnh không phải bài thi, không áp lực, không lộ thông tin cá nhân) và kèm đường dẫn mã hóa vào thẳng không cần đăng nhập.`,
+          `• Nhóm Không đồng ý: ${b.declined} người (chế độ trải nghiệm an toàn, không ghi nhận dữ liệu)\n` +
+          skipNote +
+          `\nMỗi email được cá nhân hóa theo trạng thái đăng ký + lịch sử tham gia đợt trước (nhấn mạnh không phải bài thi, không áp lực, không lộ thông tin cá nhân) và kèm đường dẫn mã hóa vào thẳng không cần đăng nhập.`,
       );
       if (!confirmed) {
         setToast("Đã hủy thao tác gửi email.");
@@ -272,11 +416,14 @@ export function ManagerCompetencyDashboard() {
       }
 
       const sb = sendJson.breakdown || b;
+      const skippedCount = Number(sendJson.skippedAlreadySentCount || 0);
       setToast(
         `Đã gửi thành công ${sendJson.sentCount}/${sendJson.recipientCount} email ${weekNumLabel} ` +
           `(Đã đồng ý: ${sb.accepted} [${sb.acceptedReturning ?? 0} đã làm/${sb.acceptedNew ?? 0} mới], ` +
-          `Chưa đăng ký: ${sb.pending}, Không đồng ý - trải nghiệm: ${sb.declined}).`,
+          `Chưa đăng ký: ${sb.pending}, Không đồng ý - trải nghiệm: ${sb.declined}` +
+          `${skippedCount > 0 ? `, đã bỏ qua ${skippedCount} người đã gửi trước đó` : ""}).`,
       );
+      await loadAdminData(data?.selectedWeekKey);
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Lỗi gửi email mời khảo sát.");
     } finally {
@@ -1970,6 +2117,18 @@ export function ManagerCompetencyDashboard() {
                         ? ` • ${p.incompleteWeeksCount} kỳ làm dở`
                         : ""}
                     </p>
+                    {rep.inviteEmailSent && (
+                      <p
+                        className={`mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                          selected
+                            ? "bg-white/15 text-teal-50"
+                            : "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3 w-3 shrink-0" />
+                        Đã gửi email ({formatVnDateTime(rep.inviteEmailSent.sentAt)})
+                      </p>
+                    )}
                     <div className="mt-2 grid grid-cols-2 gap-1.5 pt-1.5 border-t border-current/10 text-[10px]">
                       <div className="min-w-0">
                         <span className={selected ? "text-teal-100/80" : "text-slate-400"}>
@@ -2025,11 +2184,60 @@ export function ManagerCompetencyDashboard() {
                       {activeStaff.adjacentPositionNames.join(", ")}
                     </p>
                   </div>
-                  <span className="rounded-full bg-teal-50 px-3 py-1 font-mono text-xs font-semibold text-teal-800 border border-teal-100">
-                    {activeStaff.isExternal
-                      ? `Ngoài PK (${activeStaff.externalUnit || "Tổng quát"})`
-                      : `Mỏ neo giờ: Bậc ${activeStaff.anchorBennerLevel} (${activeStaff.totalHours}h)`}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={
+                        isHistoricalWeek ||
+                        Boolean(activeStaff.inviteEmailSent) ||
+                        activeParticipation?.status === "completed" ||
+                        !activeStaff.email ||
+                        sendingSingleInviteStaffId === activeStaff.staffId ||
+                        sendingInviteEmails
+                      }
+                      onClick={() => handleSendSingleInviteEmail(activeStaff)}
+                      title={
+                        isHistoricalWeek
+                          ? "Chuyển về tuần hiện tại để gửi email mời khảo sát"
+                          : activeStaff.inviteEmailSent
+                            ? `Đã gửi lúc ${formatVnDateTime(activeStaff.inviteEmailSent.sentAt)} (${formatInviteSourceLabel(
+                                activeStaff.inviteEmailSent.source,
+                              )}) — chặn gửi trùng > 1 lần/tuần`
+                            : activeParticipation?.status === "completed"
+                              ? "Nhân sự đã hoàn thành bài khảo sát tuần này"
+                              : !activeStaff.email
+                                ? "Nhân sự chưa có địa chỉ email"
+                                : `Gửi email mời khảo sát tuần này cho riêng ${activeStaff.staffName} (${activeStaff.email})`
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition border ${
+                        activeStaff.inviteEmailSent
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 cursor-not-allowed"
+                          : "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                      }`}
+                    >
+                      {sendingSingleInviteStaffId === activeStaff.staffId ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : activeStaff.inviteEmailSent ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      {sendingSingleInviteStaffId === activeStaff.staffId
+                        ? "Đang gửi..."
+                        : activeStaff.inviteEmailSent
+                          ? `Đã gửi (${formatVnDateTime(activeStaff.inviteEmailSent.sentAt)})`
+                          : activeParticipation?.status === "completed"
+                            ? "Đã hoàn tất"
+                            : !activeStaff.email
+                              ? "Chưa có email"
+                              : "Gửi email"}
+                    </button>
+                    <span className="rounded-full bg-teal-50 px-3 py-1 font-mono text-xs font-semibold text-teal-800 border border-teal-100">
+                      {activeStaff.isExternal
+                        ? `Ngoài PK (${activeStaff.externalUnit || "Tổng quát"})`
+                        : `Mỏ neo giờ: Bậc ${activeStaff.anchorBennerLevel} (${activeStaff.totalHours}h)`}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Trạng thái & tiến độ khảo sát tuần hiện tại của nhân sự */}
@@ -2615,6 +2823,53 @@ export function ManagerCompetencyDashboard() {
                       </button>
                     </>
                   )}
+                  <button
+                    type="button"
+                    disabled={
+                      isHistoricalWeek ||
+                      Boolean(activeStaff.inviteEmailSent) ||
+                      activeStaff.participation?.status === "completed" ||
+                      !activeStaff.email ||
+                      sendingSingleInviteStaffId === activeStaff.staffId ||
+                      sendingInviteEmails
+                    }
+                    onClick={() => handleSendSingleInviteEmail(activeStaff)}
+                    title={
+                      isHistoricalWeek
+                        ? "Chuyển về tuần hiện tại để gửi email mời khảo sát"
+                        : activeStaff.inviteEmailSent
+                          ? `Đã gửi lúc ${formatVnDateTime(activeStaff.inviteEmailSent.sentAt)} (${formatInviteSourceLabel(
+                              activeStaff.inviteEmailSent.source,
+                            )}) — chặn gửi trùng > 1 lần/tuần`
+                          : activeStaff.participation?.status === "completed"
+                            ? "Nhân sự đã hoàn thành bài khảo sát tuần này"
+                            : !activeStaff.email
+                              ? "Nhân sự chưa có địa chỉ email"
+                              : `Gửi email mời khảo sát tuần này cho riêng ${activeStaff.staffName} (${activeStaff.email})`
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      activeStaff.inviteEmailSent
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 cursor-not-allowed"
+                        : "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    }`}
+                  >
+                    {sendingSingleInviteStaffId === activeStaff.staffId ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : activeStaff.inviteEmailSent ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" />
+                    )}
+                    {sendingSingleInviteStaffId === activeStaff.staffId
+                      ? "Đang gửi email..."
+                      : activeStaff.inviteEmailSent
+                        ? `Đã gửi email (${formatVnDateTime(activeStaff.inviteEmailSent.sentAt)})`
+                        : activeStaff.participation?.status === "completed"
+                          ? "Đã hoàn tất tuần này"
+                          : !activeStaff.email
+                            ? "Chưa có email"
+                            : "Gửi email người này"}
+                  </button>
                   <button
                     type="button"
                     disabled={regeneratingStaffId === activeStaff.staffId || pregenerating}

@@ -77,6 +77,17 @@ export interface AnonymousFeedbackItem {
 export const WEEKLY_EVAL_OWNER_STAFF_ID = "__eval_owner__";
 export const WEEKLY_EVAL_TEAM_STAFF_ID = "__eval_team__";
 export const WEEKLY_EVAL_TEAM_EXTERNAL_STAFF_ID = "__eval_team_external__";
+export const INVITE_LOG_STAFF_ID = "__invite_log__";
+
+export type WeeklyInviteSource = "manual_single" | "manual_bulk" | "cron_saturday";
+
+export interface WeeklyInviteSentRecord {
+  staffId: string;
+  email: string;
+  name?: string;
+  sentAt: string;
+  source: WeeklyInviteSource;
+}
 
 const MAX_EXPERT_LOG_ENTRIES_PER_WEEK = 60;
 const MAX_EXPERT_LOG_CELL_CHARS = 42_000;
@@ -106,6 +117,31 @@ export interface CompetencySnapshot {
   weeklyExternalTeamReports: WeeklyTeamEvaluationReport[];
   expertPanelAuditLogs: ExpertPanelActivityLogEntry[];
   webPushSubscriptions: WebPushSubscriptionRecord[];
+  inviteLogsByWeek: Record<string, Record<string, WeeklyInviteSentRecord>>;
+  getWeeklyInviteLogs(weekKey: string): Record<string, WeeklyInviteSentRecord>;
+}
+
+/**
+ * [QWEN3] Kiểm tra một nhân sự (theo staffId hoặc email) đã được gửi email mời khảo sát
+ * trong tuần hay chưa nhằm chống gửi trùng > 1 lần/tuần.
+ */
+export function hasAlreadySentWeeklyInvite(
+  records: Record<string, WeeklyInviteSentRecord> | undefined | null,
+  target: { staffId?: string; email?: string | null },
+): WeeklyInviteSentRecord | null {
+  if (!records) return null;
+  const sid = (target.staffId || "").trim();
+  if (sid && records[sid]) {
+    return records[sid];
+  }
+  const normalizedEmail = (target.email || "").trim().toLowerCase();
+  if (!normalizedEmail) return null;
+  for (const item of Object.values(records)) {
+    if (item && (item.email || "").trim().toLowerCase() === normalizedEmail) {
+      return item;
+    }
+  }
+  return null;
 }
 
 function parseAuditLogMarker(sm: CompetencySummary): ExpertPanelActivityLogEntry[] {
@@ -175,6 +211,7 @@ function buildSnapshotFromRaw(
   const weeklyOwnerReports: WeeklyOwnerEvaluationReport[] = [];
   const weeklyTeamReports: WeeklyTeamEvaluationReport[] = [];
   const weeklyExternalTeamReports: WeeklyTeamEvaluationReport[] = [];
+  const inviteLogsByWeek: Record<string, Record<string, WeeklyInviteSentRecord>> = {};
 
   for (const rec of raw.surveys) {
     if (isRealCompetencySurveyRow(rec)) {
@@ -226,6 +263,36 @@ function buildSnapshotFromRaw(
       if (payload && typeof payload === "object" && payload.weekKey) {
         weeklyTeamReports.push(payload);
       }
+      continue;
+    }
+
+    if (rec.staffId === INVITE_LOG_STAFF_ID || rec.id.startsWith("invite-log-")) {
+      const wk = rec.weekKey || rec.id.slice("invite-log-".length);
+      const payload = docStore.readSurveyMarkerPayload<{
+        records?: Record<string, WeeklyInviteSentRecord>;
+      }>(rec);
+      if (wk && payload?.records && typeof payload.records === "object") {
+        const cleaned: Record<string, WeeklyInviteSentRecord> = {};
+        for (const [k, v] of Object.entries(payload.records)) {
+          if (!v || typeof v !== "object" || !v.sentAt) continue;
+          const sid = (v.staffId || k).trim();
+          const email = (v.email || "").trim().toLowerCase();
+          if (!sid || !email) continue;
+          cleaned[sid] = {
+            staffId: sid,
+            email,
+            name: v.name ? String(v.name).trim() : undefined,
+            sentAt: String(v.sentAt),
+            source:
+              v.source === "manual_single" ||
+              v.source === "manual_bulk" ||
+              v.source === "cron_saturday"
+                ? v.source
+                : "manual_bulk",
+          };
+        }
+        inviteLogsByWeek[wk] = cleaned;
+      }
     }
   }
 
@@ -267,6 +334,10 @@ function buildSnapshotFromRaw(
     weeklyExternalTeamReports,
     expertPanelAuditLogs,
     webPushSubscriptions: extractWebPushSubscriptions(raw.surveys, docStore),
+    inviteLogsByWeek,
+    getWeeklyInviteLogs(weekKey: string): Record<string, WeeklyInviteSentRecord> {
+      return inviteLogsByWeek[weekKey] || {};
+    },
   };
 }
 
@@ -484,6 +555,61 @@ export async function saveProjectDirection(
     updatedAt: nowIso,
   });
   return cleaned;
+}
+
+/**
+ * [QWEN3] Đọc nhật ký các nhân sự đã được gửi email mời khảo sát trong tuần `weekKey`.
+ */
+export async function getWeeklyInviteLogs(
+  weekKey: string,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<Record<string, WeeklyInviteSentRecord>> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  return snapshot.getWeeklyInviteLogs(weekKey);
+}
+
+/**
+ * [QWEN3] Ghi nhận danh sách nhân sự đã gửi email mời khảo sát thành công trong tuần `weekKey`.
+ * Tự động đọc lại mới nhất & gộp (merge) để không ghi đè mất các bản ghi đã gửi trước đó trong tuần.
+ */
+export async function recordWeeklyInviteSent(
+  weekKey: string,
+  entries: WeeklyInviteSentRecord[],
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<Record<string, WeeklyInviteSentRecord>> {
+  const existing = await getWeeklyInviteLogs(weekKey, docStore);
+  const merged: Record<string, WeeklyInviteSentRecord> = { ...existing };
+
+  for (const item of entries) {
+    const sid = (item.staffId || "").trim();
+    const email = (item.email || "").trim().toLowerCase();
+    if (!sid || !email) continue;
+    // Giữ nguyên mốc gửi đầu tiên nếu đã tồn tại để đảm bảo tính nhất quán nhật ký
+    if (!merged[sid]) {
+      merged[sid] = {
+        staffId: sid,
+        email,
+        name: item.name ? String(item.name).trim() : undefined,
+        sentAt: item.sentAt || new Date().toISOString(),
+        source: item.source,
+      };
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  await docStore.saveSurveyMarkerDocument({
+    id: `invite-log-${weekKey}`,
+    weekKey,
+    staffId: INVITE_LOG_STAFF_ID,
+    staffName: `Nhật ký gửi email mời khảo sát tuần ${weekKey}`,
+    primaryPositionId: "invite-log",
+    primaryPositionName: "Nhật ký gửi email tuần",
+    generatedBy: "weekly-invite-log",
+    payload: { records: merged },
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  return merged;
 }
 
 export function getStaffPreviousScenarios(

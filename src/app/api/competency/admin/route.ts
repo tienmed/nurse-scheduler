@@ -18,6 +18,7 @@ import {
 import {
   getCrossTrainingTargets,
   getProjectDirection,
+  hasAlreadySentWeeklyInvite,
   isRealCompetencySummaryRow,
   loadCompetencySnapshot,
   loadCompetencyStore,
@@ -84,6 +85,7 @@ export async function GET(request: Request) {
     const anonymousFeedbacks = snapshot.getAnonymousFeedbacks(activeWeekKey);
     const projectDirection = snapshot.projectDirection;
     const expertConsultations = snapshot.expertConsultations;
+    const weeklyInviteLogs = snapshot.getWeeklyInviteLogs(activeWeekKey);
 
     // Xây dựng danh sách tất cả các tuần đã có dữ liệu khảo sát/kết quả + tuần hiện tại
     const weekSet = new Set<string>([windowStatus.weekKey, activeWeekKey]);
@@ -183,6 +185,11 @@ export async function GET(request: Request) {
       return {
         staffId: member.id,
         staffName: member.name,
+        email: member.email?.trim() || "",
+        inviteEmailSent: hasAlreadySentWeeklyInvite(weeklyInviteLogs, {
+          staffId: member.id,
+          email: member.email,
+        }),
         primaryPositionName: profile.primaryPositionName,
         adjacentPositionNames: profile.adjacentPositionNames,
         totalHours: profile.totalHours,
@@ -267,6 +274,11 @@ export async function GET(request: Request) {
       return {
         staffId: ext.id,
         staffName: ext.name,
+        email: ext.email?.trim() || "",
+        inviteEmailSent: hasAlreadySentWeeklyInvite(weeklyInviteLogs, {
+          staffId: ext.id,
+          email: ext.email,
+        }),
         primaryPositionName: profile.primaryPositionName,
         adjacentPositionNames: profile.adjacentPositionNames,
         totalHours: 0,
@@ -386,6 +398,7 @@ export async function GET(request: Request) {
         totalNurses: nursingStaff.length,
         participatedCount: completedReports.length,
         pregeneratedCount: staffReports.filter((r) => r.currentSurvey).length,
+        inviteSentCount: staffReports.filter((r) => Boolean(r.inviteEmailSent)).length,
         pendingCviCount: staffReports.filter(
           (r) => r.currentSurvey?.status === "pending_cvi",
         ).length,

@@ -2006,6 +2006,7 @@ export async function sendWeekendSurveyInviteEmail(
   sentCount: number;
   failedCount: number;
   errors: string[];
+  sentEmails: string[];
 }> {
   const transporter = getSmtpTransporter();
   const smtpUser = process.env.SMTP_USER_NV;
@@ -2019,6 +2020,7 @@ export async function sendWeekendSurveyInviteEmail(
       sentCount: 0,
       failedCount: personalized.length || legacyRecipients.length,
       errors: [msg],
+      sentEmails: [],
     };
   }
 
@@ -2038,12 +2040,14 @@ export async function sendWeekendSurveyInviteEmail(
         sentCount: 0,
         failedCount: 0,
         errors: ["Không có địa chỉ email người nhận hợp lệ."],
+        sentEmails: [],
       };
     }
 
     let sentCount = 0;
     let failedCount = 0;
     const errors: string[] = [];
+    const sentEmails: string[] = [];
     const CONCURRENCY = 5;
 
     for (let i = 0; i < validList.length; i += CONCURRENCY) {
@@ -2074,6 +2078,7 @@ export async function sendWeekendSurveyInviteEmail(
       results.forEach((res, idx) => {
         if (res.status === "fulfilled") {
           sentCount += 1;
+          sentEmails.push(chunk[idx].email.trim().toLowerCase());
         } else {
           failedCount += 1;
           const errMsg =
@@ -2092,6 +2097,7 @@ export async function sendWeekendSurveyInviteEmail(
       sentCount,
       failedCount,
       errors,
+      sentEmails,
     };
   }
 
@@ -2109,6 +2115,7 @@ export async function sendWeekendSurveyInviteEmail(
       sentCount: 0,
       failedCount: 0,
       errors: ["Không có địa chỉ email người nhận hợp lệ."],
+      sentEmails: [],
     };
   }
 
@@ -2171,6 +2178,7 @@ export async function sendWeekendSurveyInviteEmail(
   let sentCount = 0;
   let failedCount = 0;
   const errors: string[] = [];
+  const sentEmails: string[] = [];
 
   const BATCH_SIZE = 20;
   for (let i = 0; i < validRecipients.length; i += BATCH_SIZE) {
@@ -2184,6 +2192,7 @@ export async function sendWeekendSurveyInviteEmail(
         html,
       });
       sentCount += batch.length;
+      sentEmails.push(...batch);
     } catch (err: unknown) {
       failedCount += batch.length;
       const errMsg = err instanceof Error ? err.message : "Lỗi gửi email không xác định";
@@ -2200,6 +2209,7 @@ export async function sendWeekendSurveyInviteEmail(
     sentCount,
     failedCount,
     errors,
+    sentEmails,
   };
 }
 
