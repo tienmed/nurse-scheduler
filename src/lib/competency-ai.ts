@@ -758,15 +758,25 @@ export async function evaluateQuestionsWith6ExpertCvi(
             ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO NHÓM ĐIỀU DƯỠNG RĂNG HÀM MẶT (RHM — Ngoài cụm PK đa khoa nội bộ): Do đặc thù nhân sự làm việc chuyên biệt tại Phòng khám RHM (không thuộc mặt bằng/ca trực đa khoa nội bộ), Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy điều dưỡng, phân tích tình huống & đạo đức nghề nghiệp; (2) Năng lực thích ứng & xử lý tình huống linh hoạt; (3) Năng lực chuyên môn chuyên biệt Răng Hàm Mặt (phụ khám/thủ thuật nha khoa, KSNK & tiệt khuẩn dụng cụ RHM, an toàn người bệnh, giao tiếp chăm sóc). TUYỆT ĐỐI KHÔNG trừ điểm vì không gắn mặt bằng hay tình huống vận hành phòng khám đa khoa nội bộ."
             : "";
 
+    const isStrategicQ = isStrategicQuestion(q);
+    const strategicAuditScopeFact = isStrategicQ
+      ? q.questionKind === "career_orientation"
+        ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO CÂU HỎI ĐỊNH HƯỚNG PHÁT TRIỂN NGHỀ NGHIỆP (career_orientation — KHÁC CÂU SJT BENNER THƯỜNG): Đây là câu hỏi khảo sát mong muốn phát triển nghề nghiệp (5 phương án đại diện cho 5 lộ trình ngang hàng và ĐỀU TÍCH CỰC, KHÔNG có đáp án đúng/sai và KHÔNG phân bậc Benner cao/thấp). Hội đồng 6 chuyên gia chấm điểm 1..4 dựa trên: (1) Bối cảnh gắn sát vị trí công tác, tự nhiên và tôn trọng người trả lời; (2) 5 phương án rõ ràng, tách biệt 5 hướng phát triển, cân bằng độ dài (~18–32 từ) và không định kiến/áp đặt; (3) Không có lỗi chính tả, không hỏi gây áp lực. TUYỆT ĐỐI KHÔNG trừ điểm hay đánh rớt vì câu hỏi không có sự cố lâm sàng, không đo an toàn người bệnh hay không phân bậc năng lực 1→5."
+        : "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO CÂU HỎI MỨC ĐỘ SẴN SÀNG MỞ RỘNG DỊCH VỤ (hospital_readiness — KHÁC CÂU SJT BENNER THƯỜNG): Đây là câu hỏi khảo sát mức độ sẵn sàng thích ứng khi đơn vị mở rộng quy mô/dịch vụ (5 phương án tương ứng 5 mức độ sẵn sàng từ ưu tiên ổn định đến chủ động xung phong, ĐỀU ĐƯỢC TÔN TRỌNG, KHÔNG có đáp án đúng/sai). Hội đồng 6 chuyên gia chấm điểm 1..4 dựa trên: (1) Tình huống giả định mở rộng dịch vụ tự nhiên, không hỏi trực diện gây áp lực; (2) 5 phương án rõ ràng, trung lập, tôn trọng mọi lựa chọn và cân bằng độ dài (~18–32 từ). TUYỆT ĐỐI KHÔNG trừ điểm hay đánh rớt vì không có sự cố lâm sàng hay không phân bậc năng lực Benner."
+      : "";
+
     const rawAuditUser = [
       isExternalNonBhyt ? "" : NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
       externalScopeFact,
+      strategicAuditScopeFact,
       options?.practicalCriteriaBlock || "",
       "",
       isExternalNonBhyt
         ? `Nhóm đối tượng Điều dưỡng Ngoài PK cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`
         : `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
-      `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
+      isStrategicQ
+        ? `Câu hỏi khảo sát định hướng/sẵn sàng cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`
+        : `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
       questionText,
       "",
       `Yêu cầu định dạng Evidence-First (phục vụ lưu trữ tài liệu minh chứng thẩm định độc lập): Trình bày đầy đủ, rõ ràng bằng chứng chuyên môn/rủi ro (2-4 câu tiếng Việt mạch lạc, khoảng 45-120 từ: trích dẫn cụ thể chi tiết từ tình huống hoặc các phương án, đối chiếu căn cứ chuyên môn/pháp lý/an toàn người bệnh/đo lường thuộc chuyên ngành của bạn, và giải thích rõ lý do đạt chuẩn hoặc cần chỉnh sửa) rồi chấm điểm nguyên từ 1 đến 4 (1=Không phù hợp/Loại, 2=Cần chỉnh sửa nhiều, 3=Phù hợp/Đạt chuẩn, 4=Rất phù hợp/Chuẩn mực).`,
