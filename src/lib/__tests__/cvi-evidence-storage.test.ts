@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { INDEPENDENT_6_EXPERT_PANEL } from "@/lib/independent-expert-panel";
-import { buildCviEvidenceDocumentHtml, resolveExpertDisplayName } from "@/lib/cvi-evidence-export";
+import {
+  buildAnonymousParticipantCode,
+  buildAnonymousSurveyCode,
+  buildCviEvidenceDocumentHtml,
+  buildCviEvidenceFileName,
+  countQuestionsWithFull6Experts,
+  resolveExpertDisplayName,
+} from "@/lib/cvi-evidence-export";
 import {
   createSheetDocumentStore,
   CVI_AUDIT_MARKER_PREFIX,
@@ -121,16 +128,16 @@ describe("CVI Evidence Full Archive Storage & Export", () => {
     }
   });
 
-  it("restores missing expertName from legacy truncated rows and builds complete Vietnamese evidence document", () => {
+  it("anonymizes participant identity completely (no name, email, or raw staffId/surveyId) and renders full 6-expert table", () => {
     expect(resolveExpertDisplayName(INDEPENDENT_6_EXPERT_PANEL[0].expertId, "")).toBe(
       INDEPENDENT_6_EXPERT_PANEL[0].expertName,
     );
 
     const q = makeLongQuestion(1);
     const survey: CompetencySurvey = {
-      id: "survey-export-1",
+      id: "survey-2026-12-07-ext-rhm-tran-van-an",
       weekKey: "2026-12-07",
-      staffId: "staff-01",
+      staffId: "ext-rhm-tran-van-an",
       staffName: "Trần Văn An",
       primaryPositionId: "pos-cc",
       primaryPositionName: "Phòng Cấp cứu",
@@ -144,25 +151,46 @@ describe("CVI Evidence Full Archive Storage & Export", () => {
       updatedAt: "2026-12-12T07:00:00.000Z",
     };
 
+    const item = {
+      staffId: survey.staffId,
+      staffName: "Trần Văn An",
+      primaryPositionName: "Phòng Cấp cứu",
+      survey,
+    };
+    const expectedCode = buildAnonymousParticipantCode(item, 0);
+    const expectedSurveyCode = buildAnonymousSurveyCode(survey);
+    const filename = buildCviEvidenceFileName({
+      weekKey: "2026-12-07",
+      items: [item],
+      fileNameSuffix: "Trần Văn An",
+      ext: "doc",
+    });
+
     const html = buildCviEvidenceDocumentHtml({
       weekKey: "2026-12-07",
-      scopeTitle: "Trần Văn An (Phòng Cấp cứu)",
-      items: [
-        {
-          staffName: "Trần Văn An",
-          primaryPositionName: "Phòng Cấp cứu",
-          survey,
-        },
-      ],
+      scopeTitle: "Trần Văn An (tranvanan@gmail.com) - Phòng Cấp cứu",
+      items: [item],
       exportedAt: new Date("2026-12-12T07:15:30+07:00"),
       forWord: true,
     });
 
+    expect(countQuestionsWithFull6Experts([q])).toBe(1);
     expect(html).toContain("BIÊN BẢN MINH CHỨNG THẨM ĐỊNH ĐỘC LẬP HỘI ĐỒNG 6 CHUYÊN GIA");
     expect(html).toContain("07/12/2026");
     expect(html).toContain("12/12/2026, 07:15:30");
+    expect(html).toContain(expectedCode);
+    expect(html).toContain(expectedSurveyCode);
+    expect(html).toContain("1/1");
     expect(html).toContain(q.cviAudit!.rewrittenFromNotes!);
     expect(html).toContain(q.cviAudit!.expertScores[0].evidence);
     expect(html).toContain(INDEPENDENT_6_EXPERT_PANEL[5].expertName);
+
+    // Tuyệt đối không được rò rỉ họ tên, email hay mã staffId/surveyId gốc
+    expect(html).not.toContain("Trần Văn An");
+    expect(html).not.toContain("tranvanan@gmail.com");
+    expect(html).not.toContain("ext-rhm-tran-van-an");
+    expect(html).not.toContain(survey.id);
+    expect(filename).not.toContain("Tran_Van_An");
+    expect(filename).toContain("NKS_01_");
   });
 });

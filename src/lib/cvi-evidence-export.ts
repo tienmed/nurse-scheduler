@@ -76,13 +76,109 @@ function sanitizeFileSlug(raw: string): string {
     .slice(0, 60);
 }
 
+/**
+ * Tạo mã hash 6 ký tự ẩn danh một chiều (FNV-1a kép 64-bit mô phỏng) chạy đồng nhất cả Browser & Node.
+ * Tuyệt đối không thể dịch ngược về họ tên, email hay staffId gốc.
+ */
+function hashAnonymousToken(seed: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < seed.length; i++) {
+    const ch = seed.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  const combined = ((h1 >>> 0).toString(36) + (h2 >>> 0).toString(36)).toUpperCase();
+  return combined.padStart(6, "0").slice(0, 6);
+}
+
+export function buildAnonymousParticipantCode(
+  item: Pick<CviEvidenceExportItem, "staffId" | "staffName" | "survey">,
+  index: number,
+): string {
+  const seedKey =
+    (item.staffId || item.survey.staffId || item.survey.id || item.staffName || `row-${index}`)
+      .trim()
+      .toLowerCase();
+  const token = hashAnonymousToken(`nks|${item.survey.weekKey || ""}|${seedKey}`);
+  return `NKS-${String(index + 1).padStart(2, "0")}-${token}`;
+}
+
+export function buildAnonymousSurveyCode(
+  survey: Pick<CviEvidenceSurveyLike, "id" | "weekKey">,
+): string {
+  const weekCompact = (survey.weekKey || "").replace(/[^0-9]/g, "") || "CVI";
+  const token = hashAnonymousToken(`hs|${survey.weekKey || ""}|${survey.id || ""}`);
+  return `HS-${weekCompact}-${token}`;
+}
+
+function escapeRegExp(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function anonymizeScopeTitle(
+  scopeTitle: string,
+  items: CviEvidenceExportItem[],
+  participantCodes: string[],
+): string {
+  if (items.length === 1) {
+    return `Người khảo sát mã hóa ${participantCodes[0]} (${items[0].primaryPositionName})`;
+  }
+  let sanitized = (scopeTitle || "").trim();
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const code = participantCodes[i];
+    for (const sensitive of [item.staffName, item.staffId, item.survey.staffId, item.survey.id]) {
+      const val = (sensitive || "").trim();
+      if (val.length >= 3) {
+        sanitized = sanitized.replace(new RegExp(escapeRegExp(val), "gi"), code);
+      }
+    }
+  }
+  sanitized = sanitized.replace(
+    /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+    "[đã mã hóa]",
+  );
+  if (!sanitized) {
+    return `Toàn bộ ${items.length} người khảo sát (đã mã hóa định danh)`;
+  }
+  if (!sanitized.toLowerCase().includes("mã hóa")) {
+    return `${sanitized} (đã mã hóa định danh)`;
+  }
+  return sanitized;
+}
+
+export function countQuestionsWithFull6Experts(questions: CompetencyQuestion[]): number {
+  return (questions || []).filter((q) => {
+    const scores = q.cviAudit?.expertScores || [];
+    if (scores.length < INDEPENDENT_6_EXPERT_PANEL.length) return false;
+    const uniqueIds = new Set(scores.map((es) => es.expertId));
+    return uniqueIds.size >= INDEPENDENT_6_EXPERT_PANEL.length;
+  }).length;
+}
+
+function sortExpertScoresByPanelOrder<T extends { expertId: string }>(scores: T[]): T[] {
+  const orderMap = new Map<string, number>(
+    INDEPENDENT_6_EXPERT_PANEL.map((expert, idx) => [expert.expertId, idx]),
+  );
+  return [...scores].sort((a, b) => {
+    const oa = orderMap.get(a.expertId) ?? 99;
+    const ob = orderMap.get(b.expertId) ?? 99;
+    return oa - ob;
+  });
+}
+
 export interface CviEvidenceSurveyLike {
   id: string;
   weekKey: string;
+  staffId?: string;
   questions: CompetencyQuestion[];
 }
 
 export interface CviEvidenceExportItem {
+  staffId?: string;
   staffName: string;
   primaryPositionName: string;
   survey: CviEvidenceSurveyLike;
@@ -100,23 +196,30 @@ export function buildCviEvidenceDocumentHtml(options: BuildCviEvidenceHtmlOption
   const { weekKey, scopeTitle, items, forWord = false } = options;
   const exportedAtStr = formatVnDateTimeString(options.exportedAt || new Date());
   const weekVn = formatWeekKeyVn(weekKey);
+  const participantCodes = items.map((item, idx) => buildAnonymousParticipantCode(item, idx));
+  const surveyCodes = items.map((item) => buildAnonymousSurveyCode(item.survey));
+  const safeScopeTitle = anonymizeScopeTitle(scopeTitle, items, participantCodes);
 
   const summaryRowsHtml = items
     .map((item, idx) => {
       const summary = computeSurveyCviSummary(item.survey.questions || []);
+      const full6Count = countQuestionsWithFull6Experts(item.survey.questions || []);
       const avgICviStr =
         summary.avgICvi !== null ? summary.avgICvi.toFixed(2) : "Chưa chấm";
       const passRatePct = Math.round(summary.passRate * 100);
+      const isCompleteEvidence =
+        summary.totalQuestions > 0 && full6Count === summary.totalQuestions;
       return `
         <tr>
           <td class="center">${idx + 1}</td>
-          <td><strong>${escapeHtml(item.staffName)}</strong></td>
+          <td><strong>${escapeHtml(participantCodes[idx])}</strong></td>
           <td>${escapeHtml(item.primaryPositionName)}</td>
           <td class="center">${summary.totalQuestions}</td>
+          <td class="center">${full6Count}/${summary.totalQuestions}${isCompleteEvidence ? "" : " (Thiếu)"}</td>
           <td class="center">${summary.passedCount}/${summary.totalQuestions} (${passRatePct}%)</td>
           <td class="center"><strong>${avgICviStr}</strong></td>
           <td class="center">${summary.rewrittenCount ?? 0}</td>
-          <td class="center">${summary.meetsOfficialThreshold ? "Đạt chuẩn (>80%)" : "Cần rà soát"}</td>
+          <td class="center">${summary.meetsOfficialThreshold && isCompleteEvidence ? "Đạt chuẩn" : "Cần rà soát"}</td>
         </tr>
       `;
     })
@@ -167,9 +270,14 @@ export function buildCviEvidenceDocumentHtml(options: BuildCviEvidenceHtmlOption
             `
             : "";
 
-          const expertRowsHtml =
+          const orderedExpertScores =
             cvi && Array.isArray(cvi.expertScores) && cvi.expertScores.length > 0
-              ? cvi.expertScores
+              ? sortExpertScoresByPanelOrder(cvi.expertScores)
+              : [];
+
+          const expertRowsHtml =
+            orderedExpertScores.length > 0
+              ? orderedExpertScores
                   .map((es, esIdx) => {
                     const name = resolveExpertDisplayName(es.expertId, es.expertName);
                     const role = resolveExpertDisplayRole(es.expertId);
@@ -231,12 +339,15 @@ export function buildCviEvidenceDocumentHtml(options: BuildCviEvidenceHtmlOption
         })
         .join("");
 
+      const full6Count = countQuestionsWithFull6Experts(item.survey.questions || []);
       return `
         <section class="staff-section ${itemIdx > 0 ? "page-break" : ""}">
-          <h2>PHẦN ${itemIdx + 1}. BỘ CÂU HỎI &amp; MINH CHỨNG THẨM ĐỊNH — ${escapeHtml(item.staffName)}</h2>
+          <h2>PHẦN ${itemIdx + 1}. BỘ CÂU HỎI &amp; MINH CHỨNG THẨM ĐỊNH — ${escapeHtml(participantCodes[itemIdx])}</h2>
           <p class="staff-meta">
+            <strong>Mã người khảo sát (ẩn danh):</strong> ${escapeHtml(participantCodes[itemIdx])} &nbsp;|&nbsp;
             <strong>Vị trí chính:</strong> ${escapeHtml(item.primaryPositionName)} &nbsp;|&nbsp;
-            <strong>Mã khảo sát:</strong> ${escapeHtml(item.survey.id)} &nbsp;|&nbsp;
+            <strong>Mã hồ sơ khảo sát:</strong> ${escapeHtml(surveyCodes[itemIdx])} &nbsp;|&nbsp;
+            <strong>Đủ bảng 6 chuyên gia:</strong> ${full6Count}/${summary.totalQuestions} &nbsp;|&nbsp;
             <strong>Số câu đạt chuẩn I-CVI ≥ 0.83:</strong> ${summary.passedCount}/${summary.totalQuestions} (${Math.round(summary.passRate * 100)}%) &nbsp;|&nbsp;
             <strong>S-CVI/Ave:</strong> ${summary.avgICvi !== null ? summary.avgICvi.toFixed(2) : "—"}
           </p>
@@ -455,9 +566,13 @@ export function buildCviEvidenceDocumentHtml(options: BuildCviEvidenceHtmlOption
       <div class="org">HỆ THỐNG ĐÁNH GIÁ NĂNG LỰC ĐIỀU DƯỠNG NGOẠI TRÚ — NURSEFLOW</div>
       <h1>BIÊN BẢN MINH CHỨNG THẨM ĐỊNH ĐỘC LẬP HỘI ĐỒNG 6 CHUYÊN GIA (CHUẨN I-CVI)</h1>
       <div class="subtitle">
-        Phạm vi: ${escapeHtml(scopeTitle)} &nbsp;|&nbsp; Tuần khảo sát: ${escapeHtml(weekVn)} &nbsp;|&nbsp; Xuất lúc: ${escapeHtml(exportedAtStr)} (GMT+7)
+        Phạm vi: ${escapeHtml(safeScopeTitle)} &nbsp;|&nbsp; Tuần khảo sát: ${escapeHtml(weekVn)} &nbsp;|&nbsp; Xuất lúc: ${escapeHtml(exportedAtStr)} (GMT+7)
       </div>
     </div>
+
+    <p class="staff-meta">
+      <strong>Bảo mật định danh người khảo sát:</strong> Toàn bộ họ tên, email và mã nhân sự gốc đã được <strong>mã hóa ẩn danh một chiều</strong> (<code>NKS-XX-XXXXXX</code>, mã hồ sơ <code>HS-...</code>) nhằm tránh lộ thông tin cá nhân theo chuẩn đạo đức nghiên cứu và bảo mật dữ liệu y tế.
+    </p>
 
     <h2>I. THÀNH PHẦN HỘI ĐỒNG 6 CHUYÊN GIA ĐỘC LẬP (CHẤM MÙ HOÀN TOÀN ĐỀ ÁN)</h2>
     <p>
@@ -483,9 +598,10 @@ export function buildCviEvidenceDocumentHtml(options: BuildCviEvidenceHtmlOption
       <thead>
         <tr>
           <th style="width: 36px;">STT</th>
-          <th>Nhân sự khảo sát</th>
+          <th>Mã người khảo sát (đã mã hóa)</th>
           <th>Vị trí chính</th>
           <th>Tổng số câu</th>
+          <th>Đủ bảng 6 chuyên gia</th>
           <th>Câu đạt I-CVI ≥ 0.83</th>
           <th>S-CVI/Ave</th>
           <th>Câu đã tinh chỉnh</th>
@@ -516,6 +632,22 @@ export function buildCviEvidenceDocumentHtml(options: BuildCviEvidenceHtmlOption
 </html>`;
 }
 
+export function buildCviEvidenceFileName(options: {
+  weekKey: string;
+  items: CviEvidenceExportItem[];
+  fileNameSuffix?: string;
+  ext?: "doc" | "html";
+}): string {
+  const ext = options.ext || "doc";
+  const safeSlug =
+    options.items.length === 1
+      ? sanitizeFileSlug(buildAnonymousParticipantCode(options.items[0], 0))
+      : options.fileNameSuffix && options.fileNameSuffix === "ca_tuan"
+        ? "ca_tuan_da_ma_hoa"
+        : "da_ma_hoa";
+  return `Bien_ban_minh_chung_CVI_${options.weekKey || "tuan"}_${safeSlug}.${ext}`;
+}
+
 export function downloadCviEvidenceWord(options: {
   weekKey: string;
   scopeTitle: string;
@@ -526,10 +658,12 @@ export function downloadCviEvidenceWord(options: {
   const blob = new Blob(["\uFEFF", html], {
     type: "application/msword;charset=utf-8",
   });
-  const slug = options.fileNameSuffix
-    ? `_${sanitizeFileSlug(options.fileNameSuffix)}`
-    : "";
-  const filename = `Bien_ban_minh_chung_CVI_${options.weekKey || "tuan"}${slug}.doc`;
+  const filename = buildCviEvidenceFileName({
+    weekKey: options.weekKey,
+    items: options.items,
+    fileNameSuffix: options.fileNameSuffix,
+    ext: "doc",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -553,7 +687,11 @@ export function printCviEvidencePdf(options: {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Bien_ban_minh_chung_CVI_${options.weekKey || "tuan"}.html`;
+    a.download = buildCviEvidenceFileName({
+      weekKey: options.weekKey,
+      items: options.items,
+      ext: "html",
+    });
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

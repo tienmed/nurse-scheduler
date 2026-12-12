@@ -69,6 +69,18 @@ async function main() {
   const isDryRun = args.includes("--dry-run");
   const isFailedOnly = args.includes("--failed-only");
   const isForceFullEvidence = args.includes("--force-full-evidence");
+  const isEvidenceOnly = args.includes("--evidence-only");
+  const isReverse = args.includes("--reverse");
+  const shardArg = args.find((a) => a.startsWith("--shard="))?.slice("--shard=".length).trim() || null;
+  let shardIndex = 0;
+  let shardTotal = 1;
+  if (shardArg && /^\d+\/\d+$/.test(shardArg)) {
+    const [si, st] = shardArg.split("/").map(Number);
+    if (st >= 1 && si >= 0 && si < st) {
+      shardIndex = si;
+      shardTotal = st;
+    }
+  }
   const maxRewritesArg = args.find((a) => a.startsWith("--max-rewrites="))?.slice("--max-rewrites=".length).trim();
   const maxRewriteAttempts = Math.max(1, Math.min(3, Number(maxRewritesArg) || 3));
   const maxReplenishArg = args.find((a) => a.startsWith("--max-replenish-rounds="))?.slice("--max-replenish-rounds=".length).trim();
@@ -90,7 +102,10 @@ async function main() {
     loadCompetencySnapshot,
     saveCompetencySurvey,
   } = await import("../src/lib/competency-store.ts");
-  const { auditAndReplenishExistingSurvey } = await import("../src/lib/competency-ai.ts");
+  const {
+    auditAndReplenishExistingSurvey,
+    evaluateQuestionsWith6ExpertCvi,
+  } = await import("../src/lib/competency-ai.ts");
   const { listWeeklySurveyParticipants } = await import("../src/lib/competency-survey-assembler.ts");
 
   const windowInfo = isWeekendSurveyWindowOpen();
@@ -115,7 +130,9 @@ async function main() {
       (s) => s.staffId === participant.id && s.weekKey === weekKey,
     );
     if (!existing) continue;
-    if (existing.status === "in_progress" || existing.status === "completed") {
+    const isLockedByRespondent =
+      existing.status === "in_progress" || existing.status === "completed";
+    if (isLockedByRespondent && !isForceFullEvidence && !isEvidenceOnly) {
       console.log(`  [SKIP] ${participant.name}: đang ở trạng thái ${existing.status} (bảo toàn bài làm)`);
       continue;
     }
@@ -130,8 +147,11 @@ async function main() {
         (es) => !es.expertName?.trim() || (es.evidence || "").trim().length < 55,
       );
     }).length;
-    if (isForceFullEvidence) {
-      if (truncatedEvidenceCount === 0 && summary.failedCount === 0 && summary.pendingCount === 0) {
+    if (isForceFullEvidence || isEvidenceOnly) {
+      const needsEvidenceBackfill =
+        truncatedEvidenceCount > 0 ||
+        (!isLockedByRespondent && !isEvidenceOnly && (summary.failedCount > 0 || summary.pendingCount > 0));
+      if (!needsEvidenceBackfill) {
         console.log(
           `  [OK]   ${participant.name}: đã có đủ phản hồi đầy đủ của 6 chuyên gia (${summary.passedCount}/${summary.totalQuestions})`,
         );
@@ -141,7 +161,8 @@ async function main() {
         participant,
         existing,
         summary,
-        pendingFailedCount: truncatedEvidenceCount + summary.failedCount + summary.pendingCount,
+        readOnlyQuestions: isLockedByRespondent || isEvidenceOnly,
+        pendingFailedCount: truncatedEvidenceCount + (isLockedByRespondent || isEvidenceOnly ? 0 : summary.failedCount + summary.pendingCount),
       });
       continue;
     }
@@ -191,10 +212,16 @@ async function main() {
     queue.push({ participant, existing, summary, pendingFailedCount: summary.failedCount });
   }
 
+  if (isReverse) {
+    queue.reverse();
+  }
+  const activeQueue =
+    shardTotal > 1 ? queue.filter((_, idx) => idx % shardTotal === shardIndex) : queue;
+
   console.log(
-    `[${formatVnNow()}] Cần chấm CVI từng câu cho ${queue.length}/${filteredParticipants.length} nhân sự.`,
+    `[${formatVnNow()}] Cần chấm CVI từng câu cho ${activeQueue.length}/${filteredParticipants.length} nhân sự${shardTotal > 1 ? ` (shard ${shardIndex}/${shardTotal})` : ""}${isReverse ? " (chạy ngược từ cuối lên)" : ""}.`,
   );
-  if (isDryRun || queue.length === 0) {
+  if (isDryRun || activeQueue.length === 0) {
     return;
   }
 
@@ -205,11 +232,11 @@ async function main() {
   let totalReplenished = 0;
   const staffReports = [];
 
-  for (let i = 0; i < queue.length; i++) {
-    const { participant, existing, pendingFailedCount } = queue[i];
+  for (let i = 0; i < activeQueue.length; i++) {
+    const { participant, existing, pendingFailedCount, readOnlyQuestions } = activeQueue[i];
     const t0 = Date.now();
     console.log(
-      `\n[${formatVnNow()}] (${i + 1}/${queue.length}) ${isFailedOnly ? `Đang viết lại ${pendingFailedCount} câu chưa đạt CVI` : "Đang chấm từng câu"} cho ${participant.name} (${participant.profile.primaryPositionName})...`,
+      `\n[${formatVnNow()}] (${i + 1}/${activeQueue.length}) ${readOnlyQuestions ? `Đang chấm bổ sung bảng 6 chuyên gia (giữ nguyên 100% câu hỏi/đáp án)` : isFailedOnly ? `Đang viết lại ${pendingFailedCount} câu chưa đạt CVI` : "Đang chấm từng câu"} cho ${participant.name} (${participant.profile.primaryPositionName})...`,
     );
 
     try {
@@ -224,6 +251,65 @@ async function main() {
         participant.id,
         weekKey,
       );
+
+      if (readOnlyQuestions) {
+        const needsBackfill = existing.questions.filter((q) => {
+          const scores = q.cviAudit?.expertScores || [];
+          if (scores.length < 6) return true;
+          return scores.some(
+            (es) => !es.expertName?.trim() || (es.evidence || "").trim().length < 55,
+          );
+        });
+        const evalRes = await evaluateQuestionsWith6ExpertCvi(needsBackfill, participant.profile, {
+          previousScenarios,
+          weekKey,
+          applyHardRules: false,
+          onQuestionAudited: (q, idx, total) => {
+            const cvi = q.cviAudit;
+            const flag = cvi?.passed ? "PASS" : "FAIL";
+            const scoreStr = cvi
+              ? `I-CVI=${cvi.iCvi.toFixed(2)} (${cvi.approvedExperts}/${cvi.totalResponded} CG)`
+              : "NO_CVI";
+            console.log(`    · [Evidence-Only] Câu ${idx}/${total}: ${flag} | ${scoreStr}`);
+          },
+        });
+        const auditedById = new Map(evalRes.auditedQuestions.map((q) => [q.id, q]));
+        const mergedQuestions = existing.questions.map((orig) => {
+          const audited = auditedById.get(orig.id);
+          if (!audited || !audited.cviAudit || (audited.cviAudit.expertScores || []).length === 0) {
+            return orig;
+          }
+          // Bảo toàn nguyên văn 100% nội dung câu hỏi, phương án và trạng thái, chỉ gắn bảng 6 chuyên gia
+          return {
+            ...orig,
+            cviAudit: {
+              ...audited.cviAudit,
+              rewriteCount: orig.cviAudit?.rewriteCount ?? audited.cviAudit.rewriteCount,
+              rewrittenFromNotes:
+                orig.cviAudit?.rewrittenFromNotes ?? audited.cviAudit.rewrittenFromNotes,
+              manualReviewRequired: orig.cviAudit?.manualReviewRequired,
+              manualDecision: orig.cviAudit?.manualDecision,
+            },
+          };
+        });
+        const mergedSummary = computeSurveyCviSummary(mergedQuestions);
+        const updatedSurvey = {
+          ...existing,
+          questions: mergedQuestions,
+          updatedAt: new Date().toISOString(),
+        };
+        await saveCompetencySurvey(updatedSurvey);
+        if (updatedSurvey.status === "ready" || updatedSurvey.status === "in_progress" || updatedSurvey.status === "completed") {
+          readyCount++;
+        } else {
+          pendingCviCount++;
+        }
+        const sec = ((Date.now() - t0) / 1000).toFixed(1);
+        console.log(
+          `  ✅ [${i + 1}/${activeQueue.length}] ${participant.name} (${sec}s, giữ nguyên đề/trạng thái=${updatedSurvey.status}): đã bổ sung bảng 6 chuyên gia cho ${evalRes.auditedQuestions.length} câu | đạt ${mergedSummary.passedCount}/${mergedSummary.totalQuestions}`,
+        );
+        continue;
+      }
 
       const reaudited = await auditAndReplenishExistingSurvey(
         existing.questions,
@@ -295,12 +381,12 @@ async function main() {
       if (updatedSurvey.status === "ready") readyCount++;
       else pendingCviCount++;
       console.log(
-        `  ✅ [${i + 1}/${queue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | loại=${reaudited.discardedCount ?? 0} | cấp bù=${reaudited.replenishedCount ?? 0} (${reaudited.replenishRoundsUsed ?? 0} đợt) | vay mượn=${reaudited.cviSummary.borrowedCount}`,
+        `  ✅ [${i + 1}/${activeQueue.length}] ${participant.name} (${sec}s): status=${updatedSurvey.status} | đạt ${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} (${pct}%) | viết lại=${reaudited.cviSummary.rewrittenCount ?? 0} | loại=${reaudited.discardedCount ?? 0} | cấp bù=${reaudited.replenishedCount ?? 0} (${reaudited.replenishRoundsUsed ?? 0} đợt) | vay mượn=${reaudited.cviSummary.borrowedCount}`,
       );
     } catch (err) {
       failedCount++;
       console.error(
-        `  ❌ [${i + 1}/${queue.length}] Lỗi khi chấm ${participant.name}:`,
+        `  ❌ [${i + 1}/${activeQueue.length}] Lỗi khi chấm ${participant.name}:`,
         err instanceof Error ? err.message : String(err),
       );
     }

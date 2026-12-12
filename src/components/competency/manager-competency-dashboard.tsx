@@ -1306,11 +1306,12 @@ export function ManagerCompetencyDashboard() {
             <button
               type="button"
               disabled={staffReports.every((r) => !r.currentSurvey)}
-              title="Tải Biên bản Minh chứng Thẩm định 6 Chuyên gia cho toàn bộ bộ câu hỏi trong tuần đang xem (mở trực tiếp bằng Microsoft Word)"
+              title="Tải Biên bản Minh chứng Thẩm định 6 Chuyên gia cho toàn bộ bộ câu hỏi trong tuần đang xem (đã mã hóa định danh người khảo sát, mở trực tiếp bằng Microsoft Word)"
               onClick={() => {
                 const items = staffReports
                   .filter((r) => Boolean(r.currentSurvey))
                   .map((r) => ({
+                    staffId: r.staffId,
                     staffName: r.staffName,
                     primaryPositionName: r.primaryPositionName,
                     survey: r.currentSurvey!,
@@ -1318,7 +1319,7 @@ export function ManagerCompetencyDashboard() {
                 if (items.length === 0) return;
                 downloadCviEvidenceWord({
                   weekKey: activeWeekKey || "hien-tai",
-                  scopeTitle: `Toàn bộ ${items.length} nhân sự tuần khảo sát`,
+                  scopeTitle: `Toàn bộ ${items.length} người khảo sát tuần khảo sát (đã mã hóa định danh)`,
                   items,
                   fileNameSuffix: "ca_tuan",
                 });
@@ -2780,19 +2781,19 @@ export function ManagerCompetencyDashboard() {
                     <>
                       <button
                         type="button"
-                        title="Tải Biên bản Minh chứng Thẩm định 6 Chuyên gia đầy đủ (file Word .doc)"
+                        title="Tải Biên bản Minh chứng Thẩm định 6 Chuyên gia đầy đủ (đã mã hóa định danh người khảo sát, file Word .doc)"
                         onClick={() =>
                           downloadCviEvidenceWord({
                             weekKey: activeStaff.currentSurvey!.weekKey || activeWeekKey || "hien-tai",
-                            scopeTitle: `${activeStaff.staffName} (${activeStaff.primaryPositionName})`,
+                            scopeTitle: `Người khảo sát đã mã hóa (${activeStaff.primaryPositionName})`,
                             items: [
                               {
+                                staffId: activeStaff.staffId,
                                 staffName: activeStaff.staffName,
                                 primaryPositionName: activeStaff.primaryPositionName,
                                 survey: activeStaff.currentSurvey!,
                               },
                             ],
-                            fileNameSuffix: activeStaff.staffName,
                           })
                         }
                         className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
@@ -2802,13 +2803,14 @@ export function ManagerCompetencyDashboard() {
                       </button>
                       <button
                         type="button"
-                        title="Mở bản xem trước khổ A4 để In hoặc Lưu PDF làm phụ lục minh chứng"
+                        title="Mở bản xem trước khổ A4 để In hoặc Lưu PDF làm phụ lục minh chứng (đã mã hóa định danh người khảo sát)"
                         onClick={() =>
                           printCviEvidencePdf({
                             weekKey: activeStaff.currentSurvey!.weekKey || activeWeekKey || "hien-tai",
-                            scopeTitle: `${activeStaff.staffName} (${activeStaff.primaryPositionName})`,
+                            scopeTitle: `Người khảo sát đã mã hóa (${activeStaff.primaryPositionName})`,
                             items: [
                               {
+                                staffId: activeStaff.staffId,
                                 staffName: activeStaff.staffName,
                                 primaryPositionName: activeStaff.primaryPositionName,
                                 survey: activeStaff.currentSurvey!,
