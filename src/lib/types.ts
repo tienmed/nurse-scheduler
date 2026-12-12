@@ -467,8 +467,74 @@ export interface WeeklyOwnerStaffProgressItem {
   radar: CompetencyRadarScores | null;
   weakDomains: CompetencyDomainCode[];
   consensusPercent: number | null;
+  consensusStatus?: "reached" | "not_reached" | "pending" | null;
+  expertRespondedCount?: number | null;
+  expertSpread?: number | null;
+  disagreementSummary?: string | null;
+  disagreementPoints?: string[];
   needsDirectObservation: boolean;
   shortRecommendation: string;
+}
+
+export interface IndividualExpertOpinion {
+  expertId: string;
+  expertName: string;
+  modelUsed?: IndependentExpertModel;
+  observedEvidence?: string;
+  identifiedRisk?: string;
+  assessedBennerLevel: number;
+  strength: string;
+  gap: string;
+  nextWeekAction: string;
+  evaluatedAt?: string;
+}
+
+export interface DisagreementOutlierExpert {
+  expertId: string;
+  expertName: string;
+  assessedBennerLevel: number;
+  deviationFromMedian: number;
+  reasonExcerpt: string;
+}
+
+export interface ExpertDisagreementSynthesis {
+  summary: string;
+  divergencePoints: string[];
+  outlierExperts: DisagreementOutlierExpert[];
+  ownerReviewChecklist: string[];
+  generatedBy: "ai-local" | "deterministic";
+  generatedAt: string;
+}
+
+export interface IndividualExpertPanelReport {
+  id: string;
+  surveyId: string;
+  weekKey: string;
+  staffId: string;
+  staffName: string;
+  primaryPositionName: string;
+  answeredCount: number;
+  totalQuestions: number;
+  evaluationMode: "blind_6_independent_initial";
+  status: "completed" | "pending_6_experts";
+  consensusStatus: "reached" | "not_reached" | "pending";
+  respondedCount: number;
+  totalExperts: 6;
+  missingExpertIds: string[];
+  medianBenner: number | null;
+  minBenner: number | null;
+  maxBenner: number | null;
+  spread: number | null;
+  agreedCount: number | null;
+  consensusPercent: number | null;
+  needsDirectObservation: boolean;
+  opinions: IndividualExpertOpinion[];
+  disagreementSynthesis: ExpertDisagreementSynthesis | null;
+  formattedManagerSummary: string;
+  modelsUsed: { qwen3: number; gemma4: number };
+  blindingVerified: boolean;
+  evaluatedAt: string;
+  evaluatedAtVn: string;
 }
 
 export interface WeeklyOwnerPositionGroupSummary {

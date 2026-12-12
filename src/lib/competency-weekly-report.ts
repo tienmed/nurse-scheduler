@@ -16,11 +16,15 @@ import {
   getProjectDirection,
   isRealCompetencySummaryRow,
   listExpertPanelActivityLogs,
+  loadCompetencySnapshot,
   loadCompetencyStore,
+  saveCompetencySummary,
+  saveIndividualExpertEvaluation,
   saveWeeklyEvaluationReports,
   type ProjectOwnerDirection,
   type StaffOrientationConfig,
 } from "@/lib/competency-store";
+import { evaluateCompetencyWith6ExpertPanel } from "@/lib/competency-ai";
 import {
   assertBlindingClean,
   buildEvidenceFirstSystemPrompt,
@@ -41,6 +45,7 @@ import type {
   CompetencySurvey,
   ExpertPanelActivityLogEntry,
   ExternalSubscriber,
+  IndividualExpertPanelReport,
   Position,
   StaffMember,
   WeeklyEvalTimelinePoint,
@@ -220,6 +225,7 @@ export interface BuildWeeklyReportsInput {
   projectDirection: ProjectOwnerDirection;
   crossTrainingTargets: Record<string, StaffOrientationConfig>;
   anonymousFeedbacks: Array<{ text: string; createdAt: string }>;
+  individualExpertEvaluations?: Record<string, IndividualExpertPanelReport>;
   now?: Date;
 }
 
@@ -381,9 +387,28 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       orientation?.targets?.map((t) => t.positionName).filter(Boolean) ||
       (orientation?.positionName ? [orientation.positionName] : []);
 
-    const { consensusPercent, needsDirectObservation } = parseConsensusFromInsight(
+    const structuredEval =
+      input.individualExpertEvaluations?.[`${targetWeekKey}::${member.staffId}`] || null;
+    const parsedConsensus = parseConsensusFromInsight(
       thisWeekSummary?.aiInsightManager || prevSummary?.aiInsightManager,
     );
+    const consensusPercent = structuredEval
+      ? structuredEval.consensusPercent
+      : parsedConsensus.consensusPercent;
+    const consensusStatus = structuredEval ? structuredEval.consensusStatus : null;
+    const expertRespondedCount = structuredEval ? structuredEval.respondedCount : null;
+    const expertSpread = structuredEval ? structuredEval.spread : null;
+    const disagreementSummary =
+      structuredEval?.consensusStatus === "not_reached"
+        ? structuredEval.disagreementSynthesis?.summary || null
+        : null;
+    const disagreementPoints =
+      structuredEval?.consensusStatus === "not_reached"
+        ? structuredEval.disagreementSynthesis?.divergencePoints || []
+        : [];
+    const needsDirectObservation = structuredEval
+      ? structuredEval.needsDirectObservation
+      : parsedConsensus.needsDirectObservation;
 
     const weakDomains = latestForScore?.weakDomains || [];
     const weakLabels = weakDomains
@@ -419,6 +444,8 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     } else if (statusThisWeek === "in_progress") {
       const coveredCount = partialCoverage?.coveredDomains.length ?? 0;
       shortRecommendation = `Đã trả lời ${answeredCount}/${totalQuestions} câu (${coveredCount}/6 miền); đã dựng Radar sơ bộ từ dữ liệu hiện có — khuyến khích hoàn thiện đầy đủ kỳ tới để đánh giá sát thực hơn.`;
+    } else if (consensusStatus === "not_reached") {
+      shortRecommendation = `Hội đồng 6 chuyên gia chưa đạt đồng thuận (${consensusPercent ?? 0}%, biên độ ${expertSpread !== null ? expertSpread.toFixed(1) : "?"} bậc) — Chủ dự án xem lý do bất đồng tổng hợp và quan sát trực tiếp tại ${member.primaryPositionName}.`;
     } else if (needsDirectObservation) {
       shortRecommendation = `Cần quan sát trực tiếp tại vị trí ${member.primaryPositionName}${weakLabels ? ` (ưu tiên ${weakLabels})` : ""} để hiệu chỉnh kèm cặp 1-1.`;
     } else if (deltaFromPrev !== null && deltaFromPrev >= 0.25) {
@@ -463,6 +490,11 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       radar: effectiveRadar,
       weakDomains,
       consensusPercent,
+      consensusStatus,
+      expertRespondedCount,
+      expertSpread,
+      disagreementSummary,
+      disagreementPoints,
       needsDirectObservation,
       shortRecommendation,
     };
@@ -1339,14 +1371,108 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
 }> {
   const targetWeekKey = options?.weekKey?.trim() || resolveCompletedSurveyWeekKey(new Date());
 
-  const [appData, store, projectDirection, crossTrainingTargets, anonymousFeedbacks] =
-    await Promise.all([
-      getAppData({ ignoreHorizon: true }),
-      loadCompetencyStore(),
-      getProjectDirection(),
-      getCrossTrainingTargets(),
-      getAnonymousFeedbacks(targetWeekKey),
-    ]);
+  const [appData, snapshot] = await Promise.all([
+    getAppData({ ignoreHorizon: true }),
+    loadCompetencySnapshot(),
+  ]);
+  const store = snapshot;
+  const projectDirection = snapshot.projectDirection;
+  const crossTrainingTargets = snapshot.crossTrainingTargets;
+  const anonymousFeedbacks = snapshot.getAnonymousFeedbacks(targetWeekKey);
+  const individualExpertEvaluations: Record<string, IndividualExpertPanelReport> = {
+    ...snapshot.individualExpertEvaluations,
+  };
+
+  // Tự động chấm bù các bài đã hoàn tất 100% nhưng chưa đủ 6/6 chuyên gia (chỉ chấm chuyên gia còn thiếu, không định hướng lại)
+  if (!options?.skipAI && !options?.dryRun) {
+    const completedWeekSurveys = store.surveys.filter(
+      (s) => s.weekKey === targetWeekKey && s.questions.length > 0,
+    );
+    for (const sv of completedWeekSurveys) {
+      const svResps = store.responses.filter((r) => r.surveyId === sv.id);
+      if (svResps.length < sv.questions.length) continue;
+      const evalKey = `${targetWeekKey}::${sv.staffId}`;
+      const existingEval = individualExpertEvaluations[evalKey];
+      if (existingEval && existingEval.status === "completed" && existingEval.respondedCount >= 6) {
+        continue;
+      }
+      const member = appData.staff.find((st) => st.id === sv.staffId);
+      const extMember = !member
+        ? (appData.externalSubscribers || []).find((e) => e.id === sv.staffId)
+        : null;
+      const profile = member
+        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
+        : extMember
+          ? resolveExternalNurseProfile(extMember)
+          : null;
+      const primaryPositionName = profile?.primaryPositionName || sv.primaryPositionName;
+      const staffSummaries = store.summaries
+        .filter((sm) => sm.staffId === sv.staffId)
+        .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+      const currentSummary = staffSummaries.find((sm) => sm.weekKey === targetWeekKey) || null;
+      const prevSummary = staffSummaries.find((sm) => sm.weekKey !== targetWeekKey) || null;
+      const cov = computeRadarCoverageFromResponses(svResps, prevSummary?.radar || null);
+      const currentRadar = currentSummary?.radar || cov.radar;
+      const weakDomains: CompetencyDomainCode[] =
+        currentSummary?.weakDomains ||
+        [...COMPETENCY_DOMAIN_CODES]
+          .sort((a, b) => currentRadar[a] - currentRadar[b])
+          .slice(0, 2);
+      const rawEvidence = sv.questions
+        .map((q) => {
+          const r = svResps.find((item) => item.questionIndex === q.index);
+          if (!r) return null;
+          const opt = q.options.find((o) => o.id === r.selectedOptionId);
+          if (!opt) return null;
+          return {
+            positionName: q.positionName || primaryPositionName,
+            domain: q.domainCode,
+            scenario: q.scenario,
+            chosenOptionText: opt.text,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      try {
+        const panelRes = await evaluateCompetencyWith6ExpertPanel({
+          staffName: member?.name || extMember?.name || sv.staffName,
+          staffId: sv.staffId,
+          surveyId: sv.id,
+          weekKey: targetWeekKey,
+          primaryPositionName,
+          adjacentPositionNames: profile?.adjacentPositionNames || [],
+          currentRadar,
+          prevRadar: prevSummary?.radar || null,
+          weakDomains,
+          completedWeeksCount: Math.max(1, staffSummaries.length),
+          answeredCount: rawEvidence.length,
+          totalQuestions: sv.questions.length,
+          rawEvidence,
+          existingOpinions: existingEval?.opinions || [],
+        });
+        if (panelRes?.fullReport) {
+          individualExpertEvaluations[evalKey] = panelRes.fullReport;
+          await saveIndividualExpertEvaluation(panelRes.fullReport);
+          if (currentSummary) {
+            const baseInsight = currentSummary.aiInsightManager
+              .replace(/^\[[\s\S]*?\]\s*[\s\S]*?(?=\n\n|$)/, "")
+              .trim();
+            const updatedSummary: CompetencySummary = {
+              ...currentSummary,
+              aiInsightManager: baseInsight
+                ? `${panelRes.formattedManagerSummary}\n\n${baseInsight}`
+                : panelRes.formattedManagerSummary,
+            };
+            await saveCompetencySummary(updatedSummary);
+            const idx = store.summaries.findIndex((sm) => sm.id === currentSummary.id);
+            if (idx >= 0) store.summaries[idx] = updatedSummary;
+          }
+        }
+      } catch {
+        // fail-safe: không chặn tổng hợp báo cáo tuần
+      }
+    }
+  }
 
   const { ownerReport, teamReport, protectedIdentifiers } = buildWeeklyEvaluationReportsData({
     targetWeekKey,
@@ -1360,6 +1486,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
     projectDirection,
     crossTrainingTargets,
     anonymousFeedbacks,
+    individualExpertEvaluations,
   });
 
   // Làm giàu phần nhận định bằng AI Tầng 1 Local (0đ), có fallback rule-based an toàn

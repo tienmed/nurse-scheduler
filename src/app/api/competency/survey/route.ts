@@ -23,6 +23,7 @@ import {
   saveCompetencyResponse,
   saveCompetencySummary,
   saveCompetencySurvey,
+  saveIndividualExpertEvaluation,
 } from "@/lib/competency-store";
 import {
   applyOrientationToStaffProfile,
@@ -41,6 +42,7 @@ import type {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function resolveCurrentParticipant(
   appData: Awaited<ReturnType<typeof getAppData>>,
@@ -550,10 +552,11 @@ export async function POST(request: Request) {
     const surveyId = String(body?.surveyId || "");
     const isTrialMode = tokenPayload?.mode === "trial" && !Boolean(body?.optInOfficial);
 
-    const [appData, store] = await Promise.all([
+    const [appData, snapshot] = await Promise.all([
       getAppData({ ignoreHorizon: true }),
-      loadCompetencyStore(),
+      loadCompetencySnapshot(),
     ]);
+    const store = snapshot;
 
     const currentParticipant = resolveCurrentParticipant(
       appData,
@@ -702,11 +705,16 @@ export async function POST(request: Request) {
         .slice(0, 2);
 
       const profile = currentParticipant.profile;
+      const existingEvalReport = snapshot.getIndividualExpertEvaluation(
+        survey.weekKey,
+        currentParticipant.id,
+      );
 
-      const { aiNarrativeNurse, aiInsightManager } =
+      const { aiNarrativeNurse, aiInsightManager, panelReport } =
         await generateLongitudinalNarrativeWithAI({
           staffName: currentParticipant.name,
           staffId: currentParticipant.id,
+          surveyId: survey.id,
           weekKey: survey.weekKey,
           primaryPositionName: profile.primaryPositionName,
           adjacentPositionNames: profile.adjacentPositionNames,
@@ -719,6 +727,7 @@ export async function POST(request: Request) {
           coveredDomains: coverage.coveredDomains,
           missingDomains: coverage.missingDomains,
           rawEvidence,
+          existingOpinions: existingEvalReport?.opinions || [],
           skipAuditLog: isTrialMode,
         });
 
@@ -775,6 +784,7 @@ export async function POST(request: Request) {
           (tokenPayload?.consentGroup && tokenPayload.consentGroup !== "accepted");
         await Promise.all([
           saveCompetencySummary(summary),
+          ...(panelReport ? [saveIndividualExpertEvaluation(panelReport)] : []),
           saveCompetencySurvey({
             ...survey,
             status: "completed",

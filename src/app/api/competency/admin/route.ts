@@ -22,14 +22,17 @@ import {
   isRealCompetencySummaryRow,
   loadCompetencySnapshot,
   loadCompetencyStore,
+  saveCompetencySummary,
   saveCompetencySurvey,
   saveExpertOrientationConsultation,
+  saveIndividualExpertEvaluation,
   saveProjectDirection,
   saveStaffOrientation,
   saveWeeklyHotspots,
 } from "@/lib/competency-store";
 import {
   consultStaffOrientationWithExpertPanel,
+  evaluateCompetencyWith6ExpertPanel,
   regenerateSingleQuestionWithAI,
   rewriteQuestionForRedTeamBias,
 } from "@/lib/competency-ai";
@@ -40,6 +43,7 @@ import {
 import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const checkManagerAccess = checkCompetencyManagerAccess;
 
@@ -197,6 +201,13 @@ export async function GET(request: Request) {
         completedWeeksCount: summaries.length,
         participation,
         latestSummary: primarySummaryForView || fallbackDraftSummary,
+        latestExpertEvaluation:
+          snapshot.getIndividualExpertEvaluation(
+            (primarySummaryForView || fallbackDraftSummary)?.weekKey || activeWeekKey,
+            member.id,
+          ) ||
+          snapshot.getIndividualExpertEvaluation(activeWeekKey, member.id) ||
+          null,
         strategicProfile,
         isExternal: false,
         externalUnit: "",
@@ -286,6 +297,13 @@ export async function GET(request: Request) {
         completedWeeksCount: summaries.length,
         participation,
         latestSummary: primarySummaryForView || fallbackDraftSummary,
+        latestExpertEvaluation:
+          snapshot.getIndividualExpertEvaluation(
+            (primarySummaryForView || fallbackDraftSummary)?.weekKey || activeWeekKey,
+            ext.id,
+          ) ||
+          snapshot.getIndividualExpertEvaluation(activeWeekKey, ext.id) ||
+          null,
         strategicProfile,
         isExternal: true,
         externalUnit: ext.unit || "Ngoài PK",
@@ -435,6 +453,7 @@ export async function POST(request: Request) {
     const action = body?.action as
       | "flag_question"
       | "regenerate_question"
+      | "complete_individual_expert_panel"
       | "save_hotspots"
       | "save_project_direction"
       | "save_cross_training"
@@ -578,6 +597,142 @@ export async function POST(request: Request) {
         notes: typeof body?.notes === "string" ? body.notes : undefined,
       });
       return NextResponse.json({ ok: true, subscriber: saved });
+    }
+
+    if (action === "complete_individual_expert_panel") {
+      const staffId = String(body?.staffId || "").trim();
+      const targetWeekKey = String(body?.weekKey || "").trim();
+      if (!staffId || !targetWeekKey) {
+        return NextResponse.json(
+          { ok: false, error: "Thiếu mã nhân sự hoặc tuần cần đánh giá 6 chuyên gia." },
+          { status: 400 },
+        );
+      }
+
+      const [appData, snapshot] = await Promise.all([
+        getAppData({ ignoreHorizon: true }),
+        loadCompetencySnapshot(),
+      ]);
+
+      const survey = snapshot.surveys.find(
+        (s) => s.staffId === staffId && s.weekKey === targetWeekKey,
+      );
+      if (!survey) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy bài khảo sát của nhân sự trong tuần này." },
+          { status: 404 },
+        );
+      }
+
+      const surveyResponses = snapshot.responses.filter((r) => r.surveyId === survey.id);
+      const totalQuestions = survey.questions.length;
+      if (totalQuestions === 0 || surveyResponses.length < totalQuestions) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Bài khảo sát mới hoàn thành ${surveyResponses.length}/${totalQuestions} câu — Hội đồng 6 chuyên gia chỉ tự động đánh giá khi hoàn tất 100% câu hỏi.`,
+          },
+          { status: 400 },
+        );
+      }
+
+      const existingEval = snapshot.getIndividualExpertEvaluation(targetWeekKey, staffId);
+      if (existingEval && existingEval.status === "completed" && existingEval.respondedCount >= 6) {
+        return NextResponse.json({
+          ok: true,
+          alreadyCompleted: true,
+          evaluation: existingEval,
+        });
+      }
+
+      const member = appData.staff.find((s) => s.id === staffId);
+      const extMember = !member
+        ? (appData.externalSubscribers || []).find((e) => e.id === staffId)
+        : null;
+      const profile = member
+        ? resolveStaffPositionMatrix(member, appData.positions, appData.weeklySchedule)
+        : extMember
+          ? resolveExternalNurseProfile(extMember)
+          : null;
+      const staffName = member?.name || extMember?.name || survey.staffName;
+      const primaryPositionName = profile?.primaryPositionName || survey.primaryPositionName;
+      const adjacentPositionNames = profile?.adjacentPositionNames || [];
+
+      const staffSummaries = snapshot.summaries
+        .filter((sm) => sm.staffId === staffId)
+        .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+      const currentSummary = staffSummaries.find((sm) => sm.weekKey === targetWeekKey) || null;
+      const prevSummary = staffSummaries.find((sm) => sm.weekKey !== targetWeekKey) || null;
+
+      const coverage = computeRadarCoverageFromResponses(
+        surveyResponses,
+        prevSummary?.radar || null,
+      );
+      const currentRadar = currentSummary?.radar || coverage.radar;
+      const weakDomains: CompetencyDomainCode[] =
+        currentSummary?.weakDomains ||
+        [...COMPETENCY_DOMAIN_CODES]
+          .sort((a, b) => currentRadar[a] - currentRadar[b])
+          .slice(0, 2);
+
+      const rawEvidence = survey.questions
+        .map((q) => {
+          const resp = surveyResponses.find((r) => r.questionIndex === q.index);
+          if (!resp) return null;
+          const opt = q.options.find((o) => o.id === resp.selectedOptionId);
+          if (!opt) return null;
+          return {
+            positionName: q.positionName || primaryPositionName,
+            domain: q.domainCode,
+            scenario: q.scenario,
+            chosenOptionText: opt.text,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      const panelRes = await evaluateCompetencyWith6ExpertPanel({
+        staffName,
+        staffId,
+        surveyId: survey.id,
+        weekKey: targetWeekKey,
+        primaryPositionName,
+        adjacentPositionNames,
+        currentRadar,
+        prevRadar: prevSummary?.radar || null,
+        weakDomains,
+        completedWeeksCount: Math.max(1, staffSummaries.length),
+        answeredCount: rawEvidence.length,
+        totalQuestions,
+        rawEvidence,
+        existingOpinions: existingEval?.opinions || [],
+      });
+
+      if (!panelRes?.fullReport) {
+        return NextResponse.json(
+          { ok: false, error: "Cụm AI nội viện tạm thời không phản hồi. Vui lòng thử lại sau." },
+          { status: 503 },
+        );
+      }
+
+      await saveIndividualExpertEvaluation(panelRes.fullReport);
+
+      if (currentSummary) {
+        const baseInsight = currentSummary.aiInsightManager
+          .replace(/^\[[\s\S]*?\]\s*[\s\S]*?(?=\n\n|$)/, "")
+          .trim();
+        await saveCompetencySummary({
+          ...currentSummary,
+          aiInsightManager: baseInsight
+            ? `${panelRes.formattedManagerSummary}\n\n${baseInsight}`
+            : panelRes.formattedManagerSummary,
+        });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        alreadyCompleted: false,
+        evaluation: panelRes.fullReport,
+      });
     }
 
     const surveyId = String(body?.surveyId || "");

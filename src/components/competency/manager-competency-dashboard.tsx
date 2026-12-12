@@ -56,6 +56,7 @@ import type {
   CompetencyRadarScores,
   CompetencySummary,
   ExternalSubscriber,
+  IndividualExpertPanelReport,
   StaffStrategicProfile,
   TeamStrategicOverview,
 } from "@/lib/types";
@@ -109,6 +110,7 @@ interface StaffReport {
     actionableAdvice: string[];
   } | null;
   latestSummary: CompetencySummary | null;
+  latestExpertEvaluation?: IndividualExpertPanelReport | null;
   strategicProfile?: StaffStrategicProfile;
   currentSurvey: {
     id: string;
@@ -214,6 +216,7 @@ export function ManagerCompetencyDashboard() {
   const [draftCskhFocus, setDraftCskhFocus] = useState(false);
   const [draftBhytFocus, setDraftBhytFocus] = useState(true);
   const [consultingStaffId, setConsultingStaffId] = useState<string | null>(null);
+  const [completingExpertEvalId, setCompletingExpertEvalId] = useState<string | null>(null);
   const [extName, setExtName] = useState("");
   const [extEmail, setExtEmail] = useState("");
   const [extUnit, setExtUnit] = useState("Ngoài PK");
@@ -834,6 +837,48 @@ export function ManagerCompetencyDashboard() {
       setToast(err instanceof Error ? err.message : "Có lỗi khi chạy tham vấn chuyên gia.");
     } finally {
       setConsultingStaffId(null);
+    }
+  }
+
+  async function handleCompleteIndividualExpertPanel(staffId: string, weekKey: string) {
+    try {
+      setCompletingExpertEvalId(staffId);
+      const res = await fetch("/api/competency/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "complete_individual_expert_panel",
+          staffId,
+          weekKey,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Không thể hoàn tất đánh giá Hội đồng 6 chuyên gia.");
+      }
+      const ev = json.evaluation as IndividualExpertPanelReport | undefined;
+      if (json.alreadyCompleted) {
+        setToast("Bài khảo sát đã đủ 6/6 chuyên gia đánh giá độc lập (giữ nguyên bản gốc).");
+      } else if (ev?.consensusStatus === "not_reached") {
+        setToast(
+          `Đã hoàn tất 6/6 chuyên gia độc lập — Không đạt đồng thuận (${ev.consensusPercent ?? 0}%), đã tổng hợp lý do cho Chủ dự án xem xét.`,
+        );
+      } else if (ev?.consensusStatus === "reached") {
+        setToast(
+          `Đã hoàn tất 6/6 chuyên gia độc lập — Đạt đồng thuận ${ev.consensusPercent ?? 0}% (Trung vị Bậc ${ev.medianBenner?.toFixed(1) ?? "?"}/5).`,
+        );
+      } else {
+        setToast(
+          `Đã ghi nhận ${ev?.respondedCount ?? 0}/6 chuyên gia độc lập. Có thể bấm lại để chấm bù phần còn thiếu.`,
+        );
+      }
+      await loadAdminData();
+    } catch (err) {
+      setToast(
+        err instanceof Error ? err.message : "Có lỗi khi chạy đánh giá Hội đồng 6 chuyên gia.",
+      );
+    } finally {
+      setCompletingExpertEvalId(null);
     }
   }
 
@@ -2726,11 +2771,195 @@ export function ManagerCompetencyDashboard() {
                       mode="manager"
                       weakDomains={activeStaff.latestSummary.weakDomains}
                     />
+                    <div className="rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50/50 via-white to-slate-50/70 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">
+                            Hội đồng 6 Chuyên gia Độc lập (Đánh giá bài hoàn tất 100%)
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            6/6 chuyên gia chấm mù độc lập hoàn toàn ngay từ đầu — không định hướng đánh giá lại
+                          </p>
+                        </div>
+                        {(() => {
+                          const ev = activeStaff.latestExpertEvaluation;
+                          const canRunEval =
+                            activeParticipation &&
+                            activeParticipation.totalQuestions > 0 &&
+                            activeParticipation.answeredCount >= activeParticipation.totalQuestions &&
+                            (!ev || ev.respondedCount < 6);
+                          return (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {ev?.consensusStatus === "reached" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                  Đạt đồng thuận {ev.consensusPercent}% ({ev.agreedCount}/6) • Trung vị {ev.medianBenner?.toFixed(1)}/5
+                                </span>
+                              )}
+                              {ev?.consensusStatus === "not_reached" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                                  Không đạt đồng thuận ({ev.agreedCount}/6 • {ev.consensusPercent}% • Biên độ {ev.spread?.toFixed(1)})
+                                </span>
+                              )}
+                              {(!ev || ev.consensusStatus === "pending") && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                  {ev ? `Chờ đủ 6/6 (${ev.respondedCount}/6 phản hồi)` : "Chưa có đánh giá đủ 6/6"}
+                                </span>
+                              )}
+                              {canRunEval && (
+                                <button
+                                  type="button"
+                                  disabled={completingExpertEvalId === activeStaff.staffId}
+                                  onClick={() =>
+                                    handleCompleteIndividualExpertPanel(
+                                      activeStaff.staffId,
+                                      activeParticipation.weekKey,
+                                    )
+                                  }
+                                  className="rounded-xl bg-teal-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                                >
+                                  {completingExpertEvalId === activeStaff.staffId
+                                    ? "Đang chấm độc lập..."
+                                    : ev && ev.respondedCount > 0
+                                      ? `Chấm bù ${6 - ev.respondedCount} CG còn thiếu`
+                                      : "Chạy đánh giá 6/6 chuyên gia"}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {activeStaff.latestExpertEvaluation?.consensusStatus === "not_reached" &&
+                        activeStaff.latestExpertEvaluation.disagreementSynthesis && (
+                          <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-xs font-bold text-rose-900">
+                                Tổng hợp lý do chưa đạt đồng thuận (Dành cho Chủ dự án xem xét)
+                              </p>
+                              <span className="rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-200">
+                                Giữ nguyên 6 nhận định gốc • Không chấm lại
+                              </span>
+                            </div>
+                            <p className="text-xs leading-relaxed text-rose-900">
+                              {activeStaff.latestExpertEvaluation.disagreementSynthesis.summary}
+                            </p>
+                            {activeStaff.latestExpertEvaluation.disagreementSynthesis.divergencePoints.length > 0 && (
+                              <div className="space-y-1">
+                                <p className="text-[11px] font-bold text-rose-900">Nguyên nhân phân hóa chính:</p>
+                                <ul className="list-disc pl-4 space-y-1 text-xs text-rose-800">
+                                  {activeStaff.latestExpertEvaluation.disagreementSynthesis.divergencePoints.map(
+                                    (pt, idx) => (
+                                      <li key={idx}>{pt}</li>
+                                    ),
+                                  )}
+                                </ul>
+                              </div>
+                            )}
+                            {activeStaff.latestExpertEvaluation.disagreementSynthesis.outlierExperts.length > 0 && (
+                              <div className="space-y-1">
+                                <p className="text-[11px] font-bold text-rose-900">
+                                  Chuyên gia có đánh giá lệch trung vị (&gt; 0.5 bậc):
+                                </p>
+                                <div className="grid gap-1.5 sm:grid-cols-2">
+                                  {activeStaff.latestExpertEvaluation.disagreementSynthesis.outlierExperts.map(
+                                    (out) => (
+                                      <div
+                                        key={out.expertId}
+                                        className="rounded-lg border border-rose-200/80 bg-white/90 p-2 text-[11px]"
+                                      >
+                                        <p className="font-bold text-slate-900">
+                                          {out.expertName}{" "}
+                                          <span className="font-mono text-rose-700">
+                                            ({out.assessedBennerLevel.toFixed(1)} •{" "}
+                                            {out.deviationFromMedian > 0 ? "+" : ""}
+                                            {out.deviationFromMedian.toFixed(1)})
+                                          </span>
+                                        </p>
+                                        <p className="mt-0.5 text-slate-700">{out.reasonExcerpt}</p>
+                                      </div>
+                                    ),
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            {activeStaff.latestExpertEvaluation.disagreementSynthesis.ownerReviewChecklist.length > 0 && (
+                              <div className="space-y-1">
+                                <p className="text-[11px] font-bold text-rose-900">
+                                  Gợi ý Chủ dự án xem xét / quan sát trực tiếp:
+                                </p>
+                                <ul className="list-disc pl-4 space-y-1 text-xs text-rose-800">
+                                  {activeStaff.latestExpertEvaluation.disagreementSynthesis.ownerReviewChecklist.map(
+                                    (ck, idx) => (
+                                      <li key={idx}>{ck}</li>
+                                    ),
+                                  )}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                      {activeStaff.latestExpertEvaluation &&
+                        activeStaff.latestExpertEvaluation.opinions.length > 0 && (
+                          <details className="rounded-xl border border-slate-200 bg-white/90 p-3">
+                            <summary className="cursor-pointer text-xs font-bold text-teal-800">
+                              Xem chi tiết {activeStaff.latestExpertEvaluation.opinions.length}/6 nhận định độc lập gốc
+                              {activeStaff.latestExpertEvaluation.medianBenner !== null
+                                ? ` (Trung vị ${activeStaff.latestExpertEvaluation.medianBenner.toFixed(1)}/5 • Biên độ ${activeStaff.latestExpertEvaluation.minBenner?.toFixed(1)}–${activeStaff.latestExpertEvaluation.maxBenner?.toFixed(1)})`
+                                : ""}
+                            </summary>
+                            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                              {activeStaff.latestExpertEvaluation.opinions.map((op) => (
+                                <div
+                                  key={op.expertId}
+                                  className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 space-y-1 text-[11px]"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="font-bold text-slate-900">{op.expertName}</p>
+                                    <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 font-mono font-bold text-teal-800">
+                                      Bậc {op.assessedBennerLevel.toFixed(1)}
+                                    </span>
+                                  </div>
+                                  {op.observedEvidence && (
+                                    <p className="text-slate-700">
+                                      <span className="font-semibold text-slate-900">Bằng chứng:</span>{" "}
+                                      {op.observedEvidence}
+                                    </p>
+                                  )}
+                                  {op.identifiedRisk && (
+                                    <p className="text-amber-900">
+                                      <span className="font-semibold">Rủi ro/Giới hạn:</span>{" "}
+                                      {op.identifiedRisk}
+                                    </p>
+                                  )}
+                                  {op.strength && (
+                                    <p className="text-emerald-900">
+                                      <span className="font-semibold">Điểm sáng:</span> {op.strength}
+                                    </p>
+                                  )}
+                                  {op.gap && (
+                                    <p className="text-slate-700">
+                                      <span className="font-semibold">Khoảng trống:</span> {op.gap}
+                                    </p>
+                                  )}
+                                  {op.nextWeekAction && (
+                                    <p className="text-teal-900">
+                                      <span className="font-semibold">Gợi ý tuần tới:</span>{" "}
+                                      {op.nextWeekAction}
+                                    </p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+                    </div>
+
                     <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
                       <p className="text-xs font-bold text-slate-800">
                         Phân tích chuyên môn & Gợi ý kèm cặp 1-1 (AI Nội viện)
                       </p>
-                      <p className="text-sm leading-relaxed text-slate-700">
+                      <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">
                         {activeStaff.latestSummary.aiInsightManager}
                       </p>
                     </div>

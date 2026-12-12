@@ -6,8 +6,12 @@ import type {
   CompetencyQuestion,
   CompetencyRadarScores,
   CompetencySummary,
+  DisagreementOutlierExpert,
+  ExpertDisagreementSynthesis,
   ExpertPanelActivityLogEntry,
   IndependentExpertModel,
+  IndividualExpertOpinion,
+  IndividualExpertPanelReport,
   PositionScope,
   QuestionCviAudit,
   QuestionExpertCviScore,
@@ -535,8 +539,16 @@ export async function evaluateQuestionsWith6ExpertCvi(
       `Câu hỏi: ${q.prompt}\n` +
       q.options.map((o, oi) => `(${oi + 1}) ${o.text}`).join("\n");
 
+    const externalScopeFact =
+      profile.primaryGroup === "dieu_duong_tong_quat"
+        ? "Phạm vi đối tượng khách quan (nhóm dieu_duong_tong_quat — Ngoài PK): Nhân sự có bằng cấp điều dưỡng nhưng hiện KHÔNG làm việc lâm sàng trực tiếp trong phòng khám; tình huống SJT thuộc bối cảnh đời sống, cộng đồng, gia đình, sơ cứu ban đầu, giao tiếp chăm sóc sức khỏe và kết nối nghề điều dưỡng (KHÔNG áp dụng quy trình HIS/BHYT hay ca trực nội bộ phòng khám). Chấm điểm chất lượng câu hỏi SJT theo đúng phạm vi đối tượng này."
+        : profile.primaryGroup === "san_phu"
+          ? "Phạm vi đối tượng khách quan (nhóm san_phu — Ngoài PK): Nữ hộ sinh / Điều dưỡng Sản - Phụ khoa ngoại trú (KHÔNG áp dụng quy trình HIS/BHYT nội bộ phòng khám); tình huống SJT xoay quanh thực hành ngoại trú Sản - Phụ khoa theo chuẩn chuyên môn Bộ Y tế."
+          : "";
+
     const rawAuditUser = [
       NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
+      externalScopeFact,
       "",
       `Nhóm vị trí ngoại trú cần kiểm định (ẩn danh hoàn toàn): ${profile.primaryPositionName} (nhóm ${profile.primaryGroup}).`,
       `Câu hỏi tình huống SJT cần chấm điểm độc lập (1 câu duy nhất, chỉ số [0]):`,
@@ -2829,30 +2841,284 @@ export interface ExpertEvaluationOpinion {
   strength: string;
   gap: string;
   nextWeekAction: string;
+  evaluatedAt?: string;
 }
 
 export interface SixExpertConsensusReport {
   respondedCount: number;
-  medianBenner: number;
-  consensusPercent: number;
+  medianBenner: number | null;
+  minBenner?: number | null;
+  maxBenner?: number | null;
+  spread?: number | null;
+  agreedCount?: number | null;
+  consensusPercent: number | null;
+  consensusStatus: "reached" | "not_reached" | "pending";
+  missingExpertIds: string[];
   needsDirectObservation: boolean;
   opinions: ExpertEvaluationOpinion[];
+  disagreementSynthesis: ExpertDisagreementSynthesis | null;
   formattedManagerSummary: string;
-  status?: "completed" | "pending_independent_review";
-  modelsUsed?: { qwen3: number; gemma4: number };
-  blindingVerified?: boolean;
+  status: "completed" | "pending_6_experts" | "pending_independent_review";
+  modelsUsed: { qwen3: number; gemma4: number };
+  blindingVerified: boolean;
   redTeamAudit?: RedTeamAuditResult | null;
   dissentNotes?: string[];
+  fullReport?: IndividualExpertPanelReport;
+}
+
+export interface SixExpertConsensusMetrics {
+  respondedCount: number;
+  missingExpertIds: string[];
+  consensusStatus: "reached" | "not_reached" | "pending";
+  medianBenner: number | null;
+  minBenner: number | null;
+  maxBenner: number | null;
+  spread: number | null;
+  agreedCount: number | null;
+  consensusPercent: number | null;
+  needsDirectObservation: boolean;
+  outlierExperts: DisagreementOutlierExpert[];
+}
+
+function round1Num(val: number): number {
+  return Math.round(val * 10) / 10;
+}
+
+function truncateCleanSentence(text: string, maxLen: number): string {
+  const clean = (text || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen);
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace > maxLen * 0.65 ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[.,;:\-–—]+$/, "")}…`;
 }
 
 /**
- * [QWEN3] Khâu 2 — Hội đồng 6 Chuyên gia Độc lập Ngoại viện (2 Pha, đa mô hình qwen3/gemma4, 0đ).
- * - Pha 1: 5 chuyên gia chấm mù song song (ẩn hoàn toàn tên nhân sự, ưu tiên bằng chứng lựa chọn thô).
- * - Pha 2: Chuyên gia #6 Red-Team kiểm toán ngược để săn thiên kiến & đồng thuận giả.
+ * [QWEN3] Tính toán chỉ số đồng thuận chuẩn cho Hội đồng 6 Chuyên gia Độc lập:
+ * - Bắt buộc đủ 6/6 chuyên gia phản hồi mới tính đồng thuận (thiếu người -> "pending", tuyệt đối không báo ảo 100%).
+ * - Đạt đồng thuận ("reached") khi: >= 5/6 chuyên gia (>= 83%) nằm trong ±0.5 quanh trung vị VÀ biên độ (max - min) <= 1.0.
+ * - Không đạt đồng thuận ("not_reached") -> giữ nguyên 6 bản gốc, gắn needsDirectObservation = true để tổng hợp lý do cho Chủ dự án.
+ */
+export function computeSixExpertConsensusMetrics(
+  opinions: readonly IndividualExpertOpinion[],
+): SixExpertConsensusMetrics {
+  const byId = new Map<string, IndividualExpertOpinion>();
+  for (const op of opinions) {
+    if (!op?.expertId) continue;
+    if (!Number.isFinite(op.assessedBennerLevel)) continue;
+    if (!byId.has(op.expertId)) {
+      byId.set(op.expertId, op);
+    }
+  }
+
+  const orderedOpinions = INDEPENDENT_6_EXPERT_PANEL.map((e) => byId.get(e.expertId)).filter(
+    (x): x is IndividualExpertOpinion => Boolean(x),
+  );
+  const missingExpertIds = INDEPENDENT_6_EXPERT_PANEL.filter(
+    (e) => !byId.has(e.expertId),
+  ).map((e) => e.expertId);
+  const respondedCount = orderedOpinions.length;
+
+  if (respondedCount < INDEPENDENT_6_EXPERT_PANEL.length) {
+    return {
+      respondedCount,
+      missingExpertIds,
+      consensusStatus: "pending",
+      medianBenner: null,
+      minBenner: null,
+      maxBenner: null,
+      spread: null,
+      agreedCount: null,
+      consensusPercent: null,
+      needsDirectObservation: false,
+      outlierExperts: [],
+    };
+  }
+
+  const sortedLevels = orderedOpinions
+    .map((o) => o.assessedBennerLevel)
+    .sort((a, b) => a - b);
+  const mid = Math.floor(sortedLevels.length / 2);
+  const medianBenner =
+    sortedLevels.length % 2 === 1
+      ? round1Num(sortedLevels[mid])
+      : round1Num((sortedLevels[mid - 1] + sortedLevels[mid]) / 2);
+  const minBenner = round1Num(sortedLevels[0]);
+  const maxBenner = round1Num(sortedLevels[sortedLevels.length - 1]);
+  const spread = round1Num(maxBenner - minBenner);
+
+  const agreedCount = orderedOpinions.filter(
+    (o) => Math.abs(o.assessedBennerLevel - medianBenner) <= 0.5 + 1e-9,
+  ).length;
+  const consensusPercent = Math.round((agreedCount / orderedOpinions.length) * 100);
+  const isReached = agreedCount >= 5 && spread <= 1.0 + 1e-9;
+
+  const outlierExperts: DisagreementOutlierExpert[] = orderedOpinions
+    .map((o) => ({
+      expertId: o.expertId,
+      expertName: o.expertName,
+      assessedBennerLevel: o.assessedBennerLevel,
+      deviationFromMedian: round1Num(o.assessedBennerLevel - medianBenner),
+      reasonExcerpt: truncateCleanSentence(
+        o.identifiedRisk || o.gap || o.observedEvidence || o.strength || "",
+        260,
+      ),
+    }))
+    .filter((x) => Math.abs(x.deviationFromMedian) > 0.5 + 1e-9)
+    .sort((a, b) => Math.abs(b.deviationFromMedian) - Math.abs(a.deviationFromMedian));
+
+  return {
+    respondedCount,
+    missingExpertIds: [],
+    consensusStatus: isReached ? "reached" : "not_reached",
+    medianBenner,
+    minBenner,
+    maxBenner,
+    spread,
+    agreedCount,
+    consensusPercent,
+    needsDirectObservation: !isReached,
+    outlierExperts,
+  };
+}
+
+/**
+ * [QWEN3] Tổng hợp lý do khách quan khi Hội đồng 6 Chuyên gia KHÔNG đạt đồng thuận
+ * (CHỈ tổng hợp cho Chủ dự án xem xét — TUYỆT ĐỐI không yêu cầu hay định hướng chuyên gia đánh giá lại).
+ */
+export async function synthesizeDisagreementReasonsForOwner(params: {
+  primaryPositionName: string;
+  opinions: IndividualExpertOpinion[];
+  metrics: SixExpertConsensusMetrics;
+  skipAI?: boolean;
+}): Promise<ExpertDisagreementSynthesis> {
+  const { primaryPositionName, opinions, metrics, skipAI = false } = params;
+  const nowIso = new Date().toISOString();
+  const median = metrics.medianBenner ?? 3.0;
+  const minLvl = metrics.minBenner ?? median;
+  const maxLvl = metrics.maxBenner ?? median;
+  const spread = metrics.spread ?? 0;
+  const agreed = metrics.agreedCount ?? 0;
+
+  const sortedByScore = [...opinions].sort(
+    (a, b) => b.assessedBennerLevel - a.assessedBennerLevel,
+  );
+  const highest = sortedByScore[0];
+  const lowest = sortedByScore[sortedByScore.length - 1];
+
+  const deterministicPoints: string[] = [];
+  if (highest && lowest && highest.expertId !== lowest.expertId) {
+    deterministicPoints.push(
+      `Phân hóa mức đánh giá rộng (${lowest.assessedBennerLevel.toFixed(1)}–${highest.assessedBennerLevel.toFixed(1)}, biên độ ${spread.toFixed(1)} bậc): ${highest.expertName} đánh giá cao nhất (${highest.assessedBennerLevel.toFixed(1)}) dựa trên "${truncateCleanSentence(highest.strength || highest.observedEvidence || "", 150)}", trong khi ${lowest.expertName} đánh giá thận trọng nhất (${lowest.assessedBennerLevel.toFixed(1)}) do lo ngại "${truncateCleanSentence(lowest.identifiedRisk || lowest.gap || "", 150)}".`,
+    );
+  }
+  for (const out of metrics.outlierExperts.slice(0, 3)) {
+    const dir = out.deviationFromMedian > 0 ? "cao hơn" : "thấp hơn";
+    deterministicPoints.push(
+      `${out.expertName} chấm ${out.assessedBennerLevel.toFixed(1)} (${dir} trung vị ${Math.abs(out.deviationFromMedian).toFixed(1)} bậc): ${out.reasonExcerpt || "Góc nhìn chuyên môn khác biệt với nhóm trung vị."}`,
+    );
+  }
+  if (deterministicPoints.length === 0) {
+    deterministicPoints.push(
+      `Các chuyên gia có góc nhìn khác nhau giữa năng lực xử lý tình huống lý thuyết trên bài khảo sát và mức độ kiểm chứng rủi ro thực hành tại vị trí ${primaryPositionName}.`,
+    );
+  }
+
+  const deterministicSummary = `Hội đồng 6 chuyên gia độc lập chưa đạt ngưỡng đồng thuận (${agreed}/6 chuyên gia trong ±0.5 quanh trung vị ${median.toFixed(1)}, đạt ${metrics.consensusPercent ?? 0}%, biên độ ${minLvl.toFixed(1)}–${maxLvl.toFixed(1)} = ${spread.toFixed(1)} bậc). 6 đánh giá độc lập ban đầu được giữ nguyên hoàn toàn (không định hướng chấm lại) để Chủ dự án xem xét khách quan.`;
+
+  const deterministicChecklist = [
+    `Đối chiếu trực tiếp bằng chứng ca làm việc thực tế tại vị trí ${primaryPositionName} quanh các điểm rủi ro mà nhóm chuyên gia chấm thấp (${lowest ? `${lowest.expertName}: ${lowest.assessedBennerLevel.toFixed(1)}` : "nhóm thận trọng"}) nêu ra.`,
+    `Kiểm chứng xem biểu hiện nổi bật mà nhóm chuyên gia chấm cao (${highest ? `${highest.expertName}: ${highest.assessedBennerLevel.toFixed(1)}` : "nhóm đánh giá cao"}) ghi nhận có ổn định khi phòng khám quá tải hay không.`,
+    `Trao đổi 1-1 nhẹ nhàng với điều dưỡng theo tinh thần đồng hành (không dùng điểm số hay phán xét) để xác thực nhu cầu hỗ trợ thực tế.`,
+  ];
+
+  if (skipAI) {
+    return {
+      summary: deterministicSummary,
+      divergencePoints: deterministicPoints.slice(0, 4),
+      outlierExperts: metrics.outlierExperts,
+      ownerReviewChecklist: deterministicChecklist,
+      generatedBy: "deterministic",
+      generatedAt: nowIso,
+    };
+  }
+
+  try {
+    const sysPrompt =
+      "Bạn là Thư ký Tổng hợp Khách quan cho Chủ dự án Phát triển Năng lực Điều dưỡng Ngoại trú. " +
+      "Hội đồng 6 chuyên gia đã chấm mù độc lập và KHÔNG đạt đồng thuận. " +
+      "Nhiệm vụ DUY NHẤT của bạn là tổng hợp trung lập, khách quan vì sao 6 chuyên gia có đánh giá phân hóa để Chủ dự án xem xét — " +
+      "TUYỆT ĐỐI không bênh bên nào, không đề xuất ép chuyên gia chấm lại, không phán xét điều dưỡng, viết 100% tiếng Việt rõ ràng dễ hiểu. " +
+      'Trả về DUY NHẤT 1 JSON Object: {"summary": "2-3 câu tóm lược trung lập nguyên nhân chưa đồng thuận", "divergencePoints": ["2-4 gạch đầu dòng chỉ rõ sự khác biệt giữa các góc nhìn chuyên môn cụ thể"], "ownerReviewChecklist": ["2-3 gợi ý quan sát/xem xét cụ thể cho Chủ dự án"]}.';
+
+    const userPrompt = [
+      `Vị trí chính: ${primaryPositionName}`,
+      `Chỉ số đồng thuận: ${agreed}/6 chuyên gia trong ±0.5 quanh trung vị ${median.toFixed(1)} (${metrics.consensusPercent ?? 0}%), điểm từ ${minLvl.toFixed(1)} đến ${maxLvl.toFixed(1)} (biên độ ${spread.toFixed(1)}).`,
+      "",
+      "=== 6 NHẬN ĐỊNH ĐỘC LẬP GỐC (GIỮ NGUYÊN KHÔNG SỬA) ===",
+      ...opinions.map(
+        (op, idx) =>
+          `[#${idx + 1} ${op.expertName}] Bậc=${op.assessedBennerLevel.toFixed(1)} | Bằng chứng: ${op.observedEvidence || "—"} | Rủi ro: ${op.identifiedRisk || "—"} | Điểm sáng: ${op.strength || "—"} | Khoảng trống: ${op.gap || "—"}`,
+      ),
+    ].join("\n");
+
+    const aiRes = await callLocalTier1IndependentModel(sysPrompt, userPrompt, "qwen3", 0.2, 16000);
+    if (aiRes) {
+      const parsed = extractJsonObjectSafe(aiRes.text);
+      if (parsed) {
+        const aiSummary =
+          typeof parsed.summary === "string" && parsed.summary.trim().length > 25
+            ? truncateCleanSentence(parsed.summary.trim(), 520)
+            : deterministicSummary;
+        const aiPoints = Array.isArray(parsed.divergencePoints)
+          ? parsed.divergencePoints
+              .map((x) => truncateCleanSentence(String(x || ""), 320))
+              .filter((x) => x.length > 10)
+              .slice(0, 4)
+          : [];
+        const aiChecklist = Array.isArray(parsed.ownerReviewChecklist)
+          ? parsed.ownerReviewChecklist
+              .map((x) => truncateCleanSentence(String(x || ""), 280))
+              .filter((x) => x.length > 10)
+              .slice(0, 3)
+          : [];
+
+        return {
+          summary: aiSummary,
+          divergencePoints: aiPoints.length >= 2 ? aiPoints : deterministicPoints.slice(0, 4),
+          outlierExperts: metrics.outlierExperts,
+          ownerReviewChecklist: aiChecklist.length >= 2 ? aiChecklist : deterministicChecklist,
+          generatedBy: "ai-local",
+          generatedAt: nowIso,
+        };
+      }
+    }
+  } catch {
+    // Rơi về tổng hợp deterministic khách quan
+  }
+
+  return {
+    summary: deterministicSummary,
+    divergencePoints: deterministicPoints.slice(0, 4),
+    outlierExperts: metrics.outlierExperts,
+    ownerReviewChecklist: deterministicChecklist,
+    generatedBy: "deterministic",
+    generatedAt: nowIso,
+  };
+}
+
+/**
+ * [QWEN3] Khâu 2 — Hội đồng 6 Chuyên gia Độc lập Ngoại viện (100% Độc lập ngay từ đầu, đa mô hình qwen3/gemma4, 0đ).
+ * - Tất cả 6/6 chuyên gia (gồm cả #6 Red-Team) đều chấm mù độc lập song song trên toàn bộ 100% bằng chứng hành vi thô.
+ * - Không ai thấy kết quả của ai, KHÔNG định hướng đánh giá lại để giữ trọn tính khách quan.
+ * - Khi chấm bù (existingOpinions), giữ nguyên 100% nhận định gốc của các chuyên gia đã hoàn tất và chỉ gọi chuyên gia còn thiếu.
+ * - Chỉ tính đồng thuận khi đủ 6/6 chuyên gia; nếu không đạt đồng thuận (>= 5/6 trong ±0.5 & biên độ <= 1.0)
+ *   thì giữ nguyên 6 bản gốc và tự động tổng hợp lý do bất đồng cho Chủ dự án xem xét.
  */
 export async function evaluateCompetencyWith6ExpertPanel(params: {
   staffName: string;
   staffId?: string;
+  surveyId?: string;
   weekKey?: string;
   primaryPositionName: string;
   adjacentPositionNames: string[];
@@ -2868,11 +3134,14 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
     scenario: string;
     chosenOptionText: string;
   }>;
+  existingOpinions?: IndividualExpertOpinion[];
   skipAuditLog?: boolean;
+  skipDisagreementAI?: boolean;
 }): Promise<SixExpertConsensusReport | null> {
   const {
     staffName,
     staffId,
+    surveyId,
     weekKey,
     primaryPositionName,
     adjacentPositionNames,
@@ -2882,32 +3151,32 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
     answeredCount,
     totalQuestions,
     rawEvidence,
+    existingOpinions = [],
     skipAuditLog = false,
+    skipDisagreementAI = false,
   } = params;
 
   const now = new Date();
-  const effectiveWeekKey = weekKey || now.toISOString().slice(0, 10);
-  const subjectCode = staffId
-    ? createBlindSubjectCode(staffId, "HS")
-    : "HS-ANON";
+  const nowIso = now.toISOString();
+  const effectiveWeekKey = weekKey || nowIso.slice(0, 10);
+  const subjectCode = staffId ? createBlindSubjectCode(staffId, "HS") : "HS-ANON";
   const hasRawEvidence = Array.isArray(rawEvidence) && rawEvidence.length > 0;
 
+  // Gửi đầy đủ 100% bằng chứng hành vi thô (tất cả 25/25 câu, không cắt bỏ 9 câu cuối)
   const rawPromptBody = hasRawEvidence
     ? [
         NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
         "",
         `Hồ sơ ẩn danh: ${subjectCode}`,
         `- Phân khu chính: ${primaryPositionName} | Khu vực lân cận: ${adjacentPositionNames.join(", ") || "Không ghi nhận"}`,
-        `- Số kỳ quan sát: ${completedWeeksCount}${answeredCount && totalQuestions ? ` (kỳ hiện tại có ${answeredCount}/${totalQuestions} mẫu phản hồi)` : ""}`,
-        `- Bằng chứng lựa chọn hành vi thô (${rawEvidence.length} tình huống, KHÔNG kèm điểm tính sẵn):`,
-        ...rawEvidence
-          .slice(0, 16)
-          .map(
-            (ev, idx) =>
-              `  [${idx + 1}] (${ev.positionName} | ${ev.domain}) Tình huống: ${ev.scenario.slice(0, 180)} => Lựa chọn: ${ev.chosenOptionText.slice(0, 180)}`,
-          ),
+        `- Số kỳ quan sát: ${completedWeeksCount}${answeredCount && totalQuestions ? ` (kỳ hiện tại hoàn tất ${answeredCount}/${totalQuestions} tình huống)` : ""}`,
+        `- Bằng chứng lựa chọn hành vi thô (ĐẦY ĐỦ ${rawEvidence.length} tình huống, KHÔNG kèm điểm tính sẵn, KHÔNG có ý kiến của chuyên gia khác):`,
+        ...rawEvidence.map(
+          (ev, idx) =>
+            `  [${idx + 1}] (${ev.positionName} | ${ev.domain}) Tình huống: ${ev.scenario.slice(0, 260)} => Lựa chọn: ${ev.chosenOptionText.slice(0, 260)}`,
+        ),
         "",
-        "Hãy đánh giá độc lập theo đúng chuẩn Evidence-First từ bằng chứng thô trên.",
+        "Hãy đánh giá HOÀN TOÀN ĐỘC LẬP theo đúng chuẩn Evidence-First từ toàn bộ bằng chứng thô trên, tuyệt đối không làm tròn điểm để tạo đồng thuận.",
       ].join("\n")
     : [
         NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
@@ -2918,76 +3187,117 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
         `- Phân bố chỉ số quan sát 6 miền kỳ hiện tại (thang 1.0-5.0, chưa gán nhãn kết luận): ${JSON.stringify(currentRadar)}`,
         `- Phân bố kỳ trước (đối chiếu chuỗi thời gian): ${prevRadar ? JSON.stringify(prevRadar) : "Chưa có dữ liệu kỳ trước"}`,
         "",
-        "Hãy đánh giá độc lập theo đúng chuẩn Evidence-First, chỉ rõ giới hạn dữ liệu nếu chưa có bản ghi tình huống thô.",
+        "Hãy đánh giá HOÀN TOÀN ĐỘC LẬP theo đúng chuẩn Evidence-First, chỉ rõ giới hạn dữ liệu nếu chưa có bản ghi tình huống thô.",
       ].join("\n");
 
   const evalUserPrompt = sanitizeBlindedText(rawPromptBody, [staffName]);
   const blindingCheck = assertBlindingClean(evalUserPrompt, [staffName]);
 
   const jsonRule =
-    'Chỉ trả về DUY NHẤT 1 JSON Object gồm 6 khóa theo thứ tự Evidence-First: {"observedEvidence": "1 câu trích dẫn bằng chứng thô quan sát được", "identifiedRisk": "1 câu ngắn hạn chế/rủi ro hoặc giới hạn cỡ mẫu", "assessedBennerLevel": number (1.0..5.0), "strength": "1 câu ngắn điểm sáng", "gap": "1 câu ngắn khoảng trống cần kèm", "nextWeekAction": "1 gợi ý cụ thể tuần tới"}, KHÔNG giải thích thừa.';
+    'Chỉ trả về DUY NHẤT 1 JSON Object bằng 100% TIẾNG VIỆT gồm đúng 6 khóa theo thứ tự Evidence-First: {"observedEvidence": "1-2 câu trích dẫn cụ thể bằng chứng thô quan sát được", "identifiedRisk": "1-2 câu nêu rõ hạn chế, rủi ro thực hành hoặc điểm cần kiểm chứng thêm", "assessedBennerLevel": number (1.0..5.0), "strength": "1-2 câu ngắn điểm sáng nổi bật", "gap": "1-2 câu ngắn khoảng trống cần bồi dưỡng", "nextWeekAction": "1 gợi ý hành động cụ thể cho tuần tới"}, KHÔNG giải thích thừa, KHÔNG dùng cụm từ tiếng Anh.';
 
   try {
-    const panelRun = await runTwoPhaseIndependentPanel<ExpertEvaluationOpinion>({
-      stageName: "Đánh giá năng lực cá nhân ẩn danh",
-      phase1UserPrompt: evalUserPrompt,
-      buildPhase1SystemPrompt: (expert) =>
-        buildEvidenceFirstSystemPrompt(
-          expert,
-          `NHIỆM VỤ KHÂU 2 (ĐÁNH GIÁ NĂNG LỰC CÁ NHÂN MÙ ĐÔI):\n${jsonRule}`,
-        ),
-      parsePhase1Response: (rawText, expert) => {
-        const parsed = extractJsonObjectSafe(rawText);
-        if (!parsed) return null;
-        const lvl = Number(parsed.assessedBennerLevel);
-        if (!Number.isFinite(lvl) || lvl < 1 || lvl > 5) return null;
-        return {
-          expertId: expert.expertId,
-          expertName: expert.expertName,
-          phase: 1,
-          observedEvidence: String(parsed.observedEvidence || "").trim().slice(0, 220) || undefined,
-          identifiedRisk: String(parsed.identifiedRisk || "").trim().slice(0, 220) || undefined,
-          assessedBennerLevel: Math.round(lvl * 10) / 10,
-          strength: String(parsed.strength || "").trim().slice(0, 220),
-          gap: String(parsed.gap || "").trim().slice(0, 220),
-          nextWeekAction: String(parsed.nextWeekAction || "").trim().slice(0, 220),
-        };
-      },
-      summarizePhase1ForRedTeam: (items) =>
-        items
-          .map(
-            (it, idx) =>
-              `Chuyên gia #${idx + 1} (${it.expert.expertId}): Bậc=${it.data.assessedBennerLevel} | Bằng chứng="${it.data.observedEvidence || ""}" | Rủi ro="${it.data.identifiedRisk || ""}" | Điểm sáng="${it.data.strength}" | Khoảng trống="${it.data.gap}"`,
-          )
-          .join("\n"),
-      rawEvidenceForRedTeam: evalUserPrompt,
-      timeoutPhase1Ms: 14000,
-      timeoutPhase2Ms: 14000,
-      minPhase1ToTriggerRedTeam: 2,
-    });
+    // Bảo toàn nguyên vẹn 100% nhận định của các chuyên gia đã đánh giá trước đó (không chấm lại)
+    const opinionMap = new Map<string, IndividualExpertOpinion>();
+    const modelsUsed = { qwen3: 0, gemma4: 0 };
 
-    const opinions: ExpertEvaluationOpinion[] = panelRun.phase1Results.map((item) => ({
-      ...item.data,
-      modelUsed: item.modelUsed,
-    }));
-
-    const redTeamAudit = panelRun.redTeamAudit;
-    const dissentNotes: string[] = [];
-    if (redTeamAudit) {
-      if (redTeamAudit.dissentSummary) dissentNotes.push(redTeamAudit.dissentSummary);
-      for (const arg of redTeamAudit.counterArguments) {
-        dissentNotes.push(arg);
+    for (const prev of existingOpinions) {
+      if (
+        prev?.expertId &&
+        Number.isFinite(prev.assessedBennerLevel) &&
+        prev.assessedBennerLevel >= 1 &&
+        prev.assessedBennerLevel <= 5
+      ) {
+        opinionMap.set(prev.expertId, prev);
+        if (prev.modelUsed === "qwen3") modelsUsed.qwen3 += 1;
+        else if (prev.modelUsed === "gemma4") modelsUsed.gemma4 += 1;
       }
     }
 
-    const isPending = panelRun.phase1Responded < 3;
+    const runSingleExpert = async (
+      expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number],
+      timeoutMs: number,
+    ): Promise<IndividualExpertOpinion | null> => {
+      const redTeamIndependentNote =
+        expert.expertId === "independent_red_team"
+          ? "\nLƯU Ý ĐỘC LẬP CHO CHUYÊN GIA PHẢN BIỆN (#6): Bạn chấm mù ĐỘC LẬP hoàn toàn từ bằng chứng thô ban đầu (không nhìn kết quả của 5 chuyên gia khác). Hãy soi kỹ các mẫu câu trả lời mang tính chọn theo khuôn mẫu xã hội (chọn đáp án nghe hay), sự thiếu nhất quán giữa các miền năng lực hoặc khoảng trống giữa lý thuyết và thực hành phòng khám."
+          : "";
+      const sysPrompt = buildEvidenceFirstSystemPrompt(
+        expert,
+        `NHIỆM VỤ KHÂU 2 (ĐÁNH GIÁ NĂNG LỰC CÁ NHÂN MÙ ĐÔI — 6/6 ĐỘC LẬP BAN ĐẦU):${redTeamIndependentNote}\n${jsonRule}`,
+      );
+      const res = await callLocalTier1IndependentModel(
+        sysPrompt,
+        evalUserPrompt,
+        expert.preferredModel,
+        expert.temperature,
+        timeoutMs,
+      );
+      if (!res) return null;
+      const parsed = extractJsonObjectSafe(res.text);
+      if (!parsed) return null;
+      const lvl = Number(parsed.assessedBennerLevel);
+      if (!Number.isFinite(lvl) || lvl < 1 || lvl > 5) return null;
 
-    if (opinions.length === 0) {
+      return {
+        expertId: expert.expertId,
+        expertName: expert.expertName,
+        modelUsed: res.modelUsed,
+        observedEvidence: truncateCleanSentence(String(parsed.observedEvidence || ""), 550) || undefined,
+        identifiedRisk: truncateCleanSentence(String(parsed.identifiedRisk || ""), 550) || undefined,
+        assessedBennerLevel: round1Num(lvl),
+        strength: truncateCleanSentence(String(parsed.strength || ""), 550),
+        gap: truncateCleanSentence(String(parsed.gap || ""), 550),
+        nextWeekAction: truncateCleanSentence(String(parsed.nextWeekAction || ""), 550),
+        evaluatedAt: new Date().toISOString(),
+      };
+    };
+
+    const startedAt = Date.now();
+    const isVercel = Boolean(process.env.VERCEL);
+
+    // Lượt 1: chạy song song toàn bộ chuyên gia chưa có đánh giá độc lập
+    const missingPass1 = INDEPENDENT_6_EXPERT_PANEL.filter((e) => !opinionMap.has(e.expertId));
+    if (missingPass1.length > 0) {
+      const pass1Results = await Promise.all(
+        missingPass1.map((expert) => runSingleExpert(expert, isVercel ? 20000 : 90000)),
+      );
+      for (const item of pass1Results) {
+        if (item && !opinionMap.has(item.expertId)) {
+          opinionMap.set(item.expertId, item);
+          if (item.modelUsed === "qwen3") modelsUsed.qwen3 += 1;
+          else if (item.modelUsed === "gemma4") modelsUsed.gemma4 += 1;
+        }
+      }
+    }
+
+    // Lượt 2 (retry chọn lọc): chỉ gọi lại đúng chuyên gia bị timeout/lỗi mạng (giữ nguyên người đã chấm xong)
+    const missingPass2 = INDEPENDENT_6_EXPERT_PANEL.filter((e) => !opinionMap.has(e.expertId));
+    const elapsedMs = Date.now() - startedAt;
+    if (missingPass2.length > 0 && (!isVercel || elapsedMs < 24000)) {
+      const retryTimeoutMs = isVercel ? Math.max(10000, 36000 - elapsedMs) : 90000;
+      const pass2Results = await Promise.all(
+        missingPass2.map((expert) => runSingleExpert(expert, retryTimeoutMs)),
+      );
+      for (const item of pass2Results) {
+        if (item && !opinionMap.has(item.expertId)) {
+          opinionMap.set(item.expertId, item);
+          if (item.modelUsed === "qwen3") modelsUsed.qwen3 += 1;
+          else if (item.modelUsed === "gemma4") modelsUsed.gemma4 += 1;
+        }
+      }
+    }
+
+    const orderedOpinions = INDEPENDENT_6_EXPERT_PANEL.map((e) => opinionMap.get(e.expertId)).filter(
+      (x): x is IndividualExpertOpinion => Boolean(x),
+    );
+
+    if (orderedOpinions.length === 0) {
       const emptyLog: ExpertPanelActivityLogEntry = {
         id: `ind-${effectiveWeekKey}-${subjectCode}-${Date.now()}`,
         weekKey: effectiveWeekKey,
         stage: "individual_eval",
-        timestamp: now.toISOString(),
+        timestamp: nowIso,
         timestampVn: formatVnDateTime(now),
         subjectCode,
         status: "pending_independent_review",
@@ -2995,7 +3305,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
         totalExperts: 6,
         phase1Responded: 0,
         phase2Responded: 0,
-        modelsUsed: panelRun.modelsUsed,
+        modelsUsed,
         blindingVerified: blindingCheck.clean,
         dissentExcerpt: "AI Local không phản hồi đủ chuyên gia cho phiên đánh giá cá nhân.",
       };
@@ -3009,55 +3319,83 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
       return null;
     }
 
-    const sortedLevels = opinions.map((o) => o.assessedBennerLevel).sort((a, b) => a - b);
-    const mid = Math.floor(sortedLevels.length / 2);
-    const medianBenner =
-      sortedLevels.length % 2 === 1
-        ? sortedLevels[mid]
-        : Math.round(((sortedLevels[mid - 1] + sortedLevels[mid]) / 2) * 10) / 10;
+    const metrics = computeSixExpertConsensusMetrics(orderedOpinions);
 
-    const agreedWithMedian = opinions.filter(
-      (o) => Math.abs(o.assessedBennerLevel - medianBenner) <= 0.5,
-    ).length;
-    const consensusPercent = Math.round((agreedWithMedian / opinions.length) * 100);
-    const spread = sortedLevels[sortedLevels.length - 1] - sortedLevels[0];
-    const hasRedTeamFlag = Boolean(
-      redTeamAudit &&
-        (redTeamAudit.biasFlags.length > 0 ||
-          redTeamAudit.groupthinkDetected ||
-          redTeamAudit.severity === "medium" ||
-          redTeamAudit.severity === "high"),
-    );
-    const needsDirectObservation = spread > 0.8 || consensusPercent < 67 || hasRedTeamFlag;
+    // Khi đủ 6/6 nhưng KHÔNG đạt đồng thuận -> tổng hợp lý do khách quan cho Chủ dự án (KHÔNG định hướng chấm lại)
+    let disagreementSynthesis: ExpertDisagreementSynthesis | null = null;
+    if (metrics.consensusStatus === "not_reached") {
+      disagreementSynthesis = await synthesizeDisagreementReasonsForOwner({
+        primaryPositionName,
+        opinions: orderedOpinions,
+        metrics,
+        skipAI: skipDisagreementAI || (isVercel && Date.now() - startedAt > 44000),
+      });
+    }
 
-    const topStrengths = opinions
+    const topStrengths = orderedOpinions
       .map((o) => o.strength)
       .filter(Boolean)
       .slice(0, 2)
       .join(" ");
-    const topActions = opinions
+    const topActions = orderedOpinions
       .map((o) => o.nextWeekAction)
       .filter(Boolean)
       .slice(0, 2)
       .join(" ");
 
-    const statusTag = isPending
-      ? `Chờ thẩm định đủ hội đồng (${panelRun.respondedExperts}/6 phản hồi)`
-      : `Hội đồng 6 Chuyên gia Độc lập (${panelRun.respondedExperts}/6 phản hồi • qwen3:${panelRun.modelsUsed.qwen3}/gemma4:${panelRun.modelsUsed.gemma4})`;
+    const headerTag =
+      metrics.consensusStatus === "pending"
+        ? `Chờ đủ 6/6 chuyên gia độc lập (${metrics.respondedCount}/6 phản hồi • Chưa tính đồng thuận)`
+        : metrics.consensusStatus === "reached"
+          ? `Hội đồng 6/6 Chuyên gia Độc lập • Đạt đồng thuận ${metrics.consensusPercent}% (${metrics.agreedCount}/6 trong ±0.5) • Trung vị Bậc ${metrics.medianBenner!.toFixed(1)}/5 • Biên độ ${metrics.minBenner!.toFixed(1)}–${metrics.maxBenner!.toFixed(1)}`
+          : `Hội đồng 6/6 Chuyên gia Độc lập • KHÔNG ĐẠT ĐỒNG THUẬN (${metrics.agreedCount}/6 • ${metrics.consensusPercent}% • Trung vị Bậc ${metrics.medianBenner!.toFixed(1)}/5 • Biên độ ${metrics.minBenner!.toFixed(1)}–${metrics.maxBenner!.toFixed(1)} = ${metrics.spread!.toFixed(1)}) • Đề xuất Chủ dự án xem xét & quan sát trực tiếp`;
 
-    const formattedManagerSummary =
-      `[${statusTag} • Đồng thuận ${consensusPercent}% • Trung vị Bậc ${medianBenner.toFixed(1)}/5` +
-      `${hasRedTeamFlag ? " • Red-Team ghi nhận lưu ý phản biện" : ""}` +
-      `${needsDirectObservation ? " • Đề xuất quan sát trực tiếp ca trực" : ""}] ` +
-      `${topStrengths ? `Điểm sáng: ${topStrengths} ` : ""}` +
-      `${topActions ? `Lộ trình tuần tới: ${topActions} ` : ""}` +
-      `${redTeamAudit?.dissentSummary ? `Phản biện độc lập: ${redTeamAudit.dissentSummary}` : ""}`.trim();
+    const formattedManagerSummary = [
+      `[${headerTag}]`,
+      disagreementSynthesis ? `Lý do chưa đạt đồng thuận: ${disagreementSynthesis.summary}` : "",
+      topStrengths ? `Điểm sáng: ${topStrengths}` : "",
+      topActions ? `Lộ trình tuần tới: ${topActions}` : "",
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
 
-    const logStatus: ExpertPanelActivityLogEntry["status"] = isPending
-      ? "pending_independent_review"
-      : redTeamAudit?.severity === "high"
-        ? "needs_revision"
-        : hasRedTeamFlag
+    const evaluatedAtVn = formatVnDateTime(now);
+    const fullReport: IndividualExpertPanelReport = {
+      id: `eval-panel-${effectiveWeekKey}-${staffId || subjectCode}`,
+      surveyId: surveyId || `cs-${effectiveWeekKey}-${staffId || subjectCode}`,
+      weekKey: effectiveWeekKey,
+      staffId: staffId || subjectCode,
+      staffName,
+      primaryPositionName,
+      answeredCount: answeredCount ?? rawEvidence?.length ?? 0,
+      totalQuestions: totalQuestions ?? rawEvidence?.length ?? 0,
+      evaluationMode: "blind_6_independent_initial",
+      status: metrics.consensusStatus === "pending" ? "pending_6_experts" : "completed",
+      consensusStatus: metrics.consensusStatus,
+      respondedCount: metrics.respondedCount,
+      totalExperts: 6,
+      missingExpertIds: metrics.missingExpertIds,
+      medianBenner: metrics.medianBenner,
+      minBenner: metrics.minBenner,
+      maxBenner: metrics.maxBenner,
+      spread: metrics.spread,
+      agreedCount: metrics.agreedCount,
+      consensusPercent: metrics.consensusPercent,
+      needsDirectObservation: metrics.needsDirectObservation,
+      opinions: orderedOpinions,
+      disagreementSynthesis,
+      formattedManagerSummary,
+      modelsUsed,
+      blindingVerified: blindingCheck.clean,
+      evaluatedAt: nowIso,
+      evaluatedAtVn,
+    };
+
+    const logStatus: ExpertPanelActivityLogEntry["status"] =
+      metrics.consensusStatus === "pending"
+        ? "pending_independent_review"
+        : metrics.consensusStatus === "not_reached"
           ? "approved_with_dissent"
           : "completed";
 
@@ -3065,21 +3403,21 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
       id: `ind-${effectiveWeekKey}-${subjectCode}-${Date.now()}`,
       weekKey: effectiveWeekKey,
       stage: "individual_eval",
-      timestamp: now.toISOString(),
-      timestampVn: formatVnDateTime(now),
+      timestamp: nowIso,
+      timestampVn: evaluatedAtVn,
       subjectCode,
       status: logStatus,
-      respondedExperts: panelRun.respondedExperts,
+      respondedExperts: metrics.respondedCount,
       totalExperts: 6,
-      phase1Responded: panelRun.phase1Responded,
-      phase2Responded: panelRun.phase2Responded,
-      modelsUsed: panelRun.modelsUsed,
+      phase1Responded: metrics.respondedCount,
+      phase2Responded: 0,
+      modelsUsed,
       blindingVerified: blindingCheck.clean,
-      consensusPercent,
-      redTeamSeverity: redTeamAudit?.severity || "none",
-      groupthinkDetected: redTeamAudit?.groupthinkDetected || false,
-      biasFlags: redTeamAudit?.biasFlags || [],
-      dissentExcerpt: redTeamAudit?.dissentSummary,
+      consensusPercent: metrics.consensusPercent,
+      redTeamSeverity: metrics.consensusStatus === "not_reached" ? "medium" : "none",
+      groupthinkDetected: false,
+      biasFlags: [],
+      dissentExcerpt: disagreementSynthesis?.summary,
     };
     if (!skipAuditLog) {
       try {
@@ -3090,17 +3428,25 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
     }
 
     return {
-      respondedCount: panelRun.respondedExperts,
-      medianBenner,
-      consensusPercent,
-      needsDirectObservation,
-      opinions,
+      respondedCount: metrics.respondedCount,
+      medianBenner: metrics.medianBenner,
+      minBenner: metrics.minBenner,
+      maxBenner: metrics.maxBenner,
+      spread: metrics.spread,
+      agreedCount: metrics.agreedCount,
+      consensusPercent: metrics.consensusPercent,
+      consensusStatus: metrics.consensusStatus,
+      missingExpertIds: metrics.missingExpertIds,
+      needsDirectObservation: metrics.needsDirectObservation,
+      opinions: orderedOpinions,
+      disagreementSynthesis,
       formattedManagerSummary,
-      status: isPending ? "pending_independent_review" : "completed",
-      modelsUsed: panelRun.modelsUsed,
+      status: metrics.consensusStatus === "pending" ? "pending_6_experts" : "completed",
+      modelsUsed,
       blindingVerified: blindingCheck.clean,
-      redTeamAudit,
-      dissentNotes,
+      redTeamAudit: null,
+      dissentNotes: disagreementSynthesis?.divergencePoints || [],
+      fullReport,
     };
   } catch {
     return null;
@@ -3247,6 +3593,7 @@ export function buildPersonalReportInsights(params: {
 export async function generateLongitudinalNarrativeWithAI(params: {
   staffName: string;
   staffId?: string;
+  surveyId?: string;
   weekKey?: string;
   primaryPositionName: string;
   adjacentPositionNames: string[];
@@ -3264,8 +3611,13 @@ export async function generateLongitudinalNarrativeWithAI(params: {
     scenario: string;
     chosenOptionText: string;
   }>;
+  existingOpinions?: IndividualExpertOpinion[];
   skipAuditLog?: boolean;
-}): Promise<{ aiNarrativeNurse: string; aiInsightManager: string }> {
+}): Promise<{
+  aiNarrativeNurse: string;
+  aiInsightManager: string;
+  panelReport: IndividualExpertPanelReport | null;
+}> {
   const {
     staffName,
     primaryPositionName,
@@ -3351,10 +3703,18 @@ export async function generateLongitudinalNarrativeWithAI(params: {
 - Radar giai đoạn trước: ${prevRadar ? JSON.stringify(prevRadar) : "Chưa có (kỳ đầu tiên)"}
 - Miền cần tiếp tục thúc đẩy tuần sau: ${weakDomains.map((d) => `${d} - ${COMPETENCY_DOMAINS[d].fullLabel}`).join("; ")}`;
 
+  // Chỉ tự động kích hoạt Hội đồng 6 Chuyên gia Độc lập khi bài khảo sát hoàn tất 100% số câu hỏi
+  const isCompleted100Percent = hasCounts
+    ? answeredCount >= totalQuestions && totalQuestions > 0
+    : !isPartial;
+
   const [aiRaw, panelReport] = await Promise.all([
     callLocalTier1AI(systemPrompt, userPrompt, "gemma4", 15000),
-    evaluateCompetencyWith6ExpertPanel(params),
+    isCompleted100Percent
+      ? evaluateCompetencyWith6ExpertPanel(params)
+      : Promise.resolve(null),
   ]);
+  const fullPanelReport = panelReport?.fullReport || null;
   if (aiRaw) {
     const start = aiRaw.indexOf("{");
     const end = aiRaw.lastIndexOf("}");
@@ -3374,6 +3734,7 @@ export async function generateLongitudinalNarrativeWithAI(params: {
             aiInsightManager: panelReport?.formattedManagerSummary
               ? `${panelReport.formattedManagerSummary}\n\n${baseManager}`
               : baseManager,
+            panelReport: fullPanelReport,
           };
         }
       } catch {
@@ -3387,6 +3748,7 @@ export async function generateLongitudinalNarrativeWithAI(params: {
     aiInsightManager: panelReport?.formattedManagerSummary
       ? `${panelReport.formattedManagerSummary}\n\n${fallbackManager}`
       : fallbackManager,
+    panelReport: fullPanelReport,
   };
 }
 

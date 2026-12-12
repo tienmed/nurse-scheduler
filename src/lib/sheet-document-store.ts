@@ -53,6 +53,7 @@ const MARKER_SURVEY_ID_PREFIXES = [
   "weekly-eval-team-",
   "push-subscriptions-global",
   "vtyt-room-",
+  "eval-panel-",
   CVI_AUDIT_MARKER_PREFIX,
 ] as const;
 

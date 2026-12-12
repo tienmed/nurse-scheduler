@@ -189,17 +189,13 @@ export async function callLocalTier1IndependentModel(
   const fallbackModel: "qwen3" | "gemma4" =
     preferredModel === "qwen3" ? "gemma4" : "qwen3";
   const isVercelServerless = Boolean(process.env.VERCEL);
-  // Trên Vercel (giới hạn cứng 60s): cắt nhanh gemma4 (qwen2.5-7b) sau 5s nếu quá tải để fallback sang qwen4-35b-a3b.
+  // Trên Vercel (giới hạn cứng 60s): cấp timeout đủ rộng (28s) cho cả qwen4 và qwen2.5-7b (thực tế ~8-20s khi chạy song song 6 chuyên gia).
   // Trên Local / Windows Task Scheduler: cấp timeout rộng (90s) để 100% 6/6 chuyên gia đa mô hình đều phản hồi đủ.
   const primaryTimeoutMs = isVercelServerless
-    ? preferredModel === "gemma4"
-      ? Math.min(timeoutMs, 5000)
-      : Math.max(timeoutMs, 24000)
+    ? Math.max(timeoutMs, 28000)
     : Math.max(timeoutMs, 90000);
   const secondaryTimeoutMs = isVercelServerless
-    ? fallbackModel === "qwen3"
-      ? Math.max(timeoutMs, 24000)
-      : Math.min(timeoutMs, 10000)
+    ? Math.max(timeoutMs, 28000)
     : Math.max(timeoutMs, 60000);
   return callLocalTier1Gateway({
     systemPrompt,

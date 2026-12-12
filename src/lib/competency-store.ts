@@ -39,6 +39,7 @@ import type {
   CompetencySurvey,
   ExpertPanelActivityLogEntry,
   ExpertPanelStage,
+  IndividualExpertPanelReport,
   WeeklyOwnerEvaluationReport,
   WeeklyTeamEvaluationReport,
   WebPushSubscriptionRecord,
@@ -78,6 +79,8 @@ export const WEEKLY_EVAL_OWNER_STAFF_ID = "__eval_owner__";
 export const WEEKLY_EVAL_TEAM_STAFF_ID = "__eval_team__";
 export const WEEKLY_EVAL_TEAM_EXTERNAL_STAFF_ID = "__eval_team_external__";
 export const INVITE_LOG_STAFF_ID = "__invite_log__";
+export const INDIVIDUAL_EVAL_PANEL_STAFF_ID = "__eval_panel_archive__";
+export const INDIVIDUAL_EVAL_PANEL_PREFIX = "eval-panel-";
 
 export type WeeklyInviteSource = "manual_single" | "manual_bulk" | "cron_saturday";
 
@@ -119,6 +122,8 @@ export interface CompetencySnapshot {
   webPushSubscriptions: WebPushSubscriptionRecord[];
   inviteLogsByWeek: Record<string, Record<string, WeeklyInviteSentRecord>>;
   getWeeklyInviteLogs(weekKey: string): Record<string, WeeklyInviteSentRecord>;
+  individualExpertEvaluations: Record<string, IndividualExpertPanelReport>;
+  getIndividualExpertEvaluation(weekKey: string, staffId: string): IndividualExpertPanelReport | null;
 }
 
 /**
@@ -212,6 +217,7 @@ function buildSnapshotFromRaw(
   const weeklyTeamReports: WeeklyTeamEvaluationReport[] = [];
   const weeklyExternalTeamReports: WeeklyTeamEvaluationReport[] = [];
   const inviteLogsByWeek: Record<string, Record<string, WeeklyInviteSentRecord>> = {};
+  const individualExpertEvaluations: Record<string, IndividualExpertPanelReport> = {};
 
   for (const rec of raw.surveys) {
     if (isRealCompetencySurveyRow(rec)) {
@@ -262,6 +268,17 @@ function buildSnapshotFromRaw(
       const payload = docStore.readSurveyMarkerPayload<WeeklyTeamEvaluationReport>(rec);
       if (payload && typeof payload === "object" && payload.weekKey) {
         weeklyTeamReports.push(payload);
+      }
+      continue;
+    }
+
+    if (
+      rec.staffId === INDIVIDUAL_EVAL_PANEL_STAFF_ID ||
+      rec.id.startsWith(INDIVIDUAL_EVAL_PANEL_PREFIX)
+    ) {
+      const payload = docStore.readSurveyMarkerPayload<IndividualExpertPanelReport>(rec);
+      if (payload && typeof payload === "object" && payload.weekKey && payload.staffId) {
+        individualExpertEvaluations[`${payload.weekKey}::${payload.staffId}`] = payload;
       }
       continue;
     }
@@ -337,6 +354,13 @@ function buildSnapshotFromRaw(
     inviteLogsByWeek,
     getWeeklyInviteLogs(weekKey: string): Record<string, WeeklyInviteSentRecord> {
       return inviteLogsByWeek[weekKey] || {};
+    },
+    individualExpertEvaluations,
+    getIndividualExpertEvaluation(
+      weekKey: string,
+      staffId: string,
+    ): IndividualExpertPanelReport | null {
+      return individualExpertEvaluations[`${weekKey}::${staffId}`] || null;
     },
   };
 }
@@ -814,4 +838,46 @@ export async function listExpertPanelActivityLogs(
     if (stageFilter && item.stage !== stageFilter) return false;
     return true;
   });
+}
+
+/**
+ * [QWEN3] Lưu trữ cấu trúc đầy đủ kết quả đánh giá độc lập 6/6 chuyên gia + lý do bất đồng
+ * vào Marker-Row trên tab `competency_surveys` (bảo toàn 100% SHEET_HEADERS, ẩn hoàn toàn phía Điều dưỡng).
+ */
+export async function saveIndividualExpertEvaluation(
+  report: IndividualExpertPanelReport,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const markerId = `${INDIVIDUAL_EVAL_PANEL_PREFIX}${report.weekKey}-${report.staffId}`;
+  await docStore.saveSurveyMarkerDocument({
+    id: markerId,
+    weekKey: report.weekKey,
+    staffId: INDIVIDUAL_EVAL_PANEL_STAFF_ID,
+    staffName: `Đánh giá 6 chuyên gia độc lập — ${report.staffName}`,
+    primaryPositionId: "eval-panel",
+    primaryPositionName: report.primaryPositionName || "Hội đồng 6 Chuyên gia",
+    generatedBy: report.consensusStatus,
+    payload: { ...report, id: markerId },
+    createdAt: report.evaluatedAt || nowIso,
+    updatedAt: nowIso,
+  });
+}
+
+export async function getIndividualExpertEvaluation(
+  weekKey: string,
+  staffId: string,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<IndividualExpertPanelReport | null> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  return snapshot.getIndividualExpertEvaluation(weekKey, staffId);
+}
+
+export async function listIndividualExpertEvaluations(
+  weekKey?: string,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<IndividualExpertPanelReport[]> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  const all = Object.values(snapshot.individualExpertEvaluations);
+  return weekKey ? all.filter((r) => r.weekKey === weekKey) : all;
 }

@@ -6,6 +6,56 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-22] Hội Đồng 6/6 Chuyên Gia Độc Lập Ban Đầu Khi Hoàn Tất 100% Khảo Sát & Tổng Hợp Lý Do Bất Đồng
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Bài khảo sát tuần `2026-12-07` (`25/25` câu) của Nguyễn Phú Thịnh khi nộp trên Vercel chỉ nhận được `1/6` chuyên gia phản hồi (nhưng vẫn báo ảo `Đồng thuận 100%`) do `survey/route.ts` thiếu `export const maxDuration = 60`, `independent-expert-panel.ts` cắt timeout `gemma4` (`qwen2.5-7b`) trên Vercel chỉ `5s`/`10s` (trong khi thực tế cần `8.7–20s`), và `evaluateCompetencyWith6ExpertPanel` chỉ gửi `16/25` câu + cắt chuỗi nhận xét ở `220` ký tự.
+  2. Khi chạy script local trên máy có `.env.local` tạo từ `vercel env pull`, biến `VERCEL="1"` làm script local bị nhận nhầm là Vercel Serverless và áp timeout ngắn.
+- **Quy tắc bắt buộc:**
+  1. **Chỉ tự động kích hoạt khi hoàn tất 100% câu hỏi (`answeredCount >= totalQuestions`):** Tất cả **6/6 chuyên gia** (gồm cả `#6` Phản biện độc lập) đều chấm mù độc lập song song ngay từ đầu trên **100% bằng chứng hành vi thô** (`25/25` câu), không ai thấy điểm của ai, **tuyệt đối không định hướng đánh giá lại**.
+  2. **Chuẩn tính đồng thuận & Tổng hợp lý do bất đồng (`computeSixExpertConsensusMetrics` & `synthesizeDisagreementReasonsForOwner`):** Bắt buộc đủ `6/6` chuyên gia mới tính đồng thuận (`< 6/6` -> `pending`, `consensusPercent = null`). Đạt đồng thuận khi `>= 5/6` (`>= 83%`) trong `±0.5` quanh trung vị **VÀ** biên độ `<= 1.0`. Khi không đạt đồng thuận, **giữ nguyên 6 nhận định gốc** và tổng hợp lý do phân hóa khách quan cho Chủ dự án xem xét.
+  3. **Lưu trữ Marker-Row & Chấm bù chỉ chuyên gia còn thiếu:** Lưu cấu trúc đầy đủ vào `eval-panel-${weekKey}-${staffId}` (`staffId: "__eval_panel_archive__"`, bảo toàn `SHEET_HEADERS`, ẩn hoàn toàn phía Điều dưỡng). Khi chấm bù (qua API `complete_individual_expert_panel`, báo cáo tuần, hoặc `scripts/evaluate-completed-surveys-local.mjs`), bảo toàn 100% chuyên gia đã chấm xong và chỉ gọi chuyên gia còn thiếu; luôn `delete process.env.VERCEL;` trong script local và đặt timeout Vercel `>= 28s` + `maxDuration = 60`.
+- **Phạm vi áp dụng:** [Competency Survey | 6-Expert Blind Independent Evaluation | `competency-ai.ts`, `independent-expert-panel.ts`, `competency-store.ts`, `survey/route.ts`, `admin/route.ts`]
+
+---
+
+### [P0-OPS-21] Lưu Trữ Đầy Đủ Phản Hồi 6 Chuyên Gia Qua Marker-Row Chia Chunk & Xuất Biên Bản Minh Chứng (Word/PDF)
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Bộ đề 25 câu hỏi kèm nhận xét chi tiết của Hội đồng 6 chuyên gia vượt trần `48.000` ký tự/ô của Google Sheets (~70k–130k ký tự), khiến `serializeSurveyQuestionsPayload()` trong `src/lib/sheet-document-store.ts` tự động nén bậc 1–4: xóa trắng `expertName`, cắt `evidence` còn `28` ký tự, cắt `rewrittenFromNotes` còn `80` ký tự hoặc xóa sạch `expertScores`.
+- **Quy tắc bắt buộc:**
+  1. **Tách lưu trữ `cviAudit` đầy đủ qua Marker-Row chia chunk (`cvi-audit-<surveyId>-p1..pN`):** Khi payload vượt `48.000` ký tự, `saveSurveyRow()` tự động tách toàn bộ `cviAudit` và `redTeamFlag` nguyên văn sang các marker-row (`staffId: "__cvi_audit_archive__"`, mỗi chunk `<= 42.000` ký tự, bảo toàn 100% `SHEET_HEADERS`) và `loadRawTables()` tự động hydrate ghép lại nguyên vẹn (kèm khôi phục `expertName` từ `INDEPENDENT_6_EXPERT_PANEL` cho dữ liệu cũ).
+  2. **Prompt minh chứng đầy đủ & không cắt ghi chú:** Prompt chấm mù 6 chuyên gia trong `competency-ai.ts` yêu cầu viết đầy đủ `2–4` câu tiếng Việt (`45–120` từ, trần parse `1200` ký tự) và giữ đầy đủ `rewrittenFromNotes` (`2000` ký tự).
+  3. **Xuất tài liệu minh chứng chuẩn hành chính (`src/lib/cvi-evidence-export.ts`):** Cung cấp nút xuất Word (`.doc` UTF-8 BOM khổ A4) và In/Lưu PDF ngay trên Dashboard Quản lý (cả cấp nhân sự lẫn cấp toàn tuần); dùng `node --import ./scripts/register-alias.mjs scripts/audit-surveys-cvi-local.mjs --week=YYYY-MM-DD --force-full-evidence` để chấm lại đầy đủ minh chứng cho các bài `ready` bị cắt ngắn trước đây.
+- **Phạm vi áp dụng:** [Competency Survey | 6-Expert CVI Evidence Archive | `sheet-document-store.ts`, `competency-ai.ts`, `cvi-evidence-export.ts`]
+
+---
+
+### [P0-OPS-20] Tự Động Loại Bỏ Câu Rớt CVI Sau 3 Vòng & Vòng Lặp Cấp Bù Đủ Định Mức (Tối Đa 5 Đợt)
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Trước đây câu hỏi rớt sau 3 vòng viết lại bị giữ lại ở trạng thái chờ duyệt tay (`manualReviewRequired: true`) và nhánh cấp bù chỉ chạy 1 đợt đơn lẻ, không viết lại câu cấp bù nếu câu cấp bù rớt CVI.
+  2. Trong `generateReplenishCandidatesForDeficit`, nếu Nguồn A (`buildFallbackQuestions`) không lọc bỏ biến thể tái chế `[Tình huống nâng cao ...]`, hệ thống sẽ chọn câu tái chế thay vì chuyển sang Nguồn B (AI sinh mới) và Nguồn C (vay mượn cùng cụm).
+  3. Trên Windows với Node v26 và Vitest v5.1.0, `npm.cmd run test` gặp `TypeError: Cannot read properties of undefined (reading 'config')`; chạy nhanh 0-retry bằng `npx.cmd --yes vitest@3.2.4 run <file>`.
+- **Quy tắc bắt buộc:**
+  1. **Loại bỏ sau 3 vòng & Cấp bù lặp (`maxReplenishRounds = 5`):** Mọi câu rớt CVI sau 3 lần viết lại (kể cả `#6 blocking` và dữ liệu cũ `manualReviewRequired: true` chưa được `accepted`) đều bị loại bỏ hoàn toàn qua `isQuestionExhaustedFailed()`, sau đó lặp cấp bù theo thứ tự **(1) Ngân hàng vị trí chính nguyên bản (lọc bỏ `[Tình huống nâng cao`) → (2) AI Tầng 1 Local `qwen3` → (3) Vay mượn cùng cụm**, chấm CVI 6 CG và tự viết lại tối đa 3 lần cho câu cấp bù cho đến khi đủ định mức `25/25` câu Đạt CVI (dừng sớm ngay nếu cụm AI nội viện offline/`503` để bảo toàn dữ liệu).
+  2. **Kiểm tra sức khỏe cụm AI trước khi chạy batch lớn:** Khi `pnt.badt.vn/qwen4/v1/chat/completions` trả `503 Service Unavailable`, dừng batch và chạy lại lệnh `audit-surveys-cvi-local.mjs` khi `qwen4` phục hồi (checkpoint đã lưu từng nhân sự trên Google Sheets nên các nhân sự đạt `25/25` tự động bỏ qua).
+- **Phạm vi áp dụng:** [Competency Survey | 6-Expert CVI Auto-Discard & Replenish | `competency-ai.ts`, `audit-surveys-cvi-local.mjs`]
+
+---
+
+### [P0-OPS-19] Tự Động Viết Lại Câu Hỏi Chưa Đạt I-CVI (Giữ Nguyên Tình Huống Lõi) Từ Ghi Chú 6 Chuyên Gia
+- **Ngày ghi nhận:** 2026-12-11
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Khi câu hỏi bị Hội đồng 6 chuyên gia chấm chưa đạt I-CVI (`status === "failed"`), nếu bỏ qua ngay để sinh bù hoặc vay mượn vị trí khác sẽ làm chậm tiến độ tạo bộ câu hỏi đầy đủ và lãng phí các tình huống thực tế vốn rất sát vị trí nhưng chỉ yếu ở cách diễn đạt, độ cân bằng 5 phương án hoặc lỗi `cueing`.
+- **Quy tắc bắt buộc:**
+  1. **Tự động viết lại giữ nguyên tình huống lõi (`rewriteFailedQuestionFromExpertNotes`):** Mọi câu hỏi SJT (trừ câu chiến lược) bị chấm `failed` bởi Hội đồng đủ `>= 5/6` chuyên gia (`3/3` lõi) sẽ tự động đi qua vòng viết lại (tối đa `2` vòng ở chế độ trọn bộ/local, `1` vòng ở chế độ nối tiếp 60s Vercel) trước khi phải sinh bù hay vay mượn.
+  2. **Nạp đầy đủ kinh nghiệm soạn thảo + ghi chú chuyên gia:** Prompt viết lại bắt buộc kết hợp `SJT_CRAFTING_BEST_PRACTICES` (giữ nguyên tình huống lõi, đúng ranh giới ngoại trú, cân bằng ~20–32 từ/phương án, cấm nêu tên mô hình/thông tư `AIDET`/`HEART`/`SBAR`/`PDCA`...) với toàn bộ ghi chú độc lập từ `extractExpertFeedbackNotes` (ưu tiên 3 chuyên gia lõi chấm `<= 2`, chuyên gia liên ngành chấm `<= 2`, và cờ `redTeamFlag` #6).
+  3. **Chấm mù lại & giữ bản tốt nhất:** Bản viết lại được chấm mù độc lập lại qua 6 chuyên gia, giữ lại bản có I-CVI cao nhất, lưu `rewriteCount` và `rewrittenFromNotes` trong `cviAudit` (tự động tinh gọn khi gần chạm trần 48KB trong `sheet-document-store.ts`, ẩn hoàn toàn khỏi payload Điều dưỡng qua `stripBennerLevels`).
+- **Phạm vi áp dụng:** [Competency Survey | 6-Expert CVI Auto-Rewrite | `competency-ai.ts`]
+
+---
+
 ### [P0-OPS-18] Nhóm Chuyên Biệt `san_phu` (Nữ Hộ Sinh / Điều Dưỡng Sản - Phụ Khoa Ngoại Trú) Cho Thành Viên Ngoài PK
 - **Ngày ghi nhận:** 2026-12-11
 - **Bối cảnh & Nguyên nhân gốc rễ:**
@@ -13,6 +63,7 @@
 - **Quy tắc bắt buộc:**
   1. Tách riêng nhóm `san_phu` (nâng tổng lên **12/12 nhóm vị trí** đều đạt `>= 24` tình huống duy nhất), ngân hàng chuyên sâu 30 tình huống tại `src/lib/competency-banks/san_phu.json` và prompt AI chuyên biệt trong `src/lib/competency-ai.ts`.
   2. Giữ nguyên cách ly **Tập thể Ngoài PK** (`isExternal: true`) và **tắt BHYT/HIS nội bộ PK** qua helper dùng chung `isExternalWithoutInternalBhyt(group)` tại `competency-framework.ts`, `competency-survey-assembler.ts`, `admin/route.ts`, `survey/route.ts` và `competency-weekly-report.ts`; lọc sạch `san_phu` khỏi mọi câu HIS/BHYT nội bộ trong `competency-fallback-bank.ts` & các ngân hàng chung.
+  3. **Chống tràn ô 49KB Google Sheets cho `questionsJson` có `cviAudit` & làm rõ rubric CVI:** `serializeSurveyRow` trong `src/lib/sheet-document-store.ts` tự động tinh gọn `cviAudit.expertScores` khi payload vượt `48,000` ký tự (tránh `SheetCellOverflowError` ~79KB); prompt thẩm định trong `src/lib/competency-ai.ts` nêu rõ chấm **chất lượng câu hỏi SJT** (không chấm mức độ nguy hiểm của ca bệnh) và tuyệt đối loại bỏ tên mô hình/thông tư (`AIDET`, `HEART`, `Teach-Back`, `SBAR`, `PDCA`) khỏi thân phương án trả lời để chống `cueing`.
 - **Phạm vi áp dụng:** [Competency Survey | External Midwife OB/GYN | `san_phu`]
 
 ---
