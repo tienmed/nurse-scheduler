@@ -23,8 +23,10 @@ import type {
 import {
   assertBlindingClean,
   buildEvidenceFirstSystemPrompt,
+  callIndependentExpertModel,
   callLocalTier1IndependentModel,
   createBlindSubjectCode,
+  createEmptyModelsUsed,
   extractJsonArraySafe,
   extractJsonObjectSafe,
   formatVnDateTime,
@@ -32,6 +34,7 @@ import {
   NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET,
   PHASE1_EXPERTS,
   PHASE2_RED_TEAM_EXPERT,
+  recordExpertModelUsage,
   runTwoPhaseIndependentPanel,
   sanitizeBlindedText,
 } from "@/lib/independent-expert-panel";
@@ -522,7 +525,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
 
   // Chiến thuật TỪNG CÂU MỘT (1 câu × 6 chuyên gia độc lập song song):
   // Tối đa hóa chất lượng thẩm định độc lập, loại bỏ trôi ngữ cảnh (lost-in-the-middle) và lỗi cắt cụt JSON mảng.
-  const modelsUsed = { qwen3: 0, gemma4: 0 };
+  const modelsUsed = createEmptyModelsUsed();
   let allBlindingClean = true;
   let allChunksPanelValid = true;
   let minRespondedAcrossChunks = 6;
@@ -573,7 +576,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
       expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number],
     ): Promise<{
       expert: (typeof INDEPENDENT_6_EXPERT_PANEL)[number];
-      modelUsed: "qwen3" | "gemma4";
+      modelUsed: IndependentExpertModel;
       score: 1 | 2 | 3 | 4;
       note: string;
       redTeamFlag: string;
@@ -599,14 +602,15 @@ Trường "evidence" BẮT BUỘC viết 100% bằng TIẾNG VIỆT đầy đủ
 Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm định đầy đủ 2-4 câu bằng tiếng Việt","score":1|2|3|4}. Không viết thêm lời dẫn.`;
 
       const sysPrompt = buildEvidenceFirstSystemPrompt(expert, formatInstruction);
-      const res = await callLocalTier1IndependentModel(
-        sysPrompt,
-        sharedAuditUser,
-        expert.preferredModel,
-        expert.temperature,
-        30000,
-        options?.transport,
-      );
+      const res = await callIndependentExpertModel({
+        expert,
+        stage: "question_audit",
+        systemPrompt: sysPrompt,
+        userPrompt: sharedAuditUser,
+        blindingVerified: blindingCheck.clean,
+        timeoutMs: 30000,
+        localTransport: options?.transport,
+      });
       if (!res) return null;
 
       let parsedItem: unknown = extractJsonObjectSafe(res.text);
@@ -687,7 +691,7 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
       (x): x is NonNullable<typeof x> => x !== null,
     );
     for (const item of validExperts) {
-      modelsUsed[item.modelUsed] += 1;
+      recordExpertModelUsage(modelsUsed, item.modelUsed);
     }
 
     const respondedCount = validExperts.length;
@@ -3199,7 +3203,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
   try {
     // Bảo toàn nguyên vẹn 100% nhận định của các chuyên gia đã đánh giá trước đó (không chấm lại)
     const opinionMap = new Map<string, IndividualExpertOpinion>();
-    const modelsUsed = { qwen3: 0, gemma4: 0 };
+    const modelsUsed = createEmptyModelsUsed();
 
     for (const prev of existingOpinions) {
       if (
@@ -3209,8 +3213,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
         prev.assessedBennerLevel <= 5
       ) {
         opinionMap.set(prev.expertId, prev);
-        if (prev.modelUsed === "qwen3") modelsUsed.qwen3 += 1;
-        else if (prev.modelUsed === "gemma4") modelsUsed.gemma4 += 1;
+        recordExpertModelUsage(modelsUsed, prev.modelUsed);
       }
     }
 
@@ -3226,13 +3229,14 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
         expert,
         `NHIỆM VỤ KHÂU 2 (ĐÁNH GIÁ NĂNG LỰC CÁ NHÂN MÙ ĐÔI — 6/6 ĐỘC LẬP BAN ĐẦU):${redTeamIndependentNote}\n${jsonRule}`,
       );
-      const res = await callLocalTier1IndependentModel(
-        sysPrompt,
-        evalUserPrompt,
-        expert.preferredModel,
-        expert.temperature,
+      const res = await callIndependentExpertModel({
+        expert,
+        stage: "individual_eval",
+        systemPrompt: sysPrompt,
+        userPrompt: evalUserPrompt,
+        blindingVerified: blindingCheck.clean,
         timeoutMs,
-      );
+      });
       if (!res) return null;
       const parsed = extractJsonObjectSafe(res.text);
       if (!parsed) return null;
@@ -3265,8 +3269,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
       for (const item of pass1Results) {
         if (item && !opinionMap.has(item.expertId)) {
           opinionMap.set(item.expertId, item);
-          if (item.modelUsed === "qwen3") modelsUsed.qwen3 += 1;
-          else if (item.modelUsed === "gemma4") modelsUsed.gemma4 += 1;
+          recordExpertModelUsage(modelsUsed, item.modelUsed);
         }
       }
     }
@@ -3282,8 +3285,7 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
       for (const item of pass2Results) {
         if (item && !opinionMap.has(item.expertId)) {
           opinionMap.set(item.expertId, item);
-          if (item.modelUsed === "qwen3") modelsUsed.qwen3 += 1;
-          else if (item.modelUsed === "gemma4") modelsUsed.gemma4 += 1;
+          recordExpertModelUsage(modelsUsed, item.modelUsed);
         }
       }
     }

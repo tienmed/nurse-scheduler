@@ -6,6 +6,18 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-23] Hội Đồng 6 Chuyên Gia Đa Họ Model ShopAIKey (4 Họ: Google + Anthropic + OpenAI + Local Qwen4) & Zero-PII Cloud Gate
+- **Ngày ghi nhận:** 2026-12-12
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Chạy 100% AI nội viện (`qwen4-35b-a3b` & `qwen2.5-7b`) dễ gặp tắc nghẽn/timeout khi thẩm định song song 6 chuyên gia và chỉ có 2 model cùng họ Qwen.
+- **Quy tắc bắt buộc:**
+  1. **Zero-PII Cloud Gate (`callIndependentExpertModel`):** Chỉ cho phép gọi ShopAIKey cho 2 khâu đã ẩn danh (`question_audit` và `individual_eval` với `blindingVerified === true`). Khóa cứng 100% AI nội viện (`pnt.badt.vn`) cho `orientation_consult`, `weekly_report_review`, khâu sinh/viết lại câu hỏi (tiết kiệm 50–60% output token), hoặc bất kỳ phiên nào `!blindingVerified`.
+  2. **Pin 4 họ model + Fallback 2 tầng (`src/lib/shopaikey-expert-gateway.ts`):** `#1` `gemini-3.5-flash` → `gpt-4.1-mini`; `#2` `claude-sonnet-4-6` → `claude-haiku-5-5`; `#3` `gpt-4.1-mini`/`o3-mini` → `gemini-3.5-flash`; `#4` giữ mỏ neo Local `qwen3` (0đ) → `gemini-3.1-flash-lite`; `#5` `claude-haiku-5-5` → `gemini-3.1-flash-lite`; `#6` Red-Team `o3-mini`/`claude-sonnet-4-6` → `gpt-4.1-mini`; Tầng 2 luôn rơi về AI nội viện `qwen3`/`gemma4`.
+  3. **Hybrid SSE Streaming & Reasoning Model Hygiene:** Trên Local (`!VERCEL`) gọi `127.0.0.1:8787` bắt buộc `stream: true` (SSE) để tránh `503 TTFT_TIMEOUT`; trên Vercel gọi thẳng `https://api.shopaikey.com/v1/chat/completions` (timeout `< 24s`); tự động lược bỏ `temperature` và dùng `max_completion_tokens` cho `o3-*`; Circuit Breaker 3 lỗi `402/429/5xx` trong 60s tự mở mạch 120s về Local.
+- **Phạm vi áp dụng:** [Competency Survey | 6-Expert Multi-Family Panel | `shopaikey-expert-gateway.ts`, `independent-expert-panel.ts`, `competency-ai.ts`, `expert-governance-report-panel.tsx`]
+
+---
+
 ### [P0-OPS-22] Hội Đồng 6/6 Chuyên Gia Độc Lập Ban Đầu Khi Hoàn Tất 100% Khảo Sát & Tổng Hợp Lý Do Bất Đồng
 - **Ngày ghi nhận:** 2026-12-12
 - **Bối cảnh & Nguyên nhân gốc rễ:**

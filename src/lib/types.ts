@@ -531,7 +531,7 @@ export interface IndividualExpertPanelReport {
   opinions: IndividualExpertOpinion[];
   disagreementSynthesis: ExpertDisagreementSynthesis | null;
   formattedManagerSummary: string;
-  modelsUsed: { qwen3: number; gemma4: number };
+  modelsUsed: ExpertModelsUsageCount;
   blindingVerified: boolean;
   evaluatedAt: string;
   evaluatedAtVn: string;
@@ -547,7 +547,24 @@ export interface WeeklyOwnerPositionGroupSummary {
   focusDomain: CompetencyDomainCode | null;
 }
 
-export type IndependentExpertModel = "qwen3" | "gemma4" | "none";
+export type ExpertModelsUsageCount = {
+  qwen3: number;
+  gemma4: number;
+  shopaikey?: number;
+  byModel?: Record<string, number>;
+};
+
+export type IndependentExpertModel =
+  | "qwen3"
+  | "gemma4"
+  | "none"
+  | "gemini-3.5-flash"
+  | "claude-sonnet-4-6"
+  | "gpt-4.1-mini"
+  | "o3-mini"
+  | "claude-haiku-5-5"
+  | "gemini-3.1-flash-lite"
+  | (string & {});
 
 export type ExpertPanelStage =
   | "question_audit"
@@ -584,7 +601,7 @@ export interface ExpertPanelActivityLogEntry {
   totalExperts: number;
   phase1Responded: number;
   phase2Responded: number;
-  modelsUsed: { qwen3: number; gemma4: number };
+  modelsUsed: ExpertModelsUsageCount;
   blindingVerified: boolean;
   cviScore?: number | null;
   consensusPercent?: number | null;
@@ -612,8 +629,11 @@ export interface PeriodicExpertGovernanceReport {
     modelDistribution: {
       qwen3: number;
       gemma4: number;
+      shopaikey?: number;
       qwen3Percent: number;
       gemma4Percent: number;
+      shopaikeyPercent?: number;
+      byModel?: Record<string, number>;
     };
     questionAuditStats: {
       totalEvaluated: number;
@@ -639,7 +659,8 @@ export interface PeriodicExpertGovernanceReport {
     role: string;
     isCore: boolean;
     phase: 1 | 2;
-    preferredModel: "qwen3" | "gemma4";
+    preferredModel: IndependentExpertModel;
+    shopaikeyModel?: string;
     temperature: number;
   }>;
   redTeamDissentLog: Array<{
@@ -694,7 +715,7 @@ export interface WeeklyReportExpertPanelReview {
   panelSummary: string;
   opinions: WeeklyReportExpertOpinion[];
   blindingVerified?: boolean;
-  modelsUsed?: { qwen3: number; gemma4: number };
+  modelsUsed?: ExpertModelsUsageCount;
   redTeamAudit?: RedTeamAuditResult;
   dissentNotes?: string[];
 }

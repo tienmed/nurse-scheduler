@@ -697,6 +697,15 @@ export function ExpertGovernanceReportPanel({
                     {summary.modelDistribution.gemma4} lượt ({summary.modelDistribution.gemma4Percent}%)
                   </span>
                 </div>
+                {(summary.modelDistribution.shopaikey || 0) > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    <span className="font-bold text-slate-800">ShopAIKey (Đa họ):</span>
+                    <span className="font-mono font-bold text-emerald-700">
+                      {summary.modelDistribution.shopaikey} lượt ({summary.modelDistribution.shopaikeyPercent || 0}%)
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200 flex">
                 <div
@@ -709,7 +718,29 @@ export function ExpertGovernanceReportPanel({
                   style={{ width: `${summary.modelDistribution.gemma4Percent}%` }}
                   title={`Gemma 4: ${summary.modelDistribution.gemma4Percent}%`}
                 />
+                {(summary.modelDistribution.shopaikeyPercent || 0) > 0 && (
+                  <div
+                    className="bg-emerald-500 h-full transition-all"
+                    style={{ width: `${summary.modelDistribution.shopaikeyPercent}%` }}
+                    title={`ShopAIKey: ${summary.modelDistribution.shopaikeyPercent}%`}
+                  />
+                )}
               </div>
+              {summary.modelDistribution.byModel &&
+                Object.keys(summary.modelDistribution.byModel).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {Object.entries(summary.modelDistribution.byModel)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([mName, mCount]) => (
+                        <span
+                          key={mName}
+                          className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-700"
+                        >
+                          {mName}: {mCount}
+                        </span>
+                      ))}
+                  </div>
+                )}
             </div>
 
             {/* Danh mục 6 Chuyên gia Độc lập Ngoại viện */}
@@ -745,12 +776,18 @@ export function ExpertGovernanceReportPanel({
                     <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
                       <span
                         className={`rounded-md px-2 py-0.5 font-mono font-semibold ${
-                          ex.preferredModel === "qwen3"
-                            ? "bg-teal-50 text-teal-800 border border-teal-200"
-                            : "bg-indigo-50 text-indigo-800 border border-indigo-200"
+                          ex.shopaikeyModel && ex.shopaikeyModel !== "local_qwen3"
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : ex.preferredModel === "qwen3"
+                              ? "bg-teal-50 text-teal-800 border border-teal-200"
+                              : "bg-indigo-50 text-indigo-800 border border-indigo-200"
                         }`}
                       >
-                        {ex.preferredModel === "qwen3" ? "Qwen3" : "Gemma 4"}
+                        {ex.shopaikeyModel && ex.shopaikeyModel !== "local_qwen3"
+                          ? ex.shopaikeyModel
+                          : ex.preferredModel === "qwen3"
+                            ? "Qwen3 (Local)"
+                            : "Gemma 4 (Local)"}
                       </span>
                       {ex.isCore && (
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
@@ -993,7 +1030,9 @@ export function ExpertGovernanceReportPanel({
                           </span>
                         </td>
                         <td className="py-2.5 px-2 text-center font-mono text-[11px] text-slate-600 whitespace-nowrap">
-                          Q:{sess.modelsUsed.qwen3} / G:{sess.modelsUsed.gemma4}
+                          {(sess.modelsUsed.shopaikey || 0) > 0
+                            ? `SK:${sess.modelsUsed.shopaikey} / Q:${sess.modelsUsed.qwen3} / G:${sess.modelsUsed.gemma4}`
+                            : `Q:${sess.modelsUsed.qwen3} / G:${sess.modelsUsed.gemma4}`}
                         </td>
                         <td className="py-2.5 px-2 text-center font-mono font-semibold text-slate-800 whitespace-nowrap">
                           {typeof sess.cviScore === "number" ? sess.cviScore.toFixed(2) : "—"}

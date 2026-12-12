@@ -1,10 +1,16 @@
 import type {
+  ExpertModelsUsageCount,
   ExpertPanelActivityLogEntry,
   ExpertPanelStage,
   IndependentExpertModel,
   PeriodicExpertGovernanceReport,
   RedTeamAuditResult,
 } from "@/lib/types";
+import {
+  callShopAIKeyExpertModels,
+  type ShopAIKeyExpertTransport,
+  type ShopAIKeyProviderKind,
+} from "@/lib/shopaikey-expert-gateway";
 
 /**
  * [QWEN3] Kiến trúc Hội đồng 6 Chuyên gia Độc lập Ngoại viện (Zero-Bias Blind Expert Panel)
@@ -35,6 +41,17 @@ export interface IndependentExpertProfile {
   isCore: boolean;
   phase: 1 | 2;
   preferredModel: "qwen3" | "gemma4";
+  /**
+   * Cấu hình model ShopAIKey chủ lực cho 2 khâu ĐÃ ẨN DANH (Zero-PII):
+   * - "local_qwen3": ưu tiên giữ mỏ neo AI nội viện Qwen4 (0đ) tạo đủ 4 họ model độc lập.
+   * - Tên model cụ thể: pin cứng theo chuyên gia trên ShopAIKey.
+   */
+  shopaikeyModelByStage: {
+    question_audit: string | "local_qwen3";
+    individual_eval: string | "local_qwen3";
+  };
+  /** Fallback Tầng 1 trên ShopAIKey khi model chủ lực lỗi/429 trước khi rơi về Local Tầng 2 */
+  shopaikeyFallbackModel: string;
   temperature: number;
   focus: string;
   personaDirective: string;
@@ -48,6 +65,11 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     isCore: true,
     phase: 1,
     preferredModel: "qwen3",
+    shopaikeyModelByStage: {
+      question_audit: "gemini-3.5-flash",
+      individual_eval: "gemini-3.5-flash",
+    },
+    shopaikeyFallbackModel: "gpt-4.1-mini",
     temperature: 0.2,
     focus:
       "Tính thực tế lâm sàng theo từng phân khu vật lý phòng khám ngoại trú, ranh giới nhiệm vụ điều dưỡng và tính khả thi trong ca làm việc.",
@@ -61,6 +83,11 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     isCore: true,
     phase: 1,
     preferredModel: "gemma4",
+    shopaikeyModelByStage: {
+      question_audit: "claude-sonnet-4-6",
+      individual_eval: "claude-sonnet-4-6",
+    },
+    shopaikeyFallbackModel: "claude-haiku-5-5",
     temperature: 0.15,
     focus:
       "Tuân thủ pháp lý y tế Việt Nam (TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, KH 2009/KH-BYT ngày 28/10/2026 & TT 07/2014/TT-BYT quy tắc ứng xử và văn hóa y tế, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
@@ -74,6 +101,11 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     isCore: true,
     phase: 1,
     preferredModel: "qwen3",
+    shopaikeyModelByStage: {
+      question_audit: "gpt-4.1-mini",
+      individual_eval: "o3-mini",
+    },
+    shopaikeyFallbackModel: "gemini-3.5-flash",
     temperature: 0.2,
     focus:
       "Chất lượng trắc nghiệm tình huống SJT/MCQ (không cueing, cân bằng độ dài, không nhị nguyên đúng/sai thô thiển), phân tầng 5 bậc Patricia Benner chuẩn học thuật và kỷ luật thống kê (không suy diễn quá cỡ mẫu).",
@@ -87,6 +119,11 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     isCore: false,
     phase: 1,
     preferredModel: "gemma4",
+    shopaikeyModelByStage: {
+      question_audit: "local_qwen3",
+      individual_eval: "local_qwen3",
+    },
+    shopaikeyFallbackModel: "gemini-3.1-flash-lite",
     temperature: 0.25,
     focus:
       "Tiêu chuẩn chất lượng cơ bản phòng khám (TT 46/2026/TT-BYT — 4 nhóm/25 tiêu chuẩn), 6 mục tiêu An toàn người bệnh quốc tế (IPSG/JCI), kiểm soát nhiễm khuẩn, xử trí phơi nhiễm, quản lý sự cố tự nguyện không đổ lỗi và nhận diện rủi ro tiềm ẩn sớm.",
@@ -100,6 +137,11 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     isCore: false,
     phase: 1,
     preferredModel: "qwen3",
+    shopaikeyModelByStage: {
+      question_audit: "claude-haiku-5-5",
+      individual_eval: "claude-haiku-5-5",
+    },
+    shopaikeyFallbackModel: "gemini-3.1-flash-lite",
     temperature: 0.35,
     focus:
       "An toàn tâm lý nhân viên y tế, bảo mật ẩn danh tuyệt đối trong tài liệu tập thể, chuẩn giao tiếp thấu cảm (HEART/AIDET/Teach-Back, TeamSTEPPS), chuẩn mực văn hóa y tế nhân văn theo Kế hoạch 2009/KH-BYT (28/10/2026) & TT 07/2014/TT-BYT, và tránh ngôn ngữ phán xét/áp đặt/khẩu hiệu giáo điều.",
@@ -113,6 +155,11 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     isCore: false,
     phase: 2,
     preferredModel: "gemma4",
+    shopaikeyModelByStage: {
+      question_audit: "o3-mini",
+      individual_eval: "claude-sonnet-4-6",
+    },
+    shopaikeyFallbackModel: "gpt-4.1-mini",
     temperature: 0.45,
     focus:
       "Kiểm toán ngược kết luận của 5 chuyên gia Pha 1 so với bằng chứng thô: phát hiện thiên kiến xác nhận (confirmation bias), đồng thuận giả (groupthink), halo effect, cueing, hoặc kết luận lạc quan vượt dữ liệu.",
@@ -208,6 +255,168 @@ export async function callLocalTier1IndependentModel(
     fallbackTimeoutMs: secondaryTimeoutMs,
     transport,
   });
+}
+
+export function createEmptyModelsUsed(): ExpertModelsUsageCount {
+  return { qwen3: 0, gemma4: 0, shopaikey: 0, byModel: {} };
+}
+
+export function recordExpertModelUsage(
+  modelsUsed: ExpertModelsUsageCount,
+  modelUsed: IndependentExpertModel | string | undefined,
+): void {
+  if (!modelUsed || modelUsed === "none") return;
+  if (modelUsed === "qwen3") {
+    modelsUsed.qwen3 += 1;
+  } else if (modelUsed === "gemma4") {
+    modelsUsed.gemma4 += 1;
+  } else {
+    modelsUsed.shopaikey = (modelsUsed.shopaikey || 0) + 1;
+  }
+  if (!modelsUsed.byModel) modelsUsed.byModel = {};
+  modelsUsed.byModel[modelUsed] = (modelsUsed.byModel[modelUsed] || 0) + 1;
+}
+
+export interface IndependentExpertCallResult {
+  text: string;
+  modelUsed: IndependentExpertModel;
+  provider: ShopAIKeyProviderKind | "local_tier1";
+}
+
+/**
+ * [QWEN3] Cổng gọi model đa họ cho Hội đồng 6 Chuyên gia với Zero-PII Cloud Gate & Fallback 2 tầng:
+ * - Nếu có localTransport giả lập (unit test) -> chạy thẳng localTransport để bảo toàn deterministic tests.
+ * - Khâu orientation_consult / weekly_report_review HOẶC !blindingVerified -> khóa cứng 100% AI nội viện (Local).
+ * - Khâu question_audit / individual_eval ĐÃ ẨN DANH (blindingVerified=true):
+ *   + Chuyên gia #4 (local_qwen3): ưu tiên Local qwen3 (0đ) tạo đủ 4 họ model -> fallback ShopAIKey -> fallback Local gemma4.
+ *   + 5 chuyên gia còn lại: Pin model chủ lực ShopAIKey -> fallback Tầng 1 ShopAIKey -> fallback Tầng 2 Local qwen3/gemma4.
+ */
+export async function callIndependentExpertModel(params: {
+  expert: IndependentExpertProfile;
+  stage: ExpertPanelStage;
+  systemPrompt: string;
+  userPrompt: string;
+  blindingVerified: boolean;
+  timeoutMs?: number;
+  maxTokens?: number;
+  localTransport?: LocalTier1AiTransport;
+  shopaikeyTransport?: ShopAIKeyExpertTransport;
+}): Promise<IndependentExpertCallResult | null> {
+  const {
+    expert,
+    stage,
+    systemPrompt,
+    userPrompt,
+    blindingVerified,
+    timeoutMs = 24000,
+    maxTokens = 1600,
+    localTransport,
+    shopaikeyTransport,
+  } = params;
+
+  const isCloudAllowedStage =
+    stage === "question_audit" || stage === "individual_eval";
+
+  // 1. Khi test truyền localTransport (không truyền shopaikeyTransport) hoặc không được phép ra Cloud -> 100% Local
+  if (
+    (localTransport && !shopaikeyTransport) ||
+    !isCloudAllowedStage ||
+    !blindingVerified
+  ) {
+    const localRes = await callLocalTier1IndependentModel(
+      systemPrompt,
+      userPrompt,
+      expert.preferredModel,
+      expert.temperature,
+      timeoutMs,
+      localTransport,
+    );
+    return localRes
+      ? { text: localRes.text, modelUsed: localRes.modelUsed, provider: "local_tier1" }
+      : null;
+  }
+
+  const primaryChoice = expert.shopaikeyModelByStage[stage];
+
+  // 2. Mỏ neo nội viện (#4 patient_safety_qa_auditor): ưu tiên Local qwen3 (0đ) -> ShopAIKey fallback -> Local gemma4
+  if (primaryChoice === "local_qwen3") {
+    const localQwen = await callLocalTier1Gateway({
+      systemPrompt,
+      userPrompt,
+      preferredModel: "qwen3",
+      fallbackModels: [],
+      temperature: expert.temperature,
+      maxTokens,
+      timeoutMs: Math.min(timeoutMs, Boolean(process.env.VERCEL) ? 18000 : 45000),
+      transport: localTransport,
+    });
+    if (localQwen) {
+      return { text: localQwen.text, modelUsed: localQwen.modelUsed, provider: "local_tier1" };
+    }
+
+    const cloudFallback = await callShopAIKeyExpertModels({
+      systemPrompt,
+      userPrompt,
+      models: [expert.shopaikeyFallbackModel],
+      temperature: expert.temperature,
+      maxTokens,
+      timeoutMs,
+      transport: shopaikeyTransport,
+    });
+    if (cloudFallback) {
+      return {
+        text: cloudFallback.text,
+        modelUsed: cloudFallback.modelUsed,
+        provider: cloudFallback.provider,
+      };
+    }
+
+    const localGemma = await callLocalTier1IndependentModel(
+      systemPrompt,
+      userPrompt,
+      "gemma4",
+      expert.temperature,
+      timeoutMs,
+      localTransport,
+    );
+    return localGemma
+      ? { text: localGemma.text, modelUsed: localGemma.modelUsed, provider: "local_tier1" }
+      : null;
+  }
+
+  // 3. 5 chuyên gia Pin model ShopAIKey -> Fallback Tầng 1 ShopAIKey -> Fallback Tầng 2 Local
+  const cloudRes = await callShopAIKeyExpertModels({
+    systemPrompt,
+    userPrompt,
+    models: [primaryChoice, expert.shopaikeyFallbackModel],
+    temperature: expert.temperature,
+    maxTokens,
+    timeoutMs,
+    transport: shopaikeyTransport,
+  });
+  if (cloudRes) {
+    return {
+      text: cloudRes.text,
+      modelUsed: cloudRes.modelUsed,
+      provider: cloudRes.provider,
+    };
+  }
+
+  const localFallback = await callLocalTier1IndependentModel(
+    systemPrompt,
+    userPrompt,
+    expert.preferredModel,
+    expert.temperature,
+    timeoutMs,
+    localTransport,
+  );
+  return localFallback
+    ? {
+        text: localFallback.text,
+        modelUsed: localFallback.modelUsed,
+        provider: "local_tier1",
+      }
+    : null;
 }
 
 /**
@@ -612,6 +821,8 @@ export function buildPeriodicExpertGovernanceReport(
   let sumTotalExperts = 0;
   let totalQwen3 = 0;
   let totalGemma4 = 0;
+  let totalShopAIKey = 0;
+  const totalByModel: Record<string, number> = {};
 
   let qEvaluated = 0;
   let qApproved = 0;
@@ -634,6 +845,14 @@ export function buildPeriodicExpertGovernanceReport(
     sumTotalExperts += entry.totalExperts || 6;
     totalQwen3 += entry.modelsUsed?.qwen3 || 0;
     totalGemma4 += entry.modelsUsed?.gemma4 || 0;
+    totalShopAIKey += entry.modelsUsed?.shopaikey || 0;
+    if (entry.modelsUsed?.byModel) {
+      for (const [mKey, mCount] of Object.entries(entry.modelsUsed.byModel)) {
+        if (typeof mCount === "number" && mCount > 0) {
+          totalByModel[mKey] = (totalByModel[mKey] || 0) + mCount;
+        }
+      }
+    }
 
     if (entry.stage === "question_audit") {
       qEvaluated += entry.questionsEvaluated || 0;
@@ -694,7 +913,7 @@ export function buildPeriodicExpertGovernanceReport(
   }
 
   const totalSessions = sortedLogs.length;
-  const totalModelCalls = totalQwen3 + totalGemma4;
+  const totalModelCalls = totalQwen3 + totalGemma4 + totalShopAIKey;
   const evaluatedSessions = cleanConsensusSessions + dissentOrFlaggedSessions;
 
   const weekSet = new Set<string>(options?.allAvailableWeeks || []);
@@ -725,6 +944,16 @@ export function buildPeriodicExpertGovernanceReport(
           totalModelCalls > 0 ? round1((totalQwen3 / totalModelCalls) * 100) : 0,
         gemma4Percent:
           totalModelCalls > 0 ? round1((totalGemma4 / totalModelCalls) * 100) : 0,
+        ...(totalShopAIKey > 0
+          ? {
+              shopaikey: totalShopAIKey,
+              shopaikeyPercent:
+                totalModelCalls > 0
+                  ? round1((totalShopAIKey / totalModelCalls) * 100)
+                  : 0,
+            }
+          : {}),
+        ...(Object.keys(totalByModel).length > 0 ? { byModel: totalByModel } : {}),
       },
       questionAuditStats: {
         totalEvaluated: qEvaluated,
@@ -758,6 +987,7 @@ export function buildPeriodicExpertGovernanceReport(
       isCore: e.isCore,
       phase: e.phase,
       preferredModel: e.preferredModel,
+      shopaikeyModel: e.shopaikeyModelByStage.question_audit,
       temperature: e.temperature,
     })),
     redTeamDissentLog: redTeamDissentLog.slice(0, 50),
