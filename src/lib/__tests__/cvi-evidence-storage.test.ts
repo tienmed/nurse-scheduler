@@ -183,7 +183,9 @@ describe("CVI Evidence Full Archive Storage & Export", () => {
     expect(html).toContain("1/1");
     expect(html).toContain(q.cviAudit!.rewrittenFromNotes!);
     expect(html).toContain(q.cviAudit!.expertScores[0].evidence);
-    expect(html).toContain(INDEPENDENT_6_EXPERT_PANEL[5].expertName);
+    expect(html).toContain(
+      INDEPENDENT_6_EXPERT_PANEL[5].expertName.replace(/'/g, "&#39;"),
+    );
 
     // Tuyệt đối không được rò rỉ họ tên, email hay mã staffId/surveyId gốc
     expect(html).not.toContain("Trần Văn An");

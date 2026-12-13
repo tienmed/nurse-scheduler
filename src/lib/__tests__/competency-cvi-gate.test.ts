@@ -1344,7 +1344,7 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     const translated = formatRedTeamFlagVietnamese(
       "Unbalanced length & technical cueing in Option 3/4",
     );
-    expect(translated).toContain("độ dài");
+    expect(translated.toLowerCase()).toContain("độ dài");
     expect(translated).toContain("thuật ngữ chuyên môn");
     expect(translated).toContain("Phương án 3 và 4");
     expect(translated).not.toContain("Option 3/4");
@@ -1352,7 +1352,7 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     const socialBias = formatRedTeamFlagVietnamese(
       "Social desirability bias in Option 5",
     );
-    expect(socialBias).toContain("thiên kiến mong muốn xã hội");
+    expect(socialBias.toLowerCase()).toContain("thiên kiến mong muốn xã hội");
     expect(socialBias).toContain("Phương án 5");
 
     const alreadyVn = "Phương án 4 hơi dài hơn nhẹ so với các phương án còn lại.";

@@ -128,7 +128,6 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     const expPositions: PositionType[] = [
       { id: "pos-noithankinh", name: "Nội thần kinh", area: "Tầng 1", quota: 1 },
       { id: "pos-tiepnhan", name: "Tiếp nhận", area: "Sảnh", quota: 2 },
-      { id: "pos-ksk", name: "Nhập liệu KSK", area: "KSK", quota: 1 },
       { id: "pos-khnv", name: "Hành chính KHNV", area: "KHNV", quota: 1 },
     ];
 
@@ -210,16 +209,24 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     expect(suggestions.some((s) => s.staff.id === "st-bs-tien")).toBe(false);
   });
 
-  it("tự động điều Thủy hỗ trợ Tiếp nhận khi Lyna nghỉ phép và giữ đúng 2 người/ca", () => {
-    const template: TemplateAssignmentType[] = [
-      { id: "t1", dayOfWeek: 2, shift: "morning", positionId: "pos-tiepnhan", staffId: "st-pa", slotIndex: 0 },
-      { id: "t2", dayOfWeek: 2, shift: "morning", positionId: "pos-tiepnhan", staffId: "st-lyna", slotIndex: 1 },
+  it("tự động điều Thủy hỗ trợ Tiếp nhận khi Ngọc Hạnh nghỉ phép (Phúc Anh đi làm) và giữ đúng 2 người/ca", () => {
+    const historyWithThuyTiepNhan: WeeklyAssignmentType[] = [
+      {
+        id: "hist-thuy-tn",
+        weekStart: "2026-11-09",
+        date: "2026-11-10",
+        shift: "morning",
+        positionId: "pos-tiepnhan",
+        staffId: "st-thuy",
+        source: "manual",
+        status: "published",
+      },
     ];
 
     const leaves: LeaveRecordType[] = [
       {
         id: "lv1",
-        staffId: "st-lyna",
+        staffId: "st-hanh",
         date: "2026-11-17",
         shift: "morning",
         reason: "phep",
@@ -228,10 +235,10 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     ];
 
     const generated = buildSmartWeeklyAssignments({
-      templateSchedule: template,
+      templateSchedule: [],
       positions,
       staff,
-      weeklySchedule: [],
+      weeklySchedule: historyWithThuyTiepNhan,
       weekStart: "2026-11-16",
       leaveRequests: leaves,
       scheduleRules: DEFAULT_SCHEDULE_RULES,
@@ -669,7 +676,7 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     expect(rendered.html).not.toContain("Phòng khám RHM (KTC)");
   });
 
-  it("cố định Ngọc Hạnh (Cấp cứu/ECG), Nga (CTCH/Nội 1), Vĩnh (Phụ-Sản/Ngoại/Nội 2) và xoay Tiếp nhận đều giữa Lyna, Phúc Anh, Thủy", () => {
+  it("cố định Thịnh (Cấp cứu/ECG), Nga (CTCH/Nội 1), Vĩnh (Phụ-Sản/Ngoại/Nội 2) và Phúc Anh + Ngọc Hạnh toàn thời gian Tiếp nhận", () => {
     const rotStaff: StaffMemberType[] = [
       ...staff,
       {
@@ -726,25 +733,24 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     const monNgoai = generated.find((g) => g.date === "2026-11-16" && g.shift === "morning" && g.positionId === "position-phong-kham-ngoai");
     const monNoi2 = generated.find((g) => g.date === "2026-11-16" && g.shift === "morning" && g.positionId === "position-phong-kham-noi-2");
 
-    expect(monCapCuu?.staffId).toBe("st-hanh");
-    expect(monEcg?.staffId).toBe("st-hanh");
+    expect(monCapCuu?.staffId).toBe("st-thinh");
+    expect(monEcg?.staffId).toBe("st-thinh");
     expect(monCtch?.staffId).toBe("st-nga");
     expect(monNoi1?.staffId).toBe("st-nga");
     expect(monPhuSan?.staffId).toBe("st-vinh");
     expect(monNgoai?.staffId).toBe("st-vinh");
     expect(monNoi2?.staffId).toBe("st-vinh");
 
-    // Tiếp nhận cả tuần (10 ca * 2 slot = 20 slot) xoay đều giữa PA, Lyna, Thủy
+    // Tiếp nhận cả tuần (10 ca * 2 slot = 20 slot) cố định toàn thời gian Phúc Anh + Ngọc Hạnh
     const tiepNhanRows = generated.filter((g) => g.positionId === "pos-tiepnhan");
     expect(tiepNhanRows).toHaveLength(20);
     const tnCounts = new Map<string, number>();
     for (const row of tiepNhanRows) {
-      expect(["st-pa", "st-lyna", "st-thuy"]).toContain(row.staffId);
+      expect(["st-pa", "st-hanh"]).toContain(row.staffId);
       tnCounts.set(row.staffId, (tnCounts.get(row.staffId) ?? 0) + 1);
     }
-    expect(tnCounts.get("st-pa")).toBeGreaterThanOrEqual(6);
-    expect(tnCounts.get("st-lyna")).toBeGreaterThanOrEqual(6);
-    expect(tnCounts.get("st-thuy")).toBeGreaterThanOrEqual(6);
+    expect(tnCounts.get("st-pa")).toBe(10);
+    expect(tnCounts.get("st-hanh")).toBe(10);
   });
 
   it("nhóm TTK -> Điệp/Thủy/Ái/Chuyền; Mắt -> Chuyền/Thủy/Ái; TMH -> Điệp/Ái/Thủy/Chuyền; Da liễu dự phòng Nhiên/Ái/Thủy", () => {
@@ -880,26 +886,12 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     expect(hoaSuggestion?.reasons.some((r) => r.includes("Phòng ít bệnh"))).toBe(true);
   });
 
-  it("tự động xếp Thịnh vào Nhập liệu KSK kể cả khi thiếu trong templateSchedule và bỏ qua ca Thịnh nghỉ phép", () => {
-    const kskStaff: StaffMemberType[] = [
-      ...staff,
-      {
-        id: "st-thinh",
-        name: "Nguyễn Phú Thịnh",
-        code: "DD10",
-        email: "thinh@pnt.edu.vn",
-        role: "viewer",
-        positionIds: ["position-o-sinh-hieu"],
-        active: true,
-        prefersOvertime: true,
-      },
-    ];
+  it("tự động xếp Thịnh vào Cấp cứu & ECG (không xếp vào Nhập liệu KSK) và bỏ qua ca Thịnh nghỉ phép", () => {
     const kskPositions: PositionType[] = [
+      { id: "position-phong-cap-cuu", name: "Phòng cấp cứu (P1.7)", area: "Tầng trệt", quota: 1 },
+      { id: "position-phong-o-ecg", name: "Phòng đo ECG (P1.8)", area: "Tầng trệt", quota: 1 },
       { id: "position-nhap-lieu-ksk", name: "Nhập liệu KSK", area: "Hành chính", quota: 1 },
       { id: "position-tiep-nhan", name: "Tiếp nhận", area: "Sảnh", quota: 2 },
-    ];
-    const tplWithoutKsk: TemplateAssignmentType[] = [
-      { id: "t-tn", dayOfWeek: 1, shift: "morning", positionId: "position-tiep-nhan", staffId: "st-lyna", slotIndex: 0 },
     ];
     const leaves: LeaveRecordType[] = [
       {
@@ -913,9 +905,9 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
     ];
 
     const generated = buildSmartWeeklyAssignments({
-      templateSchedule: tplWithoutKsk,
+      templateSchedule: [],
       positions: kskPositions,
-      staff: kskStaff,
+      staff,
       weeklySchedule: [],
       weekStart: "2026-11-16",
       leaveRequests: leaves,
@@ -925,10 +917,15 @@ describe("Smart Weekly Schedule, Confirm Token & Email HTML", () => {
       initialStatus: "draft",
     });
 
-    const monKsk = generated.filter((g) => g.date === "2026-11-16" && g.positionId === "position-nhap-lieu-ksk");
-    const tueKsk = generated.filter((g) => g.date === "2026-11-17" && g.positionId === "position-nhap-lieu-ksk");
-    expect(monKsk).toHaveLength(0);
-    expect(tueKsk).toHaveLength(2);
-    expect(tueKsk.every((g) => g.staffId === "st-thinh")).toBe(true);
+    const monThinh = generated.filter((g) => g.date === "2026-11-16" && g.staffId === "st-thinh");
+    const tueCapCuu = generated.filter((g) => g.date === "2026-11-17" && g.positionId === "position-phong-cap-cuu");
+    const tueEcg = generated.filter((g) => g.date === "2026-11-17" && g.positionId === "position-phong-o-ecg");
+    const thinhKsk = generated.filter((g) => g.positionId === "position-nhap-lieu-ksk" && g.staffId === "st-thinh");
+    expect(monThinh).toHaveLength(0);
+    expect(tueCapCuu).toHaveLength(2);
+    expect(tueCapCuu.every((g) => g.staffId === "st-thinh")).toBe(true);
+    expect(tueEcg).toHaveLength(2);
+    expect(tueEcg.every((g) => g.staffId === "st-thinh")).toBe(true);
+    expect(thinhKsk).toHaveLength(0);
   });
 });

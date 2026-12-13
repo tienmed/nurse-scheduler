@@ -369,15 +369,15 @@ describe("Bỏ lịch trực nền — Bản nháp tham khảo & Fallback gợi 
   });
 
   it("generateLeaveSubstitutionPlan fallback sang lịch tuần gần nhất cùng thứ/ca khi tuần hiện tại chưa sinh lịch", () => {
-    const han = STAFF.find((s) => s.id === "staff-han")!;
+    const bichThao = STAFF.find((s) => s.id === "staff-bich-thao")!;
     const prevWeekOnly: WeeklyAssignment[] = [
       {
-        id: "w-prev-han",
+        id: "w-prev-thao",
         weekStart: "2026-12-07",
         date: "2026-12-07", // Thứ Hai tuần trước
         shift: "morning",
         positionId: "position-phong-sieu-am",
-        staffId: han.id,
+        staffId: bichThao.id,
         slotIndex: 0,
         source: "manual",
         status: "published",
@@ -386,7 +386,7 @@ describe("Bỏ lịch trực nền — Bản nháp tham khảo & Fallback gợi 
 
     const plan = generateLeaveSubstitutionPlan({
       slots: [{ date: "2026-12-14", shift: "morning" }], // Thứ Hai tuần hiện tại chưa có lịch
-      targetStaff: han,
+      targetStaff: bichThao,
       staff: STAFF,
       positions: POSITIONS,
       weeklySchedule: prevWeekOnly,
@@ -398,6 +398,6 @@ describe("Bỏ lịch trực nền — Bản nháp tham khảo & Fallback gợi 
     expect(plan.items.length).toBe(1);
     expect(plan.items[0].positionId).toBe("position-phong-sieu-am");
     expect(plan.items[0].candidates.length).toBeGreaterThan(0);
-    expect(plan.items[0].candidates.every((c) => c.staffId !== han.id)).toBe(true);
+    expect(plan.items[0].candidates.every((c) => c.staffId !== bichThao.id)).toBe(true);
   });
 });

@@ -11,7 +11,6 @@ import type {
   StaffMember,
   Position,
   WeeklyAssignment,
-  TemplateAssignment,
   LeaveRecord,
 } from "@/lib/types";
 
@@ -254,26 +253,28 @@ describe("[QWEN3] Intra-Week Leave Substitution Plan (substitution-logic.ts)", (
       expect(item.candidates[0].reasons.some((r) => r.includes("Siêu âm"))).toBe(true);
     });
 
-    it("Tự động fallback sang template_schedule nếu weekly_schedule chưa được gán", () => {
-      // Giả lập lịch nền: Thứ 2 (dayOfWeek=1), Mỹ Nhiên trực Da liễu
-      const templateSchedule: TemplateAssignment[] = [
+    it("Tự động fallback sang lịch tuần gần nhất cùng thứ/ca nếu tuần hiện tại chưa có lịch", () => {
+      // Giả lập lịch tuần trước (Thứ 2, 2026-11-09): Mỹ Nhiên trực Da liễu
+      const prevWeekSchedule: WeeklyAssignment[] = [
         {
-          id: "t1",
-          dayOfWeek: 1, // Thứ 2
+          id: "w-prev-1",
+          weekStart: "2026-11-09",
+          date: "2026-11-09", // Thứ 2 tuần trước
           shift: "morning",
           positionId: "pos-dalieu",
           staffId: "st-nhien",
+          source: "manual",
+          status: "published",
         },
       ];
 
-      // Mỹ Nhiên xin nghỉ Thứ 2 sáng
+      // Mỹ Nhiên xin nghỉ Thứ 2 sáng tuần hiện tại (2026-11-16 chưa sinh lịch)
       const plan = generateLeaveSubstitutionPlan({
         slots: [{ date: monDate, shift: "morning" }],
         targetStaff: mockStaff[4], // Mỹ Nhiên
         staff: mockStaff,
         positions: mockPositions,
-        weeklySchedule: [],
-        templateSchedule,
+        weeklySchedule: prevWeekSchedule,
         leaveRequests: [],
         referenceDate: refDate,
       });
