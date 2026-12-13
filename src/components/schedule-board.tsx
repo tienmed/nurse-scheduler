@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, CalendarClock, Clock, NotebookPen, Search, X, Edit2, Copy } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { Pill } from "@/components/pill";
-import { saveSingleTemplateAssignmentAction, saveWeeklyAssignmentAction } from "@/app/actions";
+import { saveWeeklyAssignmentAction } from "@/app/actions";
 import { ASSIGNMENT_STATUS_LABELS, LEAVE_REASON_LABELS } from "@/lib/constants";
 import { formatDate, isPastShift } from "@/lib/date";
 import { getStatusTone, isOvertimeSlot } from "@/lib/schedule";
@@ -168,11 +168,7 @@ export function ScheduleBoard({
       }
       setPendingClearKey(key);
       try {
-        if (mode === "template") {
-          await saveSingleTemplateAssignmentAction(formData);
-        } else {
-          await saveWeeklyAssignmentAction(formData);
-        }
+        await saveWeeklyAssignmentAction(formData);
       } finally {
         setPendingClearKey(null);
       }

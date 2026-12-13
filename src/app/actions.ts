@@ -12,9 +12,6 @@ import {
   upsertPositionRule,
   upsertManyPositionRules,
   upsertStaff,
-  upsertTemplateAssignment,
-  upsertManyTemplateAssignments,
-  applyPrioritizedStaffToTemplate,
   upsertWeeklyAssignment,
   getAppData,
   writeAppDataKeysToSheets,
@@ -186,94 +183,6 @@ export async function saveScheduleRuleAction(formData: FormData) {
     redirectWithState(returnTo, {
       error: error instanceof Error ? error.message : "Không thể lưu quy tắc ca làm.",
     });
-  }
-}
-
-export async function saveTemplateAssignmentAction(formData: FormData) {
-  const returnTo = getValue(formData, "returnTo") || "/template";
-
-  try {
-    await assertEditor();
-
-    const dayOfWeeks = formData.getAll("dayOfWeek").map((v) => Number(v));
-    const shifts = formData.getAll("shift") as ("morning" | "afternoon")[];
-    const positionIds = formData.getAll("positionId").map((v) => String(v));
-    const staffId = getValue(formData, "staffId");
-    const note = getValue(formData, "note");
-
-    if (!dayOfWeeks.length || !shifts.length || !positionIds.length) {
-      throw new Error("Vui lòng chọn ít nhất 1 ngày, 1 ca và 1 vị trí.");
-    }
-
-    const assignmentsPayload = [];
-    for (const dayOfWeek of dayOfWeeks) {
-      for (const shift of shifts) {
-        for (const positionId of positionIds) {
-          assignmentsPayload.push({
-            dayOfWeek,
-            shift,
-            positionId,
-            staffId,
-            note,
-          });
-        }
-      }
-    }
-
-    const totalSlots = dayOfWeeks.length * shifts.length;
-
-    await upsertManyTemplateAssignments(assignmentsPayload);
-    revalidateWorkspace();
-    redirectWithState(returnTo, { message: `Đã cập nhật ${totalSlots} ca × ${positionIds.length} vị trí vào lịch nền.` });
-  } catch (error: any) {
-    if (isRedirectError(error)) {
-      throw error;
-    }
-    redirectWithState(returnTo, {
-      error: error instanceof Error ? error.message : "Không thể lưu lịch nền.",
-    });
-  }
-}
-
-export async function saveSingleTemplateAssignmentAction(formData: FormData) {
-  const returnTo = getValue(formData, "returnTo") || "/template";
-  try {
-    await assertEditor();
-    const dayOfWeek = Number(getValue(formData, "dayOfWeek"));
-    const shift = getValue(formData, "shift") as "morning" | "afternoon";
-    const positionId = getValue(formData, "positionId");
-    const staffId = getValue(formData, "staffId");
-    const slotIndex = Number(getValue(formData, "slotIndex")) || 0;
-
-    if (process.env.NODE_ENV === "development") {
-      console.log(`🚀 [Action] saveSingleTemplateAssignmentAction: staffId="${staffId}", posId="${positionId}", day=${dayOfWeek}, shift=${shift}, slot=${slotIndex}`);
-    }
-
-    await upsertTemplateAssignment({
-      dayOfWeek,
-      shift,
-      positionId,
-      staffId,
-      slotIndex,
-    });
-    revalidateWorkspace();
-    redirectWithState(returnTo, { message: "Đã cập nhật nhân sự trên lịch nền." });
-  } catch (error: any) {
-    if (isRedirectError(error)) throw error;
-    redirectWithState(returnTo, { error: error instanceof Error ? error.message : "Lỗi lưu lịch nền." });
-  }
-}
-
-export async function applyPrioritizedStaffToTemplateAction(formData: FormData) {
-  const returnTo = getValue(formData, "returnTo") || "/template";
-  try {
-    await assertEditor();
-    const assignments = await applyPrioritizedStaffToTemplate();
-    revalidateWorkspace();
-    redirectWithState(returnTo, { message: `Đã áp dụng thành công ${assignments.length} vị trí phân công mặc định từ thiết lập.` });
-  } catch (error: any) {
-    if (isRedirectError(error)) throw error;
-    redirectWithState(returnTo, { error: error instanceof Error ? error.message : "Lỗi áp dụng nhân sự mặc định." });
   }
 }
 
