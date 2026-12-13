@@ -659,6 +659,16 @@ export function evaluatePositionFitStatuses(params: {
   });
 }
 
+export type PositionFocusStage = "exploration" | "emerging_focus" | "deep_focus";
+
+export interface FocusStageSummary {
+  stage: PositionFocusStage;
+  label: string;
+  targetFocusSharePercent: number;
+  completedWeeks: number;
+  focusPositionNames: string[];
+}
+
 export interface DynamicPositionQuestionAllocation {
   positionId: string;
   positionName: string;
@@ -666,26 +676,83 @@ export interface DynamicPositionQuestionAllocation {
   color: PositionFitColor;
   isLongTermTarget: boolean;
   isAutoSuggested: boolean;
+  isFocusSuitable?: boolean;
   focusDepth: "deep_sustainability" | "exploratory_verify" | "red_recheck" | "balanced";
 }
 
 /**
- * [QWEN3] Phân bổ 100% câu hỏi tuần xoay quanh các vị trí đã chọn cho từng cá nhân,
- * tự động focus dần theo thời gian dựa trên trạng thái màu (Xanh/Cam/Đỏ/Tím):
- * - Nếu chưa chọn vị trí nào -> trả [] (caller fallback về vị trí chính hiện tại).
- * - Vị trí Xanh & Mục tiêu lâu dài được tăng dần tỉ trọng và độ sâu (`deep_sustainability`).
- * - Vị trí Tím (mới gợi ý tự động thêm) được cấp tối thiểu 3 câu để kiểm chứng nhanh (`exploratory_verify`).
- * - Vị trí Đỏ (Chủ dự án vẫn giữ chọn) được khóa ở mức gọn 2-3 câu/kỳ để tiếp tục theo dõi (`red_recheck`).
+ * [QWEN3] Xác định giai đoạn focus lũy tiến theo số tuần khảo sát đã tích lũy:
+ * - Tuần 1–2 (`completedWeeks < 2`) hoặc chưa lộ vị trí phù hợp: Thăm dò đa vị trí cân bằng.
+ * - Tuần 3–4 (`completedWeeks 2..3`) khi đã có vị trí phù hợp (Xanh / Mục tiêu lâu dài / Tổ Thẩm định gợi ý): Focus ~65–70%.
+ * - Tuần 5+ (`completedWeeks >= 4`) khi đã có vị trí phù hợp: Focus sâu ~75–85% (ưu tiên deep_sustainability).
+ */
+export function resolveProgressiveFocusStage(params: {
+  completedSurveyWeeks?: number;
+  fitStatuses?: PositionFitStatus[];
+  focusPositionNames: string[];
+}): FocusStageSummary {
+  const maxFitRounds = (params.fitStatuses || []).reduce(
+    (max, st) => Math.max(max, st.surveyRounds || 0),
+    0,
+  );
+  const completedWeeks = Math.max(params.completedSurveyWeeks ?? 0, maxFitRounds);
+  const hasFocusTargets = params.focusPositionNames.length > 0;
+
+  if (completedWeeks >= 4 && hasFocusTargets) {
+    return {
+      stage: "deep_focus",
+      label: `Focus sâu nhóm phù hợp (~75–85% • sau ${completedWeeks} kỳ)`,
+      targetFocusSharePercent: 80,
+      completedWeeks,
+      focusPositionNames: params.focusPositionNames,
+    };
+  }
+  if (completedWeeks >= 2 && hasFocusTargets) {
+    return {
+      stage: "emerging_focus",
+      label: `Đang focus nhóm phù hợp (~65–70% • sau ${completedWeeks} kỳ)`,
+      targetFocusSharePercent: 68,
+      completedWeeks,
+      focusPositionNames: params.focusPositionNames,
+    };
+  }
+  return {
+    stage: "exploration",
+    label:
+      completedWeeks > 0
+        ? `Thăm dò đa vị trí (${completedWeeks} kỳ • chờ lộ vị trí phù hợp)`
+        : "Thăm dò đa vị trí (Tuần 1–2)",
+    targetFocusSharePercent: 0,
+    completedWeeks,
+    focusPositionNames: params.focusPositionNames,
+  };
+}
+
+/**
+ * [QWEN3] Phân bổ 100% câu hỏi tuần xoay quanh tập đa vị trí khảo sát của từng cá nhân,
+ * tự động focus lũy tiến theo số tuần đã khảo sát (không chốt cứng vị trí chính):
+ * - Tuần 1–2 (hoặc chưa lộ vị trí phù hợp): phân bổ cân bằng để thăm dò đa vị trí.
+ * - Tuần 3–4 (khi đã lộ vị trí Xanh / Mục tiêu lâu dài / Tổ Thẩm định gợi ý phù hợp): dồn ~65–70% vào nhóm phù hợp.
+ * - Tuần 5+: dồn sâu ~75–85% câu hỏi (`deep_sustainability`) vào nhóm phù hợp; vị trí Cam/Đỏ còn giữ chỉ còn 1–2 câu theo dõi gọn.
  */
 export function computeDynamicPositionQuestionPlan(params: {
   selectedTargets: CrossTrainingTargetItem[];
   sustainabilityIds: Set<string>;
   autoSuggestedIds: Set<string>;
   fitStatuses?: PositionFitStatus[];
+  recommendedPositionIds?: Set<string>;
+  completedSurveyWeeks?: number;
   totalQuestions: number;
 }): DynamicPositionQuestionAllocation[] {
-  const { selectedTargets, sustainabilityIds, autoSuggestedIds, fitStatuses = [], totalQuestions } =
-    params;
+  const {
+    selectedTargets,
+    sustainabilityIds,
+    autoSuggestedIds,
+    fitStatuses = [],
+    recommendedPositionIds,
+    completedSurveyWeeks,
+    totalQuestions,
+  } = params;
   if (selectedTargets.length === 0 || totalQuestions <= 0) return [];
 
   const statusMap = new Map<string, PositionFitStatus>();
@@ -697,7 +764,10 @@ export function computeDynamicPositionQuestionPlan(params: {
     const st = statusMap.get(t.positionId);
     const isLongTermTarget = sustainabilityIds.has(t.positionId);
     const isAutoSuggested = autoSuggestedIds.has(t.positionId);
+    const isRecommended = Boolean(recommendedPositionIds?.has(t.positionId));
     const color: PositionFitColor = st?.color || (isAutoSuggested ? "purple" : "neutral");
+    const isFocusSuitable =
+      color !== "red" && (color === "green" || isLongTermTarget || isRecommended);
 
     let weight = 1.6;
     let focusDepth: DynamicPositionQuestionAllocation["focusDepth"] = "balanced";
@@ -708,8 +778,8 @@ export function computeDynamicPositionQuestionPlan(params: {
     } else if (isLongTermTarget && color === "green") {
       weight = 3.2;
       focusDepth = "deep_sustainability";
-    } else if (color === "green") {
-      weight = 2.4;
+    } else if (color === "green" || (isRecommended && color !== "orange")) {
+      weight = 2.6;
       focusDepth = "deep_sustainability";
     } else if (isLongTermTarget) {
       weight = 2.3;
@@ -718,7 +788,7 @@ export function computeDynamicPositionQuestionPlan(params: {
       weight = 1.9;
       focusDepth = "exploratory_verify";
     } else if (color === "orange") {
-      weight = 1.7;
+      weight = 1.5;
       focusDepth = "balanced";
     }
 
@@ -728,6 +798,7 @@ export function computeDynamicPositionQuestionPlan(params: {
       color,
       isLongTermTarget,
       isAutoSuggested,
+      isFocusSuitable,
       focusDepth,
       weight,
       questionCount: 0,
@@ -744,12 +815,108 @@ export function computeDynamicPositionQuestionPlan(params: {
         color: items[0].color,
         isLongTermTarget: items[0].isLongTermTarget,
         isAutoSuggested: items[0].isAutoSuggested,
+        isFocusSuitable: items[0].isFocusSuitable,
         focusDepth: items[0].focusDepth,
       },
     ];
   }
 
-  // 2. Cấp trước định mức gọn cho các vị trí Đỏ (2-3 câu/vị trí nếu còn vị trí khác)
+  const focusItems = items.filter((i) => i.isFocusSuitable);
+  const nonFocusItems = items.filter((i) => !i.isFocusSuitable);
+  const focusStage = resolveProgressiveFocusStage({
+    completedSurveyWeeks,
+    fitStatuses,
+    focusPositionNames: focusItems.map((i) => i.positionName),
+  });
+
+  // 2. Chế độ Focus lũy tiến (Tuần 3–4: ~68%, Tuần 5+: ~80%) khi có đồng thời nhóm phù hợp & nhóm theo dõi/thăm dò
+  if (
+    (focusStage.stage === "emerging_focus" || focusStage.stage === "deep_focus") &&
+    focusItems.length > 0 &&
+    nonFocusItems.length > 0
+  ) {
+    const nonFocusCapPerItem = focusStage.stage === "deep_focus" ? 2 : 3;
+    const minNonFocusTotal = nonFocusItems.length;
+    const desiredFocusBudget = Math.round(
+      (totalQuestions * focusStage.targetFocusSharePercent) / 100,
+    );
+    const maxNonFocusBudget = Math.min(
+      nonFocusItems.length * nonFocusCapPerItem,
+      Math.max(minNonFocusTotal, totalQuestions - desiredFocusBudget),
+    );
+    const nonFocusBudget = Math.min(
+      maxNonFocusBudget,
+      Math.max(minNonFocusTotal, totalQuestions - desiredFocusBudget),
+    );
+    const focusBudget = Math.max(focusItems.length, totalQuestions - nonFocusBudget);
+
+    const allocateGroup = (group: typeof items, budget: number, maxCapPerItem?: number) => {
+      if (group.length === 0 || budget <= 0) return;
+      const sumW = group.reduce((acc, i) => acc + i.weight, 0) || 1;
+      for (const item of group) {
+        const raw = Math.floor((budget * item.weight) / sumW);
+        const capped = maxCapPerItem ? Math.min(maxCapPerItem, raw) : raw;
+        item.questionCount = Math.max(1, capped);
+      }
+      let sum = group.reduce((acc, i) => acc + i.questionCount, 0);
+      const addOrder = [...group].sort((a, b) => b.weight - a.weight);
+      let idx = 0;
+      while (sum < budget && idx < budget * 4) {
+        const cand = addOrder[idx % addOrder.length];
+        if (!maxCapPerItem || cand.questionCount < maxCapPerItem) {
+          cand.questionCount += 1;
+          sum += 1;
+        }
+        idx += 1;
+      }
+      const trimOrder = [...group].sort((a, b) => a.weight - b.weight);
+      idx = 0;
+      while (sum > budget && idx < budget * 4) {
+        const cand = trimOrder[idx % trimOrder.length];
+        if (cand.questionCount > 1) {
+          cand.questionCount -= 1;
+          sum -= 1;
+        }
+        idx += 1;
+      }
+    };
+
+    allocateGroup(focusItems, focusBudget);
+    allocateGroup(nonFocusItems, totalQuestions - focusItems.reduce((a, b) => a + b.questionCount, 0), nonFocusCapPerItem);
+
+    // Đảm bảo tổng cuối cùng khớp chính xác totalQuestions
+    let grandSum = items.reduce((acc, i) => acc + i.questionCount, 0);
+    const focusAddOrder = [...focusItems].sort((a, b) => b.weight - a.weight);
+    let guard = 0;
+    while (grandSum < totalQuestions && focusAddOrder.length > 0 && guard < totalQuestions * 2) {
+      focusAddOrder[guard % focusAddOrder.length].questionCount += 1;
+      grandSum += 1;
+      guard += 1;
+    }
+    const allTrimOrder = [...nonFocusItems, ...focusItems].sort((a, b) => a.weight - b.weight);
+    guard = 0;
+    while (grandSum > totalQuestions && allTrimOrder.length > 0 && guard < totalQuestions * 2) {
+      const cand = allTrimOrder[guard % allTrimOrder.length];
+      if (cand.questionCount > 1) {
+        cand.questionCount -= 1;
+        grandSum -= 1;
+      }
+      guard += 1;
+    }
+
+    return items.map((i) => ({
+      positionId: i.positionId,
+      positionName: i.positionName,
+      questionCount: i.questionCount,
+      color: i.color,
+      isLongTermTarget: i.isLongTermTarget,
+      isAutoSuggested: i.isAutoSuggested,
+      isFocusSuitable: i.isFocusSuitable,
+      focusDepth: i.focusDepth,
+    }));
+  }
+
+  // 3. Giai đoạn thăm dò (Tuần 1–2) hoặc toàn bộ cùng 1 nhóm: phân bổ cân bằng theo trọng số
   let remaining = totalQuestions;
   const nonRedItems = items.filter((i) => i.color !== "red");
   const redItems = items.filter((i) => i.color === "red");
@@ -766,7 +933,6 @@ export function computeDynamicPositionQuestionPlan(params: {
   const activePool = nonRedItems.length > 0 ? nonRedItems : items;
   const totalWeight = activePool.reduce((acc, item) => acc + item.weight, 0) || 1;
 
-  // 3. Phân bổ theo trọng số cho phần còn lại
   for (const item of activePool) {
     const raw = Math.floor((remaining * item.weight) / totalWeight);
     const minFloor =
@@ -774,7 +940,6 @@ export function computeDynamicPositionQuestionPlan(params: {
     item.questionCount = Math.max(minFloor, raw);
   }
 
-  // 4. Cân bằng chuẩn tổng == totalQuestions
   let currentSum = items.reduce((acc, i) => acc + i.questionCount, 0);
   const priorityOrder = [...activePool].sort((a, b) => b.weight - a.weight);
   let cursor = 0;
@@ -802,6 +967,7 @@ export function computeDynamicPositionQuestionPlan(params: {
     color: i.color,
     isLongTermTarget: i.isLongTermTarget,
     isAutoSuggested: i.isAutoSuggested,
+    isFocusSuitable: i.isFocusSuitable,
     focusDepth: i.focusDepth,
   }));
 }

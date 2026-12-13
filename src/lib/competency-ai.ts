@@ -1976,14 +1976,15 @@ export async function generatePersonalizedSurveyQuestions(
       ? profile.dynamicPositionPlan
       : [];
 
+  const strictSelectedNames = strictDynamicPlan.map((p) => p.positionName).join(", ");
   const strictSelectedBlock =
     strictDynamicPlan.length > 0
-      ? `\n- QUY TẮC BẮT BUỘC — 100% CÂU HỎI XOAY QUANH CÁC VỊ TRÍ ĐÃ CHỌN (KHÔNG sinh câu hỏi cho vị trí chính "${profile.primaryPositionName}" nếu vị trí đó KHÔNG nằm trong danh sách dưới đây):\n${strictDynamicPlan
+      ? `\n- QUY TẮC BẮT BUỘC — 100% CÂU HỎI XOAY QUANH TẬP ĐA VỊ TRÍ KHẢO SÁT (không chốt cứng một vị trí chính cố định; CHỈ sinh câu hỏi trong danh sách vị trí dưới đây):\n${strictDynamicPlan
           .map((p) => {
             const batchShare = Math.max(1, Math.round((p.questionCount / 24) * 8));
             const depthNote =
               p.focusDepth === "deep_sustainability"
-                ? "tập trung chiều sâu chuyên môn bền vững, xử lý phức tạp & chuẩn hóa PDCA"
+                ? "nhóm vị trí phù hợp / mục tiêu lâu dài — tập trung chiều sâu chuyên môn bền vững, xử lý phức tạp & chuẩn hóa PDCA"
                 : p.focusDepth === "exploratory_verify"
                   ? "vị trí gợi ý mới (màu Tím) — tình huống kiểm chứng tố chất thích ứng thực tế"
                   : p.focusDepth === "red_recheck"
@@ -1991,7 +1992,7 @@ export async function generatePersonalizedSurveyQuestions(
                     : "tình huống thực chiến đánh giá tính thích ứng";
             return `  + "${p.positionName}" (${p.isLongTermTarget ? "Mục tiêu lâu dài, " : ""}khoảng ${batchShare}/8 câu trong batch này): ${depthNote}.`;
           })
-          .join("\n")}\n  -> Mọi phần tử JSON trả về BẮT BUỘC gán đúng "positionName" là một trong các vị trí đã chọn nêu trên.`
+          .join("\n")}\n  -> Mọi phần tử JSON trả về BẮT BUỘC gán đúng "positionName" là một trong các vị trí nêu trên.`
       : "";
 
   const adaptabilityBlock =
@@ -2007,15 +2008,20 @@ export async function generatePersonalizedSurveyQuestions(
           .join(", ")} -> BẮT BUỘC phân bổ khoảng ${maxSustainability} tình huống thực chiến có chiều sâu (làm chủ chuyên môn phức tạp, duy trì ổn định dưới áp lực kéo dài/chống kiệt sức, chủ động chuẩn hóa quy trình/cải tiến PDCA, kèm cặp đồng nghiệp mới và gắn bó dài hạn) để đánh giá KHẢ NĂNG BỀN VỮNG với các vị trí này trong tương lai.`
       : "";
   const crossTrainBlock = `${strictSelectedBlock}${adaptabilityBlock}${sustainabilityBlock}`;
+  const focusScopeLabel =
+    strictDynamicPlan.length > 0 ? strictSelectedNames : profile.primaryPositionName;
   const cskhFocusBlock =
     !isExternalNonInternal && profile.cskhFocus
-      ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
+      ? `\n- MẢNG TRỌNG TÂM MỚI: CHĂM SÓC KHÁCH HÀNG (CSKH TRƯỚC & TRONG KHÁM DO ĐIỀU DƯỠNG THỰC HIỆN) -> BẮT BUỘC lồng ghép ít nhất 2 tình huống thực chiến về đón tiếp chủ động, nhận diện khách cần ưu tiên/lo âu, điều phối giảm thời gian chờ và cập nhật thông tin minh bạch (phù hợp đúng ranh giới các vị trí "${focusScopeLabel}").`
       : "";
   const bhytFocusBlock =
     !isExternalNonInternal && profile.bhytFocus
-      ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT theo góc nhìn chuyên môn (QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới vị trí "${profile.primaryPositionName}").`
+      ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT theo góc nhìn chuyên môn (QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới các vị trí "${focusScopeLabel}").`
       : "";
-  const currentLevelBlock = `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ TẠI VỊ TRÍ CHÍNH: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`;
+  const currentLevelBlock =
+    strictDynamicPlan.length > 0
+      ? `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`
+      : `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ TẠI VỊ TRÍ CHÍNH: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`;
   const projectDirectionBlock = projectDirection
     ? `\n- ĐỊNH HƯỚNG PHÁT TRIỂN TỪ CHỦ DỰ ÁN (BẮT BUỘC BÁM SÁT ĐỂ ĐẠT MỤC TIÊU CUỐI DỰ ÁN):\n  + Mục tiêu cuối dự án: ${projectDirection.endGoal}\n  + Trọng tâm giai đoạn hiện tại: ${projectDirection.phaseFocus}`
     : "";
@@ -2050,8 +2056,12 @@ export async function generatePersonalizedSurveyQuestions(
 - Chuyên môn chính: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
 - Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${antiRepeatBlock}`
-      : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
-- Vị trí chính (bám sát thực tế gần đây): ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
+      : strictDynamicPlan.length > 0
+        ? `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng theo lộ trình đa vị trí khảo sát:
+- Tập vị trí khảo sát hiện tại: ${strictSelectedNames} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`
+        : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
+- Vị trí trực gần đây: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}${recentPositionsBlock}
 - Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;
 

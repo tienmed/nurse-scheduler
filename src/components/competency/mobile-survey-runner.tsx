@@ -700,10 +700,6 @@ export function MobileSurveyRunner({
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug break-words">
               Xin chào, {staff.name}
             </h2>
-            <p className="text-xs text-slate-600">
-              Vị trí chính: <strong className="text-slate-800">{staff.primaryPositionName}</strong>
-              {staff.totalHours > 0 ? ` • ${staff.totalHours} giờ tích lũy` : ""}
-            </p>
           </div>
           <span
             className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${
@@ -805,9 +801,9 @@ export function MobileSurveyRunner({
                 <WeeklyMissionCard mission={participantValue.weeklyMission} />
               ) : (
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Bộ <strong>{totalQ} tình huống thực tế</strong> dành riêng cho vị trí{" "}
-                  <strong>{staff.primaryPositionName}</strong> và các khu vực lân cận đã sẵn sàng.
-                  Không tính điểm đúng/sai — chỉ mất khoảng 6–8 phút thao tác một chạm.
+                  Bộ <strong>{totalQ} tình huống thực tế</strong> cá nhân hóa theo lộ trình phát triển
+                  của bạn đã sẵn sàng. Không tính điểm đúng/sai — chỉ mất khoảng 6–8 phút thao tác một
+                  chạm.
                 </p>
               )}
               <button

@@ -41,6 +41,11 @@ import {
   resolveQuestionRedTeamSeverity,
 } from "@/lib/competency-framework";
 import {
+  computeDynamicPositionQuestionPlan,
+  dedupeOrientationTargets,
+  resolveProgressiveFocusStage,
+} from "@/lib/competency-orientation";
+import {
   formatVnDateTime,
   type ParticipationStatus,
   type StaffParticipationProgress,
@@ -177,6 +182,8 @@ interface StaffReport {
     actionableAdvice: string[];
   } | null;
   latestSummary: CompetencySummary | null;
+  medianReferenceRadar?: CompetencyRadarScores | null;
+  referenceWeeksCount?: number;
   latestExpertEvaluation?: IndividualExpertPanelReport | null;
   strategicProfile?: StaffStrategicProfile;
   currentSurvey: {
@@ -301,6 +308,7 @@ export function ManagerCompetencyDashboard({
   const [savingExternal, setSavingExternal] = useState(false);
   const [sendingInviteEmails, setSendingInviteEmails] = useState(false);
   const [sendingSingleInviteStaffId, setSendingSingleInviteStaffId] = useState<string | null>(null);
+  const [managerRadarRefMode, setManagerRadarRefMode] = useState<"median" | "previous">("median");
   const [toast, setToast] = useState<string | null>(null);
 
   function formatInviteSourceLabel(source?: WeeklyInviteSentInfo["source"]): string {
@@ -2377,7 +2385,7 @@ export function ManagerCompetencyDashboard({
                       {activeStaff.staffName}
                     </h3>
                     <p className="text-xs text-slate-600">
-                      Vị trí chính: <strong>{activeStaff.primaryPositionName}</strong> • Lân cận:{" "}
+                      Vị trí trực gần đây: <strong>{activeStaff.primaryPositionName}</strong> • Lân cận:{" "}
                       {activeStaff.adjacentPositionNames.join(", ")}
                     </p>
                   </div>
@@ -2644,14 +2652,49 @@ export function ManagerCompetencyDashboard({
                     return defaultClass;
                   };
 
+                  const selectedPreviewTargets = dedupeOrientationTargets([
+                    ...currentSustainability,
+                    ...currentAdaptability,
+                    ...autoSuggestedList,
+                  ]);
+                  const recommendedIdSet = new Set<string>([
+                    ...(activeStaff.expertConsultation?.recommendedLongTermTargets || []).map(
+                      (t) => t.positionId,
+                    ),
+                    ...(activeStaff.expertConsultation?.autoSuggestedPositions || []).map(
+                      (t) => t.positionId,
+                    ),
+                  ]);
+                  const previewPlan =
+                    selectedPreviewTargets.length > 0
+                      ? computeDynamicPositionQuestionPlan({
+                          selectedTargets: selectedPreviewTargets,
+                          sustainabilityIds: new Set(
+                            currentSustainability.map((t) => t.positionId),
+                          ),
+                          autoSuggestedIds: new Set(autoSuggestedList.map((t) => t.positionId)),
+                          fitStatuses: fitList,
+                          recommendedPositionIds: recommendedIdSet,
+                          completedSurveyWeeks: activeStaff.completedWeeksCount,
+                          totalQuestions: 24,
+                        })
+                      : [];
+                  const focusStageSummary = resolveProgressiveFocusStage({
+                    completedSurveyWeeks: activeStaff.completedWeeksCount,
+                    fitStatuses: fitList,
+                    focusPositionNames: previewPlan
+                      .filter((p) => p.isFocusSuitable)
+                      .map((p) => p.positionName),
+                  });
+
                   return (
                     <div className="rounded-2xl bg-gradient-to-br from-teal-50/60 via-white to-indigo-50/50 border border-teal-100 p-3.5 sm:p-4 space-y-3">
                       <div className="space-y-1.5">
                         <p className="text-xs font-bold text-slate-900">
-                          Định hướng vị trí khảo sát (100% câu hỏi xoay quanh các vị trí đã chọn) &amp; Mục tiêu lâu dài
+                          Định hướng đa vị trí khảo sát (100% câu hỏi xoay quanh các vị trí đã chọn) &amp; Mục tiêu lâu dài
                         </p>
                         <p className="text-[11px] text-slate-600">
-                          Hệ thống tự focus dần tỉ trọng câu hỏi vào các vị trí phù hợp theo thời gian. Nếu chưa chọn vị trí nào, hệ thống tạm dùng vị trí hiện tại ({activeStaff.primaryPositionName}).
+                          Hệ thống không chốt vị trí chính mà tự focus lũy tiến vào các vị trí phù hợp sau nhiều tuần khảo sát. Nếu chưa chọn vị trí nào, hệ thống tự dùng tập đa vị trí thực tế 4 tuần gần đây.
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] font-semibold">
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800">
@@ -2667,6 +2710,20 @@ export function ManagerCompetencyDashboard({
                             <span className="h-2 w-2 rounded-full bg-purple-500" /> Tím: Mới gợi ý tự động thêm
                           </span>
                         </div>
+                        {previewPlan.length > 0 && (
+                          <div className="rounded-xl bg-white/80 border border-teal-100 px-2.5 py-1.5 text-[11px] text-slate-700 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-semibold text-teal-800">
+                              Giai đoạn: {focusStageSummary.label}
+                            </span>
+                            <span className="text-slate-400">•</span>
+                            <span className="text-slate-600">
+                              Dự kiến:{" "}
+                              {previewPlan
+                                .map((p) => `${p.positionName} (${p.questionCount} câu)`)
+                                .join(" · ")}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Cảnh báo Cam -> Đỏ cho vị trí mong muốn chủ quan không cải thiện sau >= 3 đợt */}
@@ -3209,12 +3266,60 @@ export function ManagerCompetencyDashboard({
 
                 {activeStaff.latestSummary ? (
                   <>
-                    <CompetencyRadarChart
-                      current={activeStaff.latestSummary.radar}
-                      previous={activeStaff.latestSummary.prevRadar}
-                      mode="manager"
-                      weakDomains={activeStaff.latestSummary.weakDomains}
-                    />
+                    {(() => {
+                      const hasMedian = Boolean(
+                        activeStaff.medianReferenceRadar && (activeStaff.referenceWeeksCount ?? 0) >= 2,
+                      );
+                      const hasPrev = Boolean(activeStaff.latestSummary.prevRadar);
+                      const useMedian = hasMedian && (managerRadarRefMode === "median" || !hasPrev);
+                      const refRadar = useMedian
+                        ? activeStaff.medianReferenceRadar || null
+                        : activeStaff.latestSummary.prevRadar || null;
+                      const refLabel = useMedian
+                        ? `Trung vị ${activeStaff.referenceWeeksCount} tuần`
+                        : "Kỳ liền kề";
+
+                      return (
+                        <div className="space-y-2">
+                          {hasMedian && hasPrev && (
+                            <div className="flex items-center justify-end gap-1.5">
+                              <span className="text-[11px] text-slate-500">Mốc tham chiếu:</span>
+                              <div className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                                <button
+                                  type="button"
+                                  onClick={() => setManagerRadarRefMode("median")}
+                                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                                    useMedian
+                                      ? "bg-teal-600 text-white shadow-sm"
+                                      : "text-slate-600 hover:text-slate-900"
+                                  }`}
+                                >
+                                  Trung vị {activeStaff.referenceWeeksCount} tuần
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setManagerRadarRefMode("previous")}
+                                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                                    !useMedian
+                                      ? "bg-teal-600 text-white shadow-sm"
+                                      : "text-slate-600 hover:text-slate-900"
+                                  }`}
+                                >
+                                  Kỳ liền kề
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                          <CompetencyRadarChart
+                            current={activeStaff.latestSummary.radar}
+                            previous={refRadar}
+                            previousLabel={refLabel}
+                            mode="manager"
+                            weakDomains={activeStaff.latestSummary.weakDomains}
+                          />
+                        </div>
+                      );
+                    })()}
                     <div className="rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50/50 via-white to-slate-50/70 p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>

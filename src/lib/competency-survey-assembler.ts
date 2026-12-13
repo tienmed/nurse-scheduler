@@ -94,6 +94,8 @@ function mapOrientationTargetItems(
 
 /**
  * Gắn cấu hình định hướng (2 trục đa vị trí / chuyên sâu + CSKH + BHYT) vào hồ sơ điều dưỡng nội bộ.
+ * Không chốt cứng 1 vị trí chính: nếu Chủ dự án chưa chọn vị trí nào, tự động lấy tập đa vị trí
+ * thực tế điều dưỡng đã trực trong 4 tuần gần đây (`recentPositionIds`) để phân bổ khảo sát.
  */
 export function applyOrientationToStaffProfile(
   profile: StaffCompetencyProfile,
@@ -101,46 +103,72 @@ export function applyOrientationToStaffProfile(
   positions: readonly Position[],
   positionFitStatuses?: PositionFitStatus[],
   totalQuestions = 24,
+  options?: {
+    consultation?: ExpertOrientationConsultation;
+    completedSurveyWeeks?: number;
+  },
 ): StaffCompetencyProfile {
   // Mặc định bật mảng BHYT cho toàn bộ điều dưỡng nội bộ trừ khi Chủ dự án chủ động tắt
   profile.bhytFocus = orientation ? orientation.bhytFocus : true;
 
-  if (!orientation) return profile;
+  const effectiveFitStatuses =
+    positionFitStatuses && positionFitStatuses.length > 0
+      ? positionFitStatuses
+      : options?.consultation?.positionFitStatuses || [];
+  const recommendedIds = new Set<string>([
+    ...(options?.consultation?.recommendedLongTermTargets || []).map((t) => t.positionId),
+    ...(options?.consultation?.autoSuggestedPositions || []).map((t) => t.positionId),
+  ]);
 
-  profile.crossTrainingTargetPositionId = orientation.positionId;
-  profile.crossTrainingTargetPositionName = orientation.positionName;
-  profile.orientationMode = orientation.mode;
-  profile.cskhFocus = orientation.cskhFocus;
-  profile.adaptabilityTargets = mapOrientationTargetItems(
-    orientation.adaptabilityTargets,
-    positions,
-    profile.accumulatedHours,
-  );
-  profile.sustainabilityTargets = mapOrientationTargetItems(
-    orientation.sustainabilityTargets,
-    positions,
-    profile.accumulatedHours,
-  );
-  profile.autoSuggestedTargets = mapOrientationTargetItems(
-    orientation.autoSuggestedTargets,
-    positions,
-    profile.accumulatedHours,
-  );
-  profile.orientationTargets = mapOrientationTargetItems(
-    orientation.targets,
-    positions,
-    profile.accumulatedHours,
-  );
+  if (orientation) {
+    profile.crossTrainingTargetPositionId = orientation.positionId;
+    profile.crossTrainingTargetPositionName = orientation.positionName;
+    profile.orientationMode = orientation.mode;
+    profile.cskhFocus = orientation.cskhFocus;
+    profile.adaptabilityTargets = mapOrientationTargetItems(
+      orientation.adaptabilityTargets,
+      positions,
+      profile.accumulatedHours,
+    );
+    profile.sustainabilityTargets = mapOrientationTargetItems(
+      orientation.sustainabilityTargets,
+      positions,
+      profile.accumulatedHours,
+    );
+    profile.autoSuggestedTargets = mapOrientationTargetItems(
+      orientation.autoSuggestedTargets,
+      positions,
+      profile.accumulatedHours,
+    );
+    profile.orientationTargets = mapOrientationTargetItems(
+      orientation.targets,
+      positions,
+      profile.accumulatedHours,
+    );
+  }
 
-  const selectedTargets = getAllSelectedOrientationTargets(orientation);
-  if (selectedTargets.length > 0) {
-    const sustIds = new Set((orientation.sustainabilityTargets || []).map((t) => t.positionId));
-    const autoIds = new Set((orientation.autoSuggestedTargets || []).map((t) => t.positionId));
+  const manualSelectedTargets = getAllSelectedOrientationTargets(orientation);
+  // Nếu chưa chọn vị trí nào: dùng toàn bộ các vị trí thực tế đã trực trong 4 tuần gần đây làm tập đa vị trí
+  const recentFallbackTargets =
+    manualSelectedTargets.length === 0 && Array.isArray(profile.recentPositionIds)
+      ? profile.recentPositionIds
+          .map((pid) => positions.find((p) => p.id === pid))
+          .filter((p): p is Position => Boolean(p))
+          .map((p) => ({ positionId: p.id, positionName: p.name }))
+      : [];
+  const effectiveTargets =
+    manualSelectedTargets.length > 0 ? manualSelectedTargets : recentFallbackTargets;
+
+  if (effectiveTargets.length > 0) {
+    const sustIds = new Set((orientation?.sustainabilityTargets || []).map((t) => t.positionId));
+    const autoIds = new Set((orientation?.autoSuggestedTargets || []).map((t) => t.positionId));
     const rawPlan = computeDynamicPositionQuestionPlan({
-      selectedTargets,
+      selectedTargets: effectiveTargets,
       sustainabilityIds: sustIds,
       autoSuggestedIds: autoIds,
-      fitStatuses: positionFitStatuses || [],
+      fitStatuses: effectiveFitStatuses,
+      recommendedPositionIds: recommendedIds,
+      completedSurveyWeeks: options?.completedSurveyWeeks,
       totalQuestions,
     });
     const mappedPlan = rawPlan
@@ -164,10 +192,10 @@ export function applyOrientationToStaffProfile(
   }
 
   const firstTarget =
-    profile.sustainabilityTargets[0] ||
-    profile.adaptabilityTargets[0] ||
-    profile.autoSuggestedTargets[0] ||
-    profile.orientationTargets[0];
+    profile.sustainabilityTargets?.[0] ||
+    profile.adaptabilityTargets?.[0] ||
+    profile.autoSuggestedTargets?.[0] ||
+    profile.orientationTargets?.[0];
   if (firstTarget) {
     profile.crossTrainingTargetGroup = firstTarget.group;
     profile.crossTrainingBennerLevel = firstTarget.bennerLevel;
@@ -192,11 +220,14 @@ export function buildInternalParticipant(
     appData.weeklySchedule,
     referenceDate,
   );
+  const consultation = expertConsultations?.[member.id];
   applyOrientationToStaffProfile(
     profile,
     crossTrainingTargets[member.id],
     appData.positions,
-    expertConsultations?.[member.id]?.positionFitStatuses,
+    consultation?.positionFitStatuses,
+    24,
+    { consultation },
   );
   return {
     id: member.id,

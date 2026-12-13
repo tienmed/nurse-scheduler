@@ -286,21 +286,28 @@ export async function GET(request: Request) {
       );
     }
 
+    const historySummaries = store.summaries
+      .filter((sm) => sm.staffId === currentParticipant.id)
+      .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+
     const profile = currentParticipant.profile;
     if (!currentParticipant.isExternal) {
+      const consultation = snapshot.expertConsultations[currentParticipant.id];
       applyOrientationToStaffProfile(
         profile,
         crossTrainingTargets[currentParticipant.id],
         appData.positions,
+        consultation?.positionFitStatuses,
+        24,
+        {
+          consultation,
+          completedSurveyWeeks: historySummaries.length,
+        },
       );
     } else {
       // RHM dùng chung hệ thống BHYT/BHXH nên bật mặc định; Tổng quát ngoài PK & Sản - Phụ ngoại trú không hỏi BHYT nội bộ
       profile.bhytFocus = !isExternalWithoutInternalBhyt(profile.primaryGroup);
     }
-
-    const historySummaries = store.summaries
-      .filter((sm) => sm.staffId === currentParticipant.id)
-      .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
 
     let survey = store.surveys.find(
       (s) => s.staffId === currentParticipant.id && s.weekKey === windowStatus.weekKey,

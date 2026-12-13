@@ -118,9 +118,7 @@ export default async function PersonalMobileHubPage({ searchParams }: PageProps)
                 {currentStaff ? currentStaff.name : "Ứng dụng Điều dưỡng"}
               </h1>
               <p className="text-[11px] text-slate-500">
-                {profile
-                  ? `${profile.primaryPositionName} • ${profile.totalHours} giờ tích lũy`
-                  : "NurseFlow Cá nhân hóa"}
+                NurseFlow Cá nhân hóa
               </p>
             </div>
           </div>
