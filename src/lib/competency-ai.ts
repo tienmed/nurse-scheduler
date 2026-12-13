@@ -3921,6 +3921,7 @@ export interface PersonalReportSummary {
   weekKey: string;
   radar: CompetencyRadarScores;
   prevRadar: CompetencyRadarScores | null;
+  referenceWeeksCount?: number;
   coveredDomains: CompetencyDomainCode[];
   missingDomains: CompetencyDomainCode[];
   answeredCount: number;
@@ -3942,6 +3943,7 @@ export function buildPersonalReportInsights(params: {
   primaryPositionName: string;
   currentRadar: CompetencyRadarScores;
   prevRadar: CompetencyRadarScores | null;
+  referenceWeeksCount?: number;
   coveredDomains: CompetencyDomainCode[];
   missingDomains: CompetencyDomainCode[];
   answeredCount: number;
@@ -3957,6 +3959,7 @@ export function buildPersonalReportInsights(params: {
     primaryPositionName,
     currentRadar,
     prevRadar,
+    referenceWeeksCount = 0,
     coveredDomains,
     missingDomains,
     answeredCount,
@@ -3987,6 +3990,11 @@ export function buildPersonalReportInsights(params: {
     }
   }
 
+  const comparisonLabel =
+    referenceWeeksCount >= 2
+      ? `mặt bằng chung ${referenceWeeksCount} kỳ đã tham gia`
+      : "giai đoạn trước";
+
   const highlights: string[] = [];
   if (coveredDomains.length > 0) {
     highlights.push(
@@ -3995,7 +4003,7 @@ export function buildPersonalReportInsights(params: {
   }
   if (mostImproved) {
     highlights.push(
-      `Dấu ấn tiến triển: Góc nhìn về ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} có bước mở rộng rõ rệt so với giai đoạn trước.`,
+      `Dấu ấn tiến triển: Góc nhìn về ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} có bước mở rộng rõ rệt so với ${comparisonLabel}.`,
     );
   } else if (coveredDomains.length >= 2 && focusCovered !== strongestCovered) {
     highlights.push(
@@ -4039,7 +4047,7 @@ export function buildPersonalReportInsights(params: {
           : `Nếu có thêm ít phút bổ sung ${remainingCount} tình huống còn lại, báo cáo cá nhân sẽ phản ánh toàn diện và chính xác hơn hành trình phát triển của bạn!`
       }`
     : prevRadar
-      ? `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát cuối tuần tại vị trí ${primaryPositionName}! So với giai đoạn trước, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn trên cả 6 miền năng lực.`
+      ? `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát cuối tuần tại vị trí ${primaryPositionName}! So với ${comparisonLabel}, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn trên cả 6 miền năng lực.`
       : `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh đầy đủ cả 6 miền năng lực của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}.`;
 
   return {
@@ -4084,6 +4092,7 @@ export async function generateLongitudinalNarrativeWithAI(params: {
   aiNarrativeNurse: string;
   aiInsightManager: string;
   panelReport: IndividualExpertPanelReport | null;
+  aiTakeaways: string[];
 }> {
   const {
     staffName,
@@ -4155,11 +4164,12 @@ export async function generateLongitudinalNarrativeWithAI(params: {
 
   const systemPrompt =
     "Bạn là chuyên gia phát triển đội ngũ điều dưỡng phòng khám ngoại trú. " +
-    "Hãy trả về JSON Object thuần gồm đúng 2 khóa: \"nurse\" và \"manager\". " +
+    "Hãy trả về JSON Object thuần gồm đúng 3 khóa: \"nurse\", \"manager\" và \"takeaways\". " +
     "KHÓA \"nurse\": Viết 3-4 câu tiếng Việt ấm áp, khích lệ, nói về diễn tiến phát triển theo thời gian gắn vị trí làm việc; TUYỆT ĐỐI KHÔNG nhắc con số điểm, KHÔNG nhắc bậc 1-5, KHÔNG đánh giá đúng/sai. " +
     (isPartial
       ? "Do điều dưỡng mới hoàn thành một phần khảo sát, hãy trân trọng ghi nhận kết quả từ những câu đã làm và khéo léo, nhẹ nhàng giúp họ thấy rằng hoàn thành đầy đủ toàn bộ câu hỏi sẽ giúp biểu đồ Radar và báo cáo cá nhân phản ánh đầy đủ, chính xác hơn trên cả 6 miền năng lực (tuyệt đối không trách móc hay gây áp lực). "
       : "") +
+    "KHÓA \"takeaways\": Mảng gồm 2-3 chuỗi tiếng Việt ngắn gọn (mỗi câu 18-32 từ) là các mẹo thực hành đời thực áp dụng được ngay tuần sau từ chính bối cảnh làm việc của họ; TUYỆT ĐỐI KHÔNG nêu điểm số, KHÔNG nhắc bậc Benner 1-5, KHÔNG viện dẫn số hiệu thông tư hay tên mô hình lý thuyết. " +
     "KHÓA \"manager\": Viết 2-3 câu phân tích chuyên môn sắc gọn cho quản lý về xu hướng 6 miền, nêu rõ nếu dữ liệu là bán phần, và gợi ý kèm cặp 1-1.";
 
   const userPrompt = `Dữ liệu diễn tiến của điều dưỡng ${staffName}:
@@ -4190,7 +4200,14 @@ export async function generateLongitudinalNarrativeWithAI(params: {
         const parsed = JSON.parse(aiRaw.slice(start, end + 1)) as {
           nurse?: string;
           manager?: string;
+          takeaways?: unknown;
         };
+        const aiTakeaways = Array.isArray(parsed.takeaways)
+          ? parsed.takeaways
+              .filter((item): item is string => typeof item === "string" && item.trim().length >= 20)
+              .map((item) => item.trim())
+              .slice(0, 3)
+          : [];
         if (parsed.nurse && parsed.nurse.trim().length > 30) {
           const baseManager =
             parsed.manager && parsed.manager.trim().length > 20
@@ -4202,6 +4219,7 @@ export async function generateLongitudinalNarrativeWithAI(params: {
               ? `${panelReport.formattedManagerSummary}\n\n${baseManager}`
               : baseManager,
             panelReport: fullPanelReport,
+            aiTakeaways,
           };
         }
       } catch {
@@ -4216,6 +4234,7 @@ export async function generateLongitudinalNarrativeWithAI(params: {
       ? `${panelReport.formattedManagerSummary}\n\n${fallbackManager}`
       : fallbackManager,
     panelReport: fullPanelReport,
+    aiTakeaways: [],
   };
 }
 

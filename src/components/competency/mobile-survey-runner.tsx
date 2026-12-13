@@ -15,7 +15,15 @@ import {
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
 import { MobilePushReminderCard } from "@/components/competency/mobile-push-reminder-card";
+import {
+  CollectiveImpactCard,
+  CompanionJourneyCard,
+  ImmediateContributionCard,
+  PracticalTakeawaysCard,
+  WeeklyMissionCard,
+} from "@/components/competency/participant-value-cards";
 import { AcronymText } from "@/components/ui/acronym-text";
+import type { ParticipantValuePayload } from "@/lib/competency-participant-value";
 import type {
   CompetencyDomainCode,
   CompetencyRadarScores,
@@ -56,6 +64,7 @@ interface SurveyApiData {
     weekKey: string;
     radar: CompetencyRadarScores;
     prevRadar: CompetencyRadarScores | null;
+    referenceWeeksCount?: number;
     aiNarrativeNurse: string;
     completedAt: string;
   } | null;
@@ -63,6 +72,7 @@ interface SurveyApiData {
     weekKey: string;
     radar: CompetencyRadarScores;
     prevRadar: CompetencyRadarScores | null;
+    referenceWeeksCount?: number;
     coveredDomains: CompetencyDomainCode[];
     missingDomains: CompetencyDomainCode[];
     answeredCount: number;
@@ -114,6 +124,7 @@ interface SurveyApiData {
       completedAt: string | null;
     }>;
   };
+  participantValue?: ParticipantValuePayload;
 }
 
 const DOMAIN_BADGE_LABELS: Record<CompetencyDomainCode, string> = {
@@ -315,6 +326,27 @@ export function MobileSurveyRunner({
               latestSummary: json.summary,
               personalReport: json.personalReport ?? prev.personalReport ?? null,
               completedWeeksCount: json.completedWeeksCount,
+              participantValue: json.participantValuePatch
+                ? {
+                    audienceTone:
+                      json.participantValuePatch.audienceTone ??
+                      prev.participantValue?.audienceTone ??
+                      "internal",
+                    weeklyMission: prev.participantValue?.weeklyMission ?? null,
+                    practicalTakeaways:
+                      json.participantValuePatch.practicalTakeaways ??
+                      prev.participantValue?.practicalTakeaways ??
+                      [],
+                    immediateContribution:
+                      json.participantValuePatch.immediateContribution ??
+                      prev.participantValue?.immediateContribution ??
+                      null,
+                    collectiveImpact: prev.participantValue?.collectiveImpact ?? null,
+                    companionJourney:
+                      json.participantValuePatch.companionJourney ??
+                      prev.participantValue?.companionJourney,
+                  }
+                : prev.participantValue,
             }
           : prev,
       );
@@ -362,17 +394,31 @@ export function MobileSurveyRunner({
     personalReport,
     completedWeeksCount,
     personalRoadmap,
+    participantValue,
   } = data;
   const answeredCount = Object.keys(answers).length;
   const totalQ = survey?.totalQuestions || 24;
   const isCompletedThisWeek = survey?.status === "completed";
   const remainingQuestionsCount = Math.max(0, totalQ - answeredCount);
   const hasRemainingQuestions = Boolean(survey && remainingQuestionsCount > 0);
+  const viewPhase: "before_survey" | "just_completed" | "midweek" = !windowStatus.isOpen
+    ? "midweek"
+    : isCompletedThisWeek || trialNotRecorded
+      ? "just_completed"
+      : "before_survey";
+  const teamReportHref = (() => {
+    const params = new URLSearchParams({ tab: "tap-the" });
+    if (accessToken) params.set("t", accessToken);
+    if (previewStaffId) params.set("as", previewStaffId);
+    if (simulateOpen) params.set("sim", "1");
+    return `/phat-trien?${params.toString()}`;
+  })();
   const activeReport = personalReport || (latestSummary
     ? {
         weekKey: latestSummary.weekKey,
         radar: latestSummary.radar,
         prevRadar: latestSummary.prevRadar,
+        referenceWeeksCount: latestSummary.referenceWeeksCount,
         coveredDomains: ["C1", "C2", "C3", "P1", "P2", "P3"] as CompetencyDomainCode[],
         missingDomains: [] as CompetencyDomainCode[],
         answeredCount: totalQ,
@@ -755,11 +801,15 @@ export function MobileSurveyRunner({
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Bộ <strong>{totalQ} tình huống thực tế</strong> dành riêng cho vị trí{" "}
-                <strong>{staff.primaryPositionName}</strong> và các khu vực lân cận đã sẵn sàng.
-                Không tính điểm đúng/sai — chỉ mất khoảng 6–8 phút thao tác một chạm.
-              </p>
+              {participantValue?.weeklyMission ? (
+                <WeeklyMissionCard mission={participantValue.weeklyMission} />
+              ) : (
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Bộ <strong>{totalQ} tình huống thực tế</strong> dành riêng cho vị trí{" "}
+                  <strong>{staff.primaryPositionName}</strong> và các khu vực lân cận đã sẵn sàng.
+                  Không tính điểm đúng/sai — chỉ mất khoảng 6–8 phút thao tác một chạm.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={openSurveyAtFirstUnanswered}
@@ -770,6 +820,9 @@ export function MobileSurveyRunner({
                   ? `Tiếp tục bản nháp (${answeredCount}/${totalQ} câu)`
                   : `Bắt đầu khảo sát cuối tuần (${totalQ} câu)`}
               </button>
+              <p className="text-center text-[11px] text-slate-500">
+                Khoảng 6–8 phút chạm 1 tay • Tự động lưu nháp • Có thể bỏ qua bất kỳ câu nào
+              </p>
             </div>
           )
         ) : (
@@ -797,152 +850,50 @@ export function MobileSurveyRunner({
         )}
       </div>
 
-      {/* Lộ trình triển khai dự án theo cá nhân */}
-      {personalRoadmap && (
-        <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Lộ trình triển khai dự án của bạn
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {personalRoadmap.currentStageTitle}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-[11px] font-semibold text-teal-800">
-                Tuần dự án thứ {personalRoadmap.projectWeekNumber}
-              </span>
-              <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                Đã hoàn tất {personalRoadmap.completedWeeksCount} kỳ
-              </span>
-            </div>
-          </div>
-
-          {/* 4 giai đoạn triển khai */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {personalRoadmap.stages.map((st) => (
-              <div
-                key={st.key}
-                className={`rounded-2xl border p-3.5 transition ${
-                  st.status === "active"
-                    ? "border-teal-300 bg-teal-50/75 shadow-sm"
-                    : st.status === "completed"
-                      ? "border-emerald-200 bg-emerald-50/50"
-                      : "border-slate-200/80 bg-white/70"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`text-xs font-bold ${
-                      st.status === "active"
-                        ? "text-teal-900"
-                        : st.status === "completed"
-                          ? "text-emerald-800"
-                          : "text-slate-600"
-                    }`}
-                  >
-                    {st.title}
-                  </span>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      st.status === "active"
-                        ? "bg-teal-600 text-white"
-                        : st.status === "completed"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {st.status === "active"
-                      ? "Đang đồng hành"
-                      : st.status === "completed"
-                        ? "Đã qua"
-                        : "Sắp tới"}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                  {st.description}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Định hướng & trọng tâm cá nhân */}
-          <div className="rounded-2xl bg-white/90 border border-slate-200/80 p-4 space-y-2.5">
-            <div className="text-xs font-bold text-slate-800">
-              Định hướng &amp; Trọng tâm phát triển hiện tại
-            </div>
-            <p className="text-xs leading-relaxed text-slate-600">
-              <strong className="text-slate-800">Trọng tâm giai đoạn:</strong>{" "}
-              {personalRoadmap.projectDirection.phaseFocus}
-            </p>
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700">
-                Vị trí hiện tại: {staff.primaryPositionName}
-              </span>
-              {personalRoadmap.personalFocus.cskhFocus && (
-                <span className="inline-flex items-center rounded-full bg-sky-50 border border-sky-200 px-2.5 py-1 text-[11px] font-medium text-sky-800">
-                  Trọng tâm CSKH trước &amp; trong khám
-                </span>
-              )}
-              {personalRoadmap.personalFocus.bhytFocus && (
-                <span className="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-medium text-indigo-800">
-                  Trọng tâm chuẩn hóa BHYT
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Lịch sử các tuần cá nhân */}
-          {personalRoadmap.weeklyTimeline.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-800">
-                Nhật ký các kỳ khảo sát của bạn
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {personalRoadmap.weeklyTimeline.map((item) => {
-                  const [y, m, d] = item.weekKey.split("-");
-                  const vnWeekDate = d && m && y ? `${d}/${m}/${y}` : item.weekKey;
-                  return (
-                    <div
-                      key={item.weekKey}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs ${
-                        item.status === "completed"
-                          ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
-                          : item.status === "in_progress"
-                            ? "border-amber-200 bg-amber-50/70 text-amber-800"
-                            : "border-slate-200 bg-slate-50 text-slate-600"
-                      }`}
-                    >
-                      <span className="font-semibold">Tuần {vnWeekDate}</span>
-                      <span className="text-[11px] opacity-85">
-                        {item.status === "completed"
-                          ? `• Hoàn tất (${item.answeredCount}/${item.totalQuestions})`
-                          : item.status === "in_progress"
-                            ? `• Đang làm (${item.answeredCount}/${item.totalQuestions})`
-                            : "• Chưa bắt đầu"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+      {/* [QWEN3] Điểm chạm 2 (Vừa hoàn tất): Mẹo thực hành mang về tuần tới + Đóng góp tức thì */}
+      {viewPhase === "just_completed" && (
+        <>
+          {participantValue && participantValue.practicalTakeaways.length > 0 && (
+            <PracticalTakeawaysCard takeaways={participantValue.practicalTakeaways} />
           )}
-        </div>
+          {participantValue?.immediateContribution && (
+            <ImmediateContributionCard contribution={participantValue.immediateContribution} />
+          )}
+        </>
+      )}
+
+      {/* [QWEN3] Điểm chạm 3 (Trong tuần): Tác động thực tế từ kỳ trước + Mẹo thực hành áp dụng tuần này */}
+      {viewPhase === "midweek" && (
+        <>
+          {participantValue?.collectiveImpact && (
+            <CollectiveImpactCard
+              impact={participantValue.collectiveImpact}
+              teamReportHref={teamReportHref}
+              emphasized
+            />
+          )}
+          {participantValue && participantValue.practicalTakeaways.length > 0 && (
+            <PracticalTakeawaysCard
+              takeaways={participantValue.practicalTakeaways}
+              compactHeading
+            />
+          )}
+        </>
       )}
 
       {/* Biểu đồ Radar 6 trục & Báo cáo Cá nhân theo diễn tiến */}
-      {isOwnerPreview || data.ownerPreview?.active ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
-          <Eye className="h-4 w-4 shrink-0 text-slate-400" />
-          <span>
-            Vị trí hiển thị <strong>Thẻ Bật nhắc lịch Web Push trên điện thoại</strong> của người
-            tham gia (tạm khóa khi Chủ dự án xem thử để không gán nhầm thiết bị).
-          </span>
-        </div>
-      ) : (
-        <MobilePushReminderCard accessToken={accessToken} />
-      )}
+      {viewPhase === "before_survey" &&
+        (isOwnerPreview || data.ownerPreview?.active ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
+            <Eye className="h-4 w-4 shrink-0 text-slate-400" />
+            <span>
+              Vị trí hiển thị <strong>Thẻ Bật nhắc lịch Web Push trên điện thoại</strong> của người
+              tham gia (tạm khóa khi Chủ dự án xem thử để không gán nhầm thiết bị).
+            </span>
+          </div>
+        ) : (
+          <MobilePushReminderCard accessToken={accessToken} />
+        ))}
 
       {activeReport ? (
         <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
@@ -966,15 +917,20 @@ export function MobileSurveyRunner({
             <p className="text-xs text-slate-500">
               {activeReport.isPartial
                 ? "Bản đồ được dựng ngay từ những tình huống bạn đã chia sẻ — giúp bạn nhìn thấy kết quả bước đầu mà không cần chờ hoàn tất toàn bộ."
-                : completedWeeksCount > 1
-                  ? `Tổng hợp qua ${completedWeeksCount} kỳ cuối tuần — đường nét liền thể hiện sự mở rộng góc nhìn hiện tại so với giai đoạn trước.`
-                  : "Bức ảnh khởi điểm góc nhìn thực hành của bạn trên cả 6 miền năng lực. Từ kỳ sau sẽ hiển thị thêm lớp đối chiếu theo thời gian."}
+                : activeReport.prevRadar && (activeReport.referenceWeeksCount ?? 0) >= 2
+                  ? `Đường nét liền là góc nhìn tuần hiện tại đối chiếu với mặt bằng chung tích lũy qua ${activeReport.referenceWeeksCount} kỳ bạn đã tham gia.`
+                  : "Bức ảnh khởi điểm góc nhìn thực hành của bạn trên cả 6 miền năng lực. Từ kỳ thứ 2 trở đi sẽ hiển thị thêm lớp mặt bằng chung tích lũy để bạn dễ đối chiếu."}
             </p>
           </div>
 
           <CompetencyRadarChart
             current={activeReport.radar}
             previous={activeReport.prevRadar}
+            previousLabel={
+              activeReport.referenceWeeksCount && activeReport.referenceWeeksCount >= 2
+                ? `Mặt bằng chung các tuần (${activeReport.referenceWeeksCount} kỳ)`
+                : "Mặt bằng chung các tuần"
+            }
             missingDomains={activeReport.missingDomains}
             mode="nurse"
           />
@@ -1034,6 +990,37 @@ export function MobileSurveyRunner({
           </p>
         </div>
       )}
+
+      {/* [QWEN3] Hành trình đồng hành nhẹ nhàng + Hẹn gặp bạn cuối tuần tới */}
+      {participantValue?.companionJourney && (
+        <CompanionJourneyCard
+          journey={participantValue.companionJourney}
+          weeklyTimeline={personalRoadmap?.weeklyTimeline || []}
+          showNextWeekInvitation={viewPhase !== "before_survey"}
+        />
+      )}
+
+      {/* [QWEN3] Cầu nối Tác động Thực tế từ kỳ trước (ở trạng thái Chưa làm & Vừa làm xong) */}
+      {viewPhase !== "midweek" && participantValue?.collectiveImpact && (
+        <CollectiveImpactCard
+          impact={participantValue.collectiveImpact}
+          teamReportHref={teamReportHref}
+        />
+      )}
+
+      {/* Thẻ nhắc lịch Web Push đặt gọn phía dưới ở trạng thái Vừa làm xong & Trong tuần */}
+      {viewPhase !== "before_survey" &&
+        (isOwnerPreview || data.ownerPreview?.active ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
+            <Eye className="h-4 w-4 shrink-0 text-slate-400" />
+            <span>
+              Vị trí hiển thị <strong>Thẻ Bật nhắc lịch Web Push trên điện thoại</strong> của người
+              tham gia (tạm khóa khi Chủ dự án xem thử để không gán nhầm thiết bị).
+            </span>
+          </div>
+        ) : (
+          <MobilePushReminderCard accessToken={accessToken} />
+        ))}
     </div>
   );
 }

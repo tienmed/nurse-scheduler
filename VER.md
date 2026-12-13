@@ -1,5 +1,16 @@
 # NurseFlow Versioning
 
+## v1.12.9 (2026-12-13)
+### Vòng Lặp Động Lực & Giá Trị 2 Chiều Cho Cá Nhân Người Làm Khảo Sát Hàng Tuần (`/phat-trien`) [QWEN3]
+- **Module Giá Trị Cá Nhân 2 Chiều (`src/lib/competency-participant-value.ts`, `src/lib/__tests__/competency-participant-value.test.ts`):**
+  - Trả lời trực diện 4 câu hỏi cốt lõi của cá nhân điều dưỡng với **ngữ điệu phân hóa tự động cho 3 nhóm** (`Nội bộ PK / RHM`, `Nữ hộ sinh / Sản-Phụ`, `Điều dưỡng Tổng quát ngoài PK`) và bộ lọc `sanitizeNurseFacingCopy` khóa tuyệt đối điểm số, bậc Benner 1–5, Hội đồng 6 chuyên gia và 2 mảng định hướng quản lý.
+  - **Điểm chạm 1 (Trước khi làm — `buildWeeklyMissionBrief`):** Thẻ *"Tuần này làm để làm gì?"* cá nhân hóa gọn 3 dòng (Chủ đề mới 100% tuần này • Tiếp nối kỳ trước • Nhận lại ngay sau khi làm).
+  - **Điểm chạm 2 (Ngay sau hoàn tất — Lai 2 tầng `0đ` chi phí thêm):** `buildPracticalTakeaways` cung cấp ngay 2–3 **Góc nhìn & Mẹo thực hành đời thực mang về áp dụng tuần tới** (tức thời `< 5ms` + làm sâu từ khóa `takeaways` của AI nội viện trong `generateLongitudinalNarrativeWithAI`) kèm `buildImmediateContributionSummary` ghi nhận đóng góp tức thì (số tình huống, phản hồi lý do bỏ qua 1-chạm, góp ý ẩn danh).
+  - **Điểm chạm 3 (Trong tuần & Giữ nhịp tuần sau):** `buildCollectiveImpactBridge` nối tự động Báo cáo Thành quả Tập thể thứ Hai lên ngay tab *Khảo sát của tôi* (*"Từ tiếng nói của bạn & đồng nghiệp → Dự án đã làm gì?"*); `buildCompanionJourneySummary` thay khối 4 giai đoạn hành chính bằng **Nhịp đồng hành tự nhiên** (4 mốc `1 / 4 / 8 / 12` kỳ, không phạt khi lỡ tuần) kèm 1 dòng **"Hẹn gặp bạn cuối tuần tới"** cá nhân hóa.
+- **API & Giao Diện Mobile 3 Trạng Thái (`src/app/api/competency/survey/route.ts`, `src/lib/competency-ai.ts`, `src/components/competency/participant-value-cards.tsx`, `src/components/competency/mobile-survey-runner.tsx`):**
+  - Tích hợp trọn vẹn `participantValue` (GET) và `participantValuePatch` (POST submit cập nhật tức thời không cần tải lại trang), giữ nguyên 100% `SHEET_HEADERS`.
+  - Tối ưu mật độ hiển thị trên điện thoại theo đúng 3 trạng thái (*Trước khi làm* → *Vừa hoàn tất* → *Trong tuần*), mỗi trạng thái nổi bật 1 thẻ trọng tâm và thu gọn nhật ký các kỳ cũ trong `<details>`.
+
 ## v1.12.8 (2026-12-13)
 ### Hệ Thống Nhật Ký Đề Án Theo Tuần (Phi Kỹ Thuật, 100% Ẩn Danh) Làm Minh Chứng Phát Triển Dự Án [QWEN3]
 - **Lõi Tổng Hợp & Cổng Kiểm Toán Ẩn Danh (`src/lib/project-journal.ts`, `src/lib/project-journal-service.ts`, `src/lib/types.ts`):**

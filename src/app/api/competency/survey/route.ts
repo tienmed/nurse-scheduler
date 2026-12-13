@@ -36,6 +36,16 @@ import {
   isValidSkipReasonCode,
 } from "@/lib/competency-skip-analytics";
 import {
+  buildCollectiveImpactBridge,
+  buildCompanionJourneySummary,
+  buildImmediateContributionSummary,
+  buildPracticalTakeaways,
+  buildWeeklyMissionBrief,
+  resolveParticipantAudienceTone,
+  type ParticipantValuePayload,
+} from "@/lib/competency-participant-value";
+import { computeStaffMedianReferenceRadar } from "@/lib/competency-radar-reference";
+import {
   applyOrientationToStaffProfile,
   assembleWeeklySurveyForParticipant,
 } from "@/lib/competency-survey-assembler";
@@ -344,11 +354,27 @@ export async function GET(request: Request) {
         const isPartial =
           coverage.answeredTotalCount < totalQuestions || coverage.missingDomains.length > 0;
         const isDraft = !thisWeekSummary;
+        const medianRef = computeStaffMedianReferenceRadar({
+          staffId: currentParticipant.id,
+          surveys: store.surveys,
+          summaries: store.summaries,
+          responses: store.responses,
+          upToWeekKey: survey.weekKey,
+          currentWeekOverride: {
+            weekKey: survey.weekKey,
+            radar: coverage.radar,
+            coveredDomains: coverage.coveredDomains,
+            answeredCount: coverage.answeredTotalCount,
+            totalQuestions,
+            isCompleted: !isDraft,
+          },
+        });
         const insights = buildPersonalReportInsights({
           staffName: currentParticipant.name,
           primaryPositionName: profile.primaryPositionName,
           currentRadar: coverage.radar,
-          prevRadar: prevBeforeCurrent?.radar || null,
+          prevRadar: medianRef.medianRadar,
+          referenceWeeksCount: medianRef.referenceWeeksCount,
           coveredDomains: coverage.coveredDomains,
           missingDomains: coverage.missingDomains,
           answeredCount: coverage.answeredTotalCount,
@@ -358,7 +384,8 @@ export async function GET(request: Request) {
         personalReport = {
           weekKey: survey.weekKey,
           radar: coverage.radar,
-          prevRadar: prevBeforeCurrent?.radar || null,
+          prevRadar: medianRef.medianRadar,
+          referenceWeeksCount: medianRef.referenceWeeksCount,
           coveredDomains: coverage.coveredDomains,
           missingDomains: coverage.missingDomains,
           answeredCount: coverage.answeredTotalCount,
@@ -393,11 +420,19 @@ export async function GET(request: Request) {
         const missingDomains = coverage ? coverage.missingDomains : [];
         const answeredCount = coverage ? coverage.answeredTotalCount : totalQuestions;
         const isPartial = answeredCount < totalQuestions || missingDomains.length > 0;
+        const medianRef = computeStaffMedianReferenceRadar({
+          staffId: currentParticipant.id,
+          surveys: store.surveys,
+          summaries: store.summaries,
+          responses: store.responses,
+          upToWeekKey: latestSummary.weekKey,
+        });
         const insights = buildPersonalReportInsights({
           staffName: currentParticipant.name,
           primaryPositionName: profile.primaryPositionName,
           currentRadar: latestSummary.radar,
-          prevRadar: latestSummary.prevRadar,
+          prevRadar: medianRef.medianRadar,
+          referenceWeeksCount: medianRef.referenceWeeksCount,
           coveredDomains,
           missingDomains,
           answeredCount,
@@ -407,7 +442,8 @@ export async function GET(request: Request) {
         personalReport = {
           weekKey: latestSummary.weekKey,
           radar: latestSummary.radar,
-          prevRadar: latestSummary.prevRadar,
+          prevRadar: medianRef.medianRadar,
+          referenceWeeksCount: medianRef.referenceWeeksCount,
           coveredDomains,
           missingDomains,
           answeredCount,
@@ -509,6 +545,7 @@ export async function GET(request: Request) {
             weekKey: personalReport.weekKey,
             radar: personalReport.radar,
             prevRadar: personalReport.prevRadar,
+            referenceWeeksCount: personalReport.referenceWeeksCount,
             aiNarrativeNurse: personalReport.aiNarrativeNurse,
             completedAt: personalReport.completedAt,
           }
@@ -517,6 +554,7 @@ export async function GET(request: Request) {
               weekKey: latestSummary.weekKey,
               radar: latestSummary.radar,
               prevRadar: latestSummary.prevRadar,
+              referenceWeeksCount: 0,
               aiNarrativeNurse: latestSummary.aiNarrativeNurse,
               completedAt: latestSummary.completedAt,
             }
@@ -654,6 +692,127 @@ export async function GET(request: Request) {
               : orientation?.bhytFocus !== false,
           },
           weeklyTimeline,
+        };
+      })(),
+      participantValue: ((): ParticipantValuePayload => {
+        const orientation = crossTrainingTargets[currentParticipant.id] || null;
+        const audienceTone = resolveParticipantAudienceTone({
+          isExternal: currentParticipant.isExternal,
+          primaryPositionName: profile.primaryPositionName,
+        });
+        const cskhFocus = Boolean(orientation?.cskhFocus);
+        const bhytFocus = currentParticipant.isExternal
+          ? Boolean(orientation?.bhytFocus)
+          : orientation?.bhytFocus !== false;
+
+        const allStaffResponses = store.responses.filter(
+          (r) => r.staffId === currentParticipant.id,
+        );
+        const totalScenariosReflected = new Set(
+          allStaffResponses.map((r) => `${r.weekKey}#${r.questionIndex}`),
+        ).size;
+
+        const prevSummaryBeforeThisWeek =
+          historySummaries.find((sm) => sm.weekKey !== windowStatus.weekKey) || null;
+        const prevWeekMissingDomains: CompetencyDomainCode[] = (() => {
+          if (!prevSummaryBeforeThisWeek) return [];
+          const prevResps = allStaffResponses.filter(
+            (r) => r.weekKey === prevSummaryBeforeThisWeek.weekKey,
+          );
+          if (prevResps.length === 0) return [];
+          return computeRadarCoverageFromResponses(prevResps, prevSummaryBeforeThisWeek.prevRadar)
+            .missingDomains;
+        })();
+
+        const weeklyMission =
+          survey && survey.status !== "pending_cvi"
+            ? buildWeeklyMissionBrief({
+                audienceTone,
+                primaryPositionName: profile.primaryPositionName,
+                adjacentPositionNames: profile.adjacentPositionNames,
+                questions: survey.questions,
+                completedWeeksCount: historySummaries.length,
+                prevMissingDomains: prevWeekMissingDomains,
+                cskhFocus,
+                bhytFocus,
+              })
+            : null;
+
+        const activeReportForTakeaways = personalReport || (latestSummary
+          ? {
+              weekKey: latestSummary.weekKey,
+              radar: latestSummary.radar,
+              prevRadar: latestSummary.prevRadar,
+              coveredDomains: [...COMPETENCY_DOMAIN_CODES],
+              missingDomains: [] as CompetencyDomainCode[],
+              answeredCount: survey?.questions.length || 24,
+              totalQuestions: survey?.questions.length || 24,
+            }
+          : null);
+
+        const activeResponsesForTakeaways = activeReportForTakeaways
+          ? allStaffResponses.filter((r) => r.weekKey === activeReportForTakeaways.weekKey)
+          : [];
+
+        const practicalTakeaways = activeReportForTakeaways
+          ? buildPracticalTakeaways({
+              audienceTone,
+              primaryPositionName: profile.primaryPositionName,
+              adjacentPositionNames: profile.adjacentPositionNames,
+              currentRadar: activeReportForTakeaways.radar,
+              prevRadar: activeReportForTakeaways.prevRadar,
+              coveredDomains: activeReportForTakeaways.coveredDomains,
+              responses: activeResponsesForTakeaways,
+            })
+          : [];
+
+        const currentSkipMeta = survey
+          ? snapshot.getSurveySkipMeta(survey.weekKey, currentParticipant.id)
+          : {};
+        const currentAnsweredCount = draftResponses.length;
+        const immediateContribution =
+          survey && (survey.status === "completed" || currentAnsweredCount > 0)
+            ? buildImmediateContributionSummary({
+                audienceTone,
+                answeredCount: currentAnsweredCount,
+                totalQuestions: survey.questions.length,
+                primaryPositionName: profile.primaryPositionName,
+                skipReasonsCount: Object.keys(currentSkipMeta).length,
+                hasAnonymousFeedback: false,
+                isTrialMode: tokenPayload?.mode === "trial",
+              })
+            : null;
+
+        const teamReportPool = currentParticipant.isExternal
+          ? snapshot.weeklyExternalTeamReports
+          : snapshot.weeklyTeamReports;
+        const latestTeamReport =
+          [...(teamReportPool || [])].sort((a, b) => b.weekKey.localeCompare(a.weekKey))[0] || null;
+        const collectiveImpact = buildCollectiveImpactBridge(latestTeamReport);
+
+        const currentWeakDomains: CompetencyDomainCode[] = activeReportForTakeaways
+          ? [...COMPETENCY_DOMAIN_CODES]
+              .sort((a, b) => activeReportForTakeaways.radar[a] - activeReportForTakeaways.radar[b])
+              .slice(0, 2)
+          : [];
+
+        const companionJourney = buildCompanionJourneySummary({
+          audienceTone,
+          completedWeeksCount: historySummaries.length,
+          totalScenariosReflected,
+          primaryPositionName: profile.primaryPositionName,
+          adjacentPositionNames: profile.adjacentPositionNames,
+          missingDomains: personalReport?.missingDomains || [],
+          weakDomains: currentWeakDomains,
+        });
+
+        return {
+          audienceTone,
+          weeklyMission,
+          practicalTakeaways,
+          immediateContribution,
+          collectiveImpact,
+          companionJourney,
         };
       })(),
     });
@@ -968,7 +1127,7 @@ export async function POST(request: Request) {
         survey.questions.length > 0 &&
         coverage.answeredTotalCount >= survey.questions.length;
 
-      const { aiNarrativeNurse, aiInsightManager, panelReport } =
+      const { aiNarrativeNurse, aiInsightManager, panelReport, aiTakeaways } =
         await generateLongitudinalNarrativeWithAI({
           staffName: currentParticipant.name,
           staffId: currentParticipant.id,
@@ -994,11 +1153,27 @@ export async function POST(request: Request) {
       const isPartial =
         coverage.answeredTotalCount < survey.questions.length ||
         coverage.missingDomains.length > 0;
+      const medianRef = computeStaffMedianReferenceRadar({
+        staffId: currentParticipant.id,
+        surveys: store.surveys,
+        summaries: store.summaries,
+        responses: store.responses,
+        upToWeekKey: survey.weekKey,
+        currentWeekOverride: {
+          weekKey: survey.weekKey,
+          radar: currentRadar,
+          coveredDomains: coverage.coveredDomains,
+          answeredCount: coverage.answeredTotalCount,
+          totalQuestions: survey.questions.length,
+          isCompleted: true,
+        },
+      });
       const personalInsights = buildPersonalReportInsights({
         staffName: currentParticipant.name,
         primaryPositionName: profile.primaryPositionName,
         currentRadar,
-        prevRadar,
+        prevRadar: medianRef.medianRadar,
+        referenceWeeksCount: medianRef.referenceWeeksCount,
         coveredDomains: coverage.coveredDomains,
         missingDomains: coverage.missingDomains,
         answeredCount: coverage.answeredTotalCount,
@@ -1022,7 +1197,8 @@ export async function POST(request: Request) {
       const personalReport: PersonalReportSummary = {
         weekKey: summary.weekKey,
         radar: summary.radar,
-        prevRadar: summary.prevRadar,
+        prevRadar: medianRef.medianRadar,
+        referenceWeeksCount: medianRef.referenceWeeksCount,
         coveredDomains: coverage.coveredDomains,
         missingDomains: coverage.missingDomains,
         answeredCount: coverage.answeredTotalCount,
@@ -1086,18 +1262,66 @@ export async function POST(request: Request) {
         }
       }
 
+      const submitAudienceTone = resolveParticipantAudienceTone({
+        isExternal: currentParticipant.isExternal,
+        primaryPositionName: profile.primaryPositionName,
+      });
+      const submitPracticalTakeaways = buildPracticalTakeaways({
+        audienceTone: submitAudienceTone,
+        primaryPositionName: profile.primaryPositionName,
+        adjacentPositionNames: profile.adjacentPositionNames,
+        currentRadar,
+        prevRadar,
+        coveredDomains: coverage.coveredDomains,
+        responses: finalResponses,
+        aiTakeaways,
+      });
+      const submitImmediateContribution = buildImmediateContributionSummary({
+        audienceTone: submitAudienceTone,
+        answeredCount: coverage.answeredTotalCount,
+        totalQuestions: survey.questions.length,
+        primaryPositionName: profile.primaryPositionName,
+        skipReasonsCount: Object.keys(skipMetaMap).length,
+        hasAnonymousFeedback: Boolean(anonymousFeedback),
+        isTrialMode,
+      });
+      const allStaffResponsesAfterSubmit = new Set([
+        ...store.responses
+          .filter((r) => r.staffId === currentParticipant.id && r.weekKey !== survey.weekKey)
+          .map((r) => `${r.weekKey}#${r.questionIndex}`),
+        ...(isTrialMode
+          ? []
+          : finalResponses.map((r) => `${r.weekKey}#${r.questionIndex}`)),
+      ]).size;
+      const submitCompanionJourney = buildCompanionJourneySummary({
+        audienceTone: submitAudienceTone,
+        completedWeeksCount: prevSummaries.length + (isTrialMode ? 0 : 1),
+        totalScenariosReflected: allStaffResponsesAfterSubmit,
+        primaryPositionName: profile.primaryPositionName,
+        adjacentPositionNames: profile.adjacentPositionNames,
+        missingDomains: coverage.missingDomains,
+        weakDomains,
+      });
+
       return NextResponse.json({
         ok: true,
         trialNotRecorded: isTrialMode,
         summary: {
           weekKey: summary.weekKey,
           radar: summary.radar,
-          prevRadar: summary.prevRadar,
+          prevRadar: medianRef.medianRadar,
+          referenceWeeksCount: medianRef.referenceWeeksCount,
           aiNarrativeNurse: summary.aiNarrativeNurse,
           completedAt: summary.completedAt,
         },
         personalReport,
         completedWeeksCount: prevSummaries.length + (isTrialMode ? 0 : 1),
+        participantValuePatch: {
+          audienceTone: submitAudienceTone,
+          practicalTakeaways: submitPracticalTakeaways,
+          immediateContribution: submitImmediateContribution,
+          companionJourney: submitCompanionJourney,
+        },
       });
     }
 
