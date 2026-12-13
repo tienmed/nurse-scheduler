@@ -10,7 +10,6 @@ import {
   ChevronUp,
   FileSpreadsheet,
   Grid3X3,
-  LayoutTemplate,
   MapPin,
   RotateCcw,
   Search,
@@ -25,7 +24,6 @@ import type {
   PositionRule,
   ScheduleRule,
   StaffMember,
-  TemplateAssignment,
   WeeklyAssignment,
   ShiftType,
 } from "@/lib/types";
@@ -52,7 +50,6 @@ interface RoomAssignmentManagerProps {
   leaveRequests: LeaveRecord[];
   scheduleRules: ScheduleRule[];
   holidays: Holiday[];
-  templateSchedule?: TemplateAssignment[];
   positionRules?: PositionRule[];
   initialAssignments: WeeklyAssignment[];
   editable?: boolean;
@@ -78,7 +75,6 @@ export function RoomAssignmentManager({
   leaveRequests,
   scheduleRules,
   holidays,
-  templateSchedule = [],
   initialAssignments,
   editable = true,
   canSmartAdjust = false,
@@ -142,7 +138,7 @@ export function RoomAssignmentManager({
     return Array.from(map.values());
   }, [slots]);
 
-  // [QWEN3] Khởi tạo phân công: ưu tiên initialAssignments, nếu trống sẽ tự động lấy templateSchedule
+  // [QWEN3] Khởi tạo phân công từ initialAssignments (lịch chính thức hoặc bản nháp thông minh)
   const [assignmentsBySlot, setAssignmentsBySlot] = useState<
     Record<string, { positionId: string; staffId: string }[]>
   >(() => {
@@ -156,23 +152,6 @@ export function RoomAssignmentManager({
           positionId: item.positionId,
           staffId: item.staffId,
         });
-      }
-    } else if (templateSchedule && templateSchedule.length > 0) {
-      // Tự động nạp sẵn theo lịch nền nếu tuần này chưa được lưu phân công
-      const weekStartDate = parseISO(weekStart);
-      const activeRules = getActiveScheduleRules(scheduleRules);
-      for (const rule of activeRules) {
-        const slotDate = format(addDays(weekStartDate, rule.dayOfWeek - 1), "yyyy-MM-dd");
-        const key = `${slotDate}_${rule.shift}`;
-        const matches = templateSchedule.filter(
-          (t) => t.dayOfWeek === rule.dayOfWeek && t.shift === rule.shift,
-        );
-        if (matches.length > 0) {
-          map[key] = matches.map((t) => ({
-            positionId: t.positionId,
-            staffId: t.staffId,
-          }));
-        }
       }
     }
 
@@ -564,43 +543,7 @@ export function RoomAssignmentManager({
     });
   };
 
-  // 4. [QWEN3] NÚT PHÂN PHÒNG THEO LỊCH NỀN: Nạp toàn bộ phân công mẫu vào tuần
-  const handleApplyTemplateSchedule = () => {
-    if (!editable) return;
-    if (templateSchedule.length === 0) {
-      setFeedback({
-        type: "error",
-        message: "Chưa có dữ liệu lịch nền để áp dụng.",
-      });
-      return;
-    }
-
-    const newAssignmentsMap: Record<string, { positionId: string; staffId: string }[]> = {};
-    let totalAssigned = 0;
-
-    for (const slot of slots) {
-      const key = `${slot.date}_${slot.shift}`;
-      const matches = templateSchedule.filter(
-        (t) => t.dayOfWeek === slot.dayOfWeek && t.shift === slot.shift,
-      );
-
-      newAssignmentsMap[key] = matches.map((t) => ({
-        positionId: t.positionId,
-        staffId: t.staffId,
-      }));
-
-      totalAssigned += matches.length;
-    }
-
-    setAssignmentsBySlot(newAssignmentsMap);
-    setModifiedSlots(new Set(slots.map((s) => `${s.date}_${s.shift}`)));
-    setFeedback({
-      type: "success",
-      message: `Đã tự động phân phòng từ lịch nền cho cả tuần (${totalAssigned} lượt)! Bạn có thể kéo thả điều chỉnh lại.`,
-    });
-  };
-
-  // 5. Xóa trắng toàn bộ phân công tuần
+  // 4. Xóa trắng toàn bộ phân công tuần
   const handleResetAllWeek = () => {
     if (!editable) return;
     if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ phân công tuần này để xếp lại từ đầu?")) return;
@@ -705,19 +648,6 @@ export function RoomAssignmentManager({
                 Bảng tổng hợp theo Nhân sự
               </button>
             </div>
-
-            {/* [QWEN3] Nút Phân phòng theo lịch nền */}
-            {editable && (
-              <button
-                type="button"
-                onClick={handleApplyTemplateSchedule}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-900 hover:bg-teal-100 shadow-xs active:scale-95 cursor-pointer transition-all"
-                title="Lấy phân công mẫu trong Lịch nền áp dụng sẵn cho cả tuần"
-              >
-                <LayoutTemplate className="h-4 w-4 text-teal-700" />
-                Phân phòng theo lịch nền
-              </button>
-            )}
 
             {/* [QWEN3] Nút Xuất Excel Ma Trận chuẩn theo mẫu và đúng thứ tự sắp xếp */}
             <a

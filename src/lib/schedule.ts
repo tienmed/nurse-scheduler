@@ -115,6 +115,91 @@ export function createClosedPositionChecker(positionRules: PositionRule[]) {
   };
 }
 
+/**
+ * Dựng bản nháp tham khảo cho một tuần chưa sinh lịch bằng cách mô phỏng từ lịch tuần gần nhất đã có.
+ * Áp dụng đầy đủ quy tắc ca làm, ma trận đóng/mở vị trí, ngày nghỉ lễ và kiểm tra xung đột nghỉ phép.
+ */
+export function buildPreviewFromRecentWeek(
+  weeklySchedule: WeeklyAssignment[],
+  positions: Position[],
+  weekStart: string,
+  leaveRequests: LeaveRecord[],
+  scheduleRules: ScheduleRule[],
+  positionRules: PositionRule[] = [],
+  holidays: Holiday[] = [],
+): WeeklyAssignment[] {
+  const weekStartDate = parseISO(weekStart);
+  const closedPositionChecker = createClosedPositionChecker(positionRules);
+  const leaveChecker = createLeaveConflictChecker(leaveRequests);
+
+  const allowedSlots = new Set(
+    getActiveScheduleRules(scheduleRules).map(
+      (rule) => `${rule.dayOfWeek}-${rule.shift}`,
+    ),
+  );
+
+  // Tìm tuần gần nhất trước weekStart có phân công T2–T6 (fallback về tuần mới nhất bất kỳ nếu chưa có tuần trước)
+  const candidateWeeks = Array.from(
+    new Set(
+      weeklySchedule
+        .filter((a) => {
+          if (!a.weekStart || !a.date || !a.positionId || !a.staffId) return false;
+          const dow = parseISO(a.date).getDay();
+          return dow >= 1 && dow <= 5;
+        })
+        .map((a) => a.weekStart),
+    ),
+  ).sort((a, b) => b.localeCompare(a));
+
+  const sourceWeek =
+    candidateWeeks.find((w) => w < weekStart) ?? candidateWeeks[0];
+
+  if (!sourceWeek) {
+    return [];
+  }
+
+  const sourceAssignments = weeklySchedule.filter((a) => {
+    if (a.weekStart !== sourceWeek || !a.date || !a.positionId || !a.staffId) return false;
+    const dow = parseISO(a.date).getDay();
+    return dow >= 1 && dow <= 5;
+  });
+
+  return sortAssignments(
+    sourceAssignments
+      .map((assignment) => {
+        const dow = parseISO(assignment.date).getDay();
+        if (!allowedSlots.has(`${dow}-${assignment.shift}`)) return null;
+        if (closedPositionChecker.isClosed(dow, assignment.shift, assignment.positionId)) {
+          return null;
+        }
+
+        const date = format(addDays(weekStartDate, dow - 1), "yyyy-MM-dd");
+        if (isOffDay(date, assignment.shift, holidays)) return null;
+
+        const leave = leaveChecker.check(assignment.staffId, date, assignment.shift);
+        const positionName = positions.find((p) => p.id === assignment.positionId)?.name ?? "";
+        const isExempt = leave?.reason === "dihoc" && positionName.toUpperCase().includes("KHNV");
+        const effectiveLeave = isExempt ? undefined : leave;
+
+        return {
+          id: `preview-${weekStart}-${assignment.shift}-${assignment.positionId}-${assignment.staffId}-${dow}-${assignment.slotIndex || 0}`,
+          weekStart,
+          date,
+          shift: assignment.shift,
+          positionId: assignment.positionId,
+          staffId: effectiveLeave ? "" : assignment.staffId,
+          slotIndex: assignment.slotIndex,
+          source: "template" as const,
+          status: effectiveLeave ? ("needs-review" as const) : ("draft" as const),
+          note: effectiveLeave
+            ? `Trống: Trùng lịch nghỉ ${LEAVE_REASON_LABELS[effectiveLeave.reason].toLowerCase()}`
+            : "",
+        };
+      })
+      .filter((a): a is NonNullable<typeof a> => a !== null),
+  );
+}
+
 export function buildAssignmentsFromTemplate(
   templateSchedule: TemplateAssignment[],
   positions: Position[],
@@ -643,7 +728,8 @@ export function isAssignableNursingStaff(member: StaffMember): boolean {
 }
 
 export interface SmartWeeklyBuildParams {
-  templateSchedule: TemplateAssignment[];
+  /** @deprecated Đã bỏ phụ thuộc lịch nền; giữ optional để tương thích ngược */
+  templateSchedule?: TemplateAssignment[];
   positions: Position[];
   staff: StaffMember[];
   weeklySchedule: WeeklyAssignment[];
@@ -661,7 +747,6 @@ export interface SmartWeeklyBuildParams {
  * và các ràng buộc điều phối phòng khám (Tiếp nhận 2 người, KSK/KHNV cố định, giải phóng quá tải).
  */
 export function buildSmartWeeklyAssignments({
-  templateSchedule,
   positions,
   staff,
   weeklySchedule,
@@ -696,48 +781,26 @@ export function buildSmartWeeklyAssignments({
     const date = format(addDays(weekStartDate, rule.dayOfWeek - 1), "yyyy-MM-dd");
     if (isOffDay(date, rule.shift, holidays)) continue;
 
-    // Xác định các vị trí mở trong ca này
-    const templateInSlot = templateSchedule.filter(
-      (t) =>
-        t.dayOfWeek === rule.dayOfWeek &&
-        t.shift === rule.shift &&
-        !closedPositionChecker.isClosed(rule.dayOfWeek, rule.shift, t.positionId),
-    );
-
+    // Xác định các vị trí mở trong ca này theo ma trận Đóng/Mở vị trí (đã kết hợp lịch bác sĩ)
     const openPositions = positions.filter(
       (pos) =>
         !isExcludedSchedulePosition(pos) &&
         !closedPositionChecker.isClosed(rule.dayOfWeek, rule.shift, pos.id),
     );
 
-    // Xác định số slot cần xếp cho từng vị trí trong ca
-    const positionTargets: { position: Position; slotCount: number; templateStaffIds: string[] }[] = [];
+    // Xác định số slot cần xếp cho từng vị trí trong ca (không còn phụ thuộc lịch nền)
+    const positionTargets: { position: Position; slotCount: number }[] = [];
     for (const pos of openPositions) {
-      const tEntries = templateInSlot
-        .filter((t) => t.positionId === pos.id)
-        .sort((a, b) => (a.slotIndex ?? 0) - (b.slotIndex ?? 0));
-
-      const isForceOpen = Boolean(forceOpenPositionSlots?.has(`${rule.dayOfWeek}-${rule.shift}-${pos.id}`));
-      if (
-        templateSchedule.length > 0 &&
-        tEntries.length === 0 &&
-        !isAlwaysOpenOperationalPosition(pos) &&
-        !isForceOpen
-      ) {
-        continue;
-      }
-
-      let slotCount = tEntries.length > 0 ? tEntries.length : (pos.quota || 1);
+      let slotCount = pos.quota || 1;
       if (isTiepNhanPosition(pos)) {
         slotCount = 2; // Quy tắc vàng: Tiếp nhận đúng 2 người/ca
       } else if (isVitalsPosition(pos)) {
-        slotCount = Math.max(2, pos.quota || 2, tEntries.length);
+        slotCount = Math.max(2, pos.quota || 2);
       }
 
       positionTargets.push({
         position: pos,
         slotCount,
-        templateStaffIds: tEntries.map((t) => t.staffId).filter(Boolean),
       });
     }
 
@@ -774,7 +837,7 @@ export function buildSmartWeeklyAssignments({
     };
 
     for (const target of positionTargets) {
-      const { position, slotCount, templateStaffIds } = target;
+      const { position, slotCount } = target;
       const pickedInThisPosition = new Set<string>();
 
       for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
@@ -825,7 +888,6 @@ export function buildSmartWeeklyAssignments({
           return true;
         });
 
-        const templateCandidateId = templateStaffIds[slotIndex] || "";
         const partnerDermAssignment = isDermatologyPairPosition(position)
           ? shiftRecords.find((r) => {
               if (!r.staffId || r.positionId === position.id) return false;
@@ -868,12 +930,7 @@ export function buildSmartWeeklyAssignments({
           const expHours = expLookup.get(member.id)?.get(position.id) ?? 0;
           score += Math.min(expHours, 120) * 2.5; // tối đa +300
 
-          // 4. Khớp lịch nền & cấu hình vị trí
-          if (templateCandidateId === member.id) {
-            score += 80;
-          } else if (templateStaffIds.includes(member.id)) {
-            score += 45;
-          }
+          // 4. Cấu hình ưu tiên vị trí
           const orderIdx = (position.staffOrder || []).indexOf(member.id);
           if (orderIdx !== -1) {
             score += Math.max(10, 70 - orderIdx * 7);
@@ -993,12 +1050,7 @@ export function buildSmartWeeklyAssignments({
             tiepNhanAssignedCount.set(best.member.id, (tiepNhanAssignedCount.get(best.member.id) ?? 0) + 1);
           }
 
-          let note = "";
-          if (templateCandidateId && templateCandidateId !== best.member.id) {
-            if (best.expHours > 0 || best.posHabit > 0) {
-              note = `Tự động xếp theo kinh nghiệm (${best.expHours}h) & thói quen gần đây`;
-            }
-          }
+          const note = "";
 
           shiftRecords.push({
             id: `smart-${weekStart}-${rule.shift}-${position.id}-${rule.dayOfWeek}-${slotIndex}`,

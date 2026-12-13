@@ -187,7 +187,7 @@ export function ScheduleBoard({
         description={emptyDescription}
         tips={[
           "Thêm vị trí làm việc ở trang Nhân sự.",
-          "Bật ca làm ở trang Lịch nền.",
+          "Bật ca làm ở trang Cấu hình lịch.",
         ]}
         tone="slate"
       />

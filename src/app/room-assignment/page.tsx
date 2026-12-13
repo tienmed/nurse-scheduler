@@ -88,7 +88,6 @@ export default async function RoomAssignmentPage({
     actualAssignments.length > 0
       ? actualAssignments
       : buildSmartWeeklyAssignments({
-          templateSchedule: data.templateSchedule,
           positions: data.positions,
           staff: data.staff,
           weeklySchedule: data.weeklySchedule,
@@ -127,7 +126,6 @@ export default async function RoomAssignmentPage({
           leaveRequests={data.leaveRequests}
           scheduleRules={data.scheduleRules}
           holidays={data.holidays}
-          templateSchedule={data.templateSchedule}
           positionRules={clinicSync?.effectivePositionRules ?? data.positionRules}
           initialAssignments={displayedAssignments}
           editable={editable}

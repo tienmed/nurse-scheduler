@@ -52,7 +52,7 @@ export function MobileNav({
   const secondaryTabs = [
     ...(editable
       ? [
-          { href: "/template", label: "Lịch nền chuẩn", icon: LayoutTemplate, desc: "Cấu hình phân công mặc định" },
+          { href: "/template", label: "Cấu hình lịch", icon: LayoutTemplate, desc: "Đóng/mở phòng, bật/tắt ca & ngày lễ" },
           { href: "/areas", label: "Khu vực & Vị trí", icon: MapPin, desc: "Quản lý sảnh, tầng và định mức" },
           { href: "/staff", label: "Danh sách nhân sự", icon: Users, desc: "Quản lý điều dưỡng và phân quyền" },
         ]

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildSmartWeeklyAssignments, suggestStaffForSlot } from "@/lib/schedule";
+import { buildPreviewFromRecentWeek, buildSmartWeeklyAssignments, suggestStaffForSlot } from "@/lib/schedule";
+import { generateLeaveSubstitutionPlan } from "@/lib/substitution-logic";
 import { resolveStaffPositionMatrix } from "@/lib/competency-framework";
 import type { LeaveRecord, Position, ScheduleRule, StaffMember, WeeklyAssignment } from "@/lib/types";
 
@@ -307,5 +308,96 @@ describe("Khảo sát năng lực bám sát các vị trí làm trong 4 tuần g
     // Tổng giờ lịch sử vẫn giữ đầy đủ cả KSK cũ lẫn gần đây
     expect(profile.accumulatedHours["position-nhap-lieu-ksk"]).toBeGreaterThan(0);
     expect(profile.totalHours).toBeGreaterThan(40);
+  });
+});
+
+describe("Bỏ lịch trực nền — Bản nháp tham khảo & Fallback gợi ý người thay từ lịch tuần gần nhất", () => {
+  it("buildPreviewFromRecentWeek mô phỏng đúng ca từ tuần gần nhất và đánh dấu xung đột nghỉ phép", () => {
+    const prevWeekAssignments: WeeklyAssignment[] = [
+      {
+        id: "w-prev-1",
+        weekStart: "2026-12-07",
+        date: "2026-12-07",
+        shift: "morning",
+        positionId: "position-phong-cap-cuu",
+        staffId: "staff-thinh",
+        slotIndex: 0,
+        source: "manual",
+        status: "published",
+      },
+      {
+        id: "w-prev-2",
+        weekStart: "2026-12-07",
+        date: "2026-12-07",
+        shift: "morning",
+        positionId: "position-phong-sieu-am",
+        staffId: "staff-han",
+        slotIndex: 0,
+        source: "manual",
+        status: "published",
+      },
+    ];
+
+    const leaves: LeaveRecord[] = [
+      {
+        id: "l-han",
+        staffId: "staff-han",
+        date: "2026-12-14",
+        shift: "morning",
+        reason: "phep",
+        status: "approved",
+        note: "",
+        createdAt: "2026-12-13T00:00:00Z",
+      },
+    ];
+
+    const preview = buildPreviewFromRecentWeek(
+      prevWeekAssignments,
+      POSITIONS,
+      "2026-12-14",
+      leaves,
+      ONE_SHIFT_RULE,
+    );
+
+    const capCuu = preview.find((a) => a.positionId === "position-phong-cap-cuu");
+    const sieuAm = preview.find((a) => a.positionId === "position-phong-sieu-am");
+    expect(capCuu?.date).toBe("2026-12-14");
+    expect(capCuu?.staffId).toBe("staff-thinh");
+    expect(capCuu?.status).toBe("draft");
+    expect(sieuAm?.staffId).toBe("");
+    expect(sieuAm?.status).toBe("needs-review");
+  });
+
+  it("generateLeaveSubstitutionPlan fallback sang lịch tuần gần nhất cùng thứ/ca khi tuần hiện tại chưa sinh lịch", () => {
+    const han = STAFF.find((s) => s.id === "staff-han")!;
+    const prevWeekOnly: WeeklyAssignment[] = [
+      {
+        id: "w-prev-han",
+        weekStart: "2026-12-07",
+        date: "2026-12-07", // Thứ Hai tuần trước
+        shift: "morning",
+        positionId: "position-phong-sieu-am",
+        staffId: han.id,
+        slotIndex: 0,
+        source: "manual",
+        status: "published",
+      },
+    ];
+
+    const plan = generateLeaveSubstitutionPlan({
+      slots: [{ date: "2026-12-14", shift: "morning" }], // Thứ Hai tuần hiện tại chưa có lịch
+      targetStaff: han,
+      staff: STAFF,
+      positions: POSITIONS,
+      weeklySchedule: prevWeekOnly,
+      leaveRequests: [],
+      referenceDate: new Date("2026-12-14T08:00:00+07:00"),
+    });
+
+    expect(plan.hasIntraWeekSlots).toBe(true);
+    expect(plan.items.length).toBe(1);
+    expect(plan.items[0].positionId).toBe("position-phong-sieu-am");
+    expect(plan.items[0].candidates.length).toBeGreaterThan(0);
+    expect(plan.items[0].candidates.every((c) => c.staffId !== han.id)).toBe(true);
   });
 });

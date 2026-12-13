@@ -90,7 +90,7 @@ export function PortalHeader({
                   : "bg-amber-100 text-amber-800"
               }`}
             >
-              {hasOfficialSchedule ? "Chính thức" : "Lịch nền"}
+              {hasOfficialSchedule ? "Chính thức" : "Bản nháp tham khảo"}
             </span>
           </div>
 

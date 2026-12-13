@@ -449,7 +449,6 @@ async function createSmartWeekRows(
     { weeklySchedule: data.weeklySchedule },
   );
   return buildSmartWeeklyAssignments({
-    templateSchedule: data.templateSchedule,
     positions: data.positions,
     staff: data.staff,
     weeklySchedule: data.weeklySchedule,

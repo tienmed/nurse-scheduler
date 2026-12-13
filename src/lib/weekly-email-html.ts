@@ -400,7 +400,7 @@ export function buildWeeklyScheduleEmailHtml(input: WeeklyScheduleEmailInput): {
       ? `&bull; Đối chiếu lịch bác sĩ (<code>schedule-embed</code>): <span style="color:#0f766e;font-weight:600;">Đã đồng bộ (${clinicSyncInfo.totalActiveDoctorSlots} ca khám mở phòng)</span><br>`
       : clinicSyncInfo.fallbackSource === "previous-week"
         ? `&bull; Đối chiếu lịch bác sĩ (<code>schedule-embed</code>): <span style="color:#0369a1;font-weight:600;">Tuần mới chưa có lịch bác sĩ, áp dụng lịch mở phòng theo tuần hiện tại${clinicSyncInfo.sourceWeekStart ? ` (${format(parseISO(clinicSyncInfo.sourceWeekStart), "dd/MM")}${clinicSyncInfo.totalActiveDoctorSlots > 0 ? ` · ${clinicSyncInfo.totalActiveDoctorSlots} ca khám` : ""})` : ""}</span><br>`
-        : `&bull; Đối chiếu lịch bác sĩ: <span style="color:#64748b;">Chưa có lịch bác sĩ tuần mới trên hệ thống, tạm xếp theo lịch nền &amp; kinh nghiệm</span><br>`
+        : `&bull; Đối chiếu lịch bác sĩ: <span style="color:#64748b;">Chưa có lịch bác sĩ tuần mới trên hệ thống, tạm xếp theo cấu hình phòng mở &amp; kinh nghiệm</span><br>`
     : "";
 
   const html = `<!DOCTYPE html>

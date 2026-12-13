@@ -39,7 +39,7 @@ const navItems = [
   { href: "/", label: "Tổng quan", shortLabel: "Tổng quan", icon: ClipboardList },
   { href: "/schedule", label: "Lịch tuần", shortLabel: "Tuần", icon: CalendarDays },
   { href: "/room-assignment", label: "Phân phòng", shortLabel: "Phân phòng", icon: Grid3X3 },
-  { href: "/template", label: "Lịch nền", shortLabel: "Nền", icon: LayoutTemplate },
+  { href: "/template", label: "Cấu hình lịch", shortLabel: "Cấu hình", icon: LayoutTemplate },
   { href: "/areas", label: "Khu vực", shortLabel: "Khu vực", icon: MapPin },
   { href: "/staff", label: "Nhân sự", shortLabel: "Nhân sự", icon: Users },
   { href: "/dang-ky-phep", label: "Cổng ĐK Phép", shortLabel: "Cổng ĐK", icon: HeartPulse },

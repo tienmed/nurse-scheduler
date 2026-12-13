@@ -161,7 +161,7 @@ export function isIntraWeekDate(dateStr: string, referenceDate: Date = new Date(
 /**
  * Tạo kế hoạch gợi ý nhân sự thay thế cho các vị trí bị khuyết do nghỉ phép đột xuất trong tuần hiện tại (T2–T6).
  * - Chỉ áp dụng cho các ca nghỉ rơi vào tuần hiện tại từ Thứ Hai đến Thứ Sáu (không gợi ý cho tuần sau dù đã có lịch tuần)
- * - Tự động đối chiếu với weekly_schedule (lịch tuần đã chốt/dự thảo) hoặc template_schedule (lịch nền)
+ * - Tự động đối chiếu với weekly_schedule (lịch tuần đã chốt/dự thảo); nếu chưa có lịch tuần đó thì fallback sang lịch tuần gần nhất cùng thứ/ca
  * - Tận dụng suggestStaffForSlot để xếp hạng ứng viên theo chuyên môn, thứ tự ưu tiên phòng và tính sẵn sàng
  */
 export function generateLeaveSubstitutionPlan(params: {
@@ -170,6 +170,7 @@ export function generateLeaveSubstitutionPlan(params: {
   staff: StaffMember[];
   positions: Position[];
   weeklySchedule: WeeklyAssignment[];
+  /** @deprecated Đã bỏ lịch nền; giữ optional để tương thích ngược */
   templateSchedule?: TemplateAssignment[];
   leaveRequests: LeaveRecord[];
   referenceDate?: Date;
@@ -180,7 +181,6 @@ export function generateLeaveSubstitutionPlan(params: {
     staff,
     positions,
     weeklySchedule,
-    templateSchedule = [],
     leaveRequests,
     referenceDate = new Date(),
   } = params;
@@ -208,24 +208,29 @@ export function generateLeaveSubstitutionPlan(params: {
         (a) => a.date === slot.date && a.shift === shift && a.staffId === targetStaff.id,
       );
 
-      // 2. Nếu trên weeklySchedule chưa có thì tra cứu trên templateSchedule (lịch nền)
-      if (assignedPositions.length === 0 && templateSchedule.length > 0) {
+      // 2. Nếu trên weeklySchedule của ngày đó chưa có thì fallback sang lịch tuần gần nhất cùng thứ & ca
+      if (assignedPositions.length === 0 && weeklySchedule.length > 0) {
         try {
           const dow = parseISO(slot.date).getDay();
-          const templateMatches = templateSchedule.filter(
-            (t) => t.dayOfWeek === dow && t.shift === shift && t.staffId === targetStaff.id,
-          );
-          if (templateMatches.length > 0) {
-            assignedPositions = templateMatches.map((t) => ({
-              id: `tmpl-${t.id}`,
-              weekStart: currentWeekStart,
-              date: slot.date,
-              shift: t.shift,
-              positionId: t.positionId,
-              staffId: t.staffId,
-              source: "template" as const,
-              status: "draft" as const,
-            }));
+          const recentMatches = weeklySchedule
+            .filter((a) => {
+              if (a.staffId !== targetStaff.id || a.shift !== shift || !a.date) return false;
+              if (a.date >= slot.date) return false;
+              return parseISO(a.date).getDay() === dow;
+            })
+            .sort((a, b) => b.date.localeCompare(a.date));
+
+          if (recentMatches.length > 0) {
+            const latestDate = recentMatches[0].date;
+            assignedPositions = recentMatches
+              .filter((a) => a.date === latestDate)
+              .map((a) => ({
+                ...a,
+                id: `recent-${a.id}`,
+                weekStart: currentWeekStart,
+                date: slot.date,
+                status: "draft" as const,
+              }));
           }
         } catch {
           // Bỏ qua lỗi parse

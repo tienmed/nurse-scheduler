@@ -25,7 +25,7 @@ import { getMonthKey, getNextWeekStart, getWeekStart } from "@/lib/date";
 import { isSheetsConfigured } from "@/lib/env";
 import { getAppData, getEffectiveLeaveRequests } from "@/lib/repository";
 import {
-  buildAssignmentsFromTemplate,
+  buildPreviewFromRecentWeek,
   calculateMonthlyWorkload,
   getActiveScheduleRules,
   getWeeklyAssignments,
@@ -74,8 +74,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const nextWeekView =
     nextWeekAssignments.length > 0
       ? nextWeekAssignments
-      : buildAssignmentsFromTemplate(
-        data.templateSchedule,
+      : buildPreviewFromRecentWeek(
+        data.weeklySchedule,
         data.positions,
         nextWeekStart,
         effectiveLeaves,
@@ -114,8 +114,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const currentWeekSaved = getWeeklyAssignments(data.weeklySchedule, currentWeekStart);
   const currentWeekAssignments = currentWeekSaved.length > 0
     ? currentWeekSaved
-    : buildAssignmentsFromTemplate(
-      data.templateSchedule,
+    : buildPreviewFromRecentWeek(
+      data.weeklySchedule,
       data.positions,
       currentWeekStart,
       effectiveLeaves,
@@ -134,8 +134,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     const nextWeekSaved = getWeeklyAssignments(data.weeklySchedule, endWeekStart);
     const nextWeekAssignmentsForCalc = nextWeekSaved.length > 0
       ? nextWeekSaved
-      : buildAssignmentsFromTemplate(
-        data.templateSchedule,
+      : buildPreviewFromRecentWeek(
+        data.weeklySchedule,
         data.positions,
         endWeekStart,
         effectiveLeaves,

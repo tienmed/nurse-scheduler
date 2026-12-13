@@ -4,7 +4,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { getWeekStartFromInput } from "@/lib/date";
 import { getAppData } from "@/lib/repository";
 import {
-  buildAssignmentsFromTemplate,
+  buildPreviewFromRecentWeek,
   getActiveScheduleRules,
   getWeeklyAssignments,
 } from "@/lib/schedule";
@@ -355,8 +355,8 @@ export async function GET(request: NextRequest) {
   const displayedAssignments =
     actualAssignments.length > 0
       ? actualAssignments
-      : buildAssignmentsFromTemplate(
-          data.templateSchedule,
+      : buildPreviewFromRecentWeek(
+          data.weeklySchedule,
           data.positions,
           weekStart,
           data.leaveRequests,

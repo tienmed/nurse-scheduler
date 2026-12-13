@@ -25,7 +25,7 @@ import {
 import { formatDate, getWeekStartFromInput, isCurrentOrNextWeek, isOffDay } from "@/lib/date";
 import { getAppData } from "@/lib/repository";
 import {
-  buildAssignmentsFromTemplate,
+  buildPreviewFromRecentWeek,
   calculateMonthlyWorkload,
   getActiveScheduleRules,
   getWeekBoard,
@@ -79,7 +79,7 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
       <AppShell
         currentPath="/schedule"
         title="Lịch tuần"
-        description="Tạo dự thảo từ lịch nền, điều chỉnh ca phát sinh và chốt lịch tuần chính thức khi đã đủ nhân sự."
+        description="Tự động xếp dự thảo từ lịch bác sĩ & lịch tuần gần nhất, điều chỉnh ca phát sinh và chốt lịch tuần chính thức."
         authEnabled={authEnabled}
         user={user}
         message={message}
@@ -99,8 +99,8 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
   const displayedAssignments =
     actualAssignments.length > 0
       ? actualAssignments
-      : buildAssignmentsFromTemplate(
-        data.templateSchedule,
+      : buildPreviewFromRecentWeek(
+        data.weeklySchedule,
         data.positions,
         weekStart,
         data.leaveRequests,
@@ -153,7 +153,7 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
     <AppShell
       currentPath="/schedule"
       title="Lịch tuần"
-      description="Tạo dự thảo từ lịch nền, điều chỉnh ca phát sinh và chốt lịch tuần chính thức khi đã đủ nhân sự."
+      description="Tự động xếp dự thảo từ lịch bác sĩ & lịch tuần gần nhất, điều chỉnh ca phát sinh và chốt lịch tuần chính thức."
       authEnabled={authEnabled}
       user={currentUser}
       message={message}
@@ -193,10 +193,10 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
                 <SubmitButton
                   variant="outline"
                   pendingText="Đang sinh lịch..."
-                  confirmMessage="CẢNH BÁO: Hành động này sẽ CẬP NHẬT LẠI TOÀN BỘ lịch tuần dựa trên lịch nền. Mọi sự thay đổi, điều chỉnh nhân sự đã thực hiện thủ công trên lịch tuần hiện tại sẽ bị xoá và khôi phục về trạng thái mặc định của lịch nền. Bạn có chắc chắn muốn tiếp tục?"
+                  confirmMessage="CẢNH BÁO: Hành động này sẽ TỰ ĐỘNG XẾP LẠI TOÀN BỘ lịch tuần dựa trên lịch bác sĩ, thói quen 1-2 tuần gần nhất và kinh nghiệm tích lũy. Mọi điều chỉnh thủ công trên tuần này sẽ bị ghi đè. Bạn có chắc chắn muốn tiếp tục?"
                 >
                   <RefreshCcw className="h-4 w-4" />
-                  Sinh lại từ lịch nền
+                  Sinh lại tự động
                 </SubmitButton>
               </form>
             )}
@@ -205,7 +205,7 @@ export default async function SchedulePage({ searchParams }: SchedulePageProps) 
       >
         <div className="mb-5 flex flex-wrap gap-2">
           <Pill tone={actualAssignments.length > 0 ? "teal" : "amber"}>
-            {actualAssignments.length > 0 ? "Lịch chính thức" : "Đang xem trước từ lịch nền"}
+            {actualAssignments.length > 0 ? "Lịch chính thức" : "Bản nháp tham khảo (chưa lưu)"}
           </Pill>
           <Pill tone="slate">{displayedAssignments.length} dòng phân công</Pill>
           <Pill tone="rose">

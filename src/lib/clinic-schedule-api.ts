@@ -302,7 +302,7 @@ export interface FetchEffectivePositionRulesOptions {
 /**
  * Tải lịch bác sĩ & phòng khám hoạt động cho tuần weekStart (yyyy-MM-dd) từ nhansu/schedule-embed.
  * Nếu tuần weekStart chưa có lịch bác sĩ, tự động áp dụng lịch mở phòng của tuần trước (weekStart - 7 ngày)
- * trước khi fallback về lịch nền.
+ * trước khi fallback về ma trận cấu hình đóng/mở vị trí (positionRules).
  */
 export async function fetchEffectivePositionRulesForWeek(
   weekStart: string,
