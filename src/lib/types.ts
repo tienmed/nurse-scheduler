@@ -1042,3 +1042,90 @@ export interface PracticalLessonsRegistry {
   lastSynthesis: PracticalLessonsSynthesisSummary | null;
   updatedAt: string;
 }
+
+// ============================================================
+// NHẬT KÝ ĐỀ ÁN PHÁT TRIỂN ĐỘI NGŨ ĐIỀU DƯỠNG THEO TUẦN (100% ẨN DANH, PHI KỸ THUẬT)
+// ============================================================
+
+export type ProjectJournalStatus = "draft" | "finalized";
+
+export type ProjectJournalSource =
+  | "auto_monday"
+  | "manual_synthesis"
+  | "historical_backfill"
+  | "owner_edited";
+
+export interface ProjectJournalActivityGroup {
+  category: string;
+  items: string[];
+}
+
+export interface ProjectJournalMetrics {
+  consentConfirmedCount: number;
+  consentTotalInvited: number;
+  consentRatePercent: number | null;
+  internalParticipated: number;
+  internalCompleted: number;
+  internalTotal: number;
+  internalRatePercent: number;
+  externalParticipated: number;
+  externalCompleted: number;
+  externalTotal: number;
+  externalRatePercent: number;
+  highConfidenceCount: number;
+  mediumConfidenceCount: number;
+  lowConfidenceCount: number;
+  cviPassedQuestions: number;
+  cviTotalQuestions: number;
+  cviPassRatePercent: number | null;
+  expertConsensusCount: number;
+  expertEvaluatedCount: number;
+  expertConsensusRatePercent: number | null;
+  practicalLessonsNewCount: number;
+  practicalLessonsActiveCount: number;
+  practicalLessonsResolvedCount: number;
+  magazineIssuesInWeek: string[];
+}
+
+export interface ProjectJournalPrivacyAudit {
+  passed: boolean;
+  violations: string[];
+  auditedAt: string;
+}
+
+export interface WeeklyProjectJournal {
+  id: string;
+  /** Ngày Thứ Hai đầu tuần (YYYY-MM-DD) */
+  weekKey: string;
+  /** Số tuần ISO trong năm (VD: 49, 50) */
+  weekNumber: number;
+  /** Tuần thứ mấy kể từ khi khởi động Đề án (Tuần 1, Tuần 2...) */
+  projectWeekNumber: number;
+  /** Khoảng thời gian hiển thị chuẩn VN: dd/mm/yyyy – dd/mm/yyyy */
+  dateRangeLabel: string;
+  /** Giai đoạn Đề án theo lộ trình 2027–2030 */
+  projectPhase: string;
+  /** Tiêu đề khái quát trọng tâm của tuần */
+  title: string;
+  status: ProjectJournalStatus;
+  /** Mục 1: Mục tiêu trọng tâm của tuần */
+  objectives: string[];
+  /** Mục 2: Các hoạt động Đề án đã triển khai trong tuần (phi kỹ thuật) */
+  activities: ProjectJournalActivityGroup[];
+  /** Mục 3a: Số liệu minh chứng định lượng 100% ẩn danh */
+  metrics: ProjectJournalMetrics;
+  /** Mục 3b: Các điểm nhấn kết quả nổi bật */
+  quantitativeHighlights: string[];
+  /** Mục 4: Khó khăn, vướng mắc thực tiễn & Điều chỉnh nghiệp vụ (PDCA) */
+  challengesAndAdjustments: string[];
+  /** Mục 5: Bài học kinh nghiệm & Kế hoạch trọng tâm tuần kế tiếp */
+  lessonsAndNextWeekPlan: string[];
+  /** Mục 6: Ghi nhận thực tế của Chủ dự án (sự kiện ngoài hệ thống, trao đổi trực tiếp...) */
+  ownerFieldNotes: string;
+  privacyAudit: ProjectJournalPrivacyAudit;
+  createdAt: string;
+  updatedAt: string;
+  finalizedAt?: string | null;
+  finalizedBy?: string | null;
+  generatedBy: ProjectJournalSource;
+}

@@ -53,6 +53,7 @@ import type {
   QuestionSkipMeta,
   SkipReasonCode,
   WeeklyOwnerEvaluationReport,
+  WeeklyProjectJournal,
   WeeklyTeamEvaluationReport,
   WebPushSubscriptionRecord,
 } from "@/lib/types";
@@ -99,6 +100,8 @@ export const SKIP_META_STAFF_ID = "__skip_meta__";
 export const SKIP_META_PREFIX = "skip-meta-";
 export const BANK_EXCLUDED_SCENARIOS_STAFF_ID = "__bank_excluded__";
 export const BANK_EXCLUDED_SCENARIOS_MARKER_ID = "bank-excluded-scenarios";
+export const PROJECT_JOURNAL_STAFF_ID = "__project_journal__";
+export const PROJECT_JOURNAL_PREFIX = "project-journal-";
 
 export type WeeklyInviteSource = "manual_single" | "manual_bulk" | "cron_saturday";
 
@@ -147,6 +150,7 @@ export interface CompetencySnapshot {
   skipMetaBySurveyKey: Record<string, Record<number, QuestionSkipMeta>>;
   getSurveySkipMeta(weekKey: string, staffId: string): Record<number, QuestionSkipMeta>;
   excludedBankScenarios: ExcludedBankScenarioItem[];
+  projectJournals: WeeklyProjectJournal[];
 }
 
 /**
@@ -468,6 +472,7 @@ function buildSnapshotFromRaw(
       return skipMetaBySurveyKey[`${weekKey}::${staffId}`] || {};
     },
     excludedBankScenarios,
+    projectJournals: parseProjectJournalsFromRaw(raw.surveys, docStore),
   };
 }
 
@@ -1264,4 +1269,73 @@ export async function setExcludedBankScenario(
     updatedAt: nowIso,
   });
   return next;
+}
+
+function parseProjectJournalsFromRaw(
+  rawSurveys: readonly CompetencySurvey[],
+  docStore: SheetDocumentStore,
+): WeeklyProjectJournal[] {
+  const byWeek = new Map<string, WeeklyProjectJournal>();
+  for (const s of rawSurveys) {
+    if (s.staffId !== PROJECT_JOURNAL_STAFF_ID && !s.id.startsWith(PROJECT_JOURNAL_PREFIX)) {
+      continue;
+    }
+    const payload = docStore.readSurveyMarkerPayload<WeeklyProjectJournal>(s);
+    if (!payload || !payload.weekKey) continue;
+    const existing = byWeek.get(payload.weekKey);
+    if (!existing || (payload.updatedAt || "") >= (existing.updatedAt || "")) {
+      byWeek.set(payload.weekKey, payload);
+    }
+  }
+  return Array.from(byWeek.values()).sort((a, b) => b.weekKey.localeCompare(a.weekKey));
+}
+
+/**
+ * [QWEN3] Đọc danh sách toàn bộ Nhật ký Đề án theo tuần (mới nhất lên đầu).
+ */
+export async function listWeeklyProjectJournals(
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<WeeklyProjectJournal[]> {
+  const snapshot = await loadCompetencySnapshot(docStore);
+  return snapshot.projectJournals;
+}
+
+/**
+ * [QWEN3] Đọc Nhật ký Đề án của 1 tuần cụ thể.
+ */
+export async function getWeeklyProjectJournal(
+  weekKey: string,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<WeeklyProjectJournal | null> {
+  const list = await listWeeklyProjectJournals(docStore);
+  return list.find((item) => item.weekKey === weekKey) || null;
+}
+
+/**
+ * [QWEN3] Lưu Nhật ký Đề án tuần vào Marker-Row `project-journal-${weekKey}` trên `competency_surveys`
+ * (bảo toàn 100% SHEET_HEADERS, ẩn tuyệt đối khỏi giao diện Điều dưỡng).
+ */
+export async function saveWeeklyProjectJournal(
+  journal: WeeklyProjectJournal,
+  docStore: SheetDocumentStore = getDefaultSheetDocumentStore(),
+): Promise<WeeklyProjectJournal> {
+  const nowIso = new Date().toISOString();
+  const normalized: WeeklyProjectJournal = {
+    ...journal,
+    id: `${PROJECT_JOURNAL_PREFIX}${journal.weekKey}`,
+    updatedAt: journal.updatedAt || nowIso,
+  };
+  await docStore.saveSurveyMarkerDocument({
+    id: normalized.id,
+    weekKey: normalized.weekKey,
+    staffId: PROJECT_JOURNAL_STAFF_ID,
+    staffName: `Nhật ký Đề án Tuần ${normalized.projectWeekNumber} (${normalized.dateRangeLabel})`,
+    primaryPositionId: "project-journal",
+    primaryPositionName: "Nhật ký Đề án Phát triển Điều dưỡng",
+    generatedBy: normalized.generatedBy,
+    payload: normalized,
+    createdAt: normalized.createdAt || nowIso,
+    updatedAt: normalized.updatedAt,
+  });
+  return normalized;
 }

@@ -1,5 +1,17 @@
 # NurseFlow Versioning
 
+## v1.12.8 (2026-12-13)
+### Hệ Thống Nhật Ký Đề Án Theo Tuần (Phi Kỹ Thuật, 100% Ẩn Danh) Làm Minh Chứng Phát Triển Dự Án [QWEN3]
+- **Lõi Tổng Hợp & Cổng Kiểm Toán Ẩn Danh (`src/lib/project-journal.ts`, `src/lib/project-journal-service.ts`, `src/lib/types.ts`):**
+  - Thiết kế chuẩn 6 mục PDCA & Quản trị Đề án Y tế hoàn toàn phi kỹ thuật (Mục tiêu tuần → Hoạt động Đề án đã triển khai → Kết quả & Minh chứng định lượng 100% ẩn danh → Khó khăn & Điều chỉnh nghiệp vụ PDCA → Bài học & Kế hoạch tuần tới → Ghi nhận thực tế của Chủ dự án).
+  - Tích hợp cổng kiểm toán ẩn danh tuyệt đối (`auditProjectJournalPrivacy` & `sanitizeProjectJournalForPrivacy`) chặn 100% họ tên, email, mã nhân sự để dùng trực tiếp làm minh chứng nộp Ban Giám đốc / Hội đồng Đề án / Sở Y tế.
+  - Lưu trữ dạng Marker-Row `project-journal-${weekKey}` (`__project_journal__`) trên tab `competency_surveys`, bảo toàn 100% `SHEET_HEADERS` và ẩn tuyệt đối khỏi giao diện Điều dưỡng.
+- **Tự Động Hóa Sáng Thứ Hai 00:15 & Truy Hồi Lịch Sử (`src/lib/competency-weekly-report.ts`, `scripts/sync-project-journals.mjs`):**
+  - Tự động tổng hợp bản nháp Nhật ký tuần vào mỗi sáng Thứ Hai `00:15` ngay trong luồng `generateAndSaveWeeklyEvaluationReports`, bảo toàn tuyệt đối Ghi nhận thực tế của Chủ dự án và không ghi đè các tuần đã chốt (`finalized`).
+  - Truy hồi đầy đủ Tuần 1 (Tuần 49: `30/11/2026 – 06/12/2026`) và Tuần 2 (Tuần 50: `07/12/2026 – 13/12/2026`) lên Google Sheets và xuất đồng bộ bộ hồ sơ minh chứng vào `docs/detai-dieuduong-2027/nhat-ky-tuan/` (từng tuần + Sổ Tổng hợp `.md` & `.doc` khổ A4).
+- **API & Giao Diện Tab "Nhật ký Đề án" Trên Dashboard Quản Lý (`src/app/api/competency/project-journal/route.ts`, `src/lib/project-journal-export.ts`, `src/components/competency/project-journal-panel.tsx`, `manager-competency-dashboard.tsx`):**
+  - Bổ sung tab thứ 6 **Nhật ký Đề án** cho Chủ dự án xem chuỗi tuần, tổng hợp lại số liệu, chỉnh sửa/bổ sung Ghi nhận thực tế, chốt minh chứng (`draft` ↔ `finalized`) và xuất 1 chạm sang **Word (`.doc` A4)**, **In / Lưu PDF**, **Markdown (`.md`)** cho từng tuần hoặc **Sổ Nhật ký Tổng hợp nhiều tuần**.
+
 ## v1.12.7 (2026-12-12)
 ### Khảo Sát 100% Xoay Quanh Vị Trí Đã Chọn, Tổ Thẩm Định 3 Chuyên Gia Hỗ Trợ Chủ Dự Án & Mã Màu Xanh/Cam/Đỏ/Tím Tự Focus [QWEN3]
 - **Tổ Thẩm Định Chuyên Môn Hỗ Trợ Chủ Dự Án (`src/lib/competency-owner-advisory-panel.ts`):**

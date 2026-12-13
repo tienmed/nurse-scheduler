@@ -1,0 +1,237 @@
+﻿<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Nhat_ky_De_an_Tuan_2_2026-12-07</title>
+  <style>
+    @page { size: A4; margin: 20mm 18mm 20mm 22mm; }
+    body {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      line-height: 1.45;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    .doc-header {
+      text-align: center;
+      border-bottom: 1.5pt solid #0d9488;
+      padding-bottom: 10pt;
+      margin-bottom: 12pt;
+    }
+    .org-title {
+      font-size: 11pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #0f766e;
+      letter-spacing: 0.3pt;
+    }
+    .main-title {
+      font-size: 15pt;
+      font-weight: bold;
+      margin: 6pt 0 4pt 0;
+      color: #0f172a;
+    }
+    .meta-line {
+      font-size: 11pt;
+      color: #334155;
+      margin: 2pt 0;
+    }
+    .privacy-badge {
+      display: inline-block;
+      margin-top: 6pt;
+      padding: 3pt 8pt;
+      border: 0.75pt solid #0d9488;
+      background: #f0fdfa;
+      color: #115e59;
+      font-size: 9.5pt;
+      font-weight: bold;
+    }
+    .topic-box {
+      background: #f8fafc;
+      border-left: 3pt solid #0d9488;
+      padding: 7pt 10pt;
+      margin: 10pt 0 12pt 0;
+      font-size: 12pt;
+    }
+    h2 {
+      font-size: 12.5pt;
+      font-weight: bold;
+      color: #0f766e;
+      margin: 12pt 0 5pt 0;
+      text-transform: uppercase;
+    }
+    .sub-heading {
+      font-size: 11.5pt;
+      font-weight: bold;
+      color: #1e293b;
+      margin: 7pt 0 3pt 0;
+    }
+    ul {
+      margin: 3pt 0 8pt 18pt;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 3.5pt;
+      text-align: justify;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6pt 0 10pt 0;
+      font-size: 11pt;
+    }
+    .data-table th, .data-table td {
+      border: 0.75pt solid #cbd5e1;
+      padding: 5pt 7pt;
+      vertical-align: top;
+    }
+    .data-table th {
+      background: #0f766e;
+      color: #ffffff;
+      font-weight: bold;
+    }
+    .notes-box {
+      border: 0.75pt solid #cbd5e1;
+      background: #fcfcfd;
+      padding: 8pt 10pt;
+      min-height: 36pt;
+      text-align: justify;
+    }
+    .footer-note {
+      font-size: 10pt;
+      font-style: italic;
+      color: #64748b;
+      margin-top: 8pt;
+    }
+    .sig-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16pt;
+      page-break-inside: avoid;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    .cover-summary {
+      margin-bottom: 14pt;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  
+  
+  <section class="journal-section">
+    <div class="doc-header">
+      <div class="org-title">ĐỀ ÁN PHÁT TRIỂN ĐỘI NGŨ ĐIỀU DƯỠNG HƯỚNG TỚI MÔ HÌNH BỆNH VIỆN 2030</div>
+      <h1 class="main-title">NHẬT KÝ TRIỂN KHAI ĐỀ ÁN — TUẦN 2</h1>
+      <div class="meta-line">
+        Thời gian: <strong>07/12/2026 – 13/12/2026</strong> (Tuần 50/2026)
+        &nbsp;|&nbsp; Trạng thái: <strong>BẢN NHÁP (CHỜ CHỦ DỰ ÁN RÀ SOÁT)</strong>
+      </div>
+      <div class="meta-line">Giai đoạn: Giai đoạn 2 — Chuẩn hóa Kiểm định Chuyên môn &amp; Khép vòng Cải tiến PDCA</div>
+      <div class="privacy-badge">
+        ✓ ĐÃ KIỂM TOÁN 100% ẨN DANH NHÂN SỰ — PHÙ HỢP LƯU TRỮ & NỘP MINH CHỨNG CHÍNH THỨC
+      </div>
+    </div>
+
+    <div class="topic-box">
+      <strong>Trọng tâm tuần:</strong> Nâng chuẩn kiểm định 6 Chuyên gia, khép vòng bài học thực tiễn PDCA và chuẩn hóa 100% tình huống đời thực
+    </div>
+
+    <h2>1. Mục tiêu trọng tâm của tuần</h2>
+    <ul>
+      <li>Bảo đảm 100% câu hỏi khảo sát trước khi đến tay điều dưỡng đều vượt qua thẩm định độc lập của Hội đồng 6 Chuyên gia, loại bỏ hoàn toàn câu hỏi mơ hồ hoặc mang tính thiên kiến.</li><li>Tách biệt tuyệt đối báo cáo thành quả tập thể giữa Tập thể Nội bộ phòng khám và Tập thể Ngoài phòng khám để bảo đảm sự phù hợp văn hóa và bảo mật nhóm.</li><li>Thiết lập vòng phản hồi kinh nghiệm thực tiễn 3 tầng (PDCA) giúp các khoảng trống và điểm bất đồng chuyên gia ở tuần trước tự động chuyển hóa thành tình huống rèn luyện sát thực tế cho tuần sau.</li>
+    </ul>
+
+    <h2>2. Các hoạt động Đề án đã triển khai trong tuần</h2>
+    
+      <p class="sub-heading">Nâng chuẩn Kiểm định Chất lượng Bộ Câu hỏi &amp; Bảo lưu Minh chứng</p>
+      <ul>
+        <li>Áp dụng quy trình tự rà soát – tinh chỉnh tối đa 3 vòng đối với câu hỏi chưa đạt chuẩn thẩm định 6 chuyên gia; tự động loại bỏ và cấp bù câu hỏi mới đến khi đạt đủ định mức 25 câu chất lượng cho từng nhân sự.</li><li>Phân tầng xử lý cảnh báo thiên kiến từ Chuyên gia Phản biện độc lập, chuyển toàn bộ nhận xét sang tiếng Việt rõ nghĩa để Chủ dự án dễ theo dõi và lưu trữ nguyên vẹn hồ sơ minh chứng phục vụ trích xuất Word/PDF.</li><li>Bổ sung nhóm chuyên môn Nữ hộ sinh / Điều dưỡng Sản - Phụ khoa Ngoại trú với 30 tình huống thực hành lâm sàng đặc thù (quản lý thai kỳ, phụ khám kín đáo, an toàn sản phụ khoa).</li>
+      </ul>
+      <p class="sub-heading">Chuẩn hóa 100% Tình huống Đời thực &amp; Khép vòng PDCA</p>
+      <ul>
+        <li>Rà soát và chuẩn hóa toàn bộ 376 tình huống ở 12 nhóm vị trí theo tiêu chuẩn 100% hành động đời thực tại phòng khám; loại bỏ hoàn toàn cách diễn đạt kiểu mô hình lý thuyết hàn lâm hoặc giả định tính năng không tồn tại ngoài thực tế.</li><li>Vận hành vòng phản hồi Kinh nghiệm Thực tiễn 3 tầng (Toàn Đề án – Nhóm vị trí – Cá nhân hóa) kết hợp các điểm nóng vận hành trong tuần, tự động tổng hợp các điểm bất đồng của 6 chuyên gia thành khuyến nghị khắc phục chung cho toàn Đề án.</li><li>Thiết lập Tổ Tư vấn 3 Chuyên gia chiến lược nhân sự hỗ trợ riêng cho Chủ dự án theo dõi sự phù hợp đa vị trí qua chuỗi nhiều đợt khảo sát (phân loại rõ vị trí phù hợp, cần theo dõi, chưa phù hợp và vị trí gợi ý mở rộng).</li>
+      </ul>
+      <p class="sub-heading">Phân tích Hành vi Bỏ qua &amp; Bảo vệ Độ tin cậy Số liệu</p>
+      <ul>
+        <li>Tách bạch báo cáo thành quả giữa Tập thể Nội bộ và Tập thể Ngoài phòng khám, đồng thời tăng cường kiểm toán chống rò rỉ thông tin chéo nhóm.</li><li>Bổ sung cơ chế phân tích câu hỏi bị bỏ qua (phân biệt bỏ dở cuối bài với bỏ qua chọn lọc), bảo đảm tuyệt đối không trừ điểm năng lực khi điều dưỡng bỏ qua câu hỏi, đồng thời loại các bài trả lời dưới 50% khỏi trung bình tập thể để giữ độ tin cậy số liệu.</li><li>Bổ sung cảnh báo sớm chất lượng câu hỏi khi có nhiều nhân sự bỏ qua chọn lọc hoặc phản hồi câu chưa rõ để Chủ dự án chủ động tinh chỉnh.</li>
+      </ul>
+
+    <h2>3. Kết quả &amp; Minh chứng định lượng (100% ẩn danh)</h2>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:42%;text-align:left;">Chỉ số minh chứng</th>
+          <th style="text-align:left;">Kết quả ghi nhận</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Đồng thuận tham gia tự nguyện</td>
+        <td>13/25 điều dưỡng (52%)</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Tập thể Điều dưỡng Nội bộ phòng khám</td>
+        <td>6/17 tham gia (35%) — Hoàn tất trọn vẹn: 6</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Tập thể Điều dưỡng Ngoài phòng khám</td>
+        <td>0/7 tham gia (0%) — Hoàn tất trọn vẹn: 0</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Chất lượng tình huống qua Hội đồng 6 Chuyên gia (I-CVI)</td>
+        <td>549/600 câu đạt chuẩn (92%)</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Kho bài học thực tiễn PDCA</td>
+        <td>12 bài đang áp dụng (3 cập nhật trong tuần) | 0 bài đã khép vòng</td>
+      </tr>
+      </tbody>
+    </table>
+    
+      <p class="sub-heading">Điểm nhấn kết quả nổi bật</p>
+      <ul>
+        <li>Đồng thuận tham gia tự nguyện: 13/25 điều dưỡng xác nhận đồng thuận (52%).</li><li>Tập thể Điều dưỡng Nội bộ phòng khám: 6/17 tham gia (35%), trong đó 6 hoàn tất trọn vẹn.</li><li>Tập thể Điều dưỡng Ngoài phòng khám: 0/7 tham gia (0%), trong đó 0 hoàn tất trọn vẹn.</li><li>Chất lượng bộ tình huống qua Hội đồng 6 Chuyên gia: 549/600 câu đạt chuẩn I-CVI (92%).</li><li>Kho bài học thực tiễn PDCA: 12 bài học đang áp dụng (3 bài cập nhật trong tuần), 0 bài đã khép vòng cải thiện.</li>
+      </ul>
+
+    <h2>4. Khó khăn, vướng mắc thực tiễn &amp; Điều chỉnh nghiệp vụ (PDCA)</h2>
+    <ul>
+      <li>Ghi nhận hiện tượng một số tình huống cũ vẫn nhắc tên mô hình lý thuyết hoặc giả định thiết bị tự động chưa có tại phòng khám; đã tổ chức rà soát chuẩn hóa sạch 100% ngân hàng tình huống sang thao tác giao tiếp và phối hợp thực tế.</li><li>Các bài khảo sát chỉ trả lời vài câu nếu gộp chung vào trung bình tập thể sẽ làm nhiễu bức tranh chung; đã áp dụng phân tầng 3 mức độ tin cậy (Cao / Trung bình / Thấp) và chỉ tổng hợp trung bình từ các bài đạt độ phủ tối thiểu 50%.</li><li>Tối ưu hóa quy trình tổng hợp đánh giá sáng Thứ Hai sớm hơn (00:15 Thứ Hai) và tự động chấm bù đầy đủ 6/6 chuyên gia trong suốt cuối tuần để Chủ dự án luôn có dữ liệu trọn vẹn ngay đầu tuần mới.</li><li>Phản ánh thực tế vận hành trong tuần được đưa vào phân tích: Thông tư 46/2026/TT-BYT tiêu chuẩn chất lượng phòng khám; Dụng cụ hấp đã lâu, bạn sẽ làm gì để luôn trong trạng thái sẵn sàng để dùng..</li>
+    </ul>
+
+    <h2>5. Bài học kinh nghiệm &amp; Kế hoạch trọng tâm tuần kế tiếp</h2>
+    <ul>
+      <li>Bài học trọng tâm: Khi các điểm bất đồng giữa chuyên gia và lý do bỏ qua câu hỏi của điều dưỡng được lắng nghe một cách hệ thống, chất lượng bộ tình huống tăng lên rõ rệt và sát thực tiễn phòng khám hơn qua từng tuần.</li><li>Kế hoạch tuần kế tiếp: Duy trì nhịp khảo sát cuối tuần ổn định, theo dõi hiệu quả các bài học PDCA đã đưa vào thực hành, đánh giá chuyển biến mức độ tham gia ở cả hai tập thể và tiếp tục ghi nhận nhật ký Đề án hằng tuần làm minh chứng liên tục.</li>
+    </ul>
+
+    <h2>6. Ghi nhận thực tế của Chủ dự án</h2>
+    <div class="notes-box">
+      <em>Chưa có ghi nhận bổ sung ngoài hệ thống trong tuần này.</em>
+    </div>
+
+    <p class="footer-note">
+      Cập nhật lần cuối: 13/12/2026, 08:01
+      
+    </p>
+    
+    <table class="sig-table">
+      <tr>
+        <td style="width:50%;text-align:center;vertical-align:top;">
+          <p style="margin:0;font-weight:bold;">NGƯỜI LẬP NHẬT KÝ / CHỦ DỰ ÁN</p>
+          <p style="margin:2pt 0 42pt 0;font-style:italic;font-size:10.5pt;">(Ký, ghi rõ họ tên)</p>
+        </td>
+        <td style="width:50%;text-align:center;vertical-align:top;">
+          <p style="margin:0;font-weight:bold;">XÁC NHẬN BAN GIÁM ĐỐC / HỘI ĐỒNG ĐỀ ÁN</p>
+          <p style="margin:2pt 0 42pt 0;font-style:italic;font-size:10.5pt;">(Ký, ghi rõ họ tên)</p>
+        </td>
+      </tr>
+    </table>
+  </section>
+</body>
+</html>

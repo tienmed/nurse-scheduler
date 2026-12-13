@@ -56,6 +56,7 @@ const MARKER_SURVEY_ID_PREFIXES = [
   "eval-panel-",
   "skip-meta-",
   "bank-excluded-scenarios",
+  "project-journal-",
   CVI_AUDIT_MARKER_PREFIX,
 ] as const;
 

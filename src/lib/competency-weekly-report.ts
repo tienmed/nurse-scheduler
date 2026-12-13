@@ -57,6 +57,7 @@ import {
 } from "@/lib/independent-expert-panel";
 import { callShopAIKeyExpertModels } from "@/lib/shopaikey-expert-gateway";
 import { callLocalTier1Gateway } from "@/lib/local-tier1-ai-gateway";
+import { synthesizeAndSaveWeeklyProjectJournal } from "@/lib/project-journal-service";
 import type {
   CompetencyDomainCode,
   CompetencyRadarScores,
@@ -1677,6 +1678,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
   saved: boolean;
   practicalLessonsSummary?: PracticalLessonsSynthesisSummary | null;
   ownerAdvisoryUpdatedCount?: number;
+  projectJournalSaved?: boolean;
 }> {
   const targetWeekKey = options?.weekKey?.trim() || resolveCompletedSurveyWeekKey(new Date());
 
@@ -2012,6 +2014,23 @@ Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn 
     }
   }
 
+  // [QWEN3] Tự động tổng hợp bản nháp Nhật ký Đề án tuần (100% phi kỹ thuật, 100% ẩn danh)
+  // Bảo toàn Ghi nhận thực tế của Chủ dự án và không ghi đè nếu tuần đã chốt minh chứng.
+  let projectJournalSaved = false;
+  if (!options?.dryRun) {
+    try {
+      const journalRes = await synthesizeAndSaveWeeklyProjectJournal({
+        weekKey: targetWeekKey,
+        generatedBy: "auto_monday",
+        preserveOwnerEdits: true,
+        dryRun: false,
+      });
+      projectJournalSaved = journalRes.saved;
+    } catch {
+      // fail-safe: không làm gián đoạn việc xuất báo cáo tuần
+    }
+  }
+
   return {
     weekKey: targetWeekKey,
     ownerReport,
@@ -2019,6 +2038,7 @@ Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn 
     saved,
     practicalLessonsSummary,
     ownerAdvisoryUpdatedCount,
+    projectJournalSaved,
   };
 }
 

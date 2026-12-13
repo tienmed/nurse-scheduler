@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  BookOpen,
   Building2,
   Calendar,
   CheckCircle2,
@@ -53,6 +54,7 @@ import {
 } from "@/lib/cvi-evidence-export";
 import { PracticalLessonsPanel } from "@/components/competency/practical-lessons-panel";
 import { FlaggedSkippedQuestionsPanel } from "@/components/competency/flagged-skipped-questions-panel";
+import { ProjectJournalPanel } from "@/components/competency/project-journal-panel";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -249,7 +251,12 @@ export function ManagerCompetencyDashboard({
   const [error, setError] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<
-    "individual" | "anonymous_team" | "preview" | "weekly_reports" | "expert_governance"
+    | "individual"
+    | "anonymous_team"
+    | "preview"
+    | "weekly_reports"
+    | "expert_governance"
+    | "project_journal"
   >("individual");
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [participationFilter, setParticipationFilter] = useState<
@@ -1852,8 +1859,8 @@ export function ManagerCompetencyDashboard({
           </div>
         )}
 
-        {/* 5 nút chế độ xem */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        {/* 6 nút chế độ xem */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
           <button
             type="button"
             onClick={() => setViewMode("individual")}
@@ -1921,6 +1928,19 @@ export function ManagerCompetencyDashboard({
           >
             <Scale className="h-4 w-4" />
             Hồ sơ Minh chứng Hội đồng
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode("project_journal")}
+            className={`inline-flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold transition ${
+              viewMode === "project_journal"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/70"
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+            Nhật ký Đề án
           </button>
         </div>
 
@@ -4130,6 +4150,9 @@ export function ManagerCompetencyDashboard({
       {viewMode === "expert_governance" && (
         <ExpertGovernanceReportPanel initialWeekKey={activeWeekKey} />
       )}
+
+      {/* CHẾ ĐỘ 6: NHẬT KÝ ĐỀ ÁN PHÁT TRIỂN ĐỘI NGŨ ĐIỀU DƯỠNG THEO TUẦN (100% ẨN DANH, PHI KỸ THUẬT) */}
+      {viewMode === "project_journal" && <ProjectJournalPanel initialWeekKey={activeWeekKey} />}
     </div>
   );
 }

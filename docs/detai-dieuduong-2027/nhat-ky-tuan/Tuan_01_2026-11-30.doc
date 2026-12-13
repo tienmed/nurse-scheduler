@@ -1,0 +1,241 @@
+﻿<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Nhat_ky_De_an_Tuan_1_2026-11-30</title>
+  <style>
+    @page { size: A4; margin: 20mm 18mm 20mm 22mm; }
+    body {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      line-height: 1.45;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    .doc-header {
+      text-align: center;
+      border-bottom: 1.5pt solid #0d9488;
+      padding-bottom: 10pt;
+      margin-bottom: 12pt;
+    }
+    .org-title {
+      font-size: 11pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #0f766e;
+      letter-spacing: 0.3pt;
+    }
+    .main-title {
+      font-size: 15pt;
+      font-weight: bold;
+      margin: 6pt 0 4pt 0;
+      color: #0f172a;
+    }
+    .meta-line {
+      font-size: 11pt;
+      color: #334155;
+      margin: 2pt 0;
+    }
+    .privacy-badge {
+      display: inline-block;
+      margin-top: 6pt;
+      padding: 3pt 8pt;
+      border: 0.75pt solid #0d9488;
+      background: #f0fdfa;
+      color: #115e59;
+      font-size: 9.5pt;
+      font-weight: bold;
+    }
+    .topic-box {
+      background: #f8fafc;
+      border-left: 3pt solid #0d9488;
+      padding: 7pt 10pt;
+      margin: 10pt 0 12pt 0;
+      font-size: 12pt;
+    }
+    h2 {
+      font-size: 12.5pt;
+      font-weight: bold;
+      color: #0f766e;
+      margin: 12pt 0 5pt 0;
+      text-transform: uppercase;
+    }
+    .sub-heading {
+      font-size: 11.5pt;
+      font-weight: bold;
+      color: #1e293b;
+      margin: 7pt 0 3pt 0;
+    }
+    ul {
+      margin: 3pt 0 8pt 18pt;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 3.5pt;
+      text-align: justify;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6pt 0 10pt 0;
+      font-size: 11pt;
+    }
+    .data-table th, .data-table td {
+      border: 0.75pt solid #cbd5e1;
+      padding: 5pt 7pt;
+      vertical-align: top;
+    }
+    .data-table th {
+      background: #0f766e;
+      color: #ffffff;
+      font-weight: bold;
+    }
+    .notes-box {
+      border: 0.75pt solid #cbd5e1;
+      background: #fcfcfd;
+      padding: 8pt 10pt;
+      min-height: 36pt;
+      text-align: justify;
+    }
+    .footer-note {
+      font-size: 10pt;
+      font-style: italic;
+      color: #64748b;
+      margin-top: 8pt;
+    }
+    .sig-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16pt;
+      page-break-inside: avoid;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    .cover-summary {
+      margin-bottom: 14pt;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  
+  
+  <section class="journal-section">
+    <div class="doc-header">
+      <div class="org-title">ĐỀ ÁN PHÁT TRIỂN ĐỘI NGŨ ĐIỀU DƯỠNG HƯỚNG TỚI MÔ HÌNH BỆNH VIỆN 2030</div>
+      <h1 class="main-title">NHẬT KÝ TRIỂN KHAI ĐỀ ÁN — TUẦN 1</h1>
+      <div class="meta-line">
+        Thời gian: <strong>30/11/2026 – 06/12/2026</strong> (Tuần 49/2026)
+        &nbsp;|&nbsp; Trạng thái: <strong>BẢN NHÁP (CHỜ CHỦ DỰ ÁN RÀ SOÁT)</strong>
+      </div>
+      <div class="meta-line">Giai đoạn: Giai đoạn 1 — Khởi động, Tạo đồng thuận &amp; Khảo sát Năng lực Đợt 1</div>
+      <div class="privacy-badge">
+        ✓ ĐÃ KIỂM TOÁN 100% ẨN DANH NHÂN SỰ — PHÙ HỢP LƯU TRỮ & NỘP MINH CHỨNG CHÍNH THỨC
+      </div>
+    </div>
+
+    <div class="topic-box">
+      <strong>Trọng tâm tuần:</strong> Khởi động chính thức Đề án 2027–2030, tạo đồng thuận tự nguyện và triển khai khảo sát đợt đầu
+    </div>
+
+    <h2>1. Mục tiêu trọng tâm của tuần</h2>
+    <ul>
+      <li>Truyền thông mục tiêu nhân văn của Đề án Phát triển Đội ngũ Điều dưỡng hướng tới mô hình Bệnh viện 2030, tạo sự yên tâm và đồng thuận tự nguyện trong toàn đội ngũ.</li><li>Thiết lập hệ thống khảo sát năng lực cuối tuần theo khung Patricia Benner (5 bậc, 6 miền năng lực) sát với thực tế từng vị trí phòng khám ngoại trú.</li><li>Khởi động kênh học thuật nội bộ (Tập san Điều dưỡng Ngoại trú) và thiết lập cơ chế tiếp nhận góp ý ẩn danh từ đội ngũ.</li>
+    </ul>
+
+    <h2>2. Các hoạt động Đề án đã triển khai trong tuần</h2>
+    
+      <p class="sub-heading">Tổ chức Đề án &amp; Truyền thông đồng thuận</p>
+      <ul>
+        <li>Ban hành bộ hồ sơ Đề án, Kế hoạch triển khai năm 2027 và bản tóm tắt giới thiệu Đề án lưu hành nội bộ; gửi thư mời tham gia tự nguyện tới toàn thể điều dưỡng nội bộ và nhóm điều dưỡng cộng tác ngoài phòng khám.</li><li>Áp dụng nguyên tắc hoàn toàn tự nguyện, không chấm điểm thi đua và bảo mật kết quả cá nhân; mở cơ chế trải nghiệm thử cho các thành viên chưa sẵn sàng đăng ký chính thức.</li>
+      </ul>
+      <p class="sub-heading">Thiết kế Khung Năng lực &amp; Hội đồng Thẩm định 6 Chuyên gia</p>
+      <ul>
+        <li>Chuẩn hóa bộ tình huống thực tế ngoại trú cho 11 nhóm vị trí công tác, phân định rạch ròi phạm vi hành nghề giữa Tiếp nhận, Đo sinh hiệu, Phòng khám chuyên khoa, Siêu âm, Phòng Cấp cứu, Răng Hàm Mặt và Phòng Kế hoạch Nghiệp vụ.</li><li>Cập nhật các tiêu chuẩn pháp lý và chất lượng y tế hiện hành vào bộ tình huống: Thông tư 46/2026/TT-BYT, Bộ 23 tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0, Thông tư 25/2026/TT-BYT (khám sức khỏe định kỳ), an toàn người bệnh, KSNK và phòng ngừa xuất toán BHYT.</li><li>Thiết lập Hội đồng 6 Chuyên gia độc lập thẩm định chất lượng nội dung câu hỏi và đánh giá năng lực theo chuẩn đồng thuận liên giám khảo.</li><li>Mở rộng định hướng hai mảng trọng tâm: Chăm sóc khách hàng (CSKH) trước – trong khám do điều dưỡng thực hiện và định hướng kép (Đánh giá tính thích ứng đa vị trí song song với Chuyên sâu bền vững).</li>
+      </ul>
+      <p class="sub-heading">Triển khai Khảo sát Đợt 1 &amp; Tập san Điều dưỡng</p>
+      <ul>
+        <li>Phát động kỳ khảo sát năng lực Đợt 1 cuối tuần với trải nghiệm thân thiện trên điện thoại cá nhân, cho phép bỏ qua câu hỏi tự do và không gây áp lực bài thi.</li><li>Lồng ghép nhóm câu hỏi lắng nghe định hướng nghề nghiệp, tinh thần gắn bó và mức độ sẵn sàng đồng hành cùng lộ trình phát triển Bệnh viện.</li><li>Thiết lập kênh nhắc lịch nhẹ nhàng tối Chủ Nhật qua thông báo điện thoại (không làm phiền qua email) và tổng hợp 2 bảng đánh giá tuần (Bản Chủ dự án &amp; Bản Thành quả Tập thể ẩn danh).</li>
+      </ul>
+      <p class="sub-heading">Ấn phẩm Học thuật Tập san Điều dưỡng</p>
+      <ul>
+        <li>Phát hành và truyền thông Tập san Số 01: Nâng cao An toàn Người bệnh &amp; Chuẩn hóa Thực hành Điều dưỡng Ngoại trú.</li>
+      </ul>
+
+    <h2>3. Kết quả &amp; Minh chứng định lượng (100% ẩn danh)</h2>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:42%;text-align:left;">Chỉ số minh chứng</th>
+          <th style="text-align:left;">Kết quả ghi nhận</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Đồng thuận tham gia tự nguyện</td>
+        <td>13/25 điều dưỡng (52%)</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Tập thể Điều dưỡng Nội bộ phòng khám</td>
+        <td>10/17 tham gia (59%) — Hoàn tất trọn vẹn: 9</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Tập thể Điều dưỡng Ngoài phòng khám</td>
+        <td>0/7 tham gia (0%) — Hoàn tất trọn vẹn: 0</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Kho bài học thực tiễn PDCA</td>
+        <td>12 bài đang áp dụng (11 cập nhật trong tuần) | 0 bài đã khép vòng</td>
+      </tr>
+      <tr>
+        <td style="width:42%;font-weight:bold;background:#f8fafc;">Tập san Điều dưỡng trong tuần</td>
+        <td>Tập san Số 01: Nâng cao An toàn Người bệnh &amp; Chuẩn hóa Thực hành Điều dưỡng Ngoại trú</td>
+      </tr>
+      </tbody>
+    </table>
+    
+      <p class="sub-heading">Điểm nhấn kết quả nổi bật</p>
+      <ul>
+        <li>Đồng thuận tham gia tự nguyện: 13/25 điều dưỡng xác nhận đồng thuận (52%).</li><li>Tập thể Điều dưỡng Nội bộ phòng khám: 10/17 tham gia (59%), trong đó 9 hoàn tất trọn vẹn.</li><li>Tập thể Điều dưỡng Ngoài phòng khám: 0/7 tham gia (0%), trong đó 0 hoàn tất trọn vẹn.</li><li>Kho bài học thực tiễn PDCA: 12 bài học đang áp dụng (11 bài cập nhật trong tuần), 0 bài đã khép vòng cải thiện.</li><li>Điểm sáng nổi bật của tập thể nội bộ: Giao tiếp với Khách hàng &amp; Người bệnh: Cách xử lý tình huống ngoại trú ở mảng giao tiếp kh ngày càng đồng bộ và tự tin hơn.; Giao tiếp &amp; Phối hợp Đồng nghiệp: Cách xử lý tình huống ngoại trú ở mảng đồng nghiệp ngày càng đồng bộ và tự tin hơn..</li>
+      </ul>
+
+    <h2>4. Khó khăn, vướng mắc thực tiễn &amp; Điều chỉnh nghiệp vụ (PDCA)</h2>
+    <ul>
+      <li>Tâm lý ban đầu của một số điều dưỡng còn e ngại khảo sát năng lực giống kỳ thi kiểm tra; Đề án đã điều chỉnh thông điệp truyền thông theo hướng đồng hành phát triển, ẩn toàn bộ điểm số/bậc đánh giá ở giao diện cá nhân và cho phép bỏ qua câu hỏi tự do.</li><li>Một số tình huống đầu kỳ còn mang tính lý thuyết hoặc chưa tách bạch rõ khoảng cách mặt bằng giữa khu Tiếp nhận và Đo sinh hiệu; Chủ dự án đã rà soát toàn diện ranh giới 11 nhóm vị trí để bảo đảm 100% sát thực tế phòng khám.</li><li>Nhóm Điều dưỡng Tổng quát ngoài phòng khám hiện không làm chuyên môn trực tiếp nên cần cách tiếp cận riêng; Đề án đã điều chỉnh giọng điệu ấm áp, nhân văn, không hỏi quy trình nội bộ để khơi lại tình yêu nghề.</li><li>Gia hạn cổng khảo sát Đợt 1 đến hết ngày 07/12/2026 để tạo điều kiện cho các nhân sự bận lịch cuối tuần hoàn tất trọn vẹn.</li><li>Phản ánh thực tế vận hành trong tuần được đưa vào phân tích: Khi có khách hàng muốn làm xét nghiệm thì tiếp nhận sẽ làm gì; Cuộc điện thoại đổ chuông trong khi các vị trí tiếp nhận đều đang tiếp khách hàng tại chỗ. Đội tiếp nhận sẽ xử lý thế nào?.</li>
+    </ul>
+
+    <h2>5. Bài học kinh nghiệm &amp; Kế hoạch trọng tâm tuần kế tiếp</h2>
+    <ul>
+      <li>Bài học trọng tâm: Tính nhân văn, sự minh bạch về bảo mật và trải nghiệm thuận tiện trên điện thoại là yếu tố quyết định để điều dưỡng cởi mở tham gia khảo sát tự nguyện.</li><li>Kế hoạch tuần kế tiếp: Siết chặt quy trình kiểm định chất lượng bộ câu hỏi qua Hội đồng 6 Chuyên gia trước khi phát hành; tách biệt hoàn toàn không gian thành quả giữa Tập thể Nội bộ và Tập thể Ngoài phòng khám; mở rộng nhóm chuyên môn Sản - Phụ khoa ngoại trú.</li><li>Trọng tâm bồi dưỡng chung tuần tới của tập thể nội bộ: Tiếp tục củng cố kỹ năng giao tiếp thấu cảm, đón tiếp chủ động và phối hợp liên khu vực ngoại trú.; Cập nhật các điểm thực hành hữu ích từ Tập san Điều dưỡng và chuẩn chất lượng SYT TP.HCM v2.0..</li><li>Chủ động liên hệ và hỗ trợ 14 điều dưỡng chưa bắt đầu, ưu tiên nhóm Điều dưỡng Tổng quát (4 người) và RHM (3 người) – tìm nguyên nhân chưa tham gia và tạo điều kiện thuận lợi nhất về thời gian, công cụ đánh giá</li><li>Tổ chức buổi chia sẻ ngắn (30 phút) cho các vị trí đã hoàn thành (Tiếp nhận, KHNV, P2.4, Chuyên gia, Nhập liệu, Tâm thần) để họ chia sẻ trải nghiệm đánh giá và định hướng CSKH thực tế, giúp nhóm chưa tham gia yên tâm bắt đầu</li>
+    </ul>
+
+    <h2>6. Ghi nhận thực tế của Chủ dự án</h2>
+    <div class="notes-box">
+      <em>Chưa có ghi nhận bổ sung ngoài hệ thống trong tuần này.</em>
+    </div>
+
+    <p class="footer-note">
+      Cập nhật lần cuối: 13/12/2026, 08:01
+      
+    </p>
+    
+    <table class="sig-table">
+      <tr>
+        <td style="width:50%;text-align:center;vertical-align:top;">
+          <p style="margin:0;font-weight:bold;">NGƯỜI LẬP NHẬT KÝ / CHỦ DỰ ÁN</p>
+          <p style="margin:2pt 0 42pt 0;font-style:italic;font-size:10.5pt;">(Ký, ghi rõ họ tên)</p>
+        </td>
+        <td style="width:50%;text-align:center;vertical-align:top;">
+          <p style="margin:0;font-weight:bold;">XÁC NHẬN BAN GIÁM ĐỐC / HỘI ĐỒNG ĐỀ ÁN</p>
+          <p style="margin:2pt 0 42pt 0;font-style:italic;font-size:10.5pt;">(Ký, ghi rõ họ tên)</p>
+        </td>
+      </tr>
+    </table>
+  </section>
+</body>
+</html>
