@@ -15,12 +15,11 @@ function makeValidAudit(overrides: Partial<QuestionCviAudit> = {}): QuestionCviA
     status: "passed",
     passed: true,
     iCvi: 1,
-    approvedCount: 6,
+    approvedExperts: 6,
     totalResponded: 6,
     coreAllApproved: true,
     auditedAt: "2026-12-12T10:00:00.000Z",
     redTeamSeverity: "none",
-    redTeamFlag: "",
     expertScores: [
       { expertId: "clinical_outpatient_auditor", expertName: "CG1", modelUsed: "qwen3", score: 4, isCore: true, evidence: "Tình huống sát thực tế ngoại trú và đúng phạm vi điều dưỡng." },
       { expertId: "healthcare_legal_auditor", expertName: "CG2", modelUsed: "qwen3", score: 4, isCore: true, evidence: "Tuân thủ đầy đủ TT 46/2026/TT-BYT và quy định an toàn người bệnh." },
