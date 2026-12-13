@@ -6,6 +6,17 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-28] Tiêu Chí Tham Chiếu Phân Lịch Tuần 2 Lớp (Bố Trí Mới Từ Cấp Trên vs Tư Duy Nhân Sự Nghĩa)
+- **Ngày ghi nhận:** 2026-12-13
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Do có sự thay đổi sắp xếp nhân sự từ cấp trên (Phúc Anh + Ngọc Hạnh toàn thời gian Tiếp nhận; Thịnh giữ trục Cấp cứu + ECG và rút khỏi KSK; Lyna chuyển lâm sàng Ngoại/Sản/Nội/BSGĐ/SH và chỉ trám Tiếp nhận khi Phúc Anh vắng), cách phân phòng theo thói quen cũ của nhân sự Nghĩa (người lập lịch tuần) hiện bị lỗi thời ở một số chốt (vẫn chia Hạnh Sáng ECG+BSGĐ / Chiều Tiếp nhận, Chuyền Sáng Tiếp nhận, để trống tải buổi chiều Thịnh, xếp Hoa chạy 2 tầng).
+- **Quy tắc bắt buộc:**
+  1. **Giữ nguyên chuẩn bố trí mới từ cấp trên** trong `src/lib/schedule.ts` (`buildSmartWeeklyAssignments`, `suggestStaffForSlot`) làm chuẩn đích — tuyệt đối không hạ cấp thuật toán quay về thói quen cũ của Nghĩa.
+  2. **Theo dõi song song 2 lớp tại `.agents/memory/schedule-reference-criteria.md`:** Mỗi tuần khi phân tích lịch Nghĩa gửi hoặc tinh chỉnh gợi ý phân lịch tuần, đối chiếu đủ 6 hạng mục giữa *Chuẩn Cấp trên* và *Tư duy thực tế của Nghĩa* để đo tiến độ chuyển dịch và cập nhật nhật ký theo dõi hằng tuần.
+- **Phạm vi áp dụng:** [Weekly Schedule Reference | Policy vs Legacy Drift Tracking | `.agents/memory/schedule-reference-criteria.md`, `src/lib/schedule.ts`]
+
+---
+
 ### [P0-OPS-27] Phân Tích & Xử Lý Câu Hỏi Khảo Sát Bị Bỏ Qua (`drop_off` vs `selective`, Marker-Row `skip-meta-*`, Lọc `< 50%` & Rào Chắn 6 CG)
 - **Ngày ghi nhận:** 2026-12-12
 - **Bối cảnh & Nguyên nhân gốc rễ:**
