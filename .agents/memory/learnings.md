@@ -6,6 +6,18 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-29] Cá Nhân Tự Hủy Phép Đã Duyệt (Tuần Sau Tự Động, Trong Tuần Gợi Ý Vị Trí & ĐD Nghĩa Duyệt) & Khóa Marker Chống Dedup
+- **Ngày ghi nhận:** 2026-12-13
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Cá nhân cần tự hủy phép cho các ngày ở tuần sau mà không làm phiền Tiến/Nghĩa (chỉ báo cá nhân), còn ngày trong tuần hiện tại cần gợi ý vị trí quay lại làm việc cho ĐD Nghĩa duyệt trước khi báo Tiến.
+  2. Bộ đọc `leaveRequests` trong `src/lib/google-sheets.ts` khử trùng lặp theo khóa `${row.staffId}|${row.date}|${shift}`, nên nếu dùng marker row có `staffId` cố định sẽ làm rơi mất yêu cầu khi 2 nhân sự cùng hủy phép trong cùng ngày/ca.
+- **Quy tắc bắt buộc:**
+  1. **Tuần sau (`>= T2 tuần kế tiếp`, giờ VN):** Tự hủy ngay (hỗ trợ cả `phep`/`om`/`dihoc` và hủy nửa buổi Sáng/Chiều), chỉ gửi email cho cá nhân (`sendFutureLeaveSelfCancelledEmail`), cấm CC/BCC Tiến & Nghĩa.
+  2. **Trong tuần (`T2–T6` hiện tại):** Lưu marker `staffId: "__cancel_req__:<realStaffId>"`, `status: "cancel_pending"` (bảo toàn 100% `SHEET_HEADERS`), gửi email duyệt 1 chạm kèm `generateReturnToWorkPlan` tới ĐD Nghĩa (`nghiadn.pk@pnt.edu.vn`); chỉ khi Nghĩa duyệt (Email 1 chạm idempotent hoặc Web) mới hủy phép, cập nhật lịch (nếu chọn) và báo cá nhân + Tiến (`tienmed@gmail.com`).
+- **Phạm vi áp dụng:** [Leave Self-Cancellation | Return-to-Work Suggestion | `leave-cancel-logic.ts`, `actions.ts`, `api/leave/cancel-approve/route.ts`, `email-service.ts`]
+
+---
+
 ### [P0-OPS-28] Tiêu Chí Tham Chiếu Phân Lịch Tuần 2 Lớp (Bố Trí Mới Từ Cấp Trên vs Tư Duy Nhân Sự Nghĩa)
 - **Ngày ghi nhận:** 2026-12-13
 - **Bối cảnh & Nguyên nhân gốc rễ:**

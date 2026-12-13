@@ -33,4 +33,8 @@
 - **Cập nhật đồ thị tri thức:**
   - Dự án tích hợp `graphify` để quản lý kiến trúc. Sau khi chỉnh sửa mã nguồn, chạy `graphify update .` để đồng bộ lại đồ thị.
 - **Tối ưu tốc độ kiểm thử Vitest trên Windows/OneDrive (`/speed`):**
-  - Khi chạy Vitest v5 trên Windows/OneDrive, mặc định worker thread có thể gặp `TypeError: Cannot read properties of undefined (reading 'config')`; luôn dùng `npx.cmd vitest run --pool=forks <files>` để chạy sạch và hoàn tất trong ~2 giây (0 retry).
+  - Khi chạy Vitest v5 trên Windows/OneDrive (đặc biệt Node v26), worker thread hoặc nhiều worker song song có thể gặp `TypeError: Cannot read properties of undefined (reading 'config')`; dùng `npx.cmd --yes vitest@3.2.4 run <files>` để chạy sạch, 0 retry và hoàn tất trong ~1.5–2 giây.
+- **Tìm `graphify` động đa máy:**
+  - Luôn ưu tiên `Get-Command graphify` (có thể nằm trong `Python312\Scripts\graphify.exe`) trước khi fallback sang `$env:USERPROFILE\.local\bin\graphify.exe`.
+- **Git commit trên máy mới chưa cấu hình author:**
+  - Khi gặp `Author identity unknown`, lấy trực tiếp author từ commit gần nhất (`git log -1 --format='%an'` / `'%ae'`) và truyền qua `git -c user.name=... -c user.email=... commit`.
