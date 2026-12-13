@@ -1,4 +1,4 @@
-# [QWEN3] Cai dat toan bo 12 tac vu tu dong local NurseFlow vao Windows Task Scheduler
+# [QWEN3] Cai dat toan bo 14 tac vu tu dong local NurseFlow vao Windows Task Scheduler
 # - 100% duong dan dong ($PSScriptRoot), khong hardcode C:\Users\...
 # - 100% chay ngam qua wscript.exe //B //NoLogo (khong chop cua so console)
 # - Tu dong pin .env.local tren OneDrive tranh loi Cloud-Only (0x8007016A)
@@ -23,7 +23,7 @@ $ownerConfigPath = Join-Path $scriptDir "cron-host-owner.json"
 $ownerPayload = [ordered]@{
   ownerHostname = $env:COMPUTERNAME
   updatedAt     = (Get-Date).ToString("dd/MM/yyyy, HH:mm:ss")
-  note          = "Toan bo 12 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
+  note          = "Toan bo 14 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
 } | ConvertTo-Json -Depth 2
 [System.IO.File]::WriteAllText(
   $ownerConfigPath,
@@ -48,13 +48,19 @@ foreach ($t in $existing) {
   Unregister-ScheduledTask -TaskName $t.TaskName -Confirm:$false -ErrorAction SilentlyContinue
 }
 
-$settings = New-ScheduledTaskSettingsSet `
-  -AllowStartIfOnBatteries `
-  -DontStopIfGoingOnBatteries `
-  -StartWhenAvailable `
-  -MultipleInstances IgnoreNew `
-  -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
-$settings.Priority = 4
+function New-SilentTaskSettings {
+  param(
+    [int]$ExecutionTimeLimitMinutes = 30
+  )
+  $s = New-ScheduledTaskSettingsSet `
+    -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries `
+    -StartWhenAvailable `
+    -MultipleInstances IgnoreNew `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes $ExecutionTimeLimitMinutes)
+  $s.Priority = 4
+  return $s
+}
 
 function Register-SilentTask {
   param(
@@ -64,12 +70,16 @@ function Register-SilentTask {
     [string]$ScheduleType, # Daily | Weekly | Monthly
     [string]$Time,         # HH:mm
     [string[]]$DaysOfWeek = @(),
-    [int]$DayOfMonth = 1
+    [int]$DayOfMonth = 1,
+    [int]$RepetitionIntervalMinutes = 0,
+    [int]$RepetitionDurationMinutes = 0,
+    [int]$ExecutionTimeLimitMinutes = 30
   )
 
   $argString = "//B //NoLogo `"$vbsPath`" $TaskKey"
 
   $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument $argString -WorkingDirectory $projectRoot
+  $settings = New-SilentTaskSettings -ExecutionTimeLimitMinutes $ExecutionTimeLimitMinutes
 
   if ($ScheduleType -eq "Monthly") {
     # PowerShell ScheduledTasks khong co -Monthly cho New-ScheduledTaskTrigger -> tao trigger bang schtasks roi gan Action + Settings chuan
@@ -85,6 +95,14 @@ function Register-SilentTask {
       $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $DaysOfWeek -At $Time
     } else {
       throw "ScheduleType khong hop le: $ScheduleType"
+    }
+    if ($RepetitionIntervalMinutes -gt 0 -and $RepetitionDurationMinutes -gt 0) {
+      $repHelper = New-ScheduledTaskTrigger `
+        -Once `
+        -At $Time `
+        -RepetitionInterval (New-TimeSpan -Minutes $RepetitionIntervalMinutes) `
+        -RepetitionDuration (New-TimeSpan -Minutes $RepetitionDurationMinutes)
+      $trigger.Repetition = $repHelper.Repetition
     }
     Register-ScheduledTask `
       -TaskName $TaskName `
@@ -103,15 +121,20 @@ $definitions = @(
   @{ Name = "NurseFlow_Monthly_Timesheet";           Key = "monthly-timesheet";      Type = "Monthly"; Time = "08:00";    Days = @();                                              Day = 1;  Desc = "NurseFlow: Xuat va gui email bang cham cong thang (08:00 ngay 1)" },
   @{ Name = "NurseFlow_Magazine_Broadcast_Day01";    Key = "magazine-broadcast";     Type = "Monthly"; Time = "11:00";    Days = @();                                              Day = 1;  Desc = "NurseFlow: Phat hanh Tap san Dieu duong (11:00 ngay 1)" },
   @{ Name = "NurseFlow_Magazine_Broadcast_Day15";    Key = "magazine-broadcast";     Type = "Monthly"; Time = "11:00";    Days = @();                                              Day = 15; Desc = "NurseFlow: Phat hanh Tap san Dieu duong (11:00 ngay 15)" },
-  @{ Name = "NurseFlow_Survey_Pregenerate_Fri1645";  Key = "survey-pregenerate";     Type = "Weekly";  Time = "16:45:00"; Days = @("Friday");                                      Day = 0;  Desc = "NurseFlow: Sinh san & don CVI 100% bo khao sat cuoi tuan (16:45 Thu Sau - 100% Local)" },
-  @{ Name = "NurseFlow_Survey_Saturday_Invite_0700"; Key = "survey-saturday-invite"; Type = "Weekly";  Time = "07:00:00"; Days = @("Saturday");                                    Day = 0;  Desc = "NurseFlow: Gui email moi lam khao sat cuoi tuan (07:00 Thu Bay)" },
-  @{ Name = "NurseFlow_Survey_Sunday_Reminder_2000"; Key = "survey-sunday-push";     Type = "Weekly";  Time = "20:00:00"; Days = @("Sunday");                                      Day = 0;  Desc = "NurseFlow: PWA Web Push nhac khao sat chua hoan thanh (20:00 Chu Nhat, khong gui email)" },
+  @{ Name = "NurseFlow_Survey_Pregenerate_Fri0001_Local";    Key = "survey-pregenerate-local";    Type = "Weekly";  Time = "00:01:00"; Days = @("Friday");                                      Day = 0;  RepInt = 120; RepDur = 1560; ExecLimit = 90; Desc = "NurseFlow: Sinh san & don CVI 100% bo khao sat cuoi tuan bang 100% AI noi vien (00:01 T6 -> 02:01 T7 moi 2 gio)" },
+  @{ Name = "NurseFlow_Survey_Pregenerate_Sat0401_Fallback"; Key = "survey-pregenerate-fallback"; Type = "Weekly";  Time = "04:01:00"; Days = @("Saturday");                                    Day = 0;  RepInt = 0;   RepDur = 0;    ExecLimit = 90; Desc = "NurseFlow: Nhip vet chot CVI 100% truoc 06:00 T7 (04:01 Thu Bay - mo fallback ShopAIKey neu con thieu)" },
+  @{ Name = "NurseFlow_Survey_Saturday_Invite_0700"; Key = "survey-saturday-invite";   Type = "Weekly";  Time = "07:00:00"; Days = @("Saturday");                                    Day = 0;  RepInt = 0;  RepDur = 0;   Desc = "NurseFlow: Gui email moi lam khao sat cuoi tuan (07:00 Thu Bay)" },
+  @{ Name = "NurseFlow_Survey_Weekend_AutoEval_30m"; Key = "survey-weekend-auto-eval"; Type = "Weekly";  Time = "07:30:00"; Days = @("Saturday","Sunday");                           Day = 0;  RepInt = 30; RepDur = 990; Desc = "NurseFlow: Tu dong cham bu Hoi dong 6 CG bai hoan tat 100% cuoi tuan (moi 30 phut T7-CN - 100% Local)" },
+  @{ Name = "NurseFlow_Survey_Sunday_Reminder_2000"; Key = "survey-sunday-push";       Type = "Weekly";  Time = "20:00:00"; Days = @("Sunday");                                      Day = 0;  RepInt = 0;  RepDur = 0;   Desc = "NurseFlow: PWA Web Push nhac khao sat chua hoan thanh (20:00 Chu Nhat, khong gui email)" },
   @{ Name = "NurseFlow_Survey_Weekly_Eval_Mon0015";  Key = "survey-weekly-eval";     Type = "Weekly";  Time = "00:15:00"; Days = @("Monday");                                      Day = 0;  Desc = "NurseFlow: Tong hop & tham dinh 6 CG 2 bang danh gia tuan + To tu van 3 CG (00:15 Thu Hai - 100% Local)" },
   @{ Name = "NurseFlow_VTYT_HIS_Sync_1130";          Key = "vtyt-his-sync";          Type = "Weekly";  Time = "11:30:00"; Days = @("Monday","Tuesday","Wednesday","Thursday","Friday"); Day = 0; Desc = "NurseFlow: Dong bo VTYT tieu hao & ton tu truc tu HIS (11:30 T2-T6)" },
   @{ Name = "NurseFlow_VTYT_HIS_Sync_1630";          Key = "vtyt-his-sync";          Type = "Weekly";  Time = "16:30:00"; Days = @("Monday","Tuesday","Wednesday","Thursday","Friday"); Day = 0; Desc = "NurseFlow: Dong bo VTYT tieu hao & ton tu truc tu HIS (16:30 T2-T6)" }
 )
 
 foreach ($d in $definitions) {
+  $repInt = if ($d.ContainsKey("RepInt")) { [int]$d.RepInt } else { 0 }
+  $repDur = if ($d.ContainsKey("RepDur")) { [int]$d.RepDur } else { 0 }
+  $execLimit = if ($d.ContainsKey("ExecLimit")) { [int]$d.ExecLimit } else { 30 }
   Register-SilentTask `
     -TaskName $d.Name `
     -TaskKey $d.Key `
@@ -119,7 +142,10 @@ foreach ($d in $definitions) {
     -ScheduleType $d.Type `
     -Time $d.Time `
     -DaysOfWeek $d.Days `
-    -DayOfMonth $d.Day
+    -DayOfMonth $d.Day `
+    -RepetitionIntervalMinutes $repInt `
+    -RepetitionDurationMinutes $repDur `
+    -ExecutionTimeLimitMinutes $execLimit
 }
 
 Write-Output "=== DA DANG KY THANH CONG $($definitions.Count) TAC VU NURSEFLOW (Priority=4) ==="

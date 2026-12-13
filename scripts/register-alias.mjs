@@ -27,6 +27,25 @@ registerHooks({
         }
       }
     }
+    if (
+      (specifier.startsWith("./") || specifier.startsWith("../")) &&
+      !path.extname(specifier) &&
+      context.parentURL?.startsWith("file://") &&
+      !context.parentURL.includes("/node_modules/")
+    ) {
+      const parentDir = path.dirname(fileURLToPath(context.parentURL));
+      const basePath = path.resolve(parentDir, specifier);
+      const candidates = [
+        `${basePath}.ts`,
+        `${basePath}.tsx`,
+        path.join(basePath, "index.ts"),
+      ];
+      for (const candidate of candidates) {
+        if (existsSync(candidate)) {
+          return nextResolve(pathToFileURL(candidate).href, context);
+        }
+      }
+    }
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {

@@ -1,12 +1,12 @@
 /**
- * [QWEN3] Kịch bản tự động 16:45 Thứ Sáu — 100% LOCAL (KHÔNG gọi HTTP lên Vercel):
- * - Sinh sẵn & dọn CVI đạt 100% (25/25 câu Đạt CVI) cho toàn bộ điều dưỡng (nội bộ + RHM + ngoài PK).
- * - Tận dụng Gói Tối ưu Pareto trên ShopAIKey Smart Router (http://127.0.0.1:8787 SSE) + AI Local nội viện (0đ)
- *   kết hợp CVI Content-Hash Cache (pre-warm từ lịch sử Google Sheets) và chạy song song 3 nhân sự cùng lúc.
+ * [QWEN3] Kịch bản tự động sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần — 100% LOCAL (KHÔNG gọi HTTP lên Vercel):
+ * - Khung chuẩn: 00:01 Thứ Sáu → 02:01 Thứ Bảy (mỗi 2 giờ, --local-only --concurrency=1: 100% AI nội viện pnt.badt.vn, 0đ);
+ *   nhịp vét chót 04:01 Thứ Bảy (--concurrency=2, cho phép fallback ShopAIKey nếu còn người chưa đạt 100% CVI).
+ * - Tận dụng CVI Content-Hash Cache (pre-warm từ lịch sử Google Sheets) + checkpoint lưu từng nhân sự.
  * - Đã bỏ mốc gửi email nhắc duyệt 17:00 Thứ Sáu; Vercel chỉ dùng khi thao tác thủ công trên Web.
  *
  * Cách chạy:
- *   node --import ./scripts/register-alias.mjs --env-file-if-exists=.env.local scripts/pregenerate-weekend-surveys.mjs [--week=YYYY-MM-DD] [--concurrency=3] [--force] [--dry-run] [--staff="Tên"]
+ *   node --import ./scripts/register-alias.mjs --env-file-if-exists=.env.local scripts/pregenerate-weekend-surveys.mjs [--week=YYYY-MM-DD] [--local-only] [--concurrency=1] [--force] [--dry-run] [--staff="Tên"]
  */
 delete process.env.VERCEL;
 delete process.env.VERCEL_ENV;
@@ -59,14 +59,25 @@ async function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes("--dry-run");
   const force = args.includes("--force");
+  const localOnly =
+    args.includes("--local-only") ||
+    ["0", "false", "off"].includes(
+      (process.env.EXPERT_PANEL_SHOPAIKEY_ENABLED || "").trim().toLowerCase(),
+    );
+  if (localOnly) {
+    process.env.EXPERT_PANEL_SHOPAIKEY_ENABLED = "0";
+  }
+  const aiMode = localOnly ? "local-only-pnt" : "hybrid-shopaikey-fallback";
   const weekArg = args.find((a) => a.startsWith("--week="))?.slice("--week=".length).trim() || "";
   const staffFilter = (args.find((a) => a.startsWith("--staff="))?.slice("--staff=".length) || "")
     .trim()
     .toLowerCase();
-  const concRaw = Number(
-    args.find((a) => a.startsWith("--concurrency="))?.slice("--concurrency=".length) || "3",
-  );
-  const concurrency = Number.isFinite(concRaw) ? Math.max(1, Math.min(5, Math.floor(concRaw))) : 3;
+  const concArg = args.find((a) => a.startsWith("--concurrency="))?.slice("--concurrency=".length);
+  const defaultConcurrency = localOnly ? 1 : 2;
+  const concRaw = concArg !== undefined ? Number(concArg) : defaultConcurrency;
+  const concurrency = Number.isFinite(concRaw)
+    ? Math.max(1, Math.min(5, Math.floor(concRaw)))
+    : defaultConcurrency;
 
   const [
     { getAppData },
@@ -104,7 +115,7 @@ async function main() {
   const weekKey = weekArg || windowInfo.weekKey;
 
   console.log(
-    `[CompetencyPregenLocal] Bắt đầu sinh & dọn CVI 100% LOCAL tuần ${weekKey} (concurrency=${concurrency}, force=${force}, dryRun=${isDryRun})...`,
+    `[CompetencyPregenLocal] Bắt đầu sinh & dọn CVI 100% LOCAL tuần ${weekKey} (aiMode=${aiMode}, concurrency=${concurrency}, force=${force}, dryRun=${isDryRun})...`,
   );
 
   const [appData, snapshot] = await Promise.all([
@@ -166,6 +177,7 @@ async function main() {
         {
           ok: true,
           mode: "local-100%",
+          aiMode,
           dryRun: true,
           weekKey,
           concurrency,
@@ -366,6 +378,8 @@ async function main() {
       {
         ok: true,
         mode: "local-100%",
+        aiMode,
+        concurrency,
         weekKey,
         totalProcessed: results.length,
         createdCount: results.filter((r) => r.action === "created").length,

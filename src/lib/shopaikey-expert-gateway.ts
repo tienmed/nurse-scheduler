@@ -328,6 +328,9 @@ export async function callShopAIKeyExpertModels(options: {
   const timeoutMs = options.timeoutMs ?? (isVercel ? 22_000 : 45_000);
   const maxTokens = options.maxTokens ?? 1600;
   const config = resolveShopAIKeyRuntimeConfig();
+  if (transport.kind !== "fake" && !config.enabled) {
+    return null;
+  }
 
   for (const model of uniqueModels) {
     const res = await transport.complete({
