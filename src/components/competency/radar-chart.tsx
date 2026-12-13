@@ -6,6 +6,7 @@ import type { CompetencyDomainCode, CompetencyRadarScores } from "@/lib/types";
 interface CompetencyRadarChartProps {
   current: CompetencyRadarScores;
   previous?: CompetencyRadarScores | null;
+  previousLabel?: string;
   mode: "nurse" | "manager";
   weakDomains?: CompetencyDomainCode[];
   missingDomains?: CompetencyDomainCode[];
@@ -62,6 +63,7 @@ function buildPolygonPoints(
 export function CompetencyRadarChart({
   current,
   previous = null,
+  previousLabel,
   mode,
   weakDomains = [],
   missingDomains = [],
@@ -251,7 +253,7 @@ export function CompetencyRadarChart({
         {previous && (
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-4 border-b-2 border-dashed border-slate-400" />
-            Giai đoạn trước
+            {previousLabel || "Giai đoạn trước"}
           </span>
         )}
         {missingDomains.length > 0 && (
