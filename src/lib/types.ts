@@ -6,7 +6,7 @@ export type LeaveShift = ShiftType | "full-day";
 
 export type LeaveReason = "phep" | "om" | "dihoc" | "khac";
 
-export type LeaveStatus = "pending" | "approved" | "rejected";
+export type LeaveStatus = "pending" | "approved" | "rejected" | "cancel_pending";
 
 export type AssignmentSource = "template" | "manual";
 

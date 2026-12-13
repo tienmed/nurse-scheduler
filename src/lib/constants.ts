@@ -45,6 +45,7 @@ export const LEAVE_STATUS_LABELS: Record<LeaveStatus, string> = {
   pending: "Chờ duyệt",
   approved: "Đã duyệt",
   rejected: "Từ chối",
+  cancel_pending: "Chờ duyệt hủy",
 };
 
 export const ASSIGNMENT_STATUS_LABELS: Record<AssignmentStatus, string> = {

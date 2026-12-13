@@ -5,6 +5,10 @@ import { vi } from "date-fns/locale";
 import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS, SHIFT_LABELS, EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
 import type { LeaveReason, LeaveRecord, LeaveShift, StaffMember, ShiftType } from "@/lib/types";
 import { type LeaveSubstitutionPlan, renderSubstitutionPlanHtml } from "@/lib/substitution-logic";
+import {
+  createLeaveCancelApproveToken,
+  type ReturnToWorkPlan,
+} from "@/lib/leave-cancel-logic";
 import type { MagazineIssue } from "@/lib/magazine-types";
 import { renderMagazineEmailHtml } from "@/lib/magazine-template";
 
@@ -2296,5 +2300,397 @@ export async function sendCompetencyOtpEmail(params: {
     const message = err instanceof Error ? err.message : "Lỗi gửi email SMTP không xác định";
     console.error("❌ [EmailService] Lỗi gửi email OTP:", message);
     return { ok: false, error: "Không thể gửi email OTP qua SMTP lúc này." };
+  }
+}
+
+/**
+ * [QWEN3] 1. Gửi email xác nhận TỰ ĐỘNG HỦY PHÉP cho những ngày nghỉ ở các tuần sau.
+ * CHỈ gửi cho cá nhân người hủy phép — TUYỆT ĐỐI KHÔNG gửi/BCC cho Tiến và Nghĩa.
+ */
+export async function sendFutureLeaveSelfCancelledEmail(params: {
+  staff: StaffMember;
+  date: string;
+  cancelledShift: LeaveShift;
+  remainingShift?: LeaveShift | null;
+  reason: LeaveReason;
+  cancelReason?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const transporter = getSmtpTransporter();
+  if (!transporter) {
+    return { success: false, error: "Thiếu cấu hình SMTP trên hệ thống." };
+  }
+  if (!params.staff.email) {
+    return { success: false, error: "Nhân sự chưa có địa chỉ email." };
+  }
+
+  let dateLabel = params.date;
+  try {
+    dateLabel = format(parseISO(params.date), "EEEE, dd/MM/yyyy", { locale: vi });
+  } catch {}
+
+  const cancelledShiftLabel = LEAVE_SHIFT_LABELS[params.cancelledShift] || params.cancelledShift;
+  const reasonLabel = LEAVE_REASON_LABELS[params.reason] || params.reason;
+  const remainingNote = params.remainingShift
+    ? `<p style="margin:10px 0 0;font-size:13px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;">Bạn vẫn giữ lịch nghỉ cho <strong>${escapeEmailHtml(LEAVE_SHIFT_LABELS[params.remainingShift] || params.remainingShift)}</strong> cùng ngày.</p>`
+    : "";
+  const cancelReasonHtml = params.cancelReason
+    ? `<p style="margin:8px 0 0;font-size:13px;color:#475569;"><strong>Lý do hủy:</strong> ${escapeEmailHtml(params.cancelReason)}</p>`
+    : "";
+
+  const portalUrl = `${getBaseUrl()}/dang-ky-phep?tab=my-schedule`;
+  const smtpUser = process.env.SMTP_USER;
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:16px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #e2e8f0;overflow:hidden;">
+    <tr>
+      <td style="background:linear-gradient(135deg,#0d9488 0%,#14b8a6 100%);padding:22px 24px;color:#ffffff;">
+        <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.9;">NurseFlow • Xác nhận tự động</div>
+        <h1 style="margin:6px 0 0;font-size:19px;line-height:1.35;">Đã hủy phép thành công (Tuần sau)</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px 24px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Chào <strong>${escapeEmailHtml(params.staff.name)}</strong>,</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">
+          Do ngày nghỉ thuộc <strong>tuần sau</strong>, hệ thống đã <strong>tự động hủy phép</strong> ngay lập tức cho bạn mà không cần chờ phê duyệt:
+        </p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:14px;">
+          <p style="margin:0;font-size:14px;color:#0f172a;"><strong>Ngày:</strong> ${escapeEmailHtml(dateLabel)}</p>
+          <p style="margin:6px 0 0;font-size:14px;color:#0f172a;"><strong>Ca đã hủy (quay lại làm việc):</strong> ${escapeEmailHtml(cancelledShiftLabel)} (${escapeEmailHtml(reasonLabel)})</p>
+          ${cancelReasonHtml}
+          ${remainingNote}
+        </div>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#475569;">
+          Nếu bạn đã tạo phiếu nghỉ trên <a href="${EOFFICE_PNT_CREATE_JOB_URL}" style="color:#0d9488;font-weight:600;">E-Office PNT</a>, vui lòng cập nhật lại trên E-Office cho đồng bộ.
+        </p>
+        <a href="${escapeEmailHtml(portalUrl)}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:700;">Xem lịch cá nhân của tôi</a>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0 10px;" />
+        <p style="margin:0;font-size:11px;color:#94a3b8;">
+          Email này chỉ gửi riêng tới cá nhân bạn (không gửi thông báo tới Tiến và Nghĩa theo quy chế tự hủy phép tuần sau).
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  try {
+    await transporter.sendMail({
+      from: `"NurseFlow Điều Phối" <${smtpUser}>`,
+      to: params.staff.email,
+      subject: `[NurseFlow] Xác nhận tự động hủy phép ngày ${params.date} (${cancelledShiftLabel})`,
+      html,
+    });
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi gửi email SMTP";
+    console.error("❌ [EmailService] Lỗi gửi email tự hủy phép tuần sau:", message);
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * [QWEN3] 2. Gửi email yêu cầu ĐD Nghĩa duyệt HỦY PHÉP TRONG TUẦN kèm bảng gợi ý vị trí bố trí & nút duyệt 1 chạm.
+ * Chỉ gửi cho ĐD Nghĩa (nghiadn.pk@pnt.edu.vn) — KHÔNG gửi cho Tiến ở bước yêu cầu này.
+ */
+export async function sendIntraWeekLeaveCancelRequestToNghiaEmail(params: {
+  staff: StaffMember;
+  date: string;
+  cancelledShift: LeaveShift;
+  originalReason: LeaveReason;
+  cancelReason?: string;
+  cancelToken: string;
+  returnPlan: ReturnToWorkPlan;
+}): Promise<{ success: boolean; error?: string }> {
+  const transporter = getSmtpTransporter();
+  if (!transporter) {
+    return { success: false, error: "Thiếu cấu hình SMTP trên hệ thống." };
+  }
+
+  let dateLabel = params.date;
+  try {
+    dateLabel = format(parseISO(params.date), "EEEE, dd/MM/yyyy", { locale: vi });
+  } catch {}
+
+  const cancelledShiftLabel = LEAVE_SHIFT_LABELS[params.cancelledShift] || params.cancelledShift;
+  const reasonLabel = LEAVE_REASON_LABELS[params.originalReason] || params.originalReason;
+  const baseUrl = getBaseUrl();
+
+  const topAssignments = params.returnPlan.shifts
+    .filter((s) => s.topSuggestion)
+    .map((s) => ({
+      shift: s.shift,
+      positionId: s.topSuggestion!.positionId,
+      replaceStaffId: s.topSuggestion!.relievableStaff?.staffId,
+    }));
+
+  const applySuggestionToken = createLeaveCancelApproveToken({
+    cancelToken: params.cancelToken,
+    mode: "apply_suggestion",
+    assignments: topAssignments,
+    createdAt: Date.now(),
+  });
+  const cancelOnlyToken = createLeaveCancelApproveToken({
+    cancelToken: params.cancelToken,
+    mode: "cancel_only",
+    createdAt: Date.now(),
+  });
+
+  const applySuggestionUrl = `${baseUrl}/api/leave/cancel-approve?token=${encodeURIComponent(applySuggestionToken)}`;
+  const cancelOnlyUrl = `${baseUrl}/api/leave/cancel-approve?token=${encodeURIComponent(cancelOnlyToken)}`;
+  const webApprovalUrl = `${baseUrl}/dang-ky-phep?tab=approvals`;
+
+  const suggestionsHtml = params.returnPlan.shifts
+    .map((shiftPlan) => {
+      const rows = shiftPlan.suggestions.slice(0, 3)
+        .map((sug, idx) => {
+          const badge = idx === 0
+            ? `<span style="display:inline-block;background:#0d9488;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;">Gợi ý #1</span>`
+            : `<span style="display:inline-block;background:#e2e8f0;color:#475569;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;">Phương án #${idx + 1}</span>`;
+          const currentInfo = sug.currentStaffNames.length > 0
+            ? `Đang trực: ${escapeEmailHtml(sug.currentStaffNames.join(", "))} (${sug.currentAssignedCount}/${sug.quota})`
+            : `Đang trống (0/${sug.quota})`;
+          return `
+            <div style="border:1px solid ${idx === 0 ? "#5eead4" : "#e2e8f0"};background:${idx === 0 ? "#f0fdfa" : "#ffffff"};border-radius:10px;padding:10px 12px;margin-top:8px;">
+              <div style="font-size:13px;font-weight:700;color:#0f172a;">${badge} ${escapeEmailHtml(sug.positionName)}</div>
+              <div style="font-size:12px;color:#475569;margin-top:4px;">${currentInfo}</div>
+              <div style="font-size:12px;color:#0f766e;margin-top:3px;">• ${escapeEmailHtml(sug.reasons.join(" · "))}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      return `
+        <div style="margin-top:12px;">
+          <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:4px;">Ca ${escapeEmailHtml(shiftPlan.shiftLabel)} (${escapeEmailHtml(shiftPlan.dateLabel)}):</div>
+          ${rows || `<p style="margin:4px 0;font-size:12px;color:#64748b;">Chưa có vị trí gợi ý cụ thể — ĐD Nghĩa có thể tự xếp phòng sau khi duyệt.</p>`}
+        </div>
+      `;
+    })
+    .join("");
+
+  const smtpUser = process.env.SMTP_USER;
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:16px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #e2e8f0;overflow:hidden;">
+    <tr>
+      <td style="background:linear-gradient(135deg,#d97706 0%,#f59e0b 100%);padding:22px 24px;color:#ffffff;">
+        <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.95;">NurseFlow • Yêu cầu duyệt hủy phép trong tuần</div>
+        <h1 style="margin:6px 0 0;font-size:19px;line-height:1.35;">ĐD ${escapeEmailHtml(params.staff.name)} xin hủy phép quay lại làm việc</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px 24px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Chào <strong>ĐD Nghĩa</strong>,</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">
+          Nhân sự <strong>${escapeEmailHtml(params.staff.name)} (${escapeEmailHtml(params.staff.code)})</strong> gửi yêu cầu <strong>hủy phép trong tuần hiện tại</strong> để quay lại làm việc:
+        </p>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:14px;">
+          <p style="margin:0;font-size:14px;"><strong>Ngày:</strong> ${escapeEmailHtml(dateLabel)}</p>
+          <p style="margin:6px 0 0;font-size:14px;"><strong>Ca xin hủy:</strong> ${escapeEmailHtml(cancelledShiftLabel)} (${escapeEmailHtml(reasonLabel)})</p>
+          ${params.cancelReason ? `<p style="margin:6px 0 0;font-size:13px;color:#78350f;"><strong>Lý do:</strong> ${escapeEmailHtml(params.cancelReason)}</p>` : ""}
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <div style="font-size:14px;font-weight:800;color:#0f172a;">Gợi ý vị trí bố trí khi quay lại làm việc:</div>
+          ${suggestionsHtml}
+        </div>
+
+        <div style="margin-bottom:14px;">
+          ${topAssignments.length > 0 ? `<a href="${escapeEmailHtml(applySuggestionUrl)}" style="display:block;text-align:center;background:#0d9488;color:#ffffff;text-decoration:none;padding:13px 18px;border-radius:12px;font-size:14px;font-weight:700;margin-bottom:10px;">✓ Duyệt hủy phép &amp; Bố trí theo Gợi ý #1</a>` : ""}
+          <a href="${escapeEmailHtml(cancelOnlyUrl)}" style="display:block;text-align:center;background:#0f172a;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:700;margin-bottom:10px;">Duyệt hủy phép (Tự xếp phòng sau)</a>
+          <a href="${escapeEmailHtml(webApprovalUrl)}" style="display:block;text-align:center;background:#f8fafc;color:#0f766e;border:1px solid #cbd5e1;text-decoration:none;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;">Mở Web để chọn vị trí khác hoặc Từ chối</a>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0 10px;" />
+        <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.5;">
+          Sau khi ĐD Nghĩa bấm duyệt, hệ thống mới chính thức xóa ca nghỉ, cập nhật lịch (nếu chọn) và tự động gửi email thông báo tới ĐD ${escapeEmailHtml(params.staff.name)} cùng Quản lý Tiến (${ADMIN_APPROVER_EMAIL}).
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  try {
+    await transporter.sendMail({
+      from: `"NurseFlow Điều Phối" <${smtpUser}>`,
+      to: NOTIFY_BCC_EMAIL,
+      subject: `[DUYỆT HỦY PHÉP TRONG TUẦN] ĐD ${params.staff.name} - ${params.date} (${cancelledShiftLabel})`,
+      html,
+    });
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi gửi email SMTP";
+    console.error("❌ [EmailService] Lỗi gửi email yêu cầu duyệt hủy phép cho Nghĩa:", message);
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * [QWEN3] 3. Gửi email thông báo ĐÃ DUYỆT HỦY PHÉP TRONG TUẦN cho cá nhân và đồng gửi cho Tiến (tienmed@gmail.com).
+ */
+export async function sendIntraWeekLeaveCancelApprovedEmail(params: {
+  staff: StaffMember;
+  date: string;
+  cancelledShift: LeaveShift;
+  remainingShift?: LeaveShift | null;
+  reason: LeaveReason;
+  assignedPositionsSummary?: string[];
+  approvedByName?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const transporter = getSmtpTransporter();
+  if (!transporter) {
+    return { success: false, error: "Thiếu cấu hình SMTP trên hệ thống." };
+  }
+
+  let dateLabel = params.date;
+  try {
+    dateLabel = format(parseISO(params.date), "EEEE, dd/MM/yyyy", { locale: vi });
+  } catch {}
+
+  const cancelledShiftLabel = LEAVE_SHIFT_LABELS[params.cancelledShift] || params.cancelledShift;
+  const reasonLabel = LEAVE_REASON_LABELS[params.reason] || params.reason;
+  const approverLabel = params.approvedByName || "ĐD Nghĩa";
+  const portalUrl = `${getBaseUrl()}/dang-ky-phep?tab=my-schedule`;
+  const smtpUser = process.env.SMTP_USER;
+
+  const positionBlock =
+    params.assignedPositionsSummary && params.assignedPositionsSummary.length > 0
+      ? `<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:12px 14px;margin-top:10px;">
+           <div style="font-size:13px;font-weight:700;color:#0f766e;margin-bottom:4px;">Vị trí bố trí khi quay lại làm việc:</div>
+           <ul style="margin:0;padding-left:18px;font-size:13px;color:#134e4a;">
+             ${params.assignedPositionsSummary.map((line) => `<li>${escapeEmailHtml(line)}</li>`).join("")}
+           </ul>
+         </div>`
+      : `<p style="margin:10px 0 0;font-size:13px;color:#475569;">ĐD Nghĩa đã duyệt hủy phép và sẽ điều phối vị trí cụ thể trên bảng phân phòng.</p>`;
+
+  const remainingNote = params.remainingShift
+    ? `<p style="margin:8px 0 0;font-size:13px;color:#0f766e;">Lịch nghỉ còn giữ lại: <strong>${escapeEmailHtml(LEAVE_SHIFT_LABELS[params.remainingShift] || params.remainingShift)}</strong>.</p>`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:16px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #e2e8f0;overflow:hidden;">
+    <tr>
+      <td style="background:linear-gradient(135deg,#059669 0%,#10b981 100%);padding:22px 24px;color:#ffffff;">
+        <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.9;">NurseFlow • Đã phê duyệt hủy phép</div>
+        <h1 style="margin:6px 0 0;font-size:19px;line-height:1.35;">Yêu cầu hủy phép trong tuần đã được duyệt</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px 24px;">
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Chào <strong>${escapeEmailHtml(params.staff.name)}</strong>,</p>
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">
+          Yêu cầu hủy phép trong tuần hiện tại của bạn đã được <strong>${escapeEmailHtml(approverLabel)}</strong> phê duyệt chính thức:
+        </p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:14px;">
+          <p style="margin:0;font-size:14px;"><strong>Ngày:</strong> ${escapeEmailHtml(dateLabel)}</p>
+          <p style="margin:6px 0 0;font-size:14px;"><strong>Ca đã hủy (quay lại làm việc):</strong> ${escapeEmailHtml(cancelledShiftLabel)} (${escapeEmailHtml(reasonLabel)})</p>
+          ${remainingNote}
+          ${positionBlock}
+        </div>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#475569;">
+          Vui lòng cập nhật lại phiếu trên <a href="${EOFFICE_PNT_CREATE_JOB_URL}" style="color:#0d9488;font-weight:600;">E-Office PNT</a> nếu trước đó đã tạo phiếu nghỉ.
+        </p>
+        <a href="${escapeEmailHtml(portalUrl)}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:700;">Xem lịch phân công tuần này</a>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0 10px;" />
+        <p style="margin:0;font-size:11px;color:#94a3b8;">
+          Email này được gửi tới ĐD ${escapeEmailHtml(params.staff.name)} và đồng thông báo tới Quản lý Tiến (${ADMIN_APPROVER_EMAIL}) sau khi ĐD Nghĩa phê duyệt.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const toEmail = params.staff.email || ADMIN_APPROVER_EMAIL;
+  const ccList =
+    params.staff.email && params.staff.email.toLowerCase() !== ADMIN_APPROVER_EMAIL.toLowerCase()
+      ? [ADMIN_APPROVER_EMAIL]
+      : undefined;
+
+  try {
+    await transporter.sendMail({
+      from: `"NurseFlow Điều Phối" <${smtpUser}>`,
+      to: toEmail,
+      cc: ccList,
+      subject: `[ĐÃ DUYỆT HỦY PHÉP] ĐD ${params.staff.name} quay lại làm việc ngày ${params.date} (${cancelledShiftLabel})`,
+      html,
+    });
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi gửi email SMTP";
+    console.error("❌ [EmailService] Lỗi gửi email duyệt hủy phép trong tuần:", message);
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * [QWEN3] 4. Gửi email thông báo riêng cho cá nhân nếu ĐD Nghĩa từ chối yêu cầu hủy phép trong tuần.
+ */
+export async function sendIntraWeekLeaveCancelRejectedEmail(params: {
+  staff: StaffMember;
+  date: string;
+  cancelledShift: LeaveShift;
+  rejectReason?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const transporter = getSmtpTransporter();
+  if (!transporter || !params.staff.email) {
+    return { success: false, error: "Thiếu cấu hình SMTP hoặc email nhân sự." };
+  }
+
+  let dateLabel = params.date;
+  try {
+    dateLabel = format(parseISO(params.date), "EEEE, dd/MM/yyyy", { locale: vi });
+  } catch {}
+
+  const cancelledShiftLabel = LEAVE_SHIFT_LABELS[params.cancelledShift] || params.cancelledShift;
+  const smtpUser = process.env.SMTP_USER;
+
+  const html = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:16px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #e2e8f0;overflow:hidden;">
+    <tr>
+      <td style="background:#dc2626;padding:20px 24px;color:#ffffff;">
+        <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.9;">NurseFlow • Phản hồi hủy phép trong tuần</div>
+        <h1 style="margin:6px 0 0;font-size:18px;">Yêu cầu hủy phép chưa được chấp thuận</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px 24px;">
+        <p style="margin:0 0 12px;font-size:14px;">Chào <strong>${escapeEmailHtml(params.staff.name)}</strong>,</p>
+        <p style="margin:0 0 12px;font-size:14px;color:#334155;line-height:1.6;">
+          Yêu cầu hủy phép ngày <strong>${escapeEmailHtml(dateLabel)}</strong> (<strong>${escapeEmailHtml(cancelledShiftLabel)}</strong>) hiện chưa được ĐD Nghĩa chấp thuận do đã ổn định phân công trong tuần.
+        </p>
+        ${params.rejectReason ? `<p style="margin:0 0 12px;font-size:13px;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;"><strong>Ghi chú:</strong> ${escapeEmailHtml(params.rejectReason)}</p>` : ""}
+        <p style="margin:0;font-size:13px;color:#475569;">Lịch nghỉ phép trước đó của bạn vẫn được giữ nguyên trên hệ thống.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  try {
+    await transporter.sendMail({
+      from: `"NurseFlow Điều Phối" <${smtpUser}>`,
+      to: params.staff.email,
+      subject: `[NurseFlow] Yêu cầu hủy phép ngày ${params.date} chưa được duyệt`,
+      html,
+    });
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Lỗi gửi email SMTP";
+    console.error("❌ [EmailService] Lỗi gửi email từ chối hủy phép:", message);
+    return { success: false, error: message };
   }
 }

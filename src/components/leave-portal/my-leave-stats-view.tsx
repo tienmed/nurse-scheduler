@@ -17,12 +17,23 @@ import {
   Sparkles,
   Trash2,
   AlertTriangle,
+  Briefcase,
 } from "lucide-react";
 import { EOFFICE_PNT_CREATE_JOB_URL } from "@/lib/constants";
 import type { LeaveRecord, StaffMember } from "@/lib/types";
 import { isEffectiveApprovedLeave } from "@/lib/leave-logic";
-import { cancelPendingLeaveAction } from "@/app/dang-ky-phep/actions";
+import {
+  classifyLeaveCancelScope,
+  isCancelRequestRecord,
+  parsePendingCancelRequests,
+  type CancelShiftChoice,
+} from "@/lib/leave-cancel-logic";
+import {
+  cancelPendingLeaveAction,
+  requestCancelApprovedLeaveAction,
+} from "@/app/dang-ky-phep/actions";
 import { CancelPendingLeaveModal } from "./cancel-pending-leave-modal";
+import { CancelApprovedLeaveModal } from "./cancel-approved-leave-modal";
 
 interface MyLeaveStatsViewProps {
   currentStaff: StaffMember;
@@ -43,8 +54,15 @@ export function MyLeaveStatsView({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [cancelTarget, setCancelTarget] = useState<LeaveRecord | null>(null);
+  const [cancelApprovedTarget, setCancelApprovedTarget] = useState<LeaveRecord | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null,
+  );
+
+  const pendingCancelLeaveIds = new Set(
+    parsePendingCancelRequests(allLeaves)
+      .filter((r) => r.payload.staffId === currentStaff.id)
+      .map((r) => r.payload.leaveId),
   );
 
   const handleConfirmCancel = (reason: string) => {
@@ -65,12 +83,34 @@ export function MyLeaveStatsView({
     });
   };
 
+  const handleConfirmCancelApproved = (payload: {
+    cancelType: CancelShiftChoice;
+    reason: string;
+  }) => {
+    if (!cancelApprovedTarget) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await requestCancelApprovedLeaveAction({
+        leaveId: cancelApprovedTarget.id,
+        cancelType: payload.cancelType,
+        reason: payload.reason,
+      });
+      setCancelApprovedTarget(null);
+      if (res.success) {
+        setFeedback({ type: "success", message: res.message });
+        router.refresh();
+      } else {
+        setFeedback({ type: "error", message: res.message });
+      }
+    });
+  };
+
   const currentYear = yearlyStats.year;
   const yearPrefix = `${currentYear}-`;
 
-  // 1. Toàn bộ các ca nghỉ của cá nhân trong năm
+  // 1. Toàn bộ các ca nghỉ của cá nhân trong năm (loại trừ marker chờ duyệt hủy)
   const myYearLeaves = allLeaves.filter(
-    (l) => l.staffId === currentStaff.id && l.date.startsWith(yearPrefix),
+    (l) => !isCancelRequestRecord(l) && l.staffId === currentStaff.id && l.date.startsWith(yearPrefix),
   );
 
   // 2. Ca nghỉ phép (phep):
@@ -363,6 +403,23 @@ export function MyLeaveStatsView({
                               <Trash2 className="h-3 w-3" />
                               Hủy
                             </button>
+                          ) : isEffectiveApproved && classifyLeaveCancelScope(leave.date) !== "past" ? (
+                            pendingCancelLeaveIds.has(leave.id) ? (
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800">
+                                <Clock className="h-3 w-3" />
+                                Chờ duyệt hủy
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => setCancelApprovedTarget(leave)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800 transition hover:bg-teal-100 hover:border-teal-300 disabled:opacity-50"
+                              >
+                                <Briefcase className="h-3 w-3" />
+                                Hủy phép
+                              </button>
+                            )
                           ) : (
                             <span className="text-slate-300">—</span>
                           )}
@@ -472,6 +529,27 @@ export function MyLeaveStatsView({
                         </button>
                       </div>
                     )}
+
+                    {isEffectiveApproved && classifyLeaveCancelScope(leave.date) !== "past" && (
+                      <div className="mt-2.5 pt-2 border-t border-slate-100 flex justify-end">
+                        {pendingCancelLeaveIds.has(leave.id) ? (
+                          <span className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+                            <Clock className="h-3.5 w-3.5" />
+                            Đang chờ ĐD Nghĩa duyệt hủy
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => setCancelApprovedTarget(leave)}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 transition hover:bg-teal-100 disabled:opacity-50"
+                          >
+                            <Briefcase className="h-3.5 w-3.5" />
+                            Hủy phép
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -529,6 +607,15 @@ export function MyLeaveStatsView({
         isSubmitting={isPending}
         onClose={() => setCancelTarget(null)}
         onConfirm={handleConfirmCancel}
+      />
+
+      <CancelApprovedLeaveModal
+        open={Boolean(cancelApprovedTarget)}
+        leave={cancelApprovedTarget}
+        staffName={currentStaff.name}
+        isSubmitting={isPending}
+        onClose={() => setCancelApprovedTarget(null)}
+        onConfirm={handleConfirmCancelApproved}
       />
     </div>
   );

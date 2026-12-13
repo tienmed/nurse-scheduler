@@ -13,25 +13,43 @@ import {
   Calendar,
   Trash2,
   X,
+  Briefcase,
+  Sparkles,
 } from "lucide-react";
-import type { LeaveRecord, StaffMember } from "@/lib/types";
+import type { LeaveRecord, ShiftType, StaffMember } from "@/lib/types";
 import {
   approveLeaveFromWebAction,
   rejectLeaveFromWebAction,
   cancelPendingLeaveAction,
+  approveLeaveCancellationFromWebAction,
+  rejectLeaveCancellationFromWebAction,
 } from "@/app/dang-ky-phep/actions";
 import { LEAVE_REASON_LABELS, LEAVE_SHIFT_LABELS } from "@/lib/constants";
 import { isEffectiveApprovedLeave } from "@/lib/leave-logic";
+import {
+  resolveCancelledShift,
+  type PendingLeaveCancelPayload,
+  type ReturnToWorkPlan,
+} from "@/lib/leave-cancel-logic";
 import { CancelPendingLeaveModal } from "./cancel-pending-leave-modal";
+
+export interface PendingCancelApprovalItem {
+  cancelToken: string;
+  staffCode: string;
+  payload: PendingLeaveCancelPayload;
+  returnPlan: ReturnToWorkPlan;
+}
 
 interface ManagerPendingApprovalsProps {
   pendingLeaves: LeaveRecord[];
   allStaff: StaffMember[];
+  pendingCancelRequests?: PendingCancelApprovalItem[];
 }
 
 export function ManagerPendingApprovals({
   pendingLeaves,
   allStaff,
+  pendingCancelRequests = [],
 }: ManagerPendingApprovalsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -45,6 +63,20 @@ export function ManagerPendingApprovals({
     staffName: string;
     items: LeaveRecord[];
   } | null>(null);
+  // Lưu vị trí được ĐD Nghĩa chọn theo từng cancelToken + shift ("<cancelToken>|<shift>" -> "<positionId>|<replaceStaffId>")
+  const [selectedReturnAssignments, setSelectedReturnAssignments] = useState<
+    Record<string, string>
+  >(() => {
+    const initial: Record<string, string> = {};
+    for (const req of pendingCancelRequests) {
+      for (const s of req.returnPlan.shifts) {
+        if (s.topSuggestion) {
+          initial[`${req.cancelToken}|${s.shift}`] = `${s.topSuggestion.positionId}|${s.topSuggestion.relievableStaff?.staffId || ""}`;
+        }
+      }
+    }
+    return initial;
+  });
 
   // Nhóm các ca pending theo approveToken hoặc staffId + ngày tạo (để hiển thị theo đợt nộp)
   const groupedRequests = pendingLeaves.reduce<
@@ -150,7 +182,65 @@ export function ManagerPendingApprovals({
     });
   };
 
-  if (groupsList.length === 0) {
+  const handleApproveCancelReq = (req: PendingCancelApprovalItem) => {
+    setProcessingId(req.cancelToken);
+    setFeedback(null);
+
+    const assignments: Array<{
+      shift: ShiftType;
+      positionId: string;
+      replaceStaffId?: string;
+    }> = [];
+
+    for (const s of req.returnPlan.shifts) {
+      const key = `${req.cancelToken}|${s.shift}`;
+      const raw = selectedReturnAssignments[key];
+      if (!raw) continue;
+      const [positionId, replaceStaffId] = raw.split("|");
+      if (positionId) {
+        assignments.push({
+          shift: s.shift,
+          positionId,
+          replaceStaffId: replaceStaffId || undefined,
+        });
+      }
+    }
+
+    startTransition(async () => {
+      const res = await approveLeaveCancellationFromWebAction({
+        cancelToken: req.cancelToken,
+        assignments,
+      });
+      setProcessingId(null);
+      if (res.success) {
+        setFeedback({ type: "success", message: res.message });
+        router.refresh();
+      } else {
+        setFeedback({ type: "error", message: res.message });
+      }
+    });
+  };
+
+  const handleRejectCancelReq = (cancelToken: string) => {
+    if (!confirm("Bạn có chắc chắn muốn TỪ CHỐI yêu cầu hủy phép trong tuần này không?")) return;
+    setProcessingId(cancelToken);
+    setFeedback(null);
+
+    startTransition(async () => {
+      const res = await rejectLeaveCancellationFromWebAction({
+        cancelToken,
+      });
+      setProcessingId(null);
+      if (res.success) {
+        setFeedback({ type: "success", message: res.message });
+        router.refresh();
+      } else {
+        setFeedback({ type: "error", message: res.message });
+      }
+    });
+  };
+
+  if (groupsList.length === 0 && pendingCancelRequests.length === 0) {
     return (
       <div className="rounded-3xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50/50 to-white p-8 text-center space-y-4 shadow-sm">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
@@ -196,7 +286,164 @@ export function ManagerPendingApprovals({
         </div>
       )}
 
-      {/* Header hướng dẫn */}
+      {/* KHỐI A: YÊU CẦU HỦY PHÉP TRONG TUẦN CHỜ ĐD NGHĨA DUYỆT */}
+      {pendingCancelRequests.length > 0 && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 sm:p-5 flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white font-bold shadow-sm">
+              <Briefcase className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                Yêu cầu hủy phép trong tuần chờ ĐD Nghĩa duyệt ({pendingCancelRequests.length})
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Chọn vị trí bố trí theo gợi ý (hoặc chọn tự xếp phòng sau) rồi bấm Duyệt. Khi duyệt, hệ thống tự động hủy ca nghỉ, cập nhật lịch và thông báo cho cá nhân cùng Quản lý Tiến.
+              </p>
+            </div>
+          </div>
+
+          {pendingCancelRequests.map((req) => {
+            const isReqProcessing = processingId === req.cancelToken || isPending;
+            const cancelledShift = resolveCancelledShift(
+              req.payload.originalShift,
+              req.payload.cancelType,
+            );
+            let dateLabel = req.payload.originalDate;
+            try {
+              dateLabel = format(parseISO(req.payload.originalDate), "EEEE, dd/MM/yyyy", {
+                locale: vi,
+              });
+            } catch {}
+
+            return (
+              <div
+                key={req.cancelToken}
+                className="rounded-2xl sm:rounded-3xl border-2 border-teal-300/80 bg-white p-4 sm:p-5 shadow-sm space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800 font-bold">
+                      <User className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-slate-900 text-sm sm:text-base">
+                          {req.payload.staffName}
+                        </span>
+                        {req.staffCode && (
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
+                            {req.staffCode}
+                          </span>
+                        )}
+                        <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                          Xin hủy phép trong tuần
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5 capitalize">
+                        {dateLabel} · <strong>{LEAVE_SHIFT_LABELS[cancelledShift]}</strong> (
+                        {LEAVE_REASON_LABELS[req.payload.originalReason]})
+                      </p>
+                      {req.payload.cancelReason && (
+                        <p className="text-xs italic text-slate-500 mt-0.5">
+                          Lý do: {req.payload.cancelReason}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
+                    <button
+                      type="button"
+                      disabled={isReqProcessing}
+                      onClick={() => handleRejectCancelReq(req.cancelToken)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition disabled:opacity-50"
+                    >
+                      <XCircle className="h-4 w-4" />
+                      Từ chối
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isReqProcessing}
+                      onClick={() => handleApproveCancelReq(req)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-teal-600/20 hover:bg-teal-700 transition disabled:opacity-50"
+                    >
+                      {isReqProcessing ? (
+                        <Clock className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
+                      Duyệt hủy phép
+                    </button>
+                  </div>
+                </div>
+
+                {/* Gợi ý bố trí vị trí theo từng buổi */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-teal-800">
+                    <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+                    Gợi ý vị trí bố trí khi quay lại làm việc:
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {req.returnPlan.shifts.map((shiftPlan) => {
+                      const selectKey = `${req.cancelToken}|${shiftPlan.shift}`;
+                      const selectedVal = selectedReturnAssignments[selectKey] ?? "";
+                      const activeSug = shiftPlan.suggestions.find(
+                        (s) =>
+                          `${s.positionId}|${s.relievableStaff?.staffId || ""}` === selectedVal,
+                      );
+
+                      return (
+                        <div
+                          key={shiftPlan.shift}
+                          className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2"
+                        >
+                          <div className="text-xs font-bold text-slate-800">
+                            Ca {shiftPlan.shiftLabel}
+                          </div>
+                          <select
+                            value={selectedVal}
+                            disabled={isReqProcessing}
+                            onChange={(e) =>
+                              setSelectedReturnAssignments((prev) => ({
+                                ...prev,
+                                [selectKey]: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                          >
+                            <option value="">— Chỉ hủy phép, tự xếp phòng sau —</option>
+                            {shiftPlan.suggestions.map((sug, idx) => (
+                              <option
+                                key={sug.positionId}
+                                value={`${sug.positionId}|${sug.relievableStaff?.staffId || ""}`}
+                              >
+                                {idx === 0 ? "★ Gợi ý #1: " : `#${idx + 1}: `}
+                                {sug.positionName} ({sug.currentAssignedCount}/{sug.quota})
+                                {sug.relievableStaff
+                                  ? ` · Giảm tải ${sug.relievableStaff.staffName}`
+                                  : ""}
+                              </option>
+                            ))}
+                          </select>
+                          {activeSug && (
+                            <p className="text-[11px] text-teal-700 leading-relaxed">
+                              • {activeSug.reasons.join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Header hướng dẫn đơn xin nghỉ phép mới */}
+      {groupsList.length > 0 && (
       <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white font-bold shadow-sm">
@@ -212,6 +459,7 @@ export function ManagerPendingApprovals({
           </div>
         </div>
       </div>
+      )}
 
       {/* Danh sách các đơn theo khối phiếu */}
       <div className="space-y-4">

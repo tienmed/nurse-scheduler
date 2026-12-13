@@ -9,10 +9,16 @@ import { PortalLeaveCalendar } from "@/components/leave-portal/portal-leave-cale
 import { LeaveStatsTabContainer } from "@/components/leave-portal/leave-stats-tab-container";
 import { MyPersonalScheduleView } from "@/components/leave-portal/my-personal-schedule-view";
 import { SmartAdjustTriggerButton } from "@/components/leave-portal/smart-adjust-trigger-button";
-import { ManagerPendingApprovals } from "@/components/leave-portal/manager-pending-approvals";
+import { ManagerPendingApprovals, type PendingCancelApprovalItem } from "@/components/leave-portal/manager-pending-approvals";
 import { MyPendingLeavesCard } from "@/components/leave-portal/my-pending-leaves-card";
+import { MyUpcomingLeavesCard } from "@/components/leave-portal/my-upcoming-leaves-card";
 import { MobileNav } from "@/components/mobile-nav";
 import { isStudyStaff } from "@/lib/study-staff";
+import {
+  generateReturnToWorkPlan,
+  parsePendingCancelRequests,
+  resolveCancelledShift,
+} from "@/lib/leave-cancel-logic";
 
 interface PageProps {
   searchParams: Promise<{
@@ -164,6 +170,35 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
     privilegedEmails.includes(staffEmail);
 
   const allPendingLeaves = data.leaveRequests.filter((l) => l.status === "pending");
+
+  const pendingCancelRequests: PendingCancelApprovalItem[] = isManager
+    ? parsePendingCancelRequests(data.leaveRequests)
+        .map((req): PendingCancelApprovalItem | null => {
+          const targetStaff = data.staff.find((s) => s.id === req.payload.staffId);
+          if (!targetStaff) return null;
+          const cancelledShift = resolveCancelledShift(
+            req.payload.originalShift,
+            req.payload.cancelType,
+          );
+          const returnPlan = generateReturnToWorkPlan({
+            date: req.payload.originalDate,
+            cancelledShift,
+            targetStaff,
+            staff: data.staff,
+            positions: data.positions,
+            weeklySchedule: data.weeklySchedule,
+          });
+          return {
+            cancelToken: req.cancelToken,
+            staffCode: targetStaff.code || "",
+            payload: req.payload,
+            returnPlan,
+          };
+        })
+        .filter((x): x is PendingCancelApprovalItem => x !== null)
+    : [];
+
+  const totalPendingApprovalsBadge = allPendingLeaves.length + pendingCancelRequests.length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 sm:pb-20 selection:bg-teal-100 selection:text-teal-900">
@@ -320,9 +355,9 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
             >
               <CheckSquare className="h-4 w-4 shrink-0 text-amber-600" />
               <span className="truncate">Duyệt phép</span>
-              {allPendingLeaves.length > 0 && (
+              {totalPendingApprovalsBadge > 0 && (
                 <span className="ml-1 inline-flex items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white shadow-sm">
-                  {allPendingLeaves.length}
+                  {totalPendingApprovalsBadge}
                 </span>
               )}
             </Link>
@@ -334,6 +369,7 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
           <ManagerPendingApprovals
             pendingLeaves={allPendingLeaves}
             allStaff={data.staff}
+            pendingCancelRequests={pendingCancelRequests}
           />
         ) : activeTab === "calendar" ? (
           <PortalLeaveCalendar
@@ -352,6 +388,11 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
         ) : activeTab === "register" ? (
           <div className="space-y-5">
             <MyPendingLeavesCard
+              staffId={currentStaff.id}
+              staffName={currentStaff.name}
+              allLeaves={data.leaveRequests}
+            />
+            <MyUpcomingLeavesCard
               staffId={currentStaff.id}
               staffName={currentStaff.name}
               allLeaves={data.leaveRequests}

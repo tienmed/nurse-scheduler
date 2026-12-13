@@ -1,5 +1,17 @@
 # NurseFlow Versioning
 
+## v1.12.10 (2026-12-13)
+### Cá Nhân Tự Hủy Phép Đã Duyệt (Tuần Sau Tự Động, Trong Tuần Gợi Ý Vị Trí & ĐD Nghĩa Duyệt) [QWEN3]
+- **Logic Thuần & Lưu Trữ Không Đổi `SHEET_HEADERS` (`src/lib/leave-cancel-logic.ts`, `src/lib/types.ts`, `src/lib/constants.ts`, `src/lib/leave-logic.ts`):**
+  - Phân loại phạm vi theo múi giờ Việt Nam (`Asia/Ho_Chi_Minh`): ngày từ **Thứ 2 tuần sau** trở đi là `future_week` (tự động hủy ngay), ngày rơi vào **tuần hiện tại (T2–T6)** là `intra_week` (chờ ĐD Nghĩa duyệt).
+  - Lưu yêu cầu hủy phép trong tuần bằng marker row sạch (`staffId: "__cancel_req__:<staffId>"`, `status: "cancel_pending"`) trên tab `leave_requests`, bảo toàn 100% `SHEET_HEADERS` và không ảnh hưởng thống kê/quota/lịch.
+  - Bổ sung thuật toán `generateReturnToWorkPlan` gợi ý vị trí bố trí khi quay lại làm việc (ưu tiên vị trí đúng chuyên môn đang thiếu định mức hoặc giảm tải cho người đang trực thay) và hỗ trợ hủy cả ngày hoặc nửa buổi Sáng/Chiều cho mọi loại nghỉ đã duyệt (`Phép`, `Ốm`, `Đi học`).
+- **Luồng Email, Server Actions & Duyệt 1 Chạm (`src/lib/email-service.ts`, `src/app/dang-ky-phep/actions.ts`, `src/app/api/leave/cancel-approve/route.ts`):**
+  - **Tuần sau:** Tự hủy ngay và chỉ gửi email xác nhận riêng tới cá nhân (không thông báo Tiến & Nghĩa).
+  - **Trong tuần:** Gửi email duyệt 1 chạm (chữ ký HMAC, chống duyệt trùng idempotent) kèm bảng gợi ý vị trí tới ĐD Nghĩa (`nghiadn.pk@pnt.edu.vn`); khi Nghĩa duyệt (qua Email hoặc Web) mới chính thức hủy phép, cập nhật phân công (nếu chọn) và gửi email thông báo tới cá nhân cùng Quản lý Tiến (`tienmed@gmail.com`).
+- **Giao Diện Cổng Nhân Sự Cá Nhân & Kiểm Thử (`src/components/leave-portal/cancel-approved-leave-modal.tsx`, `my-upcoming-leaves-card.tsx`, `my-leave-stats-view.tsx`, `manager-pending-approvals.tsx`, `src/app/dang-ky-phep/page.tsx`, `tests/unit/leave-self-cancel.test.ts`):**
+  - Bổ sung thẻ **Lịch nghỉ đã duyệt sắp tới** trên tab *Đăng ký phép*, nút **Hủy phép** trên bảng *Thống kê phép* và khu vực **Yêu cầu hủy phép trong tuần chờ ĐD Nghĩa duyệt** kèm chọn vị trí bố trí trên tab *Duyệt phép*.
+
 ## v1.12.9 (2026-12-13)
 ### Vòng Lặp Động Lực & Giá Trị 2 Chiều Cho Cá Nhân Người Làm Khảo Sát Hàng Tuần (`/phat-trien`) [QWEN3]
 - **Module Giá Trị Cá Nhân 2 Chiều (`src/lib/competency-participant-value.ts`, `src/lib/__tests__/competency-participant-value.test.ts`):**
