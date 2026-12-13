@@ -11,6 +11,7 @@
 
 import { format, parseISO } from "date-fns";
 import { isEffectiveApprovedLeave } from "@/lib/leave-logic";
+import { isIntraWeekDate } from "@/lib/substitution-logic";
 import type { LeaveCancellation, LeaveRecord } from "@/lib/types";
 
 export interface LeaveSlotValidationInput {
@@ -285,4 +286,16 @@ export function planPendingLeaveCancellation(params: {
     pendingLeaves,
     nextLeaveRequests,
   };
+}
+
+/**
+ * [QWEN3] Quy tắc gửi email báo cho Tiến & Nghĩa khi hệ thống TỰ ĐỘNG DUYỆT nghỉ phép:
+ * - Nếu toàn bộ các ca tự động duyệt thuộc tuần sau (không có ca nào rơi vào T2–T6 tuần hiện tại) -> bỏ qua gửi/BCC cho Tiến & Nghĩa (chỉ báo cá nhân).
+ * - Nếu có ít nhất 1 ca rơi vào tuần hiện tại (T2–T6) -> vẫn gửi email cho Tiến & Nghĩa để nắm và điều phối vị trí.
+ */
+export function shouldSkipManagerBccForAutoApprovedLeave(
+  dates: readonly string[],
+  referenceDate: Date = new Date(),
+): boolean {
+  return !dates.some((date) => isIntraWeekDate(date, referenceDate));
 }

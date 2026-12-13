@@ -9,6 +9,7 @@ import {
   planLeaveApprovalTransition,
   planLeaveRejectionTransition,
   planPendingLeaveCancellation,
+  shouldSkipManagerBccForAutoApprovedLeave,
   validateLeaveSubmissionSlots,
 } from "@/lib/leave-lifecycle";
 import { getUserContext, isExternalOnlyEmail } from "@/lib/session";
@@ -279,6 +280,9 @@ export async function submitLeavePortalAction(formData: FormData) {
       slotEvaluations.every((e) => e.status === "approved");
 
     if (isAllAutoApprovedStudy) {
+      const skipStudyManagerBcc = shouldSkipManagerBccForAutoApprovedLeave(
+        slots.map((s) => s.date),
+      );
       const emailResult = await sendLeaveApprovedNotificationEmail({
         staff: targetStaff,
         leaveItems: slots.map((s) => ({
@@ -290,8 +294,9 @@ export async function submitLeavePortalAction(formData: FormData) {
         })),
         approvedAt: format(new Date(), "HH:mm dd/MM/yyyy"),
         upcoming7DaysLeaves,
-        skipBcc: true, // [QWEN3] CHỈ GỬI CHO CÁ NHÂN NGƯỜI ĐĂNG KÝ
+        skipBcc: skipStudyManagerBcc,
         isAutoApprovedStudy: true,
+        substitutionPlan: skipStudyManagerBcc ? undefined : substitutionPlan,
       });
 
       let emailStatusNote = "";
@@ -300,7 +305,10 @@ export async function submitLeavePortalAction(formData: FormData) {
         emailStatusNote = ` (Lưu ý: Chưa gửi được email xác nhận cá nhân do: ${emailResult.error || "Lỗi cấu hình SMTP"})`;
       }
 
-      const msg = `Lịch nghỉ đi học (${slots.length} ca) đã được HỆ THỐNG TỰ ĐỘNG XÁC NHẬN THÀNH CÔNG (miễn quota ngày). Vui lòng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không dùng bảng giấy). Đã gửi email xác nhận riêng tới ${targetStaff.email}.${emailStatusNote}`;
+      const studyNotifyText = skipStudyManagerBcc
+        ? `riêng tới ${targetStaff.email}`
+        : "tới bạn, ĐD Nghĩa và Quản lý tienmed";
+      const msg = `Lịch nghỉ đi học (${slots.length} ca) đã được HỆ THỐNG TỰ ĐỘNG XÁC NHẬN THÀNH CÔNG (miễn quota ngày). Vui lòng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không dùng bảng giấy). Đã gửi email xác nhận ${studyNotifyText}.${emailStatusNote}`;
       redirect(`/dang-ky-phep?tab=calendar&message=${encodeURIComponent(msg)}`);
     }
 
@@ -318,9 +326,10 @@ export async function submitLeavePortalAction(formData: FormData) {
 
     let autoApproveEmailResult: { success: boolean; error?: string } | null = null;
     let pendingApprovalEmailResult: { success: boolean; error?: string } | null = null;
+    let autoApprovedSkipManagerBcc = true;
 
     // Gửi email xác nhận tự động duyệt cho các ca được duyệt tự động (nếu có)
-    // Thông báo đã duyệt gửi tới nhân sự, đồng thời đồng gửi (BCC) cho Quản lý tienmed bên cạnh ĐD Nghĩa!
+    // [QWEN3] Tuần sau: chỉ gửi riêng cho cá nhân (KHÔNG báo Tiến & Nghĩa). Tuần hiện tại: vẫn gửi Tiến & Nghĩa kèm gợi ý thay thế.
     if (approvedIndices.length > 0) {
       const approvedItems = approvedIndices.map((i) => ({
         date: slots[i].date,
@@ -330,22 +339,28 @@ export async function submitLeavePortalAction(formData: FormData) {
         isUrgent: false,
       }));
 
-      const approvedSubstitutionPlan = generateLeaveSubstitutionPlan({
-        slots: approvedItems,
-        targetStaff,
-        staff: data.staff,
-        positions: data.positions,
-        weeklySchedule: data.weeklySchedule,
-        templateSchedule: data.templateSchedule,
-        leaveRequests: data.leaveRequests,
-      });
+      autoApprovedSkipManagerBcc = shouldSkipManagerBccForAutoApprovedLeave(
+        approvedItems.map((item) => item.date),
+      );
+
+      const approvedSubstitutionPlan = autoApprovedSkipManagerBcc
+        ? undefined
+        : generateLeaveSubstitutionPlan({
+            slots: approvedItems,
+            targetStaff,
+            staff: data.staff,
+            positions: data.positions,
+            weeklySchedule: data.weeklySchedule,
+            templateSchedule: data.templateSchedule,
+            leaveRequests: data.leaveRequests,
+          });
 
       autoApproveEmailResult = await sendLeaveApprovedNotificationEmail({
         staff: targetStaff,
         leaveItems: approvedItems,
         approvedAt: format(new Date(), "HH:mm dd/MM/yyyy"),
         upcoming7DaysLeaves,
-        skipBcc: false, // [QWEN3] Thông báo đã duyệt kèm cho tienmed bên cạnh DD Nghĩa đã nhận!
+        skipBcc: autoApprovedSkipManagerBcc,
         isAutoApproved: true,
         substitutionPlan: approvedSubstitutionPlan,
       });
@@ -397,7 +412,10 @@ export async function submitLeavePortalAction(formData: FormData) {
 
     let msg = "";
     if (pendingIndices.length === 0) {
-      msg = `Đơn xin nghỉ phép (${slots.length} ca) đã được HỆ THỐNG TỰ ĐỘNG DUYỆT THÀNH CÔNG (định mức ≤ 2 người/buổi). Vui lòng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không dùng bảng giấy). Đã gửi email thông báo xác nhận tới bạn, ĐD Nghĩa và Quản lý tienmed.${emailStatusNote}`;
+      const notifyTargetText = autoApprovedSkipManagerBcc
+        ? `riêng tới ${targetStaff.email}`
+        : "tới bạn, ĐD Nghĩa và Quản lý tienmed";
+      msg = `Đơn xin nghỉ phép (${slots.length} ca) đã được HỆ THỐNG TỰ ĐỘNG DUYỆT THÀNH CÔNG (định mức ≤ 2 người/buổi). Vui lòng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không dùng bảng giấy). Đã gửi email thông báo xác nhận ${notifyTargetText}.${emailStatusNote}`;
     } else if (approvedIndices.length === 0) {
       msg = `Đơn xin nghỉ có ${pendingIndices.length} ca vượt định mức (≥ 2 người/buổi) nên đã chuyển email tới Quản lý (tienmed@gmail.com) để xem xét phê duyệt. Khi được duyệt, vui lòng lên hệ thống E-Office PNT để làm phiếu nghỉ theo quy định (không thực hiện bảng giấy).${emailStatusNote}`;
     } else {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ADMIN_APPROVER_EMAIL, NOTIFY_BCC_EMAIL } from "@/lib/email-service";
+import { shouldSkipManagerBccForAutoApprovedLeave } from "@/lib/leave-lifecycle";
 import {
   ADVANCE_LEAVE_LOCK_DAYS,
   evaluateSlotQuota,
@@ -657,6 +658,29 @@ describe("[QWEN3] Leave Auto-Approval & Notification Rules (leave-logic.ts)", ()
       expect(studyResult.isQuotaExceeded).toBe(false);
       expect(studyResult.isBlockedByAdvanceQuota).toBe(false);
       expect(studyResult.status).toBe("approved");
+    });
+  });
+
+  describe("[QWEN3] Quy tắc bỏ qua gửi email cho Tiến & Nghĩa khi tự động duyệt nghỉ phép tuần sau", () => {
+    // Thứ 4 ngày 2026-12-16 (tuần hiện tại: T2 2026-12-14 -> T6 2026-12-18)
+    const refWed = new Date("2026-12-16T03:00:00Z"); // 10:00 giờ VN
+
+    it("Tắt gửi/BCC cho Tiến & Nghĩa (skipBcc = true) khi toàn bộ ca tự động duyệt thuộc tuần sau", () => {
+      expect(
+        shouldSkipManagerBccForAutoApprovedLeave(["2026-12-21", "2026-12-23"], refWed),
+      ).toBe(true);
+    });
+
+    it("Vẫn gửi email cho Tiến & Nghĩa (skipBcc = false) khi có ca tự động duyệt rơi vào tuần hiện tại", () => {
+      expect(
+        shouldSkipManagerBccForAutoApprovedLeave(["2026-12-17"], refWed),
+      ).toBe(false);
+    });
+
+    it("Vẫn gửi email cho Tiến & Nghĩa (skipBcc = false) khi phiếu gộp cả ca tuần hiện tại lẫn tuần sau", () => {
+      expect(
+        shouldSkipManagerBccForAutoApprovedLeave(["2026-12-18", "2026-12-22"], refWed),
+      ).toBe(false);
     });
   });
 });
