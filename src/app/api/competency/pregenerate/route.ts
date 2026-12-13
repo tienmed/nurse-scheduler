@@ -86,6 +86,7 @@ export async function POST(request: Request) {
       appData,
       crossTrainingTargets,
       snapshot.expertConsultations,
+      weekKey,
     );
     if (targetStaffId) {
       targetParticipants = targetParticipants.filter((p) => p.id === targetStaffId);

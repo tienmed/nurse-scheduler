@@ -150,6 +150,11 @@ export interface StaffPositionMatrix {
   supportPositionNames: string[];
   accumulatedHours: Record<string, number>;
   totalHours: number;
+  /** [QWEN3] Danh sách vị trí làm thực tế trong vài tuần gần đây (mặc định 4 tuần = 28 ngày) */
+  recentPositionIds?: string[];
+  recentPositionNames?: string[];
+  recentPositionHours?: Record<string, number>;
+  recentWindowWeeks?: number;
   hasMultiPositionShifts?: boolean;
   crossTrainingTargetPositionId?: string;
   crossTrainingTargetPositionName?: string;
@@ -491,16 +496,74 @@ export function inferAnchorBennerFromHours(hours: number): BennerLevel {
   return 1;
 }
 
+const DEFAULT_RECENT_SURVEY_WINDOW_WEEKS = 4;
+
+function shiftIsoDateDays(isoDate: string, deltaDays: number): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return isoDate.slice(0, 10);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+function resolveRecentScheduleWindow(
+  memberId: string,
+  weeklySchedule: WeeklyAssignment[],
+  referenceDate?: string | Date,
+  windowWeeks = DEFAULT_RECENT_SURVEY_WINDOW_WEEKS,
+): WeeklyAssignment[] {
+  let anchorIso = "";
+  let upperIso = "";
+
+  if (referenceDate instanceof Date && !Number.isNaN(referenceDate.getTime())) {
+    anchorIso = referenceDate.toISOString().slice(0, 10);
+    upperIso = shiftIsoDateDays(anchorIso, 6);
+  } else if (typeof referenceDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(referenceDate.trim())) {
+    anchorIso = referenceDate.trim().slice(0, 10);
+    upperIso = shiftIsoDateDays(anchorIso, 6);
+  } else {
+    let latestMemberDate = "";
+    let latestAnyDate = "";
+    for (const w of weeklySchedule) {
+      if (!w.date || !/^\d{4}-\d{2}-\d{2}/.test(w.date)) continue;
+      const d = w.date.slice(0, 10);
+      if (d > latestAnyDate) latestAnyDate = d;
+      if (w.staffId === memberId && d > latestMemberDate) latestMemberDate = d;
+    }
+    anchorIso = latestMemberDate || latestAnyDate || new Date().toISOString().slice(0, 10);
+    upperIso = anchorIso;
+  }
+
+  const lowerIso = shiftIsoDateDays(anchorIso, -(windowWeeks * 7));
+  return weeklySchedule.filter((w) => {
+    if (!w.date) return false;
+    const d = w.date.slice(0, 10);
+    return d >= lowerIso && d <= upperIso;
+  });
+}
+
 /**
  * Xác định ma trận vị trí (Chính - Lân cận - Hỗ trợ) và giờ tích lũy từ dữ liệu NurseFlow.
+ * [QWEN3] Ưu tiên chọn vị trí chính và vị trí lân cận bám sát lịch làm việc thực tế trong 4 tuần gần đây
+ * (tránh bám vị trí cũ nhiều tháng trước khi nhân sự vừa luân chuyển), vẫn giữ tổng giờ tích lũy lịch sử.
  */
 export function resolveStaffPositionMatrix(
   member: StaffMember,
   positions: Position[],
   weeklySchedule: WeeklyAssignment[],
+  referenceDate?: string | Date,
 ): StaffPositionMatrix {
   const statsList = calculatePositionExperienceStats(weeklySchedule, [member], positions);
   const stat = statsList[0];
+  const recentAssignments = resolveRecentScheduleWindow(
+    member.id,
+    weeklySchedule,
+    referenceDate,
+    DEFAULT_RECENT_SURVEY_WINDOW_WEEKS,
+  );
+  const recentStat = calculatePositionExperienceStats(recentAssignments, [member], positions)[0];
   const posMap = new Map(positions.map((p) => [p.id, p]));
 
   const accumulatedHours: Record<string, number> = {};
@@ -510,7 +573,29 @@ export function resolveStaffPositionMatrix(
     }
   }
 
-  let primaryPositionId = stat?.topPosition?.id || member.positionIds[0] || positions[0]?.id || "general";
+  const recentPositionHours: Record<string, number> = {};
+  const recentSorted: Array<{ id: string; name: string; hours: number }> = [];
+  if (recentStat) {
+    for (const [posId, exp] of Object.entries(recentStat.positions)) {
+      const rounded = Math.round(exp.hours * 10) / 10;
+      if (rounded <= 0) continue;
+      recentPositionHours[posId] = rounded;
+      const posObj = posMap.get(posId);
+      recentSorted.push({
+        id: posId,
+        name: posObj?.name || posId,
+        hours: rounded,
+      });
+    }
+  }
+  recentSorted.sort((a, b) => b.hours - a.hours);
+
+  let primaryPositionId =
+    recentStat?.topPosition?.id ||
+    stat?.topPosition?.id ||
+    member.positionIds[0] ||
+    positions[0]?.id ||
+    "general";
   let primaryPos: Position | null = posMap.get(primaryPositionId) || positions[0] || null;
   if (!primaryPos && member.positionIds.length > 0) {
     primaryPos = posMap.get(member.positionIds[0]) || null;
@@ -543,6 +628,7 @@ export function resolveStaffPositionMatrix(
         return false;
       }
       return (
+        (recentPositionHours[p.id] ?? 0) > 0 ||
         (primaryCluster && pCluster === primaryCluster) ||
         member.positionIds.includes(p.id) ||
         targetAdjacentGroups.has(grp) ||
@@ -550,6 +636,12 @@ export function resolveStaffPositionMatrix(
       );
     })
     .sort((a, b) => {
+      // Ưu tiên hàng đầu các vị trí thực tế làm trong 4 tuần gần đây (nhiều giờ hơn xếp trước)
+      const aRecent = recentPositionHours[a.id] ?? 0;
+      const bRecent = recentPositionHours[b.id] ?? 0;
+      if ((aRecent > 0) !== (bRecent > 0)) return aRecent > 0 ? -1 : 1;
+      if (aRecent !== bRecent) return bRecent - aRecent;
+
       if (primaryGroup === "sinh_hieu") {
         const aRank = targetAdjacentList.indexOf(classifyPositionGroup(a));
         const bRank = targetAdjacentList.indexOf(classifyPositionGroup(b));
@@ -570,7 +662,7 @@ export function resolveStaffPositionMatrix(
 
   // Phát hiện điều dưỡng có từng kiêm >= 2 vị trí trong cùng 1 buổi (date + shift) hay không
   const positionsPerShift = new Map<string, Set<string>>();
-  for (const w of weeklySchedule) {
+  for (const w of recentAssignments.length > 0 ? recentAssignments : weeklySchedule) {
     if (w.staffId !== member.id) continue;
     const key = `${w.date}|${w.shift}`;
     if (!positionsPerShift.has(key)) positionsPerShift.set(key, new Set());
@@ -596,6 +688,10 @@ export function resolveStaffPositionMatrix(
     supportPositionNames: SUPPORT_TOPICS_BY_GROUP[primaryGroup],
     accumulatedHours,
     totalHours: stat?.totalHours ?? 0,
+    recentPositionIds: recentSorted.map((r) => r.id),
+    recentPositionNames: recentSorted.map((r) => r.name),
+    recentPositionHours,
+    recentWindowWeeks: DEFAULT_RECENT_SURVEY_WINDOW_WEEKS,
     hasMultiPositionShifts,
     isExternal: false,
   };

@@ -2027,6 +2027,19 @@ export async function generatePersonalizedSurveyQuestions(
           .join("\n")}`
       : "";
 
+  const recentPositionsBlock =
+    !isExternalNonInternal &&
+    profile.recentPositionNames &&
+    profile.recentPositionNames.length > 0
+      ? `\n- Các vị trí THỰC TẾ đã trực trong ${profile.recentWindowWeeks ?? 4} tuần gần đây (BẮT BUỘC bám sát đúng thực tế các vị trí này, tránh hỏi các vị trí cũ đã ngừng trực nhiều tháng trước): ${profile.recentPositionNames
+          .map((name, idx) => {
+            const pid = profile.recentPositionIds?.[idx];
+            const hrs = pid ? profile.recentPositionHours?.[pid] : undefined;
+            return hrs ? `${name} (${hrs}h)` : name;
+          })
+          .join(", ")}`
+      : "";
+
   const userPrompt = isExternalGeneral
     ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
 - Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
@@ -2038,8 +2051,8 @@ export async function generatePersonalizedSurveyQuestions(
 - Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
 - Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${antiRepeatBlock}`
       : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
-- Vị trí chính: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
-- Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}
+- Vị trí chính (bám sát thực tế gần đây): ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
+- Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}${recentPositionsBlock}
 - Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}

@@ -404,13 +404,68 @@ function isVinhStaff(member: StaffMember): boolean {
   return code === "DD05" || lower.includes("thị vĩnh") || lastWord === "vĩnh";
 }
 
-function isNgocHanhPrimaryPosition(pos: Position): boolean {
+function isCapCuuOrEcgPosition(pos: Position): boolean {
   const name = pos.name.toLowerCase();
   return (
     pos.id === "position-phong-cap-cuu" ||
     name.includes("cấp cứu") ||
     pos.id === "position-phong-o-ecg" ||
     name.includes("ecg")
+  );
+}
+
+function isBsgdPosition(pos: Position): boolean {
+  const name = pos.name.toLowerCase();
+  return (
+    pos.id === "position-phong-kham-bsgd" ||
+    name.includes("bsgd") ||
+    name.includes("bsgđ") ||
+    name.includes("gia đình")
+  );
+}
+
+function isNoiPosition(pos: Position): boolean {
+  const name = pos.name.toLowerCase();
+  return (
+    pos.id === "position-phong-kham-noi-1" ||
+    pos.id === "position-phong-kham-noi-2" ||
+    name.includes("nội 1") ||
+    name.includes("nội 2")
+  );
+}
+
+function isNgoaiPosition(pos: Position): boolean {
+  const name = pos.name.toLowerCase();
+  return pos.id === "position-phong-kham-ngoai" || name.includes("khám ngoại");
+}
+
+function isPhuSanPosition(pos: Position): boolean {
+  const name = pos.name.toLowerCase();
+  return (
+    pos.id === "position-phong-kham-phu-san" ||
+    name.includes("phụ - sản") ||
+    name.includes("phụ sản") ||
+    name.includes("sản phụ")
+  );
+}
+
+function isThinhZonePosition(pos: Position): boolean {
+  return (
+    isCapCuuOrEcgPosition(pos) ||
+    isVitalsPosition(pos) ||
+    isNoiPosition(pos) ||
+    isBsgdPosition(pos) ||
+    isNgoaiPosition(pos)
+  );
+}
+
+function isLynaZonePosition(pos: Position): boolean {
+  return (
+    isPhuSanPosition(pos) ||
+    isNgoaiPosition(pos) ||
+    isNoiPosition(pos) ||
+    isBsgdPosition(pos) ||
+    isVitalsPosition(pos)
   );
 }
 
@@ -507,8 +562,8 @@ const FIXED_ROOM_STAFF_RULES: FixedRoomStaffRule[] = [
   },
   {
     label: "Cấp cứu / ECG",
-    matchPosition: isNgocHanhPrimaryPosition,
-    matchPrimaryStaff: isNgocHanhStaff,
+    matchPosition: isCapCuuOrEcgPosition,
+    matchPrimaryStaff: isThinhStaff,
     primaryAbsentPenalty: -2000,
   },
   {
@@ -559,7 +614,7 @@ function findSpecialtyPoolRank(rule: SpecialtyPoolRule, member: StaffMember): nu
 }
 
 function isTiepNhanRotationStaff(member: StaffMember): boolean {
-  return isPhucAnhStaff(member) || isLynaStaff(member) || isThuyStaff(member);
+  return isPhucAnhStaff(member) || isNgocHanhStaff(member);
 }
 
 function isAlwaysOpenOperationalPosition(pos: Position): boolean {
@@ -662,13 +717,8 @@ export function buildSmartWeeklyAssignments({
         .filter((t) => t.positionId === pos.id)
         .sort((a, b) => (a.slotIndex ?? 0) - (b.slotIndex ?? 0));
 
-      const thinhMember = activeStaff.find(isThinhStaff);
       const isForceOpen = Boolean(forceOpenPositionSlots?.has(`${rule.dayOfWeek}-${rule.shift}-${pos.id}`));
-      if (isKskRecordPosition(pos) && thinhMember) {
-        if (leaveChecker.check(thinhMember.id, date, rule.shift)) {
-          continue; // Thịnh nghỉ phép -> tạm nghỉ Nhập liệu KSK ca này, không kéo điều dưỡng lâm sàng sang
-        }
-      } else if (
+      if (
         templateSchedule.length > 0 &&
         tEntries.length === 0 &&
         !isAlwaysOpenOperationalPosition(pos) &&
@@ -728,6 +778,16 @@ export function buildSmartWeeklyAssignments({
       const pickedInThisPosition = new Set<string>();
 
       for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
+        const phucAnhAvailableForTiepNhan = isTiepNhanPosition(position)
+          ? activeStaff.some((s) => isPhucAnhStaff(s) && !isLeaveBlocked(s, position))
+          : false;
+        const phucAnhPickedInTiepNhan = isTiepNhanPosition(position)
+          ? Array.from(pickedInThisPosition).some((id) => {
+              const pickedStaff = staffMap.get(id);
+              return Boolean(pickedStaff && isPhucAnhStaff(pickedStaff));
+            })
+          : false;
+
         const candidates = activeStaff.filter((member) => {
           if (pickedInThisPosition.has(member.id)) return false;
           if (isLeaveBlocked(member, position)) return false;
@@ -740,9 +800,26 @@ export function buildSmartWeeklyAssignments({
             return false;
           }
 
-          // Thịnh cố định làm hồ sơ KSK thời vụ; chỉ cho phép sang phòng khác nếu vị trí đó là KSK
-          if (isThinhStaff(member) && !isKskRecordPosition(position)) {
+          // Phúc Anh và Ngọc Hạnh làm toàn thời gian tại Tiếp nhận
+          if ((isPhucAnhStaff(member) || isNgocHanhStaff(member)) && !isTiepNhanPosition(position)) {
             return false;
+          }
+
+          // Thịnh quay lại khu lâm sàng: Cấp cứu, Đo sinh hiệu, ECG, Nội, BSGĐ, Ngoại (rút hẳn khỏi hồ sơ KSK)
+          if (isThinhStaff(member) && !isThinhZonePosition(position)) {
+            return false;
+          }
+
+          // Lyna làm toàn thời gian khu Sản phụ, Ngoại, Nội, BSGĐ, Sinh hiệu;
+          // kèm theo Siêu âm khi cần; chỉ trám Tiếp nhận khi Phúc Anh vắng (tránh xếp chung ca Tiếp nhận với Phúc Anh)
+          if (isLynaStaff(member)) {
+            if (isTiepNhanPosition(position)) {
+              if (phucAnhAvailableForTiepNhan || phucAnhPickedInTiepNhan) {
+                return false;
+              }
+            } else if (!isLynaZonePosition(position) && !isSieuAmPosition(position)) {
+              return false;
+            }
           }
 
           return true;
@@ -805,23 +882,35 @@ export function buildSmartWeeklyAssignments({
             score += 55;
           }
 
-          // 5. Quy tắc đặc biệt Tiếp nhận: xoay đều 3 người (Lyna, Phúc Anh, Thủy), giữ đúng 2 người/ca
+          // 5. Quy tắc đặc biệt Tiếp nhận: toàn thời gian Phúc Anh & Ngọc Hạnh (đúng 2 người/ca).
+          // Nếu Phúc Anh vắng -> ưu tiên Lyna trám (tránh xếp Lyna và Phúc Anh chung phòng Tiếp nhận).
+          // Nếu Hạnh vắng hoặc thiếu người -> ưu tiên nhân sự đã có tích lũy thời gian tại Tiếp nhận.
           if (isTiepNhanPosition(position)) {
             if (isTiepNhanRotationStaff(member)) {
               const tnCount = tiepNhanAssignedCount.get(member.id) ?? 0;
               score += 8000 - tnCount * 400;
-            } else if (candidates.some((c) => isTiepNhanRotationStaff(c))) {
+            } else if (isLynaStaff(member) && !phucAnhAvailableForTiepNhan && !phucAnhPickedInTiepNhan) {
+              score += 5500;
+            } else if (expHours > 0) {
+              score += 2500 + Math.min(expHours, 120) * 15;
+            } else if (
+              candidates.some(
+                (c) =>
+                  isTiepNhanRotationStaff(c) ||
+                  (isLynaStaff(c) && !phucAnhAvailableForTiepNhan && !phucAnhPickedInTiepNhan) ||
+                  (expLookup.get(c.id)?.get(position.id) ?? 0) > 0,
+              )
+            ) {
               score -= 2000;
             }
           }
 
-          // 5a. Quy tắc đặc biệt Nhập liệu KSK: Thịnh là nhân sự thời vụ chuyên trách hồ sơ KSK
-          if (isKskRecordPosition(position)) {
-            if (isThinhStaff(member)) {
-              score += 8000;
-            } else if (candidates.some((c) => isThinhStaff(c))) {
-              score -= 3000;
-            }
+          // 5a. Ưu tiên khu vực lâm sàng mới của Thịnh & Lyna
+          if (isThinhStaff(member) && isThinhZonePosition(position)) {
+            score += 600;
+          }
+          if (isLynaStaff(member) && isLynaZonePosition(position)) {
+            score += 600;
           }
 
           // 5b. Quy tắc cặp Chăm sóc da (P2.4) & Da liễu (P2.6):
@@ -1417,9 +1506,38 @@ export function suggestStaffForSlot(
     }
 
     // Quy tắc cố định & xoay vị trí
-    if (targetPos && isTiepNhanPosition(targetPos) && isTiepNhanRotationStaff(member)) {
-      reasons.unshift("Nhóm xoay Tiếp nhận");
-      score += 1200;
+    if (targetPos && isTiepNhanPosition(targetPos)) {
+      const phucAnhInTiepNhanOrWorking =
+        currentShiftAssignments.some((a) => {
+          if (a.positionId !== positionId || !a.staffId) return false;
+          const assignedMember = staff.find((s) => s.id === a.staffId);
+          return Boolean(assignedMember && isPhucAnhStaff(assignedMember));
+        }) ||
+        available.some((s) => isPhucAnhStaff(s));
+
+      if (isTiepNhanRotationStaff(member)) {
+        reasons.unshift("Toàn thời gian Tiếp nhận");
+        score += 1200;
+      } else if (isLynaStaff(member)) {
+        if (!phucAnhInTiepNhanOrWorking) {
+          reasons.unshift("Trám Tiếp nhận khi Phúc Anh vắng");
+          score += 950;
+        } else {
+          reasons.push("Tránh xếp chung Tiếp nhận với Phúc Anh");
+          score -= 2000;
+        }
+      } else if ((expLookup.get(member.id)?.get(positionId) ?? 0) > 0) {
+        reasons.unshift("Đã có tích lũy giờ Tiếp nhận");
+        score += 500;
+      }
+    }
+    if (targetPos && isThinhStaff(member) && isThinhZonePosition(targetPos)) {
+      reasons.push("Khu vực lâm sàng Thịnh");
+      score += 300;
+    }
+    if (targetPos && isLynaStaff(member) && isLynaZonePosition(targetPos)) {
+      reasons.push("Khu vực lâm sàng Lyna");
+      score += 300;
     }
     if (targetPos && isDermatologyPairPosition(targetPos) && partnerDermStaffIds.has(member.id)) {
       reasons.unshift("Đồng bộ cặp Da liễu & CSD");

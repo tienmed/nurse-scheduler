@@ -154,12 +154,14 @@ NGUYÊN TẮC QUAN TRỌNG VỀ GÓP Ý / ĐIỀU CHỈNH:
 
 QUY TẮC BẮT BUỘC (TUÂN THỦ 100%):
 1. VỊ TRÍ TIẾP NHẬN: CHỈ CẦN ĐÚNG 2 NHÂN SỰ cho mỗi ca trực (không bố trí 3 người).
-   - Xoay chính giữa Lyna và Phúc Anh (2 người/ca) và bắt đầu huấn luyện thêm cho ĐD Ngọc Hạnh (DD02); ĐD Thủy rút khỏi nhóm xoay Tiếp nhận.
-   - Nếu 1 người nghỉ phép thì người còn lại trong nhóm trực Tiếp nhận; khi cả nhóm vắng mới bổ sung điều dưỡng khác và phát cảnh báo.
-2. NGUYỄN PHÚ THỊNH (DD10): KHÔNG điều ĐD Thịnh cho hoạt động hồ sơ KSK nữa; rút tên khỏi vị trí Nhập liệu KSK; tạm thời không phân công vị trí cố định trên lịch nền.
-3. ĐỖ THỊ THU THỦY (DD11): Rút khỏi nhóm Tiếp nhận, chuyển sang hoạt động chuyên trách tại toàn bộ khu vực TẦNG TRỆT BÊN TRÁI (tùy tình hình mở phòng khám lâm sàng hàng ngày).
-4. TẬP HUẤN BỔ SUNG KỸ NĂNG:
-   - Lyna (DD21): Giữ vị trí nhóm Tiếp nhận, đồng thời tập huấn thêm tại phòng Siêu âm (P1.6).
+   - Toàn thời gian cố định tại Tiếp nhận gồm Phúc Anh và Ngọc Hạnh (DD02).
+   - Nếu Phúc Anh vắng: ưu tiên Lyna (DD21) trám vào Tiếp nhận (đi cùng Ngọc Hạnh).
+   - TUYỆT ĐỐI tránh xếp Lyna và Phúc Anh chung phòng Tiếp nhận.
+   - Nếu Ngọc Hạnh vắng (khi Phúc Anh đi làm) hoặc thiếu nhân sự: trám bằng các điều dưỡng đã có tích lũy thời gian tại Tiếp nhận (không xếp Lyna chung với Phúc Anh).
+2. NGUYỄN PHÚ THỊNH (DD10): Rút hẳn khỏi Nhập liệu KSK; quay lại toàn thời gian khu lâm sàng gồm Phòng cấp cứu (P1.7), Đo sinh hiệu, Phòng đo ECG (P1.8), Phòng khám Nội (Nội 1/Nội 2), Phòng khám BSGĐ và Phòng khám Ngoại.
+3. ĐỖ THỊ THU THỦY (DD11): Rút khỏi nhóm Tiếp nhận, chuyển sang hoạt động chuyên trách tại toàn bộ khu vực TẦNG TRỆT BÊN TRÁI (tùy tình hình mở phòng khám lâm sàng hàng ngày); chỉ hỗ trợ trám Tiếp nhận khi thiếu người dựa trên kinh nghiệm tích lũy.
+4. PHÂN CÔNG CHUYÊN TRÁCH & HỖ TRỢ KÈM THEO:
+   - Lyna (DD21): Toàn thời gian tại khu Sản phụ (Phụ - Sản P1.12), Ngoại (P1.11), Nội (Nội 1/Nội 2), BSGĐ (P1.14) và Đo sinh hiệu; vẫn giữ vai trò kèm theo/hỗ trợ tại phòng Siêu âm (P1.6) khi cần; chỉ trám Tiếp nhận khi Phúc Anh vắng (tránh xếp chung Tiếp nhận với Phúc Anh).
    - Bích Thảo (Trần Bích Thảo - DD09): Thường trực phòng Siêu âm (P1.6), đồng thời tập huấn thêm tại vị trí Đo sinh hiệu.
 5. ĐẶNG LÊ TÚ TRANG: CHỈ làm những việc hành chính tại phòng KHNV, tuyệt đối không điều động sang vị trí khác.
 6. CẶP PHÒNG CHĂM SÓC DA (P2.4) & DA LIỄU (P2.6):
@@ -170,7 +172,7 @@ QUY TẮC BẮT BUỘC (TUÂN THỦ 100%):
    - Phòng Siêu âm (P1.6): thường trực mặc nhiên là Bích Thảo; có thêm Lyna hỗ trợ và tập huấn khi cần (hoặc khi Bích Thảo nghỉ/tập huấn đo sinh hiệu).
    - Phòng khám Chuyên gia: thường trực mặc nhiên là Kim Hoa (chỉ phân người khác khi Kim Hoa nghỉ hoặc quá tải).
    - Thanh Trùng & Phòng khám YHCT (P2.5): mặc nhiên là ĐD Nhân (Lê Thị Nhân - DD16); khi ĐD Nhân nghỉ phép hoặc cần thay đổi sẽ có Điệp (Nguyễn Thị Ngọc Điệp - DD07) hỗ trợ.
-   - Phòng cấp cứu (P1.7) & Phòng đo ECG (P1.8): thường trực Ngọc Hạnh (DD02), có Thủy (Trệt Trái) hỗ trợ khi Hạnh tập huấn Tiếp nhận.
+   - Phòng cấp cứu (P1.7) & Phòng đo ECG (P1.8): thường trực Nguyễn Phú Thịnh (DD10); khi Thịnh vắng có nhân sự cùng cụm hỗ trợ.
    - Phòng khám CTCH (P1.9) & Phòng khám Nội 1 (P.13): mặc nhiên là Nga (Nhữ Thị Phương Nga - DD04).
    - Phòng khám Phụ - Sản (P1.12), Phòng khám Ngoại (P1.11) & Phòng khám Nội 2 (P1.10): mặc nhiên là Vĩnh (Nguyễn Thị Vĩnh - DD05).
    - Phòng khám Tâm thần kinh - Tâm lý: thứ tự ưu tiên Điệp -> Thủy -> Ái -> Chuyền (khi cần người thay thế).
@@ -341,14 +343,24 @@ Số lượng phân công hiện thời: ${assignments.length} ca.
           }
         }
 
-        // Kiểm tra an toàn: Phúc Anh và Lyna có cùng vắng không?
+        // Kiểm tra an toàn Tiếp nhận: Phúc Anh + Ngọc Hạnh toàn thời gian; tránh xếp Lyna chung với Phúc Anh
         const staffInSlot = list.map((a) => a.staffId);
         const hasPhucAnh = staffInSlot.some((id) => staffMap.get(id)?.name.includes("Phúc Anh"));
-        const hasLyna = staffInSlot.some((id) => staffMap.get(id)?.name.includes("Lyna"));
+        const hasNgocHanh = staffInSlot.some((id) => {
+          const s = staffMap.get(id);
+          return Boolean(s && (s.code?.trim().toUpperCase() === "DD02" || s.name.toLowerCase().includes("ngọc hạnh")));
+        });
+        const hasLyna = staffInSlot.some((id) => staffMap.get(id)?.name.toLowerCase().includes("lyna"));
 
-        if (!hasPhucAnh && !hasLyna) {
+        if (hasPhucAnh && hasLyna) {
           recommendations.push(
-            `⚠️ CẢNH BÁO TIẾP NHẬN: Ngày ${format(parseISO(date), "dd/MM")} (${shift === "morning" ? "Sáng" : "Chiều"}) thiếu cả Phúc Anh và Lyna! Đã ưu tiên bổ sung Thủy hỗ trợ tiếp nhận.`,
+            `⚠️ CẢNH BÁO TIẾP NHẬN: Ngày ${format(parseISO(date), "dd/MM")} (${shift === "morning" ? "Sáng" : "Chiều"}) đang xếp chung Phúc Anh và Lyna ở Tiếp nhận! Cần tách (Lyna chỉ trám khi Phúc Anh vắng).`,
+          );
+        }
+
+        if (!hasPhucAnh && !hasNgocHanh) {
+          recommendations.push(
+            `⚠️ CẢNH BÁO TIẾP NHẬN: Ngày ${format(parseISO(date), "dd/MM")} (${shift === "morning" ? "Sáng" : "Chiều"}) thiếu cả Phúc Anh và Ngọc Hạnh! Ưu tiên Lyna và nhân sự đã có tích lũy thời gian tại Tiếp nhận trám hỗ trợ.`,
           );
         }
       }

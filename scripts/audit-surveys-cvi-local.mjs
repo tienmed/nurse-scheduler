@@ -128,7 +128,12 @@ async function main() {
     getAppData({ ignoreHorizon: true }),
     loadCompetencySnapshot(),
   ]);
-  const participants = listWeeklySurveyParticipants(appData, snapshot.crossTrainingTargets);
+  const participants = listWeeklySurveyParticipants(
+    appData,
+    snapshot.crossTrainingTargets,
+    snapshot.expertConsultations,
+    weekKey,
+  );
   const filteredParticipants = onlyStaffId
     ? participants.filter((p) => p.id === onlyStaffId)
     : participants;

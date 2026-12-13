@@ -124,6 +124,7 @@ async function main() {
     appData,
     crossTrainingTargets,
     snapshot.expertConsultations,
+    weekKey,
   );
   if (staffFilter) {
     participants = participants.filter(

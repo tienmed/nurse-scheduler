@@ -251,17 +251,17 @@ export function SmartExportAdjustModal({
               </button>
               <button
                 type="button"
-                onClick={() => setFeedback((prev) => prev ? `${prev}, Thủy hỗ trợ tiếp nhận` : "Thủy hỗ trợ tiếp nhận")}
+                onClick={() => setFeedback((prev) => prev ? `${prev}, Lyna trám Tiếp nhận khi Phúc Anh vắng` : "Lyna trám Tiếp nhận khi Phúc Anh vắng")}
                 className="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
               >
-                + Thủy hỗ trợ tiếp nhận
+                + Lyna trám Tiếp nhận (khi Phúc Anh vắng)
               </button>
               <button
                 type="button"
-                onClick={() => setFeedback((prev) => prev ? `${prev}, Thịnh chỉ làm hồ sơ KSK` : "Thịnh chỉ làm hồ sơ KSK")}
+                onClick={() => setFeedback((prev) => prev ? `${prev}, Thịnh trực khu Cấp cứu / ECG / Sinh hiệu` : "Thịnh trực khu Cấp cứu / ECG / Sinh hiệu")}
                 className="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
               >
-                + Thịnh làm hồ sơ KSK
+                + Thịnh trực Cấp cứu / ECG / Sinh hiệu
               </button>
             </div>
           </div>

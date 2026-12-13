@@ -184,11 +184,13 @@ export function buildInternalParticipant(
   appData: Pick<AppData, "positions" | "weeklySchedule">,
   crossTrainingTargets: Record<string, StaffOrientationConfig>,
   expertConsultations?: Record<string, ExpertOrientationConsultation>,
+  referenceDate?: string | Date,
 ): AssembledParticipant {
   const profile = resolveStaffPositionMatrix(
     member,
     appData.positions,
     appData.weeklySchedule,
+    referenceDate,
   );
   applyOrientationToStaffProfile(
     profile,
@@ -228,11 +230,18 @@ export function listWeeklySurveyParticipants(
   appData: Pick<AppData, "staff" | "positions" | "weeklySchedule" | "externalSubscribers">,
   crossTrainingTargets: Record<string, StaffOrientationConfig>,
   expertConsultations?: Record<string, ExpertOrientationConsultation>,
+  referenceDate?: string | Date,
 ): AssembledParticipant[] {
   const internalTargets = appData.staff
     .filter(isAssignableNursingStaff)
     .map((member) =>
-      buildInternalParticipant(member, appData, crossTrainingTargets, expertConsultations),
+      buildInternalParticipant(
+        member,
+        appData,
+        crossTrainingTargets,
+        expertConsultations,
+        referenceDate,
+      ),
     );
 
   const externalTargets = (appData.externalSubscribers || [])
