@@ -157,9 +157,9 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     preferredModel: "gemma4",
     shopaikeyModelByStage: {
       question_audit: "gpt-4.1-mini",
-      individual_eval: "claude-sonnet-4-6",
+      individual_eval: "gpt-4.1-mini",
     },
-    shopaikeyFallbackModel: "o3-mini",
+    shopaikeyFallbackModel: "claude-haiku-5-5",
     temperature: 0.45,
     focus:
       "Kiểm toán ngược kết luận của 5 chuyên gia Pha 1 so với bằng chứng thô: phát hiện thiên kiến xác nhận (confirmation bias), đồng thuận giả (groupthink), halo effect, cueing, hoặc kết luận lạc quan vượt dữ liệu.",

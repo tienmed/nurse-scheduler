@@ -5,6 +5,7 @@ import {
   isReasoningModelWithoutTemperature,
   parseOpenAiSseStreamText,
   resetShopAIKeyCircuitBreaker,
+  resolveShopAIKeyRuntimeConfig,
 } from "@/lib/shopaikey-expert-gateway";
 import { createFakeLocalTier1Transport } from "@/lib/local-tier1-ai-gateway";
 import {
@@ -236,7 +237,34 @@ describe("ShopAIKey Expert Gateway & 4-Family Independent Panel Routing", () => 
     const evalModels = INDEPENDENT_6_EXPERT_PANEL.map(
       (e) => e.shopaikeyModelByStage.individual_eval,
     );
-    expect(evalModels).toContain("claude-sonnet-4-6"); // Red-Team #6 giữ độ sâu chốt chặn
+    expect(evalModels).toContain("gpt-4.1-mini"); // Red-Team #6 dùng economy nhanh, chi phí thấp
+    expect(evalModels).not.toContain("claude-sonnet-4-6");
+    expect(INDEPENDENT_6_EXPERT_PANEL.map((e) => e.shopaikeyFallbackModel)).not.toContain("o3-mini");
+
+    // Local (!VERCEL) mặc định bật X-Force-Free-Upstream (0đ qua router 8787 -> 8788), Vercel thì tắt
+    const prevVercel = process.env.VERCEL;
+    const prevKey = process.env.SHOPAIKEY_API_KEY;
+    const prevForceFree = process.env.SHOPAIKEY_LOCAL_FORCE_FREE;
+    try {
+      delete process.env.VERCEL;
+      delete process.env.SHOPAIKEY_LOCAL_FORCE_FREE;
+      const localCfg = resolveShopAIKeyRuntimeConfig();
+      expect(localCfg.provider).toBe("shopaikey_router");
+      expect(localCfg.forceFreeUpstream).toBe(true);
+
+      process.env.VERCEL = "1";
+      process.env.SHOPAIKEY_API_KEY = "sk-test-vercel";
+      const vercelCfg = resolveShopAIKeyRuntimeConfig();
+      expect(vercelCfg.provider).toBe("shopaikey_direct");
+      expect(vercelCfg.forceFreeUpstream).toBe(false);
+    } finally {
+      if (prevVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prevVercel;
+      if (prevKey === undefined) delete process.env.SHOPAIKEY_API_KEY;
+      else process.env.SHOPAIKEY_API_KEY = prevKey;
+      if (prevForceFree === undefined) delete process.env.SHOPAIKEY_LOCAL_FORCE_FREE;
+      else process.env.SHOPAIKEY_LOCAL_FORCE_FREE = prevForceFree;
+    }
 
     const usage = createEmptyModelsUsed();
     recordExpertModelUsage(usage, "gemini-3.5-flash");

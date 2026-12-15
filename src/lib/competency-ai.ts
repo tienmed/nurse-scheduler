@@ -124,8 +124,8 @@ async function callLocalTier1AI(
 
 /**
  * [QWEN3] Helper sinh / viết lại câu hỏi Zero-PII:
- * - Khi ShopAIKey bật (và không chạy fake transport trong unit test), ưu tiên gọi ShopAIKey
- *   (claude-sonnet-4-6 -> gemini-3.5-flash -> gpt-4.1-mini) để đạt tốc độ ~2s và tỉ lệ vượt CVI cao ngay vòng 1.
+ * - Khi ShopAIKey bật (và không chạy fake transport trong unit test), ưu tiên gọi ShopAIKey nhóm economy
+ *   (claude-haiku-5-5 -> gpt-4.1-mini -> gemini-3.1-flash-lite) để cân bằng tốc độ, chi phí siêu thấp và tỉ lệ vượt CVI cao.
  * - Tự động fallback mượt về AI Tầng 1 Local (qwen3) nếu ShopAIKey không khả dụng hoặc hết quota.
  */
 async function callShopAIKeyOrLocalQuestionAuthor(
@@ -139,7 +139,7 @@ async function callShopAIKeyOrLocalQuestionAuthor(
     const shopRes = await callShopAIKeyExpertModels({
       systemPrompt,
       userPrompt,
-      models: ["claude-sonnet-4-6", "gemini-3.5-flash", "gpt-4.1-mini"],
+      models: ["claude-haiku-5-5", "gpt-4.1-mini", "gemini-3.1-flash-lite"],
       temperature: 0.25,
       maxTokens,
       timeoutMs,

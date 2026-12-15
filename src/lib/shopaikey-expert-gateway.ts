@@ -41,6 +41,7 @@ export interface ShopAIKeyRuntimeConfig {
   endpoint: string;
   token: string;
   useStream: boolean;
+  forceFreeUpstream: boolean;
 }
 
 const DEFAULT_LOCAL_ROUTER_URL = "http://127.0.0.1:8787/v1/chat/completions";
@@ -104,6 +105,7 @@ export function resolveShopAIKeyRuntimeConfig(): ShopAIKeyRuntimeConfig {
       endpoint: DEFAULT_LOCAL_ROUTER_URL,
       token: "",
       useStream: true,
+      forceFreeUpstream: false,
     };
   }
 
@@ -119,6 +121,7 @@ export function resolveShopAIKeyRuntimeConfig(): ShopAIKeyRuntimeConfig {
       endpoint,
       token: directApiKey,
       useStream: false,
+      forceFreeUpstream: false,
     };
   }
 
@@ -127,6 +130,8 @@ export function resolveShopAIKeyRuntimeConfig(): ShopAIKeyRuntimeConfig {
   const routerToken =
     (process.env.SHOPAIKEY_ROUTER_TOKEN || process.env.ROUTER_TOKEN || "").trim() ||
     DEFAULT_LOCAL_ROUTER_TOKEN;
+  const forceFreeRaw = (process.env.SHOPAIKEY_LOCAL_FORCE_FREE || "").trim().toLowerCase();
+  const forceFreeUpstream = !["false", "0", "off"].includes(forceFreeRaw);
 
   return {
     enabled: true,
@@ -134,6 +139,7 @@ export function resolveShopAIKeyRuntimeConfig(): ShopAIKeyRuntimeConfig {
     endpoint: routerUrl,
     token: routerToken,
     useStream: true,
+    forceFreeUpstream,
   };
 }
 
@@ -220,6 +226,9 @@ export function createHttpShopAIKeyTransport(): ShopAIKeyExpertTransport {
         };
         if (config.token) {
           headers.Authorization = `Bearer ${config.token}`;
+        }
+        if (config.provider === "shopaikey_router" && config.forceFreeUpstream) {
+          headers["X-Force-Free-Upstream"] = "1";
         }
 
         const payload = buildShopAIKeyPayload({
