@@ -34,6 +34,7 @@ import {
   setExcludedBankScenario,
 } from "@/lib/competency-store";
 import { aggregateFlaggedSkippedQuestions } from "@/lib/competency-skip-analytics";
+import { computeStaffMedianReferenceRadar } from "@/lib/competency-radar-reference";
 import {
   buildPracticalLessonsPdcaExportMarkdown,
   createManualPracticalLessonItem,
@@ -208,6 +209,15 @@ export async function GET(request: Request) {
             })()
           : null;
 
+      const effectiveSummary = primarySummaryForView || fallbackDraftSummary;
+      const medianRef = computeStaffMedianReferenceRadar({
+        staffId: member.id,
+        surveys: store.surveys,
+        summaries: store.summaries,
+        responses: store.responses,
+        upToWeekKey: effectiveSummary?.weekKey || activeWeekKey,
+      });
+
       return {
         staffId: member.id,
         staffName: member.name,
@@ -222,7 +232,9 @@ export async function GET(request: Request) {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         participation,
-        latestSummary: primarySummaryForView || fallbackDraftSummary,
+        latestSummary: effectiveSummary,
+        medianReferenceRadar: medianRef.medianRadar,
+        referenceWeeksCount: medianRef.referenceWeeksCount,
         latestExpertEvaluation:
           snapshot.getIndividualExpertEvaluation(
             (primarySummaryForView || fallbackDraftSummary)?.weekKey || activeWeekKey,
@@ -314,6 +326,15 @@ export async function GET(request: Request) {
             })()
           : null;
 
+      const effectiveSummary = primarySummaryForView || fallbackDraftSummary;
+      const medianRef = computeStaffMedianReferenceRadar({
+        staffId: ext.id,
+        surveys: store.surveys,
+        summaries: store.summaries,
+        responses: store.responses,
+        upToWeekKey: effectiveSummary?.weekKey || activeWeekKey,
+      });
+
       return {
         staffId: ext.id,
         staffName: ext.name,
@@ -328,7 +349,9 @@ export async function GET(request: Request) {
         anchorBennerLevel: profile.anchorBennerLevel,
         completedWeeksCount: summaries.length,
         participation,
-        latestSummary: primarySummaryForView || fallbackDraftSummary,
+        latestSummary: effectiveSummary,
+        medianReferenceRadar: medianRef.medianRadar,
+        referenceWeeksCount: medianRef.referenceWeeksCount,
         latestExpertEvaluation:
           snapshot.getIndividualExpertEvaluation(
             (primarySummaryForView || fallbackDraftSummary)?.weekKey || activeWeekKey,

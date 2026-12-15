@@ -32,6 +32,7 @@ const weekArg = parseArg("--week=");
 const weekFilter = !weekArg || weekArg.toLowerCase() === "all" ? "" : weekArg;
 const staffFilter = parseArg("--staff=").toLowerCase();
 const forceFresh = process.argv.includes("--fresh");
+const onlyFull = process.argv.includes("--only-full");
 const maxExtraPasses = Math.max(0, Number(parseArg("--max-retries=") || "2") || 2);
 
 console.log(
@@ -56,6 +57,9 @@ const candidates = snapshot.surveys
     }
     const resps = snapshot.responses.filter((r) => r.surveyId === sv.id);
     if (resps.length === 0) return false;
+    if (onlyFull) {
+      return resps.length >= sv.questions.length;
+    }
     return sv.status === "completed" || resps.length >= sv.questions.length;
   })
   .sort((a, b) => a.weekKey.localeCompare(b.weekKey) || (a.staffName || "").localeCompare(b.staffName || ""));
