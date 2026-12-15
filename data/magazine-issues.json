@@ -1278,7 +1278,7 @@
     "publishDate": "2026-12-15",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
     "summary": "Số 2 cập nhật quy định mới về Khám sức khỏe định kỳ theo Thông tư 25/2026/TT-BYT và giảm sai sót giấy nghỉ hưởng BHXH (TT 18/2022/TT-BYT); chuẩn hóa nhận định sớm dấu hiệu cảnh báo đỏ tại khu vực Đo sinh hiệu; đồng thời mở đầu chuyên đề quốc tế ICN (11/2026) về Giáo dục dựa trên Năng lực (CBE) kèm kịch bản giao tiếp AIDET & phối hợp SBAR thực chiến.",
-    "status": "draft",
+    "status": "published",
     "sections": [
       {
         "id": "sec-policy",
@@ -1535,7 +1535,9 @@
           }
         ]
       }
-    ]
+    ],
+    "sentAt": "2026-12-15T13:54:34.187Z",
+    "recipientCount": 25
   },
   {
     "id": "issue-01-2026",

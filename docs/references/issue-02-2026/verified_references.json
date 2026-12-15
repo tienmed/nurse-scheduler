@@ -1,0 +1,207 @@
+{
+  "verified_at_vn": "15/12/2026, 20:52:18",
+  "query": "",
+  "style": "apa7",
+  "summary": {
+    "total": 10,
+    "verified": 3,
+    "excluded": 7
+  },
+  "verified": [
+    {
+      "source_type": "official_report",
+      "title": "Thông tư số 46/2026/TT-BYT quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+      "authors": [
+        "Bộ Y tế (Cổng TTĐT Chính phủ)"
+      ],
+      "year": 2026,
+      "isbn": "",
+      "url": "https://chinhphu.vn/?pageid=27160&docid=220297",
+      "claim": "Thông tư 25/2026/TT-BYT về Khám Sức Khỏe Định Kỳ & Chuẩn Hóa Giấy Nghỉ Hưởng BHXH — Hiệu lực từ 01/01/2027; quy định 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at chinhphu.vn (sim=0.9).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://chinhphu.vn/?pageid=27160&docid=220297",
+        "page_title": "Thông tư số 46/2026/TT-BYT của Bộ Y tế: Quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện",
+        "title_similarity": 0.9
+      },
+      "formatted_citation": "Bộ Y tế (Cổng TTĐT Chính phủ) (2026). *Thông tư số 46/2026/TT-BYT quy định tiêu chuẩn chất lượng cơ bản đối với cơ sở khám bệnh, chữa bệnh có hình thức tổ chức không phải là bệnh viện*. https://chinhphu.vn/?pageid=27160&docid=220297"
+    },
+    {
+      "source_type": "official_report",
+      "title": "Kế hoạch số 2009/KH-BYT triển khai đồng bộ hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam trong ngành Y tế",
+      "authors": [
+        "Bộ Y tế (Trung tâm Truyền thông - GDSK Trung ương)"
+      ],
+      "year": 2026,
+      "isbn": "",
+      "url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam",
+      "claim": "Kỹ Năng Giao Tiếp AIDET Khi Khách Hàng Thắc Mắc Quy Trình KSK & Thời Gian Chờ",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at t5g.org.vn (sim=0.744).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam",
+        "page_title": "Bộ Y tế ban hành kế hoạch triển khai đồng bộ các hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam",
+        "title_similarity": 0.744
+      },
+      "formatted_citation": "Bộ Y tế (Trung tâm Truyền thông - GDSK Trung ương) (2026). *Kế hoạch số 2009/KH-BYT triển khai đồng bộ hệ giá trị quốc gia, văn hóa, gia đình và chuẩn mực con người Việt Nam trong ngành Y tế*. https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam"
+    },
+    {
+      "source_type": "official_report",
+      "title": "TeamSTEPPS 3.0 — Communication & SBAR Pocket Guide",
+      "authors": [
+        "Agency for Healthcare Research and Quality (AHRQ)"
+      ],
+      "year": 2023,
+      "isbn": "",
+      "url": "https://www.ahrq.gov/teamstepps-program/index.html",
+      "claim": "Phối Hợp Nhịp Nhàng Giữa Tiếp Nhận – Đo Sinh Hiệu – Phòng Khám Khi Mặt Bằng Cách Xa Nhau",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at www.ahrq.gov (sim=0.92).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://www.ahrq.gov/teamstepps-program/index.html",
+        "page_title": "TeamSTEPPS 3.0 | Agency for Healthcare Research and Quality",
+        "title_similarity": 0.92
+      },
+      "formatted_citation": "Agency for Healthcare Research and Quality (AHRQ) (2023). *TeamSTEPPS 3.0 — Communication & SBAR Pocket Guide*. https://www.ahrq.gov/teamstepps-program/index.html"
+    }
+  ],
+  "excluded": [
+    {
+      "source_type": "official_report",
+      "title": "Thông tư số 25/2026/TT-BYT quy định về khám sức khỏe định kỳ",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2026,
+      "isbn": "",
+      "url": "https://moh.gov.vn",
+      "claim": "Thông tư 25/2026/TT-BYT về Khám Sức Khỏe Định Kỳ & Chuẩn Hóa Giấy Nghỉ Hưởng BHXH — Quy định mới áp dụng cho công tác tổ chức và kết luận KSK định kỳ.",
+      "verdict": "DEAD_LINK",
+      "verification_reason": "Official URL returned HTTP 0 (requires live HTTP 200 without DOI).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 0,
+        "final_url": "https://moh.gov.vn"
+      }
+    },
+    {
+      "source_type": "official_report",
+      "title": "Thông tư số 18/2022/TT-BYT sửa đổi, bổ sung một số điều của Thông tư 56/2017/TT-BYT về hồ sơ hưởng BHXH",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2022,
+      "isbn": "",
+      "url": "https://moh.gov.vn",
+      "claim": "Thông tư 25/2026/TT-BYT về Khám Sức Khỏe Định Kỳ & Chuẩn Hóa Giấy Nghỉ Hưởng BHXH — Quy chuẩn lập, cấp và quản lý Giấy chứng nhận nghỉ việc hưởng BHXH.",
+      "verdict": "DEAD_LINK",
+      "verification_reason": "Official URL returned HTTP 0 (requires live HTTP 200 without DOI).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 0,
+        "final_url": "https://moh.gov.vn"
+      }
+    },
+    {
+      "source_type": "official_report",
+      "title": "Quyết định số 1313/QĐ-BYT hướng dẫn quy trình khám bệnh tại Khoa Khám bệnh",
+      "authors": [
+        "Cục Quản lý Khám chữa bệnh - Bộ Y tế"
+      ],
+      "year": 2013,
+      "isbn": "",
+      "url": "https://kcb.vn",
+      "claim": "Chuẩn Hóa Đo Dấu Sinh Hiệu & Phản Xạ Điều Phối Sớm Tại Sảnh Ngoại Trú — Chuẩn hóa quy trình tiếp đón, đo sinh hiệu và phân luồng người bệnh ngoại trú.",
+      "verdict": "MISMATCH",
+      "verification_reason": "Live page title/H1 mismatch (sim=0.283): page='Cục quản lý Khám chữa bệnh', h1=''.",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://kcb.vn",
+        "page_title": "Cục quản lý Khám chữa bệnh",
+        "title_similarity": 0.283
+      }
+    },
+    {
+      "source_type": "official_report",
+      "title": "Advancing Competency-Based Education in Nursing: Preparing a Future-Ready Workforce (Policy Brief)",
+      "authors": [
+        "International Council of Nurses (ICN)"
+      ],
+      "year": 2026,
+      "isbn": "",
+      "url": "https://www.icn.ch",
+      "claim": "Khuyến Cáo ICN (11/2026): Chuyển Dịch Từ 'Học Theo Giờ' Sang 'Làm Chủ Năng Lực' (CBE) — Khung chính sách toàn cầu của ICN về chuyển đổi giáo dục và phát triển năng lực điều dưỡng theo CBE.",
+      "verdict": "MISMATCH",
+      "verification_reason": "Live page title/H1 mismatch (sim=0.283): page='International Council of Nurses (ICN) | ICN - International Council of Nurses', h1='The global voice of nursing'.",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://www.icn.ch",
+        "page_title": "International Council of Nurses (ICN) | ICN - International Council of Nurses",
+        "title_similarity": 0.283
+      }
+    },
+    {
+      "source_type": "book",
+      "title": "State of the World's Nursing 2025: Investing in education, jobs, leadership and service delivery",
+      "authors": [
+        "World Health Organization (WHO)"
+      ],
+      "year": 2025,
+      "isbn": "9789240110236",
+      "url": "https://www.who.int/publications/i/item/9789240110236",
+      "claim": "Khuyến Cáo ICN (11/2026): Chuyển Dịch Từ 'Học Theo Giờ' Sang 'Làm Chủ Năng Lực' (CBE) — Định hướng chiến lược toàn cầu về đào tạo dựa trên năng lực và sẵn sàng thực hành.",
+      "verdict": "DEAD_LINK",
+      "verification_reason": "ISBN 9789240110236 not found in OpenLibrary or Google Books.",
+      "verification_evidence": {
+        "registry": "isbn_check",
+        "openlibrary_status": 200,
+        "google_books_status": 429
+      }
+    },
+    {
+      "source_type": "official_report",
+      "title": "Hướng dẫn chẩn đoán và điều trị Đái tháo đường típ 2 (Xử trí hạ đường huyết)",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2020,
+      "isbn": "",
+      "url": "https://moh.gov.vn",
+      "claim": "Tình Huống Hay Gặp: Người Bệnh Nhịn Đói Chờ Lấy Máu Bỗng Vã Mồ Hôi, Choáng Váng — Quy chuẩn nhận diện và xử trí hạ đường huyết an toàn.",
+      "verdict": "DEAD_LINK",
+      "verification_reason": "Official URL returned HTTP 0 (requires live HTTP 200 without DOI).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 0,
+        "final_url": "https://moh.gov.vn"
+      }
+    },
+    {
+      "source_type": "official_report",
+      "title": "Thông tư 07/2014/TT-BYT quy định về Quy tắc ứng xử tại cơ sở y tế",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2014,
+      "isbn": "",
+      "url": "https://moh.gov.vn",
+      "claim": "Kỹ Năng Giao Tiếp AIDET Khi Khách Hàng Thắc Mắc Quy Trình KSK & Thời Gian Chờ",
+      "verdict": "DEAD_LINK",
+      "verification_reason": "Official URL returned HTTP 0 (requires live HTTP 200 without DOI).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 0,
+        "final_url": "https://moh.gov.vn"
+      }
+    }
+  ]
+}
