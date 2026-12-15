@@ -866,13 +866,17 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     growingDomains.length > 0
       ? growingDomains.slice(0, 3).map((d) => `${d.domainLabel}: ${d.collectiveHighlight}`)
       : sortedDomainsByScore
-          .filter((d) => (avgRadar?.[d.domainCode] ?? 0) > 0)
+          .filter((d) => d.trendStatus !== "focus" && (avgRadar?.[d.domainCode] ?? 0) > 0)
           .slice(0, 2)
           .map((d) => `${d.domainLabel}: ${d.collectiveHighlight}`);
 
-  if (collectiveStrengths.length === 0) {
+  if (collectiveStrengths.length < 2) {
     collectiveStrengths.push(
       "Mỗi lượt chia sẻ thật vào cuối tuần đang giúp dự án nhìn sát vào áp lực thực tế của từng vị trí thay vì chỉ suy đoán trên giấy.",
+    );
+  }
+  if (collectiveStrengths.length < 2) {
+    collectiveStrengths.push(
       "Tập thể luôn giữ tinh thần sẵn sàng hỗ trợ nhau trong ca làm việc — đây là nền tảng quan trọng nhất để cùng nâng tay nghề.",
     );
   }
