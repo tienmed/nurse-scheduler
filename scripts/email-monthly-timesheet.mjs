@@ -346,13 +346,15 @@ async function main() {
     `✅ Đã gửi email chấm công tháng ${monthKey} thành công! Message ID: ${info.messageId}`
   );
 
-  // Hiển thị Windows Toast Notification nếu hỗ trợ
-  try {
-    const { exec } = await import("child_process");
-    const psScript = `[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); $textNodes = $template.GetElementsByTagName('text'); $textNodes.Item(0).AppendChild($template.CreateTextNode('NurseFlow - Chấm Công Tháng')) > $null; $textNodes.Item(1).AppendChild($template.CreateTextNode('Đã gửi email bảng chấm công tháng ${monthKey} thành công!')) > $null; $toast = [Windows.UI.Notifications.ToastNotification]::new($template); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('NurseFlow System').Show($toast);`;
-    const encodedCommand = Buffer.from(psScript, "utf16le").toString("base64");
-    exec(`powershell -NoProfile -EncodedCommand ${encodedCommand}`);
-  } catch {}
+  // Hiển thị Windows Toast Notification chỉ khi bật ENABLE_WINDOWS_TOAST=true
+  if (["true", "1", "yes"].includes(String(process.env.ENABLE_WINDOWS_TOAST || "").toLowerCase())) {
+    try {
+      const { exec } = await import("child_process");
+      const psScript = `[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); $textNodes = $template.GetElementsByTagName('text'); $textNodes.Item(0).AppendChild($template.CreateTextNode('NurseFlow - Chấm Công Tháng')) > $null; $textNodes.Item(1).AppendChild($template.CreateTextNode('Đã gửi email bảng chấm công tháng ${monthKey} thành công!')) > $null; $toast = [Windows.UI.Notifications.ToastNotification]::new($template); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('NurseFlow System').Show($toast);`;
+      const encodedCommand = Buffer.from(psScript, "utf16le").toString("base64");
+      exec(`powershell -NoProfile -EncodedCommand ${encodedCommand}`);
+    } catch {}
+  }
 }
 
 main().catch((err) => {

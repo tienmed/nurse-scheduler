@@ -245,6 +245,11 @@ async function main() {
   const finalMessage = messageParts.join("\n\n");
   console.log(finalMessage);
 
+  if (!["true", "1", "yes"].includes(String(process.env.ENABLE_WINDOWS_TOAST || "").toLowerCase())) {
+    console.log("ℹ️ [Silent Windows Toast] Tắt mặc định (ENABLE_WINDOWS_TOAST != true).");
+    return;
+  }
+
   notifier.notify({
     title: "Nusres: Cảnh báo vận hành",
     message: finalMessage,
