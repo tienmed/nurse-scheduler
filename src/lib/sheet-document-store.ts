@@ -8,6 +8,7 @@
 
 import fs from "fs";
 import path from "path";
+import { gunzipSync, gzipSync } from "zlib";
 import { SHEET_HEADERS, SHEET_NAMES } from "@/lib/constants";
 import {
   createGoogleSheetsTransport,
@@ -751,9 +752,19 @@ export function createSheetDocumentStore(
       spec: SurveyMarkerDocumentSpec<TPayload>,
     ): Promise<void> {
       const nowIso = new Date().toISOString();
-      const packedQuestions = Array.isArray(spec.payload)
+      const rawPacked = Array.isArray(spec.payload)
         ? (spec.payload as unknown as CompetencyQuestion[])
         : ([spec.payload] as unknown as CompetencyQuestion[]);
+
+      // Bảo vệ giới hạn 50.000 ký tự/ô Google Sheets (ngưỡng guard 49.000): tự động nén gzip+base64 khi > 42.000 ký tự
+      let packedQuestions = rawPacked;
+      const serializedRaw = JSON.stringify(rawPacked);
+      if (serializedRaw.length > 42000) {
+        const gzBase64 = gzipSync(Buffer.from(serializedRaw, "utf8")).toString("base64");
+        packedQuestions = [
+          { __gz_marker_v1: gzBase64 } as unknown as CompetencyQuestion,
+        ];
+      }
 
       const marker: CompetencySurvey = {
         id: spec.id,
@@ -775,18 +786,40 @@ export function createSheetDocumentStore(
     },
 
     readSurveyMarkerPayload<TPayload>(survey: CompetencySurvey): TPayload | null {
-      const raw = survey.questions as unknown;
-      if (!Array.isArray(raw) || raw.length === 0) return null;
+      const raw = unpackMarkerArray(survey.questions as unknown);
+      if (raw.length === 0) return null;
       const first = raw[0];
       if (first === undefined || first === null) return null;
       return first as TPayload;
     },
 
     readSurveyMarkerArray<TItem>(survey: CompetencySurvey): TItem[] {
-      const raw = survey.questions as unknown;
-      return Array.isArray(raw) ? (raw as TItem[]) : [];
+      return unpackMarkerArray(survey.questions as unknown) as TItem[];
     },
   };
+}
+
+function unpackMarkerArray(raw: unknown): unknown[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const first = raw[0];
+  if (
+    raw.length === 1 &&
+    first &&
+    typeof first === "object" &&
+    "__gz_marker_v1" in first &&
+    typeof (first as { __gz_marker_v1?: unknown }).__gz_marker_v1 === "string"
+  ) {
+    try {
+      const inflated = gunzipSync(
+        Buffer.from((first as { __gz_marker_v1: string }).__gz_marker_v1, "base64"),
+      ).toString("utf8");
+      const parsed = JSON.parse(inflated) as unknown;
+      return Array.isArray(parsed) ? parsed : [parsed];
+    } catch {
+      return [];
+    }
+  }
+  return raw;
 }
 
 let defaultStoreOverride: SheetDocumentStore | null = null;

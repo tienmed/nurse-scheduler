@@ -23,17 +23,19 @@ async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const skipAI = args.includes("--skip-ai");
+  const preferShopAIKeyFree = args.includes("--shopaikey-free");
   const weekArg = args.find((a) => a.startsWith("--week="));
   const weekKey = weekArg ? weekArg.slice("--week=".length).trim() : resolveCompletedSurveyWeekKey(new Date());
 
   console.log(
-    `[SurveyWeeklyEval] Bắt đầu tổng hợp 2 bảng đánh giá tuần ${weekKey} (dryRun=${dryRun}, skipAI=${skipAI})...`,
+    `[SurveyWeeklyEval] Bắt đầu tổng hợp 2 bảng đánh giá tuần ${weekKey} (dryRun=${dryRun}, skipAI=${skipAI}, shopaikeyFree=${preferShopAIKeyFree})...`,
   );
 
   const result = await generateAndSaveWeeklyEvaluationReports({
     weekKey,
     dryRun,
     skipAI,
+    preferShopAIKeyFree,
   });
 
   const review = result.ownerReport.expertReview;
@@ -50,9 +52,9 @@ async function main() {
         completedCount: result.ownerReport.kpiOverview.completedCount,
         inProgressCount: result.ownerReport.kpiOverview.inProgressCount,
         totalTargetStaff: result.ownerReport.kpiOverview.totalTargetStaff,
-        cohortBreakdown: result.ownerReport.cohortBreakdown,
-        teamInternalHeadline: result.teamReport.participationHeadline,
-        teamExternalHeadline: result.teamExternalReport.participationHeadline,
+        teamHeadline: result.teamReport.participationHeadline,
+        ownerAdvisoryUpdatedCount: result.ownerAdvisoryUpdatedCount ?? 0,
+        projectJournalSaved: Boolean(result.projectJournalSaved),
         expertReview: review
           ? {
               cviScore: review.cviScore,
@@ -61,6 +63,7 @@ async function main() {
               privacyAuditPassed: review.privacyAuditPassed,
               overallStatus: review.overallStatus,
               reviewedBy: review.reviewedBy,
+              modelsUsed: review.modelsUsed,
             }
           : null,
       },

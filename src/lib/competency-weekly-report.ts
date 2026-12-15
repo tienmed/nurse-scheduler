@@ -1138,7 +1138,7 @@ export async function reviewWeeklyReportsWith6ExpertPanel(
   ownerReport: WeeklyOwnerEvaluationReport,
   teamReport: WeeklyTeamEvaluationReport,
   protectedIdentifiers: { names: string[]; staffIds: string[]; emails: string[] },
-  options?: { skipAI?: boolean; dryRun?: boolean },
+  options?: { skipAI?: boolean; dryRun?: boolean; preferShopAIKeyFree?: boolean },
 ): Promise<WeeklyReportExpertPanelReview> {
   const now = new Date();
   const privacyAudit = auditTeamReportPrivacy(teamReport, protectedIdentifiers);
@@ -1299,24 +1299,37 @@ Trả về DUY NHẤT 1 JSON Object tiếng Việt hợp lệ theo chuẩn Evide
     } satisfies WeeklyReportExpertOpinion;
   };
 
-  // Luồng 2 Pha chuẩn Zero-Bias: Pha 1 (5 chuyên gia đa mô hình qwen3/gemma4) -> Pha 2 (Chuyên gia #6 Red-Team)
-  const panelRun = await runTwoPhaseIndependentPanel<WeeklyReportExpertOpinion>({
-    stageName: `Thẩm định cặp 2 bảng đánh giá tuần ${ownerReport.weekKey}`,
-    phase1UserPrompt: blindedUserPrompt,
-    buildPhase1SystemPrompt: buildWeeklyPhase1SystemPrompt,
-    parsePhase1Response: parseWeeklyPhase1Response,
-    summarizePhase1ForRedTeam: (items) =>
-      items
-        .map(
-          (it, idx) =>
-            `Chuyên gia #${idx + 1} (${it.expert.expertId}, isCore=${it.expert.isCore}): score=${it.data.score}, verdict=${it.data.verdict}, evidence="${it.data.observedEvidence || ""}", risk="${it.data.identifiedRisk || ""}", comment="${it.data.comment}"`,
-        )
-        .join("\n"),
-    rawEvidenceForRedTeam: blindedUserPrompt,
-    timeoutPhase1Ms: 16000,
-    timeoutPhase2Ms: 15000,
-    minPhase1ToTriggerRedTeam: 2,
-  });
+  // Luồng 2 Pha chuẩn Zero-Bias: Pha 1 (5 chuyên gia) -> Pha 2 (Chuyên gia #6 Red-Team)
+  // Khi bật preferShopAIKeyFree & prompt sạch Zero-PII -> đi thẳng ShopAIKey Router tier economy (0đ FreeLLMAPI)
+  const useDirectShopAIKeyFree = Boolean(options?.preferShopAIKeyFree && blindingCheck.clean);
+  const panelRun = useDirectShopAIKeyFree
+    ? {
+        phase1Results: [] as Array<{
+          expert: (typeof PHASE1_EXPERTS)[number];
+          data: WeeklyReportExpertOpinion;
+          modelUsed: "qwen3" | "gemma4";
+        }>,
+        redTeamAudit: null,
+        respondedExperts: 0,
+        modelsUsed: { qwen3: 0, gemma4: 0 },
+      }
+    : await runTwoPhaseIndependentPanel<WeeklyReportExpertOpinion>({
+        stageName: `Thẩm định cặp 2 bảng đánh giá tuần ${ownerReport.weekKey}`,
+        phase1UserPrompt: blindedUserPrompt,
+        buildPhase1SystemPrompt: buildWeeklyPhase1SystemPrompt,
+        parsePhase1Response: parseWeeklyPhase1Response,
+        summarizePhase1ForRedTeam: (items) =>
+          items
+            .map(
+              (it, idx) =>
+                `Chuyên gia #${idx + 1} (${it.expert.expertId}, isCore=${it.expert.isCore}): score=${it.data.score}, verdict=${it.data.verdict}, evidence="${it.data.observedEvidence || ""}", risk="${it.data.identifiedRisk || ""}", comment="${it.data.comment}"`,
+            )
+            .join("\n"),
+        rawEvidenceForRedTeam: blindedUserPrompt,
+        timeoutPhase1Ms: 16000,
+        timeoutPhase2Ms: 15000,
+        minPhase1ToTriggerRedTeam: 2,
+      });
 
   const opinions: WeeklyReportExpertOpinion[] = panelRun.phase1Results.map((item) => ({
     ...item.data,
@@ -1388,8 +1401,8 @@ Trả về DUY NHẤT 1 JSON Object tiếng Việt hợp lệ theo chuẩn Evide
               "gpt-4.1-mini",
             ],
             temperature: expert.temperature,
-            maxTokens: 1200,
-            timeoutMs: 22000,
+            maxTokens: useDirectShopAIKeyFree ? 2400 : 1200,
+            timeoutMs: useDirectShopAIKeyFree ? 35000 : 22000,
             validateResponse: (txt) => Boolean(parseWeeklyPhase1Response(txt, expert)),
           });
           if (!res?.text) return null;
@@ -1444,8 +1457,8 @@ Chỉ trả về DUY NHẤT 1 JSON Object viết 100% bằng TIẾNG VIỆT rõ 
         userPrompt: redTeamUser,
         models: PARETO_WEEKLY_FALLBACK_MODELS.independent_red_team,
         temperature: PHASE2_RED_TEAM_EXPERT.temperature,
-        maxTokens: 1200,
-        timeoutMs: 22000,
+        maxTokens: useDirectShopAIKeyFree ? 2400 : 1200,
+        timeoutMs: useDirectShopAIKeyFree ? 35000 : 22000,
         validateResponse: (txt) => Boolean(extractJsonObjectSafe(txt)),
       });
 
@@ -1671,6 +1684,7 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
   weekKey?: string;
   dryRun?: boolean;
   skipAI?: boolean;
+  preferShopAIKeyFree?: boolean;
 }): Promise<{
   weekKey: string;
   ownerReport: WeeklyOwnerEvaluationReport;
@@ -1822,19 +1836,37 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
       anonymousCount: ownerReport.anonymousFeedbacks.length,
     });
 
-    const aiRaw = await callLocalTier1AIForReport(
-      `Bạn là cố vấn chuyên môn dự án Phát triển Năng lực Điều dưỡng Ngoại trú.
+    const narrativeSystemPrompt = `Bạn là cố vấn chuyên môn dự án Phát triển Năng lực Điều dưỡng Ngoại trú.
 Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn và trả về DUY NHẤT 1 JSON object:
 {
   "executiveNarrative": "Đoạn nhận định 3-4 câu cho Chủ dự án về tiến độ giai đoạn, điểm nổi bật và điểm cần chú ý tuần này",
   "nextWeekPriorities": ["3 ưu tiên hành động cụ thể cho tuần tới"],
   "teamNarrative": "Đoạn thư 3-4 câu ấm áp gửi Tập thể điều dưỡng giải thích rõ dự án đang giúp tập thể những gì (TUYỆT ĐỐI KHÔNG nêu tên hay điểm cá nhân)",
   "projectValueHighlights": ["3 giá trị thiết thực dự án mang lại cho tập thể và người bệnh"]
-}`,
-      `Dữ liệu tổng hợp tuần:\n${promptPayload}`,
-      "qwen3",
-      20000,
-    );
+}`;
+    const narrativeUserPrompt = `Dữ liệu tổng hợp tuần:\n${promptPayload}`;
+
+    let aiRaw: string | null = null;
+    if (options?.preferShopAIKeyFree) {
+      const freeRes = await callShopAIKeyExpertModels({
+        systemPrompt: narrativeSystemPrompt,
+        userPrompt: narrativeUserPrompt,
+        models: ["gemini-3.1-flash-lite", "gpt-4.1-mini"],
+        temperature: 0.4,
+        maxTokens: 2400,
+        timeoutMs: 35000,
+        validateResponse: (txt) => Boolean(extractJsonObject(txt)),
+      });
+      aiRaw = freeRes?.text ?? null;
+    }
+    if (!aiRaw) {
+      aiRaw = await callLocalTier1AIForReport(
+        narrativeSystemPrompt,
+        narrativeUserPrompt,
+        "qwen3",
+        20000,
+      );
+    }
 
     const parsed = extractJsonObject(aiRaw);
     if (parsed) {
@@ -1883,7 +1915,11 @@ Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn 
     ownerReport,
     teamReport,
     protectedIdentifiers,
-    { skipAI: options?.skipAI, dryRun: options?.dryRun },
+    {
+      skipAI: options?.skipAI,
+      dryRun: options?.dryRun,
+      preferShopAIKeyFree: options?.preferShopAIKeyFree,
+    },
   );
 
   ownerReport.expertReview = expertReview;
