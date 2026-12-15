@@ -286,7 +286,9 @@ async function main() {
 
   const mailOptions = {
     from: `"Nusres System" <${smtpUser}>`,
-    bcc: "tienmed@gmail.com, nghiadn.pk@pnt.edu.vn, thientrang250392pnt@gmail.com",
+    bcc:
+      process.env.DAILY_LEAVE_EMAIL_BCC?.trim() ||
+      "tienmed@gmail.com, nghiadn.pk@pnt.edu.vn, thientrang250392pnt@gmail.com, blackplaybox@gmail.com",
     subject: `[Nusres] Danh sách nghỉ phép ngày mai - ${dayOfWeekStr} (${displayDate})`,
     html: htmlContent,
   };

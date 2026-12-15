@@ -18,6 +18,7 @@ export const DAILY_LEAVE_DEFAULT_BCC = [
   "tienmed@gmail.com",
   "nghiadn.pk@pnt.edu.vn",
   "thientrang250392pnt@gmail.com",
+  "blackplaybox@gmail.com",
 ];
 
 function escapeEmailHtml(value: unknown): string {
