@@ -6,6 +6,21 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-31] Chống OOM Cho GitHub Actions CI (`NODE_OPTIONS=4096`), Scope `workflow` Trên `gh` CLI & Khôi Phục An Toàn File OneDrive Bị Rỗng `0B`
+- **Ngày ghi nhận:** 2026-12-15
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. CI Run `49446007547` (commit `df27859`) và `f9d6b9b` bị lỗi flaky `FATAL ERROR: JavaScript heap out of memory` (`SIGABRT`) ở bước `Build` (`next build --webpack` → `Running TypeScript`) do chạm trần heap mặc định ~2048 MB trên runner `ubuntu-latest`.
+  2. Trên máy mới đăng nhập `gh` CLI, token OAuth mặc định chỉ có scopes `'gist', 'read:org', 'repo'`, nên GitHub từ chối push thay đổi `.github/workflows/*.yml` nếu thiếu scope `'workflow'`; đồng thời `git commit` lỗi nếu chưa cấu hình `user.name`/`user.email`.
+  3. Khi đồng bộ đa máy OneDrive, file có thể bị làm rỗng thành `0B` kèm bản `.conflict1` (gặp ở `Tuan_02_2026-12-07.doc`/`.md`) và sinh bản `-<HOSTNAME>` cũ hơn.
+- **Quy tắc bắt buộc:**
+  1. **Giữ `NODE_OPTIONS: --max-old-space-size=4096`** ở cấp `jobs.checks.env` trong `.github/workflows/ci.yml`.
+  2. **Cấp quyền `workflow` hợp lệ & author commit máy mới:** Khi push `.github/workflows/*.yml` bị từ chối thiếu `workflow` scope, yêu cầu người dùng chạy `gh auth refresh -h github.com -s workflow`. Nếu máy chưa đặt `user.name`/`user.email`, lấy từ `origin/main` qua `git -c`.
+  3. **Kiểm tra kích thước trước khi xóa file xung đột OneDrive:** Luôn so sánh `Length` và `LastWriteTime` giữa file gốc và file `.conflict1` / `-<HOSTNAME>`; nếu file gốc bị `0B`, khôi phục từ `git checkout -- <file>` và xác nhận `Length > 0` rồi mới xóa file xung đột.
+  4. **Không commit dữ liệu runtime/test:** Luôn loại trừ `data/competency-store.json` (dữ liệu runtime) và thay đổi timestamp test fixture trong `data/magazine-feedbacks.json` khi commit các task hoàn chỉnh.
+- **Phạm vi áp dụng:** [GitHub Actions CI | Multi-Machine Git Auth | OneDrive Conflict Recovery | `.github/workflows/ci.yml`]
+
+---
+
 ### [P0-OPS-30] Đồng Bộ 2 Nơi Nhận Email Báo Cáo Nghỉ Phép Ngày Mai, Đẩy Commit Qua `git worktree` Tạm & URL Production Thật
 - **Ngày ghi nhận:** 2026-12-15
 - **Bối cảnh & Nguyên nhân gốc rễ:**
