@@ -852,10 +852,37 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       ? `Dự án đã tiếp nhận ${input.anonymousFeedbacks.length} góp ý ẩn danh trong tuần và đang tổng hợp để cải thiện điều kiện làm việc, quy trình phối hợp và nội dung khảo sát gần gũi hơn.`
       : "Hộp thư góp ý ẩn danh ở cuối mỗi khảo sát luôn mở — mọi đề xuất của anh/chị/em đều được lắng nghe tuyệt đối bảo mật.";
 
+  const sortedDomainsByScore = [...domainTrendSummary].sort((a, b) => {
+    const scoreA = avgRadar?.[a.domainCode] ?? 0;
+    const scoreB = avgRadar?.[b.domainCode] ?? 0;
+    return scoreB - scoreA;
+  });
+  const topStrengthLabels = (
+    growingDomains.length > 0 ? growingDomains : sortedDomainsByScore.slice(0, 2)
+  )
+    .slice(0, 2)
+    .map((d) => d.domainLabel);
+  const gapLabels = (
+    focusDomains.length > 0 ? focusDomains : sortedDomainsByScore.slice(-2).reverse()
+  )
+    .slice(0, 2)
+    .map((d) => d.domainLabel);
+  const participationDeltaText = prevPoint
+    ? participationRate > prevPoint.participationRate
+      ? `tăng ${participationRate - prevPoint.participationRate}% so với tuần trước (${prevPoint.participationRate}% → ${participationRate}%)`
+      : participationRate < prevPoint.participationRate
+        ? `giảm ${prevPoint.participationRate - participationRate}% so với tuần trước (${prevPoint.participationRate}% → ${participationRate}%)`
+        : `duy trì ổn định ở mức ${participationRate}% như tuần trước`
+    : `đạt ${participationRate}% ngay trong tuần theo dõi đầu tiên`;
+
   const teamNarrative =
     participatedCount === 0
       ? `Chào anh/chị/em điều dưỡng! Dự án Phát triển Năng lực bước sang tuần thứ ${projectWeekNumber} (${weekLabel}) với mục tiêu đồng hành nhẹ nhàng, không áp lực điểm số. Bất cứ lúc nào thuận tiện vào cuối tuần, mỗi lượt chia sẻ tình huống của anh/chị/em đều giúp tập thể phòng khám ngày càng phối hợp mượt mà và chăm sóc người bệnh tốt hơn.`
-      : `Cảm ơn tập thể điều dưỡng đã đồng hành cùng tuần thứ ${projectWeekNumber} (${weekLabel}) với tỷ lệ hưởng ứng chung ${participationRate}%. Thông qua những tình huống thực tế gần gũi, dự án đang giúp cả phòng khám đồng bộ hơn trong phối hợp liên khu vực, giảm áp lực xử lý tình huống bất ngờ và nâng cao trải nghiệm người bệnh — hoàn toàn trên tinh thần hỗ trợ lẫn nhau, không chấm điểm hay so sánh cá nhân.`;
+      : [
+          `• Diễn tiến qua ${timelineTrend.length} tuần theo dõi (${weekLabel}): Tỷ lệ hưởng ứng chung của tập thể ${participationDeltaText}, cho thấy sự gắn kết tự nguyện ngày càng rõ nét trên tinh thần hỗ trợ lẫn nhau, không chấm điểm hay so sánh cá nhân.`,
+          `• Mặt làm tốt của tập thể: Đội ngũ giữ nhịp thực hành vững và nổi bật nhất ở ${topStrengthLabels.join(" và ")}, giúp phối hợp liên khu vực ngoại trú, chuẩn hóa an toàn người bệnh và đón tiếp người bệnh chủ động hơn.`,
+          `• Mặt chưa được & điểm cần cùng củng cố: Tập thể vẫn cần tiếp tục bổ sung thêm kinh nghiệm thực tế ở ${gapLabels.join(" và ")}${participationRate < 70 ? `, đồng thời mở rộng thêm góc nhìn từ các nhóm chuyên khoa chưa có nhiều lượt chia sẻ để bức tranh chung của phòng khám đầy đủ hơn` : ""}.`,
+        ].join("\n");
 
   const ownerReport: WeeklyOwnerEvaluationReport = {
     id: `weekly-eval-owner-${targetWeekKey}`,
@@ -1832,16 +1859,30 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
       phaseFocus: ownerReport.phaseSnapshot.phaseFocus,
       endGoal: ownerReport.phaseSnapshot.endGoal,
       kpi: ownerReport.kpiOverview,
+      timelineTrend: ownerReport.timelineTrend.map((t) => ({
+        projectWeekNumber: t.projectWeekNumber,
+        weekLabel: t.weekLabel,
+        participationRate: t.participationRate,
+        participatedCount: t.participatedCount,
+        totalTargetStaff: t.totalTargetStaff,
+        medianBennerLevel: t.medianBennerLevel,
+      })),
+      domainTrendSummary: teamReport.domainTrendSummary.map((d) => ({
+        domain: d.domainCode,
+        domainLabel: d.domainLabel,
+        trendStatus: d.trendStatus,
+        collectiveHighlight: d.collectiveHighlight,
+      })),
       positionGroups: ownerReport.positionGroupSummary.slice(0, 8),
       anonymousCount: ownerReport.anonymousFeedbacks.length,
     });
 
-    const narrativeSystemPrompt = `Bạn là cố vấn chuyên môn dự án Phát triển Năng lực Điều dưỡng Ngoại trú.
-Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn và trả về DUY NHẤT 1 JSON object:
+    const narrativeSystemPrompt = `Bạn là cố vấn chuyên môn dự án Phát triển Năng lực Điều dưỡng Ngoại trú (tại Phòng khám Đa khoa, KHÔNG gọi là "toàn bệnh viện").
+Hãy viết nhận định tiếng Việt chi tiết, khách quan, nhân văn và trả về DUY NHẤT 1 JSON object:
 {
-  "executiveNarrative": "Đoạn nhận định 3-4 câu cho Chủ dự án về tiến độ giai đoạn, điểm nổi bật và điểm cần chú ý tuần này",
+  "executiveNarrative": "Đoạn nhận định 3-4 câu cho Chủ dự án về tiến độ giai đoạn, điểm nổi bật và điểm cần chú ý tuần này (thận trọng không suy diễn quá cỡ mẫu nếu tỷ lệ tham gia chưa bao phủ hết các nhóm)",
   "nextWeekPriorities": ["3 ưu tiên hành động cụ thể cho tuần tới"],
-  "teamNarrative": "Đoạn thư 3-4 câu ấm áp gửi Tập thể điều dưỡng giải thích rõ dự án đang giúp tập thể những gì (TUYỆT ĐỐI KHÔNG nêu tên hay điểm cá nhân)",
+  "teamNarrative": "Đánh giá chi tiết gửi Tập thể điều dưỡng gồm 3 đoạn ngắn ngăn cách bằng ký tự xuống dòng (\\n), tổng 6-9 câu (~650-1150 ký tự): (1) Diễn tiến tập thể qua các tuần theo dõi (so sánh cụ thể tỷ lệ hưởng ứng và nhịp đồng hành giữa các tuần); (2) Những mặt làm được / điểm sáng nổi bật theo đúng các miền năng lực mạnh hoặc tiến bộ; (3) Những mặt chưa được, khoảng trống kỹ năng hoặc độ phủ còn thiếu cần tập thể cùng củng cố tuần tới theo tinh thần xây dựng, nhẹ nhàng. TUYỆT ĐỐI KHÔNG nêu tên, email hay điểm số cá nhân.",
   "projectValueHighlights": ["3 giá trị thiết thực dự án mang lại cho tập thể và người bệnh"]
 }`;
     const narrativeUserPrompt = `Dữ liệu tổng hợp tuần:\n${promptPayload}`;
@@ -1889,7 +1930,7 @@ Hãy viết nhận định tiếng Việt ngắn gọn, thực tế, nhân văn 
         ...teamReport,
         teamNarrative:
           typeof parsed.teamNarrative === "string" && parsed.teamNarrative.trim().length > 20
-            ? parsed.teamNarrative.trim().slice(0, 800)
+            ? parsed.teamNarrative.trim().slice(0, 1400)
             : teamReport.teamNarrative,
         projectValueHighlights:
           Array.isArray(parsed.projectValueHighlights) &&
@@ -2180,7 +2221,7 @@ export function renderWeeklyTeamReportEmailHtml(report: WeeklyTeamEvaluationRepo
       <p style="margin:6px 0 0;font-size:12px;opacity:0.9;">Ẩn danh 100% • Không chấm điểm hay xếp hạng cá nhân</p>
     </div>
     <div style="padding:20px 24px;">
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#334155;">${escapeHtml(report.teamNarrative)}</p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#334155;white-space:pre-line;">${escapeHtml(report.teamNarrative)}</p>
       <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
         <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#0f766e;">Dự án đang giúp tập thể chúng ta những gì?</p>
         <ul style="margin:0;padding-left:18px;">${valueItems}</ul>

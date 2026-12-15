@@ -154,7 +154,7 @@ export function WeeklyTeamReportView({
           )}
         </div>
 
-        <p className="text-sm leading-relaxed text-teal-50/95">{report.teamNarrative}</p>
+        <p className="text-sm leading-relaxed text-teal-50/95 whitespace-pre-line">{report.teamNarrative}</p>
       </div>
 
       {/* Tỷ lệ đồng hành chung */}
