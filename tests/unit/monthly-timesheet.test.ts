@@ -75,11 +75,12 @@ describe("Monthly Timesheet & Email Notification", () => {
   });
 
   describe("Recipients", () => {
-    it("danh sách người nhận mặc định phải chứa đủ 3 người: Tú Trang, Nhân Nghĩa và BS Tiến", () => {
+    it("danh sách người nhận mặc định phải chứa đủ 3 người: Tiến Sang, Nhân Nghĩa và BS Tiến (không gồm Tú Trang)", () => {
       expect(MONTHLY_TIMESHEET_RECIPIENTS).toHaveLength(3);
-      expect(MONTHLY_TIMESHEET_RECIPIENTS).toContain("trangdlt@pnt.edu.vn");
+      expect(MONTHLY_TIMESHEET_RECIPIENTS).toContain("blackplaybox@gmail.com");
       expect(MONTHLY_TIMESHEET_RECIPIENTS).toContain("nghiadn.pk@pnt.edu.vn");
       expect(MONTHLY_TIMESHEET_RECIPIENTS).toContain("tienmed@gmail.com");
+      expect(MONTHLY_TIMESHEET_RECIPIENTS).not.toContain("trangdlt@pnt.edu.vn");
     });
 
     it("hỗ trợ ghi đè người nhận qua cờ CLI --to hoặc --to=", () => {
@@ -189,6 +190,7 @@ describe("Monthly Timesheet & Email Notification", () => {
       expect(result.html).toContain("Báo Cáo Chấm Công Tháng 10/2026");
       expect(result.html).toContain("Đặng Lê Tú Trang");
       expect(result.html).toContain("&lt;test&amp;admin&gt;");
+      expect(result.html).toContain("Tiến Sang");
       expect(result.html).toContain("BS. Trịnh Trung Tiến");
       expect(result.html).toContain("bao-cao-thang-2026-10.xlsx");
       expect(result.html).toContain("01/10/2026 – 31/10/2026");

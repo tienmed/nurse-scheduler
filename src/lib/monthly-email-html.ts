@@ -4,7 +4,7 @@ import type { Holiday } from "@/lib/types";
 import type { MonthlyTimesheetStaffRow } from "@/lib/schedule";
 
 export const MONTHLY_TIMESHEET_RECIPIENTS = [
-  "trangdlt@pnt.edu.vn",
+  "blackplaybox@gmail.com",
   "nghiadn.pk@pnt.edu.vn",
   "tienmed@gmail.com",
 ];
@@ -249,7 +249,7 @@ export function buildMonthlyTimesheetEmailHtml({
             <strong>Kính gửi:</strong>
           </p>
           <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:#334155;">
-            <li><strong>ĐD. Đặng Lê Tú Trang</strong> – Điều dưỡng Quản lý / Hành chính KHNV</li>
+            <li><strong>Tiến Sang</strong> – Hành chính KHNV / Chấm công</li>
             <li><strong>ĐD. Đặng Nhân Nghĩa</strong> – Phụ trách điều phối điều dưỡng</li>
             <li><strong>BS. Trịnh Trung Tiến</strong> – Ban Giám đốc / Phụ trách phòng khám</li>
           </ul>
