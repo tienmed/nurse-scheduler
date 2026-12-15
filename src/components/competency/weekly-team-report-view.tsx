@@ -6,7 +6,6 @@ import {
   HeartHandshake,
   Loader2,
   MessageSquareHeart,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -156,14 +155,6 @@ export function WeeklyTeamReportView({
         </div>
 
         <p className="text-sm leading-relaxed text-teal-50/95">{report.teamNarrative}</p>
-
-        {/* Huy hiệu Tổ thẩm định 6 chuyên gia */}
-        {report.expertReviewBadge && (
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-2xl bg-white/15 border border-white/20 px-3.5 py-2 text-xs font-medium text-white">
-            <ShieldCheck className="h-4 w-4 text-emerald-200 shrink-0" />
-            <span>{report.expertReviewBadge.summaryNote}</span>
-          </div>
-        )}
       </div>
 
       {/* Tỷ lệ đồng hành chung */}
