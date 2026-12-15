@@ -737,32 +737,75 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     },
   };
 
+  const domainInsightTemplates: Record<
+    CompetencyDomainCode,
+    { growing: string; steady: string; focus: string; supportAction: string }
+  > = {
+    C1: {
+      growing: "Tập thể đang giao tiếp ngày càng điềm tĩnh và rõ ràng hơn với người bệnh, giúp giảm hẳn căng thẳng lúc đông khách.",
+      steady: "Anh chị em giữ được thái độ đón tiếp tôn trọng và thân thiện với người bệnh trong nhịp khám hằng ngày.",
+      focus: "Nhiều tình huống người bệnh lo âu, chờ lâu hoặc thắc mắc chi phí vẫn gây áp lực trong ca trực — dự án sẽ tổng hợp các câu nói giải thích gọn, dễ chạm để anh chị em dùng ngay.",
+      supportAction: "Biên soạn ngắn các mẫu trao đổi hạ nhiệt khi người bệnh chờ lâu, lo âu hoặc hỏi về chi phí/BHYT để điều dưỡng áp dụng ngay tại sảnh và phòng khám.",
+    },
+    C2: {
+      growing: "Sự ăn ý và chủ động đỡ đần nhau giữa các điều dưỡng trong ca là điểm tựa rất rõ giúp tập thể vượt qua giờ cao điểm nhẹ nhàng hơn.",
+      steady: "Tinh thần tôn trọng và hỗ trợ đồng nghiệp trong ca làm việc đang là nền tảng gắn kết rất đáng quý của cả phòng khám.",
+      focus: "Một số tình huống bàn giao ca hoặc góp ý thẳng thắn giữa đồng nghiệp vẫn còn e ngại — dự án sẽ chia sẻ cách trao đổi rõ việc, nhẹ lòng mà vẫn giữ hòa khí.",
+      supportAction: "Chia sẻ cách bàn giao nhanh giữa ca sáng – ca chiều và cách nhắc nhau an toàn trên tinh thần đồng đội, không gây căng thẳng nội bộ.",
+    },
+    C3: {
+      growing: "Cách báo cáo tình huống bất thường cho bác sĩ và quản lý ngày càng mạch lạc, giúp quyết định xử trí kịp thời hơn.",
+      steady: "Điều dưỡng phối hợp đều nhịp với bác sĩ trong các chỉ định thường quy tại phòng khám.",
+      focus: "Khi gặp ca bất thường, chỉ định lệch phạm vi hoặc cần báo gấp cho bác sĩ, nhiều anh chị em vẫn còn băn khoăn cách trình bày để vừa nhanh vừa đúng vai trò — dự án sẽ hỗ trợ mẫu báo cáo ngắn theo SBAR.",
+      supportAction: "Cung cấp mẫu báo cáo nhanh SBAR (30 giây) khi cần trao đổi ca bất thường hoặc rà soát lại chỉ định với bác sĩ, giúp điều dưỡng tự tin và được bảo vệ đúng vai trò.",
+    },
+    P1: {
+      growing: "Tay nghề và sự tự tin khi xử lý tình huống đặc thù tại vị trí chính của tập thể đang vững lên thấy rõ qua từng tuần.",
+      steady: "Tập thể giữ vững nhịp chuyên môn cốt lõi tại từng vị trí phụ trách hằng ngày.",
+      focus: "Khi bước sâu vào các tình huống khó ngay tại vị trí chính (lỗi HIS, máy trục trặc, hồ sơ nhạy cảm), tập thể cần thêm các bước xử lý chuẩn hóa để không phải tự xoay xở một mình.",
+      supportAction: "Chuyển hóa các tình huống khó hay gặp ngay tại từng vị trí chính thành hướng dẫn ngắn gọn, rõ bước xử lý để điều dưỡng bớt lúng túng khi gặp sự cố đột xuất.",
+    },
+    P2: {
+      growing: "Khả năng linh hoạt sang hỗ trợ phòng lân cận lúc quá tải đang tiến bộ rõ, giúp cả cụm phòng khám chia tải nhịp nhàng hơn.",
+      steady: "Anh chị em sẵn sàng phối hợp cùng các khu vực kế bên khi lượng khách tăng đột biến.",
+      focus: "Khi phải sang phụ một phòng khác trong cụm, việc chưa quen mặt bằng và quy trình riêng dễ tạo cảm giác chới với — dự án sẽ làm gọn các điểm cần nhớ nhất cho từng cụm phòng.",
+      supportAction: "Rút gọn các điểm cần nhớ khi sang phụ phòng lân cận cùng cụm khu vực, giúp anh chị em bắt nhịp nhanh và không bị ngợp lúc tăng cường.",
+    },
+    P3: {
+      growing: "Ý thức kiểm soát nhiễm khuẩn, an toàn người bệnh và rà soát hồ sơ BHYT/BHXH đang trở thành thói quen chắc chắn của tập thể.",
+      steady: "Tập thể duy trì đều các nguyên tắc an toàn người bệnh và kiểm soát nhiễm khuẩn cơ bản trong ca trực.",
+      focus: "Các quy định mới về BHYT, giấy nghỉ BHXH, KSK định kỳ và báo cáo sự cố dễ gây lo lắng nếu phải tự nhớ hết — dự án sẽ chắt lọc thành các lưu ý thực tế dễ tra cứu.",
+      supportAction: "Tóm lược các điểm dễ sai sót nhất về hồ sơ BHYT/BHXH, kiểm soát nhiễm khuẩn và quy trình báo cáo sự cố không đổ lỗi để bảo vệ an toàn cho cả người bệnh lẫn điều dưỡng.",
+    },
+  };
+
   const domainTrendSummary: WeeklyTeamDomainTrendItem[] = COMPETENCY_DOMAIN_CODES.map((code) => {
     const meta = COMPETENCY_DOMAINS[code];
     const curr = avgRadar?.[code] || 0;
     const prev = prevAvgRadar?.[code] || 0;
     const diff = curr > 0 && prev > 0 ? round2(curr - prev) : 0;
+    const tpl = domainInsightTemplates[code];
 
     let trendStatus: "growing" | "steady" | "focus" = "steady";
     let trendLabel = "Duy trì ổn định";
     let deltaDirection: "up" | "flat" | "focus" = "flat";
-    let collectiveHighlight = `Tập thể giữ nền tảng ổn định ở nhóm kỹ năng ${meta.shortLabel.toLowerCase()}.`;
+    let collectiveHighlight = tpl.steady;
 
     if (curr === 0) {
       trendStatus = "steady";
       trendLabel = "Đang tích lũy dữ liệu chung";
       deltaDirection = "flat";
-      collectiveHighlight = `Hệ thống tiếp tục ghi nhận thực hành thực tế ở nhóm ${meta.shortLabel.toLowerCase()} trong các tuần tiếp theo.`;
+      collectiveHighlight = `Hệ thống đang tiếp tục ghi nhận thêm trải nghiệm thực tế của tập thể ở mảng ${meta.fullLabel.toLowerCase()} trong các tuần tới.`;
     } else if (diff >= 0.12 || (curr >= 3.5 && diff >= 0)) {
       trendStatus = "growing";
       trendLabel = diff >= 0.12 ? "Đang vững lên rõ rệt" : "Điểm sáng của tập thể";
       deltaDirection = "up";
-      collectiveHighlight = `Cách xử lý tình huống ngoại trú ở mảng ${meta.shortLabel.toLowerCase()} ngày càng đồng bộ và tự tin hơn.`;
+      collectiveHighlight = tpl.growing;
     } else if (curr < 3.0 || diff <= -0.15) {
       trendStatus = "focus";
       trendLabel = "Trọng tâm hỗ trợ sắp tới";
       deltaDirection = "focus";
-      collectiveHighlight = `Dự án sẽ bổ sung thêm tình huống gợi mở và hướng dẫn ngắn gọn để tập thể dễ áp dụng hơn ở mảng ${meta.shortLabel.toLowerCase()}.`;
+      collectiveHighlight = tpl.focus;
     }
 
     return {
@@ -813,32 +856,42 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
   const growingDomains = domainTrendSummary.filter((d) => d.trendStatus === "growing");
   const focusDomains = domainTrendSummary.filter((d) => d.trendStatus === "focus");
 
+  const sortedDomainsByScore = [...domainTrendSummary].sort((a, b) => {
+    const scoreA = avgRadar?.[a.domainCode] ?? 0;
+    const scoreB = avgRadar?.[b.domainCode] ?? 0;
+    return scoreB - scoreA;
+  });
+
   const collectiveStrengths: string[] =
     growingDomains.length > 0
       ? growingDomains.slice(0, 3).map((d) => `${d.domainLabel}: ${d.collectiveHighlight}`)
-      : [
-          "Tinh thần chia sẻ tình huống thực tế cuối tuần giúp cả phòng khám cùng nhìn thấy những điểm cần hỗ trợ sớm.",
-          "Các quy trình an toàn người bệnh và phối hợp giữa các khu vực ngoại trú được chuẩn hóa đồng đều hơn qua từng tuần.",
-        ];
+      : sortedDomainsByScore
+          .filter((d) => (avgRadar?.[d.domainCode] ?? 0) > 0)
+          .slice(0, 2)
+          .map((d) => `${d.domainLabel}: ${d.collectiveHighlight}`);
+
+  if (collectiveStrengths.length === 0) {
+    collectiveStrengths.push(
+      "Mỗi lượt chia sẻ thật vào cuối tuần đang giúp dự án nhìn sát vào áp lực thực tế của từng vị trí thay vì chỉ suy đoán trên giấy.",
+      "Tập thể luôn giữ tinh thần sẵn sàng hỗ trợ nhau trong ca làm việc — đây là nền tảng quan trọng nhất để cùng nâng tay nghề.",
+    );
+  }
 
   const projectValueHighlights: string[] = [
-    "Biến các tình huống thực tế hay gặp tại phòng khám thành kịch bản luyện tập nhẹ nhàng, giúp cả đội ngũ giảm lúng túng khi gặp sự cố đột xuất.",
-    "Giúp quản lý nhận diện sớm nhu cầu hỗ trợ đào tạo và điều phối nguồn lực đúng chỗ mà không gây áp lực kiểm tra hay đánh giá cá nhân.",
-    "Nâng cao trải nghiệm chăm sóc khách hàng trước – trong khám và sự phối hợp ăn ý giữa các cụm vị trí ngoại trú.",
+    "Lắng nghe trực tiếp từ chính tình huống thật mà điều dưỡng đang gặp mỗi ngày để quay lại gỡ khó, không áp đặt lý thuyết xa rời phòng khám.",
+    "Giúp mỗi điều dưỡng bớt cô đơn khi đối mặt với ca khó, người bệnh bức xúc hay quy định BHYT/pháp lý mới nhờ có hướng dẫn ngắn, rõ và được bảo vệ đúng vai trò.",
+    "Từng bước xây dựng sự ăn ý giữa các phòng để lúc đông khách hay có người nghỉ phép, anh chị em sang phụ nhau vẫn thấy vững tay và nhẹ lòng.",
   ];
 
   const upcomingSupportFocus: string[] =
     focusDomains.length > 0
       ? focusDomains
           .slice(0, 3)
-          .map(
-            (d) =>
-              `Tăng cường chia sẻ thực tế & mẹo xử lý nhanh cho nhóm "${d.domainLabel}" trong kỳ sinh hoạt và khảo sát tuần tới.`,
-          )
-      : [
-          "Tiếp tục củng cố kỹ năng giao tiếp thấu cảm, đón tiếp chủ động và phối hợp liên khu vực ngoại trú.",
-          "Cập nhật các điểm thực hành hữu ích từ Tập san Điều dưỡng và chuẩn chất lượng SYT TP.HCM v2.0.",
-        ];
+          .map((d) => domainInsightTemplates[d.domainCode].supportAction)
+      : sortedDomainsByScore
+          .slice(-2)
+          .reverse()
+          .map((d) => domainInsightTemplates[d.domainCode].supportAction);
 
   const participationTrendText =
     prevPoint && participationRate > prevPoint.participationRate
@@ -852,11 +905,6 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
       ? `Dự án đã tiếp nhận ${input.anonymousFeedbacks.length} góp ý ẩn danh trong tuần và đang tổng hợp để cải thiện điều kiện làm việc, quy trình phối hợp và nội dung khảo sát gần gũi hơn.`
       : "Hộp thư góp ý ẩn danh ở cuối mỗi khảo sát luôn mở — mọi đề xuất của anh/chị/em đều được lắng nghe tuyệt đối bảo mật.";
 
-  const sortedDomainsByScore = [...domainTrendSummary].sort((a, b) => {
-    const scoreA = avgRadar?.[a.domainCode] ?? 0;
-    const scoreB = avgRadar?.[b.domainCode] ?? 0;
-    return scoreB - scoreA;
-  });
   const topStrengthLabels = (
     growingDomains.length > 0 ? growingDomains : sortedDomainsByScore.slice(0, 2)
   )
@@ -869,20 +917,20 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     .map((d) => d.domainLabel);
   const participationDeltaText = prevPoint
     ? participationRate > prevPoint.participationRate
-      ? `tăng ${participationRate - prevPoint.participationRate}% so với tuần trước (${prevPoint.participationRate}% → ${participationRate}%)`
+      ? `tăng từ ${prevPoint.participationRate}% lên ${participationRate}%`
       : participationRate < prevPoint.participationRate
-        ? `giảm ${prevPoint.participationRate - participationRate}% so với tuần trước (${prevPoint.participationRate}% → ${participationRate}%)`
-        : `duy trì ổn định ở mức ${participationRate}% như tuần trước`
-    : `đạt ${participationRate}% ngay trong tuần theo dõi đầu tiên`;
+        ? `tạm chùng nhẹ từ ${prevPoint.participationRate}% xuống ${participationRate}%`
+        : `giữ đều ở mức ${participationRate}%`
+    : `đạt ${participationRate}% trong tuần đầu tiên`;
 
   const teamNarrative =
     participatedCount === 0
-      ? `Chào anh/chị/em điều dưỡng! Dự án Phát triển Năng lực bước sang tuần thứ ${projectWeekNumber} (${weekLabel}) với mục tiêu đồng hành nhẹ nhàng, không áp lực điểm số. Bất cứ lúc nào thuận tiện vào cuối tuần, mỗi lượt chia sẻ tình huống của anh/chị/em đều giúp tập thể phòng khám ngày càng phối hợp mượt mà và chăm sóc người bệnh tốt hơn.`
+      ? `Chào anh chị em điều dưỡng! Dự án Phát triển Năng lực bước sang tuần thứ ${projectWeekNumber} (${weekLabel}) với mong muốn duy nhất là lắng nghe đúng những vướng mắc thật trong ca trực để cùng nhau tháo gỡ, tuyệt đối không chấm điểm hay tạo áp lực. Khi nào rảnh tay vào cuối tuần, mỗi lượt chia sẻ của anh chị em đều rất quý với cả tập thể.`
       : [
-          `• Diễn tiến qua ${timelineTrend.length} tuần theo dõi (${weekLabel}): Tỷ lệ hưởng ứng chung của tập thể ${participationDeltaText}, cho thấy sự gắn kết tự nguyện ngày càng rõ nét trên tinh thần hỗ trợ lẫn nhau, không chấm điểm hay so sánh cá nhân.`,
-          `• Mặt làm tốt của tập thể: Đội ngũ giữ nhịp thực hành vững và nổi bật nhất ở ${topStrengthLabels.join(" và ")}, giúp phối hợp liên khu vực ngoại trú, chuẩn hóa an toàn người bệnh và đón tiếp người bệnh chủ động hơn.`,
-          `• Mặt chưa được & điểm cần cùng củng cố: Tập thể vẫn cần tiếp tục bổ sung thêm kinh nghiệm thực tế ở ${gapLabels.join(" và ")}${participationRate < 70 ? `, đồng thời mở rộng thêm góc nhìn từ các nhóm chuyên khoa chưa có nhiều lượt chia sẻ để bức tranh chung của phòng khám đầy đủ hơn` : ""}.`,
-        ].join("\n");
+          `Cảm ơn anh chị em đã dành thời gian cuối tuần đồng hành cùng dự án qua ${timelineTrend.length} tuần theo dõi (${weekLabel}), đưa tỷ lệ hưởng ứng ${participationDeltaText}. Nhờ những câu trả lời thật của mọi người thay vì ngồi đoán trên giấy, dự án mới nhìn rõ đâu là việc cả tập thể đang làm rất vững và đâu là những lúc anh chị em đang phải tự xoay xở đầy áp lực.`,
+          `Điểm đáng mừng nhất của tập thể mình là sự vững vàng ở ${topStrengthLabels.join(" và ")} — đây chính là chỗ dựa thực tế giúp các ca trực đông khách giữ được sự bình tĩnh và gắn kết.`,
+          `Ở chiều ngược lại, khi đi sâu vào tình huống thực chiến tại phòng khám, dữ liệu chung cũng chỉ ra rõ hai khoảng trống cần được đỡ đần ngay là ${gapLabels.join(" và ")}. Dự án cam kết sẽ không dừng lại ở việc nêu vấn đề, mà chuyển thẳng những vướng mắc này thành hướng dẫn ngắn gọn, thiết thực và sát thực tế phòng khám nhất để bảo vệ và tiếp sức cho từng điều dưỡng trong các tuần tới.`,
+        ].join("\n\n");
 
   const ownerReport: WeeklyOwnerEvaluationReport = {
     id: `weekly-eval-owner-${targetWeekKey}`,
@@ -1877,13 +1925,16 @@ export async function generateAndSaveWeeklyEvaluationReports(options?: {
       anonymousCount: ownerReport.anonymousFeedbacks.length,
     });
 
-    const narrativeSystemPrompt = `Bạn là cố vấn chuyên môn dự án Phát triển Năng lực Điều dưỡng Ngoại trú (tại Phòng khám Đa khoa, KHÔNG gọi là "toàn bệnh viện").
-Hãy viết nhận định tiếng Việt chi tiết, khách quan, nhân văn và trả về DUY NHẤT 1 JSON object:
+    const narrativeSystemPrompt = `Bạn là người sáng lập đầy tâm huyết của dự án Phát triển Năng lực Điều dưỡng Ngoại trú tại Phòng khám Đa khoa (KHÔNG gọi là "toàn bệnh viện").
+Mục tiêu cốt lõi của dự án không phải là kiểm tra hay chấm điểm, mà là lắng nghe thật những khó khăn điều dưỡng gặp mỗi ngày để cải thiện quy trình, bảo vệ chuyên môn và giúp cả tập thể vững tay nghề hơn sau từng tuần.
+CẤM TUYỆT ĐỐI văn phong khẩu hiệu/sáo rỗng kiểu AI (cấm các cụm: "thể hiện sự đồng hành tích cực", "tạo tiền đề tốt", "biến thách thức thành cơ hội", "nền tảng vững chắc", "tuân thủ nghiêm ngặt", "đầy thử thách nhưng ý nghĩa", "toàn bệnh viện").
+
+Hãy viết bằng tiếng Việt mộc mạc, chân thành, sâu sắc, đứng từ góc nhìn của chính người điều dưỡng ngoại trú và trả về DUY NHẤT 1 JSON object:
 {
-  "executiveNarrative": "Đoạn nhận định 3-4 câu cho Chủ dự án về tiến độ giai đoạn, điểm nổi bật và điểm cần chú ý tuần này (thận trọng không suy diễn quá cỡ mẫu nếu tỷ lệ tham gia chưa bao phủ hết các nhóm)",
+  "executiveNarrative": "Đoạn nhận định 3-4 câu khách quan cho Chủ dự án về tiến độ giai đoạn, điểm nổi bật và điểm cần chú ý tuần này (thận trọng không suy diễn quá cỡ mẫu nếu tỷ lệ tham gia chưa bao phủ hết các nhóm)",
   "nextWeekPriorities": ["3 ưu tiên hành động cụ thể cho tuần tới"],
-  "teamNarrative": "Đánh giá chi tiết gửi Tập thể điều dưỡng gồm 3 đoạn ngắn ngăn cách bằng ký tự xuống dòng (\\n), tổng 6-9 câu (~650-1150 ký tự): (1) Diễn tiến tập thể qua các tuần theo dõi (so sánh cụ thể tỷ lệ hưởng ứng và nhịp đồng hành giữa các tuần); (2) Những mặt làm được / điểm sáng nổi bật theo đúng các miền năng lực mạnh hoặc tiến bộ; (3) Những mặt chưa được, khoảng trống kỹ năng hoặc độ phủ còn thiếu cần tập thể cùng củng cố tuần tới theo tinh thần xây dựng, nhẹ nhàng. TUYỆT ĐỐI KHÔNG nêu tên, email hay điểm số cá nhân.",
-  "projectValueHighlights": ["3 giá trị thiết thực dự án mang lại cho tập thể và người bệnh"]
+  "teamNarrative": "Bức thư chân thành gửi Tập thể điều dưỡng gồm 3 đoạn ngắn ngăn cách bằng \\n\\n (~750-1250 ký tự): Đoạn 1: Ghi nhận sự trân quý đối với từng phút cuối tuần anh chị em đã đóng góp qua các tuần (nêu con số diễn tiến tỷ lệ tham gia thực tế) — nhấn mạnh nhờ sự thật lòng của tập thể mà dự án nhìn thấy rõ bức tranh thật thay vì đoán trên giấy; Đoạn 2: Chỉ rõ những mặt tập thể đang làm tốt và đáng tự hào (bám đúng các miền vững trong dữ liệu); Đoạn 3: Thẳng thắn chỉ ra những lúc anh chị em còn vướng/thiếu điểm tựa (bám đúng các miền đang cần hỗ trợ) và khẳng định quyết tâm của dự án sẽ quay lại tháo gỡ bằng hành động thiết thực để không điều dưỡng nào phải xoay xở một mình. TUYỆT ĐỐI KHÔNG nêu tên, email hay điểm số cá nhân.",
+  "projectValueHighlights": ["3 giá trị thiết thực, gần gũi đứng từ góc nhìn lợi ích trực tiếp cho điều dưỡng (giảm áp lực ca trực, bảo vệ chuyên môn/pháp lý, đồng đội hỗ trợ nhau — KHÔNG viết khẩu hiệu hành chính)"]
 }`;
     const narrativeUserPrompt = `Dữ liệu tổng hợp tuần:\n${promptPayload}`;
 
