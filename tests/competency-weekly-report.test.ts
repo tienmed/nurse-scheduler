@@ -270,4 +270,53 @@ describe("Hệ thống 2 bảng đánh giá tuần & Tổ thẩm định 6 chuy�
     expect(reviewLeaked.overallStatus).toBe("pending_independent_review");
     expect(reviewLeaked.opinions).toEqual([]);
   });
+
+  it("khớp đúng staffId của nhân sự Ngoài PK (không gắn tiền tố ext: thừa) vào KPI và danh sách tiến triển", () => {
+    const extId = "ext-rhm-vu-thanh-hien";
+    const { ownerReport } = buildWeeklyEvaluationReportsData({
+      targetWeekKey: "2026-12-07",
+      staff: MOCK_STAFF,
+      externalSubscribers: [
+        {
+          id: extId,
+          name: "Vũ Thanh Hiền",
+          email: "hien@pnt.edu.vn",
+          unit: "Phòng khám Răng Hàm Mặt (RHM)",
+          channels: ["magazine", "competency"],
+          active: true,
+        },
+      ],
+      positions: MOCK_POSITIONS,
+      weeklySchedule: [],
+      surveys: [],
+      responses: [],
+      summaries: [
+        {
+          id: "sm-ext-1",
+          weekKey: "2026-12-07",
+          staffId: extId,
+          staffName: "Vũ Thanh Hiền",
+          radar: { C1: 3.8, C2: 3.7, C3: 3.9, P1: 3.6, P2: 3.8, P3: 3.7 },
+          prevRadar: null,
+          weakDomains: [],
+          aiNarrativeNurse: "Ổn định",
+          aiInsightManager: "Đồng thuận: 100%",
+          completedAt: "2026-12-13T10:00:00.000Z",
+        },
+      ],
+      projectDirection: {
+        endGoal: "Xây dựng đội ngũ điều dưỡng vững chuyên môn",
+        phaseFocus: "Phát triển CSKH trước và trong khám",
+      },
+      crossTrainingTargets: {},
+      anonymousFeedbacks: [],
+    });
+
+    expect(ownerReport.kpiOverview.totalTargetStaff).toBe(3);
+    expect(ownerReport.kpiOverview.completedCount).toBe(1);
+    const hienRow = ownerReport.staffProgress.find((s) => s.staffId === extId);
+    expect(hienRow?.statusThisWeek).toBe("completed");
+    expect(hienRow?.isExternal).toBe(true);
+    expect(hienRow?.currentBennerLevel).toBeGreaterThan(3.5);
+  });
 });

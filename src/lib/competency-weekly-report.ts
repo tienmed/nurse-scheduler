@@ -300,7 +300,7 @@ export function buildWeeklyEvaluationReportsData(input: BuildWeeklyReportsInput)
     ...externalMembers.map((ext) => {
       const profile = resolveExternalNurseProfile(ext);
       return {
-        staffId: `ext:${ext.id}`,
+        staffId: ext.id,
         staffName: ext.name,
         email: ext.email || "",
         isExternal: true,
