@@ -12,10 +12,17 @@ class AIService {
     private static instance: AIService;
     
     private readonly urls: Record<AIModelType | 'unified', string> = {
-        'gemma4': process.env.GEMMA4_API_URL || 'https://pnt.badt.vn/gemma4',
-        'qwen3': process.env.QWEN3_API_URL || 'https://pnt.badt.vn/qwen3',
-        'qwen2.5': process.env.QWEN25_API_URL || 'https://pnt.badt.vn/qwen25',
-        'unified': 'https://pnt.badt.vn/ai_agent'
+        'qwen3': process.env.PNT_QWEN4_URL || process.env.QWEN4_API_URL || 'https://pnt.badt.vn/qwen4/v1/chat/completions',
+        'qwen2.5': process.env.PNT_QWEN_URL || process.env.QWEN25_API_URL || 'https://pnt.badt.vn/qwen/v1/chat/completions',
+        'gemma4': process.env.PNT_QWEN4_URL || 'https://pnt.badt.vn/qwen4/v1/chat/completions',
+        'unified': process.env.PNT_QWEN4_URL || 'https://pnt.badt.vn/qwen4/v1/chat/completions'
+    };
+
+    private readonly modelIds: Record<AIModelType | 'unified', string> = {
+        'qwen3': process.env.PNT_QWEN4_MODEL || 'qwen4-35b-a3b',
+        'qwen2.5': process.env.PNT_QWEN_MODEL || 'qwen2.5-7b',
+        'gemma4': process.env.PNT_QWEN4_MODEL || 'qwen4-35b-a3b',
+        'unified': process.env.PNT_QWEN4_MODEL || 'qwen4-35b-a3b'
     };
 
     private readonly apiToken = env.AI_API_TOKEN || process.env.AI_API_TOKEN || '';
@@ -29,48 +36,53 @@ class AIService {
         return AIService.instance;
     }
 
+    private normalizeChatUrl(rawUrl: string): string {
+        const trimmed = rawUrl.replace(/\/+$/, '');
+        if (trimmed.endsWith('/chat/completions')) return trimmed;
+        if (trimmed.endsWith('/v1')) return `${trimmed}/chat/completions`;
+        return `${trimmed}/v1/chat/completions`;
+    }
+
     private async callAI(
         prompt: string, 
         systemPrompt: string,
-        model: AIModelType = 'gemma4'
+        model: AIModelType = 'qwen3',
+        isFallback = false
     ): Promise<string> {
         try {
-            if (!this.apiToken) {
-                throw new Error("Missing AI_API_TOKEN in environment configuration.");
-            }
+            const url = this.normalizeChatUrl(this.urls[model]);
+            const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (this.apiToken) headers['Authorization'] = `Bearer ${this.apiToken}`;
 
-            const url = this.urls[model];
             const response = await fetch(url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.apiToken}`
-                },
+                headers,
                 body: JSON.stringify({
+                    model: this.modelIds[model],
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: prompt }
                     ],
                     max_tokens: 4096,
-                    temperature: 0.7,
-                    thinking_mode: (model === 'qwen3')
-                })
+                    temperature: 0.7
+                }),
+                signal: AbortSignal.timeout(25000)
             });
 
             if (!response.ok) {
-                // Fallback logic
-                if (model !== 'gemma4') {
-                    const fallback: AIModelType = model === 'qwen3' ? 'qwen2.5' : 'gemma4';
-                    return this.callAI(prompt, systemPrompt, fallback);
+                if (!isFallback && model !== 'qwen2.5') {
+                    return this.callAI(prompt, systemPrompt, 'qwen2.5', true);
                 }
                 throw new Error(`AI API Error: ${response.status}`);
             }
 
             const data = await response.json();
-            return data.response || data.output || data.text || data.choices?.[0]?.message?.content || "No response from AI.";
+            return data.choices?.[0]?.message?.content || data.response || data.output || data.text || "No response from AI.";
         } catch (error) {
             console.error(`AIService Error (${model}):`, error);
-            if (model !== 'gemma4') return this.callAI(prompt, systemPrompt, 'gemma4');
+            if (!isFallback && model !== 'qwen2.5') {
+                return this.callAI(prompt, systemPrompt, 'qwen2.5', true);
+            }
             return "Lỗi kết nối hệ thống AI.";
         }
     }

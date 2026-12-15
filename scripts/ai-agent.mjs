@@ -13,9 +13,9 @@ Usage:
   node --env-file=.env.local scripts/ai-agent.mjs [options] "Your message"
 
 Options:
-  --unified (default)  Use Unified AI Agent (https://pnt.badt.vn/ai_agent/v1)
-  --gemma              Use Gemma 3 (https://pnt.badt.vn/gemma4/v1)
-  --qwen               Use Qwen 3 Claude Distill (https://pnt.badt.vn/qwen3/v1)
+  --unified (default)  Use Qwen4-35B-A3B Primary (https://pnt.badt.vn/qwen4/v1)
+  --gemma              Alias -> Qwen4-35B-A3B (https://pnt.badt.vn/qwen4/v1)
+  --qwen               Use Qwen2.5-7B Fast Fallback (https://pnt.badt.vn/qwen/v1)
   --system "..."       Set system prompt
   --stream             Enable streaming response
   --help, -h           Show this help
@@ -26,12 +26,8 @@ Example:
   process.exit(0);
 }
 
-// Configuration
-const API_TOKEN = process.env.AI_API_TOKEN;
-if (!API_TOKEN) {
-  console.error("❌ Error: AI_API_TOKEN not found in environment. Please check .env.local");
-  process.exit(1);
-}
+// Configuration (PNT cluster allows direct access without token; token optional)
+const API_TOKEN = process.env.AI_API_TOKEN || "";
 
 // Parse arguments
 let mode = 'unified';
@@ -57,19 +53,19 @@ if (!userPrompt) {
   process.exit(1);
 }
 
-// Map settings
+// Map settings (Chuẩn hóa cụm GPU nội viện pnt.badt.vn: Primary Qwen4-35B-A3B -> Fallback Qwen2.5-7B)
 const CONFIGS = {
   unified: {
-    baseUrl: "https://pnt.badt.vn/ai_agent/v1",
-    model: "ai-agent"
+    baseUrl: process.env.PNT_QWEN4_BASE_URL || "https://pnt.badt.vn/qwen4/v1",
+    model: process.env.PNT_QWEN4_MODEL || "qwen4-35b-a3b"
   },
   gemma: {
-    baseUrl: "https://pnt.badt.vn/gemma4/v1",
-    model: "gemma-3-4b-it"
+    baseUrl: process.env.PNT_QWEN4_BASE_URL || "https://pnt.badt.vn/qwen4/v1",
+    model: process.env.PNT_QWEN4_MODEL || "qwen4-35b-a3b"
   },
   qwen: {
-    baseUrl: "https://pnt.badt.vn/qwen3/v1",
-    model: "qwen3-claude-distill"
+    baseUrl: process.env.PNT_QWEN_BASE_URL || "https://pnt.badt.vn/qwen/v1",
+    model: process.env.PNT_QWEN_MODEL || "qwen2.5-7b"
   }
 };
 
