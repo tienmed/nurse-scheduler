@@ -6,6 +6,19 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-30] Đồng Bộ 2 Nơi Nhận Email Báo Cáo Nghỉ Phép Ngày Mai, Đẩy Commit Qua `git worktree` Tạm & URL Production Thật
+- **Ngày ghi nhận:** 2026-12-15
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Email báo cáo nghỉ phép ngày mai (19:00 CN–T5, chỉ gửi khi có người nghỉ) chạy ở 2 luồng: Windows Task Scheduler cục bộ (`scripts/email-leaves.mjs`) và Vercel API (`DAILY_LEAVE_DEFAULT_BCC` trong `src/lib/email-service.ts`). Nếu chỉ sửa 1 nơi sẽ bị lệch người nhận giữa local và web.
+  2. Trên môi trường đa máy OneDrive, khi working tree có tệp sửa dở chưa commit mà `origin/main` đã đi trước, chạy `git pull`/`git rebase` trực tiếp dễ gây xung đột. Ngoài ra, đoán tên miền Vercel để kiểm tra `HTTP 200` dễ ra `404` nếu không đọc từ `.env.local`.
+- **Quy tắc bắt buộc:**
+  1. **Đồng bộ 2 nguồn nhận email nghỉ phép hằng ngày:** Mọi thay đổi người nhận báo cáo nghỉ phép ngày mai phải cập nhật đồng thời cả `scripts/email-leaves.mjs` và `DAILY_LEAVE_DEFAULT_BCC` trong `src/lib/email-service.ts` (cả 2 đều ưu tiên `process.env.DAILY_LEAVE_EMAIL_BCC` nếu có; mặc định hiện gồm 4 email: `tienmed@gmail.com`, `nghiadn.pk@pnt.edu.vn`, `thientrang250392pnt@gmail.com`, `blackplaybox@gmail.com` — Tiến Sang).
+  2. **Đẩy commit an toàn qua `git worktree` tạm:** Khi `git push origin main` bị `fetch first` trên working tree bẩn, tạo worktree tạm tại `$env:TEMP` từ `origin/main`, `git cherry-pick` đúng commit cần đẩy, `git push origin HEAD:main`, rồi `git worktree remove --force`.
+  3. **Xác minh Production URL từ `.env.local`:** Đọc `process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL` (`https://nurse-scheduler-flax.vercel.app`) khi kiểm tra `HTTP 200 OK` bằng Node `fetch`.
+- **Phạm vi áp dụng:** [Daily Leave Email | Multi-Machine Git Worktree | Vercel Deploy Verification]
+
+---
+
 ### [P0-OPS-29] Cá Nhân Tự Hủy Phép Đã Duyệt (Tuần Sau Tự Động, Trong Tuần Gợi Ý Vị Trí & ĐD Nghĩa Duyệt) & Khóa Marker Chống Dedup
 - **Ngày ghi nhận:** 2026-12-13
 - **Bối cảnh & Nguyên nhân gốc rễ:**
