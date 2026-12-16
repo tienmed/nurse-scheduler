@@ -60,25 +60,34 @@ const TASKS = {
     extraEnv: {},
   },
   "survey-pregenerate": {
-    title: "Sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần (100% AI nội viện — mặc định)",
-    script: "scripts/pregenerate-weekend-surveys.mjs",
-    useAlias: true,
-    args: ["--local-only", "--concurrency=1"],
-    extraEnv: { EXPERT_PANEL_SHOPAIKEY_ENABLED: "0" },
-  },
-  "survey-pregenerate-local": {
-    title: "Sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần (00:01 T6 → 02:01 T7 mỗi 2 giờ — 100% AI nội viện 0đ)",
-    script: "scripts/pregenerate-weekend-surveys.mjs",
-    useAlias: true,
-    args: ["--local-only", "--concurrency=1"],
-    extraEnv: { EXPERT_PANEL_SHOPAIKEY_ENABLED: "0" },
-  },
-  "survey-pregenerate-fallback": {
-    title: "Nhịp vét chót CVI 100% bộ khảo sát cuối tuần (04:01 Thứ Bảy — mở fallback ShopAIKey nếu còn thiếu)",
+    title: "Sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần (ShopAIKey Free 0đ — mặc định)",
     script: "scripts/pregenerate-weekend-surveys.mjs",
     useAlias: true,
     args: ["--concurrency=2"],
-    extraEnv: {},
+    extraEnv: {
+      EXPERT_PANEL_SHOPAIKEY_ENABLED: "1",
+      SHOPAIKEY_LOCAL_FORCE_FREE: "1",
+    },
+  },
+  "survey-pregenerate-local": {
+    title: "Sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần (18:00 T6 → 02:00 T7 mỗi 2 giờ — ShopAIKey Free 0đ)",
+    script: "scripts/pregenerate-weekend-surveys.mjs",
+    useAlias: true,
+    args: ["--concurrency=2"],
+    extraEnv: {
+      EXPERT_PANEL_SHOPAIKEY_ENABLED: "1",
+      SHOPAIKEY_LOCAL_FORCE_FREE: "1",
+    },
+  },
+  "survey-pregenerate-fallback": {
+    title: "Nhịp vét chót CVI 100% bộ khảo sát cuối tuần (04:00 Thứ Bảy — mở failover đầy đủ trước 07:00 T7)",
+    script: "scripts/pregenerate-weekend-surveys.mjs",
+    useAlias: true,
+    args: ["--concurrency=2"],
+    extraEnv: {
+      EXPERT_PANEL_SHOPAIKEY_ENABLED: "1",
+      SHOPAIKEY_LOCAL_FORCE_FREE: "0",
+    },
   },
   "survey-saturday-invite": {
     title: "Email mời làm khảo sát cuối tuần (07:00 Thứ Bảy)",

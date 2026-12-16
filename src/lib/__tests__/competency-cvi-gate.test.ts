@@ -247,7 +247,7 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     }
   });
 
-  it("blocks official release (pending_cvi) when fewer than 5 experts respond", async () => {
+  it("blocks official release (pending_cvi) when fewer than 6 experts respond", async () => {
     const profile = createSampleProfile();
     const plan = computeAdaptivePlan([], 24);
 
@@ -264,6 +264,26 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     expect(generated.recommendedStatus).toBe("pending_cvi");
     expect(generated.cviSummary.meetsOfficialThreshold).toBe(false);
     expect(computeSurveyCviSummary(generated.questions).passedCount).toBe(0);
+
+    // Giả lập chỉ có 5/6 chuyên gia phản hồi (Chuyên gia #6 Red-Team mất kết nối) -> bắt buộc pending_review
+    const sampleOne = buildFallbackQuestions(profile, plan, "2026-12-07").slice(0, 1);
+    const fiveOfSixTransport = createFakeLocalTier1Transport((req) => {
+      if (req.systemPrompt.includes("Red-Team")) return null;
+      return JSON.stringify({
+        evidence: "Đánh giá độc lập đạt chuẩn thực hành ngoại trú.",
+        score: 4,
+        redTeamFlag: "",
+      });
+    });
+    const partialRes = await evaluateQuestionsWith6ExpertCvi(sampleOne, profile, {
+      weekKey: "2026-12-07",
+      transport: fiveOfSixTransport,
+      skipActivityLog: true,
+    });
+    expect(partialRes.panelRespondedSufficiently).toBe(false);
+    expect(partialRes.respondedExperts).toBe(5);
+    expect(partialRes.auditedQuestions[0].cviAudit?.status).toBe("pending_review");
+    expect(partialRes.auditedQuestions[0].cviAudit?.passed).toBe(false);
   });
 
   it("audits legacy ready surveys missing cviAudit, preserves passed questions, and replenishes failed ones", async () => {

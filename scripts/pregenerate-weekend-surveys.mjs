@@ -1,7 +1,7 @@
 /**
- * [QWEN3] Kịch bản tự động sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần — 100% LOCAL (KHÔNG gọi HTTP lên Vercel):
- * - Khung chuẩn: 00:01 Thứ Sáu → 02:01 Thứ Bảy (mỗi 2 giờ, --local-only --concurrency=1: 100% AI nội viện pnt.badt.vn, 0đ);
- *   nhịp vét chót 04:01 Thứ Bảy (--concurrency=2, cho phép fallback ShopAIKey nếu còn người chưa đạt 100% CVI).
+ * [QWEN3] Kịch bản tự động sinh sẵn & dọn CVI 100% (đủ 6/6 chuyên gia) bộ khảo sát cuối tuần — 100% LOCAL (KHÔNG gọi HTTP lên Vercel):
+ * - Khung chuẩn: 18:00 Thứ Sáu → 02:00 Thứ Bảy (mỗi 2 giờ, 5 nhịp, --concurrency=2: ưu tiên ShopAIKey Free 0đ 127.0.0.1:8787→8788, tự fallback pnt.badt.vn);
+ *   nhịp vét chót 04:00 Thứ Bảy (--concurrency=2, SHOPAIKEY_LOCAL_FORCE_FREE=0 mở failover đầy đủ nếu cổng free sập cả đêm để chốt trước 07:00 T7).
  * - Tận dụng CVI Content-Hash Cache (pre-warm từ lịch sử Google Sheets) + checkpoint lưu từng nhân sự.
  * - Đã bỏ mốc gửi email nhắc duyệt 17:00 Thứ Sáu; Vercel chỉ dùng khi thao tác thủ công trên Web.
  *
@@ -67,7 +67,13 @@ async function main() {
   if (localOnly) {
     process.env.EXPERT_PANEL_SHOPAIKEY_ENABLED = "0";
   }
-  const aiMode = localOnly ? "local-only-pnt" : "hybrid-shopaikey-fallback";
+  const forceFreeRaw = (process.env.SHOPAIKEY_LOCAL_FORCE_FREE || "").trim().toLowerCase();
+  const forceFreeUpstream = !["0", "false", "off"].includes(forceFreeRaw);
+  const aiMode = localOnly
+    ? "local-only-pnt"
+    : forceFreeUpstream
+      ? "shopaikey-free-0d"
+      : "hybrid-shopaikey-fallback";
   const weekArg = args.find((a) => a.startsWith("--week="))?.slice("--week=".length).trim() || "";
   const staffFilter = (args.find((a) => a.startsWith("--staff="))?.slice("--staff=".length) || "")
     .trim()

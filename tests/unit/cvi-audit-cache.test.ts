@@ -81,6 +81,14 @@ describe("cvi-audit-cache", () => {
     expect(
       isCacheablePassedCviAudit(
         makeValidAudit({
+          totalResponded: 5,
+          expertScores: makeValidAudit().expertScores!.slice(0, 5),
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isCacheablePassedCviAudit(
+        makeValidAudit({
           expertScores: makeValidAudit().expertScores!.map((e) => ({ ...e, evidence: "Ngắn" })),
         }),
       ),

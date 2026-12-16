@@ -637,7 +637,7 @@ interface SingleExpertBatchScore {
  * - Chạy song song cả 6/6 chuyên gia (5 chuyên gia chuyên môn + Chuyên gia #6 Red-Team cùng chấm thang 1..4).
  * - Mù đề án 100%: chỉ gửi dữ kiện mặt bằng vật lý trung tính, thân câu hỏi và 5 phương án đã xáo trộn
  *   (tuyệt đối KHÔNG truyền bennerLevel, sourceRef đề án/Tập san, projectDirection, hotspots, tên/email nhân sự).
- * - Chuẩn Lynn (1986) / Polit & Beck (2006): câu đạt chuẩn khi đủ >= 5/6 chuyên gia phản hồi (3/3 lõi),
+ * - Chuẩn Lynn (1986) / Polit & Beck (2006) siết đủ hội đồng: câu đạt chuẩn khi đủ 6/6 chuyên gia phản hồi (3/3 lõi),
  *   I-CVI >= 0.83 (tối thiểu 5/6 chuyên gia chấm >= 3) VÀ cả 3 chuyên gia lõi đều chấm >= 3.
  */
 export async function evaluateQuestionsWith6ExpertCvi(
@@ -929,7 +929,7 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
       minRespondedAcrossChunks = respondedCount;
     }
     const coreRespondedCount = validExperts.filter((e) => e.expert.isCore).length;
-    const questionPanelValid = respondedCount >= 5 && coreRespondedCount === 3;
+    const questionPanelValid = respondedCount === 6 && coreRespondedCount === 3;
     if (!questionPanelValid) {
       allChunksPanelValid = false;
     }
@@ -1049,7 +1049,7 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
               ? "low"
               : "none",
       dissentExcerpt: !allChunksPanelValid
-        ? `Chưa đủ tối thiểu 5/6 chuyên gia (và 3/3 lõi) phản hồi (${respondedExperts}/6); bộ câu hỏi giữ ở trạng thái chờ thẩm định CVI.`
+        ? `Chưa đủ 6/6 chuyên gia (và 3/3 lõi) phản hồi (${respondedExperts}/6); bộ câu hỏi giữ ở trạng thái chờ thẩm định CVI.`
         : `Đã chấm I-CVI độc lập 6 chuyên gia cho ${auditedQuestions.length} câu: ${passedQuestions.length} đạt (>=0.83), ${failedQuestions.length} chưa đạt.`,
     };
 

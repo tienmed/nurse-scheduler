@@ -39,8 +39,8 @@ export function buildQuestionCviCacheKey(
 }
 
 /**
- * [QWEN3] Chỉ cho phép lưu cache những câu hỏi đạt chuẩn I-CVI >= 0.83, không bị Red-Team chặn/lưu ý,
- * và có đầy đủ bằng chứng thẩm định (>= 5 chuyên gia có evidence >= 30 ký tự) theo chuẩn lưu trữ minh chứng.
+ * [QWEN3] Chỉ cho phép lưu cache những câu hỏi đạt chuẩn I-CVI >= 0.83, đủ 6/6 chuyên gia phản hồi,
+ * không bị Red-Team chặn/lưu ý, và có bằng chứng thẩm định (>= 5 chuyên gia có evidence >= 30 ký tự).
  */
 export function isCacheablePassedCviAudit(
   audit: QuestionCviAudit | undefined,
@@ -49,11 +49,11 @@ export function isCacheablePassedCviAudit(
   if (audit.status !== "passed") return false;
   if (audit.passed !== true) return false;
   if (typeof audit.iCvi !== "number" || audit.iCvi < 0.83) return false;
-  if ((audit.totalResponded ?? 0) < 5) return false;
+  if ((audit.totalResponded ?? 0) < 6) return false;
   if (audit.coreAllApproved !== true) return false;
   if (audit.redTeamBlocked) return false;
   if ((audit.redTeamSeverity ?? "none") !== "none") return false;
-  if (!Array.isArray(audit.expertScores) || audit.expertScores.length < 5) {
+  if (!Array.isArray(audit.expertScores) || audit.expertScores.length < 6) {
     return false;
   }
 
