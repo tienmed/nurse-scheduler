@@ -1,5 +1,16 @@
 # NurseFlow Versioning
 
+## v1.12.11 (2026-12-16)
+### Tối Ưu ShopAIKey 100% `economy` + Local Auto `0đ`, Vá Lỗi Khớp `staffId` Ngoài PK & Nâng Cấp Văn Phong Thành Quả Tập Thể [QWEN3]
+- **Tối ưu chi phí Hội đồng 6 Chuyên gia & định tuyến Local 0đ (`src/lib/independent-expert-panel.ts`, `src/lib/competency-ai.ts`, `src/lib/shopaikey-expert-gateway.ts`, `tests/unit/shopaikey-expert-gateway.test.ts`):**
+  - Hạ toàn bộ 2 vị trí model `standard` đắt/chậm về 100% nhóm `economy` (Chuyên gia #6 Red-Team: `gpt-4.1-mini` / fallback `claude-haiku-5-5`; sinh & viết lại câu hỏi: `claude-haiku-5-5` → `gpt-4.1-mini` → `gemini-3.1-flash-lite`), giữ nguyên đủ 4 họ model độc lập cùng `local_qwen3`.
+  - Bật mặc định header `X-Force-Free-Upstream: 1` (ưu tiên FreeLLMAPI `127.0.0.1:8788`, 0đ) riêng cho nhánh Local Router (`!VERCEL`), tắt hoàn toàn trên Vercel Production (`VERCEL=1`).
+- **Vá lỗi lệch tỷ lệ tham gia nhóm Ngoài PK (`src/lib/competency-weekly-report.ts`, `tests/competency-weekly-report.test.ts`):**
+  - Sửa `staffId: ext.id` (bỏ tiền tố `ext:` thừa) giúp khớp đủ 7 nhân sự Ngoài PK (khôi phục tỷ lệ Tuần 50 từ `11/24 = 46%` về đúng `13/24 = 54%`, ghi nhận đủ Vũ Thanh Hiền và Nguyễn Hữu Nhân).
+- **Nâng cấp trải nghiệm & nội dung Thành quả Tập thể (`src/components/competency/weekly-team-report-view.tsx`, `src/lib/competency-weekly-report.ts`):**
+  - Bỏ hiển thị dòng cảnh báo nội bộ của Hội đồng 6 chuyên gia khỏi màn hình Tập thể; bật ngắt đoạn (`whitespace-pre-line`) trên Web và Email.
+  - Viết lại toàn bộ `teamNarrative`, `projectValueHighlights`, `collectiveStrengths`, `upcomingSupportFocus` và insight 6 miền `C1..P3` theo giọng chân thành, bám diễn tiến nhiều tuần, loại trừ miền `focus` khỏi mục *Điểm sáng* và xóa bỏ văn phong lặp khuôn/sáo rỗng.
+
 ## v1.12.10 (2026-12-13)
 ### Cá Nhân Tự Hủy Phép Đã Duyệt (Tuần Sau Tự Động, Trong Tuần Gợi Ý Vị Trí & ĐD Nghĩa Duyệt) [QWEN3]
 - **Logic Thuần & Lưu Trữ Không Đổi `SHEET_HEADERS` (`src/lib/leave-cancel-logic.ts`, `src/lib/types.ts`, `src/lib/constants.ts`, `src/lib/leave-logic.ts`):**

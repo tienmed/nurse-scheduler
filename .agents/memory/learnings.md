@@ -6,6 +6,20 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-32] Hạ 100% Chuyên Gia Về ShopAIKey `economy` + Local Auto `0đ`, Vá Khớp `ext.id` Ngoài PK & Chuẩn Văn Phong Thành Quả Tập Thể
+- **Ngày ghi nhận:** 2026-12-16
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  1. Trên Vercel Production (`VERCEL=1`), `ShopAIKeyExpertGateway` gọi trực tiếp `api.shopaikey.com` (không thể gọi về `FreeLLMAPI Sidecar 127.0.0.1:8788` ở máy cá nhân); 2 điểm còn dùng model `standard` đắt/chậm (`claude-sonnet-4-6`, `o3-mini`, `gemini-3.5-flash`) dễ tốn phí và chạm timeout 24s.
+  2. Trong `buildWeeklyEvaluationReportsData`, dòng gán `staffId: \`ext:${ext.id}\`` cho `externalSubscribers` tạo ra `ext:ext-rhm-...` không khớp với `ext.id` thật trong `surveys`/`summaries`, khiến toàn bộ nhóm Ngoài PK bị báo `0%` (lệch `11/24` vs `13/24`).
+  3. Màn hình Thành quả Tập thể hiển thị huy hiệu nội bộ *"Hội đồng 6 chuyên gia yêu cầu rà soát lại..."*, nội dung lặp khuôn mẫu câu ở `domainTrendSummary`/`upcomingSupportFocus` và fallback `collectiveStrengths` từng kéo nhầm miền `focus` vào mục *Điểm sáng*.
+- **Quy tắc bắt buộc:**
+  1. **100% pool `economy` + Local `X-Force-Free-Upstream: 1` (`shopaikey-expert-gateway.ts`, `independent-expert-panel.ts`, `competency-ai.ts`):** Toàn bộ Hội đồng 6 CG (kể cả Red-Team `#6`: `gpt-4.1-mini` / fallback `claude-haiku-5-5`) và khâu sinh/viết lại câu hỏi (`claude-haiku-5-5` → `gpt-4.1-mini` → `gemini-3.1-flash-lite`) dùng 100% nhóm `economy` (giữ đủ 4 họ model với `local_qwen3`). Khi chạy cục bộ (`!VERCEL`, `shopaikey_router`), mặc định gửi `X-Force-Free-Upstream: 1` qua `127.0.0.1:8787 → 8788` (0đ, tắt bằng `SHOPAIKEY_LOCAL_FORCE_FREE=0`); trên Vercel luôn `forceFreeUpstream: false`.
+  2. **Khớp trực tiếp `ext.id` cho nhân sự Ngoài PK (`competency-weekly-report.ts`):** Tuyệt đối dùng `staffId: ext.id`, không nối thêm tiền tố `ext:`.
+  3. **Giao diện & văn phong Thành quả Tập thể (`weekly-team-report-view.tsx`, `competency-weekly-report.ts`):** Ẩn hoàn toàn `expertReviewBadge` khỏi màn hình Tập thể; viết nội dung chân thành đứng từ góc nhìn lợi ích trực tiếp cho điều dưỡng (diễn tiến nhiều tuần, mặt làm được, mặt chưa được & cam kết hỗ trợ riêng từng miền `C1..P3`, không lặp khuôn/khẩu hiệu sáo rỗng, bật `whitespace-pre-line`); luôn lọc `d.trendStatus !== "focus"` khi chọn `collectiveStrengths` fallback.
+- **Phạm vi áp dụng:** [ShopAIKey Economy & Local Free 0đ | Weekly Report External Matching | Collective Report UX]
+
+---
+
 ### [P0-OPS-31] Chống OOM Cho GitHub Actions CI (`NODE_OPTIONS=4096`), Scope `workflow` Trên `gh` CLI & Khôi Phục An Toàn File OneDrive Bị Rỗng `0B`
 - **Ngày ghi nhận:** 2026-12-15
 - **Bối cảnh & Nguyên nhân gốc rễ:**
