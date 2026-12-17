@@ -23,6 +23,99 @@ export interface LeaveSlotValidationInput {
 export const MAX_LEAVE_SLOTS_PER_SUBMISSION = 30;
 
 /**
+ * [QWEN3] Hợp nhất danh sách ghi chú nghỉ phép không trùng lặp, giữ nguyên thứ tự xuất hiện.
+ */
+export function mergeDistinctLeaveNotes(notes: readonly (string | undefined)[]): string {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const raw of notes) {
+    const clean = (raw || "").trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    merged.push(clean);
+  }
+  return merged.join(" | ");
+}
+
+/**
+ * [QWEN3] Gom các bản ghi nghỉ phép cùng nhân sự, cùng ngày, cùng trạng thái hiệu lực và cùng lý do:
+ * - Nếu có cả "morning" và "afternoon" (hoặc đã có "full-day") -> gom thành 1 bản ghi "full-day" duy nhất.
+ * - Nếu trùng cùng 1 ca (vd: 2 dòng "morning") -> khử trùng còn 1 bản ghi, hợp nhất ghi chú không lặp.
+ * - Giữ nguyên các bản ghi "rejected" hoặc marker hủy ("cancel_requested") để không mất lịch sử đối soát.
+ * - Giữ tách riêng nếu khác lý do (vd: sáng "phep", chiều "dihoc") để bảo toàn chính xác thống kê phép năm & quota.
+ */
+export function consolidateSameDayLeaveRecords(
+  records: readonly LeaveRecord[],
+): LeaveRecord[] {
+  const grouped = new Map<string, { firstIndex: number; items: LeaveRecord[] }>();
+  const passthrough: Array<{ index: number; record: LeaveRecord }> = [];
+
+  records.forEach((record, index) => {
+    const rawStatus = (record.status || "approved") as string;
+    if (
+      !record.staffId ||
+      !record.date ||
+      rawStatus === "rejected" ||
+      rawStatus === "cancel_requested"
+    ) {
+      passthrough.push({ index, record });
+      return;
+    }
+
+    const key = `${record.staffId}|${record.date}|${rawStatus}|${record.reason || "phep"}`;
+    const bucket = grouped.get(key);
+    if (bucket) {
+      bucket.items.push(record);
+    } else {
+      grouped.set(key, { firstIndex: index, items: [record] });
+    }
+  });
+
+  const ordered: Array<{ index: number; record: LeaveRecord }> = [...passthrough];
+
+  for (const { firstIndex, items } of grouped.values()) {
+    if (items.length === 1) {
+      ordered.push({ index: firstIndex, record: items[0] });
+      continue;
+    }
+
+    const hasFullDay = items.some((i) => i.shift === "full-day");
+    const hasMorning = items.some((i) => i.shift === "morning");
+    const hasAfternoon = items.some((i) => i.shift === "afternoon");
+
+    if (hasFullDay || (hasMorning && hasAfternoon)) {
+      const base = items.find((i) => i.shift === "full-day") || items[0];
+      ordered.push({
+        index: firstIndex,
+        record: {
+          ...base,
+          shift: "full-day",
+          note: mergeDistinctLeaveNotes(items.map((i) => i.note)),
+          approveToken: base.approveToken || items.find((i) => i.approveToken)?.approveToken,
+          createdAt: base.createdAt || items.find((i) => i.createdAt)?.createdAt,
+        },
+      });
+      continue;
+    }
+
+    // Cùng 1 buổi (ví dụ 2 dòng morning hoặc 2 dòng afternoon) -> khử trùng giữ 1 dòng
+    const base = items[0];
+    ordered.push({
+      index: firstIndex,
+      record: {
+        ...base,
+        note: mergeDistinctLeaveNotes(items.map((i) => i.note)),
+        approveToken: base.approveToken || items.find((i) => i.approveToken)?.approveToken,
+        createdAt: base.createdAt || items.find((i) => i.createdAt)?.createdAt,
+      },
+    });
+  }
+
+  ordered.sort((a, b) => a.index - b.index);
+  return ordered.map((item) => item.record);
+}
+
+/**
  * Nguồn sự thật duy nhất tính danh sách ca nghỉ đang có hiệu lực sau khi trừ các ca hủy (leaveCancellations).
  * Dùng chung cho repository.ts và mọi logic lập lịch / thống kê.
  */
@@ -35,7 +128,7 @@ export function computeEffectiveApprovedLeaves(
   );
 
   if (leaveCancellations.length === 0) {
-    return [...approvedLeaves];
+    return consolidateSameDayLeaveRecords(approvedLeaves);
   }
 
   const fullDayCancelSet = new Set(
@@ -73,7 +166,7 @@ export function computeEffectiveApprovedLeaves(
     effective.push(leave);
   }
 
-  return effective;
+  return consolidateSameDayLeaveRecords(effective);
 }
 
 export interface ValidateLeaveSlotsResult {
@@ -186,8 +279,10 @@ export function planLeaveApprovalTransition(params: {
   }
 
   const matchingIds = new Set(matchingLeaves.map((l) => l.id));
-  const nextLeaveRequests = params.leaveRequests.map((l) =>
-    matchingIds.has(l.id) ? { ...l, status: "approved" as const } : l,
+  const nextLeaveRequests = consolidateSameDayLeaveRecords(
+    params.leaveRequests.map((l) =>
+      matchingIds.has(l.id) ? { ...l, status: "approved" as const } : l,
+    ),
   );
 
   return {

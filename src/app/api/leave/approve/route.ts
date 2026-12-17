@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 import { LEAVE_SHIFT_LABELS } from "@/lib/constants";
 import { getAppData, invalidateAppDataCache, writeAppDataKeysToSheets } from "@/lib/repository";
+import { consolidateSameDayLeaveRecords } from "@/lib/leave-lifecycle";
 import { sendLeaveApprovedNotificationEmail, getUpcoming7DaysApprovedLeaves } from "@/lib/email-service";
 import { generateLeaveSubstitutionPlan } from "@/lib/substitution-logic";
 import type { LeaveShift, LeaveRecord } from "@/lib/types";
@@ -253,6 +254,7 @@ export async function GET(request: NextRequest) {
       });
 
       if (hasUpdate) {
+        data.leaveRequests = consolidateSameDayLeaveRecords(data.leaveRequests);
         await writeAppDataKeysToSheets(data, ["leaveRequests"]);
         invalidateAppDataCache();
       }
@@ -300,12 +302,14 @@ export async function GET(request: NextRequest) {
     });
 
     const matchingIds = new Set(matchingLeaves.map((l) => l.id));
-    data.leaveRequests = data.leaveRequests.map((l) => {
-      if (matchingIds.has(l.id)) {
-        return { ...l, status: "approved" };
-      }
-      return l;
-    });
+    data.leaveRequests = consolidateSameDayLeaveRecords(
+      data.leaveRequests.map((l) => {
+        if (matchingIds.has(l.id)) {
+          return { ...l, status: "approved" };
+        }
+        return l;
+      }),
+    );
 
     // Ghi nhận chính thức vào Google Sheets
     await writeAppDataKeysToSheets(data, ["leaveRequests"]);

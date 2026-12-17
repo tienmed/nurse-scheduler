@@ -96,12 +96,13 @@ async function main() {
 
   const res = await sheets.spreadsheets.values.batchGet({
     spreadsheetId,
-    ranges: ["staff!A:Z", "leave_requests!A:Z", "weekly_schedule!A:Z", "positions!A:Z"],
+    ranges: ["staff!A:Z", "leave_requests!A:Z", "weekly_schedule!A:Z", "positions!A:Z", "leave_cancellations!A:Z"],
   });
 
   const staffValues = res.data.valueRanges?.[0]?.values || [];
   const leaveValues = res.data.valueRanges?.[1]?.values || [];
   const positionValues = res.data.valueRanges?.[3]?.values || [];
+  const cancelValues = res.data.valueRanges?.[4]?.values || [];
 
   if (staffValues.length === 0) {
     console.log("Không tìm thấy dữ liệu nhân sự.");
@@ -135,30 +136,89 @@ async function main() {
   const leaveShiftIdx = leaveHeaders.indexOf("shift");
   const leaveReasonIdx = leaveHeaders.indexOf("reason");
   const leaveNoteIdx = leaveHeaders.indexOf("note");
+  const leaveStatusIdx = leaveHeaders.indexOf("status");
 
-  // --- LOGIC 1: LỌC NGHỈ PHÉP NGÀY MAI ---
-  const tomorrowLeavesList = [];
+  // Tập các ca đã hủy (leave_cancellations) cho ngày mai
+  const cancelHeaders = cancelValues[0]?.map(String) || [];
+  const cStaffIdIdx = cancelHeaders.indexOf("staffId");
+  const cDateIdx = cancelHeaders.indexOf("date");
+  const cShiftIdx = cancelHeaders.indexOf("shift");
+  const fullDayCancelSet = new Set();
+  const shiftCancelSet = new Set();
+  for (let i = 1; i < cancelValues.length; i++) {
+    const row = cancelValues[i];
+    if (row[cDateIdx] !== tomorrowStr) continue;
+    const cStaffId = row[cStaffIdIdx];
+    const cShift = (row[cShiftIdx] || "").trim();
+    if (!cStaffId || !cShift) continue;
+    if (cShift === "full-day") fullDayCancelSet.add(cStaffId);
+    shiftCancelSet.add(`${cStaffId}|${cShift}`);
+  }
+
+  // --- LOGIC 1: LỌC NGHỈ PHÉP HIỆU LỰC NGÀY MAI & GOM THEO NHÂN SỰ ---
+  const groupedByStaff = new Map();
 
   for (let i = 1; i < leaveValues.length; i++) {
     const row = leaveValues[i];
-    if (row[leaveDateIdx] === tomorrowStr) {
-      const staffId = row[leaveStaffIdIdx];
-      const shift = row[leaveShiftIdx] || "full-day";
-      const rawReason = row[leaveReasonIdx] || "Không rõ";
-      const note = row[leaveNoteIdx] || "";
-      const name = staffMap.get(staffId) || "Nhân sự không xác định";
+    if (row[leaveDateIdx] !== tomorrowStr) continue;
 
-      const shiftInfo = formatShift(shift);
-      const reasonInfo = formatReason(rawReason);
+    const status = (leaveStatusIdx >= 0 ? row[leaveStatusIdx] : "") || "approved";
+    if (status !== "approved") continue;
 
-      tomorrowLeavesList.push({
-        name,
-        shift: shiftInfo,
-        reason: reasonInfo,
-        note: note.trim(),
-      });
+    const staffId = row[leaveStaffIdIdx];
+    if (!staffId || fullDayCancelSet.has(staffId)) continue;
+
+    let shift = (row[leaveShiftIdx] || "full-day").trim();
+    if (shift === "full-day") {
+      const cancelMorning = shiftCancelSet.has(`${staffId}|morning`);
+      const cancelAfternoon = shiftCancelSet.has(`${staffId}|afternoon`);
+      if (cancelMorning && cancelAfternoon) continue;
+      if (cancelMorning) shift = "afternoon";
+      else if (cancelAfternoon) shift = "morning";
+    } else if (shiftCancelSet.has(`${staffId}|${shift}`)) {
+      continue;
     }
+
+    const rawReason = row[leaveReasonIdx] || "Không rõ";
+    const note = (row[leaveNoteIdx] || "").trim();
+
+    if (!groupedByStaff.has(staffId)) groupedByStaff.set(staffId, []);
+    groupedByStaff.get(staffId).push({ shift, rawReason, note });
   }
+
+  const tomorrowLeavesList = Array.from(groupedByStaff.entries()).map(([staffId, items]) => {
+    const name = staffMap.get(staffId) || "Nhân sự không xác định";
+    const hasFullDay =
+      items.some((it) => it.shift === "full-day") ||
+      (items.some((it) => it.shift === "morning") && items.some((it) => it.shift === "afternoon"));
+    const effectiveShift = hasFullDay ? "full-day" : items[0].shift;
+
+    const distinctReasons = Array.from(new Set(items.map((it) => it.rawReason)));
+    const reasons =
+      distinctReasons.length <= 1
+        ? [formatReason(items[0].rawReason)]
+        : items.map((it) => {
+            const info = formatReason(it.rawReason);
+            const prefix =
+              it.shift === "morning" ? "Sáng: " : it.shift === "afternoon" ? "Chiều: " : "";
+            return { ...info, text: `${prefix}${info.text}` };
+          });
+
+    const seenNotes = new Set();
+    const mergedNotes = [];
+    for (const it of items) {
+      if (!it.note || seenNotes.has(it.note)) continue;
+      seenNotes.add(it.note);
+      mergedNotes.push(it.note);
+    }
+
+    return {
+      name,
+      shift: formatShift(effectiveShift),
+      reasons,
+      note: mergedNotes.join(" | "),
+    };
+  });
 
   // --- QUYẾT ĐỊNH GỬI EMAIL ---
   const shouldSend = tomorrowLeavesList.length > 0;
@@ -189,12 +249,15 @@ async function main() {
             </tr>
             <tr>
               <td colspan="2" style="padding-top:6px;font-size:13px;color:#475569;">
-                <span style="display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border-radius:4px;background:${item.reason.bg};color:${item.reason.color};">
-                  ${item.reason.text}
-                </span>
+                ${item.reasons
+                  .map(
+                    (r) =>
+                      `<span style="display:inline-block;padding:2px 8px;margin-right:4px;font-size:11px;font-weight:600;border-radius:4px;background:${r.bg};color:${r.color};">${r.text}</span>`,
+                  )
+                  .join("")}
                 ${
                   item.note
-                    ? `<span style="margin-left:8px;color:#64748b;font-size:12px;font-style:italic;">💬 ${item.note}</span>`
+                    ? `<span style="margin-left:4px;color:#64748b;font-size:12px;font-style:italic;">💬 ${item.note}</span>`
                     : ""
                 }
               </td>
@@ -249,7 +312,7 @@ async function main() {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;border-bottom:1px solid #f1f5f9;">
                 <tr>
                   <td style="padding-bottom:10px;font-size:14px;font-weight:700;color:#0f766e;">
-                    📋 Danh sách nghỉ phép (${tomorrowLeavesList.length} lượt)
+                    📋 Danh sách nghỉ phép (${tomorrowLeavesList.length} người)
                   </td>
                 </tr>
               </table>

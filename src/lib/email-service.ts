@@ -9,6 +9,10 @@ import {
   createLeaveCancelApproveToken,
   type ReturnToWorkPlan,
 } from "@/lib/leave-cancel-logic";
+import {
+  consolidateSameDayLeaveRecords,
+  mergeDistinctLeaveNotes,
+} from "@/lib/leave-lifecycle";
 import type { MagazineIssue } from "@/lib/magazine-types";
 import { renderMagazineEmailHtml } from "@/lib/magazine-template";
 
@@ -107,16 +111,17 @@ export function getUpcoming7DaysApprovedLeaves(
   const today = startOfToday();
   const next7Days = addDays(today, 7);
 
-  return leaveRequests
-    .filter((l) => {
-      try {
-        const d = parseISO(l.date);
-        const isApproved = l.status === "approved" || !l.status;
-        return isApproved && isWithinInterval(d, { start: today, end: next7Days });
-      } catch {
-        return false;
-      }
-    })
+  const approvedInWindow = leaveRequests.filter((l) => {
+    try {
+      const d = parseISO(l.date);
+      const isApproved = l.status === "approved" || !l.status;
+      return isApproved && isWithinInterval(d, { start: today, end: next7Days });
+    } catch {
+      return false;
+    }
+  });
+
+  return consolidateSameDayLeaveRecords(approvedInWindow)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((l) => {
       const person = staffList.find((s) => s.id === l.staffId);
@@ -1432,14 +1437,42 @@ export async function sendDailyLeaveEmail(options?: {
     const effectiveLeaves = getEffectiveLeaveRequests(data);
     const staffMap = new Map(data.staff.map((member) => [member.id, member.name]));
 
-    const tomorrowLeavesList = effectiveLeaves
-      .filter((leave) => leave.date === tomorrowInfo.tomorrowIso)
-      .map((leave) => ({
-        name: staffMap.get(leave.staffId) || "Nhân sự không xác định",
-        shift: formatDailyLeaveShift(leave.shift),
-        reason: formatDailyLeaveReason(leave.reason),
-        note: (leave.note || "").trim(),
-      }));
+    const tomorrowRawLeaves = effectiveLeaves.filter(
+      (leave) => leave.date === tomorrowInfo.tomorrowIso,
+    );
+
+    // [QWEN3] Gom theo từng nhân sự trong cùng ngày (kể cả khác lý do giữa ca sáng và ca chiều -> 1 thẻ duy nhất)
+    const groupedByStaff = new Map<string, LeaveRecord[]>();
+    for (const leave of tomorrowRawLeaves) {
+      const list = groupedByStaff.get(leave.staffId);
+      if (list) list.push(leave);
+      else groupedByStaff.set(leave.staffId, [leave]);
+    }
+
+    const tomorrowLeavesList = Array.from(groupedByStaff.entries()).map(([staffId, items]) => {
+      const hasFullDay =
+        items.some((i) => i.shift === "full-day") ||
+        (items.some((i) => i.shift === "morning") && items.some((i) => i.shift === "afternoon"));
+      const effectiveShift: LeaveShift = hasFullDay ? "full-day" : items[0].shift;
+
+      const distinctReasons = Array.from(new Set(items.map((i) => i.reason)));
+      const reasonBadges =
+        distinctReasons.length <= 1
+          ? [formatDailyLeaveReason(items[0].reason)]
+          : items.map((i) => {
+              const info = formatDailyLeaveReason(i.reason);
+              const prefix =
+                i.shift === "morning" ? "Sáng: " : i.shift === "afternoon" ? "Chiều: " : "";
+              return { ...info, text: `${prefix}${info.text}` };
+            });
+
+      return {
+        name: staffMap.get(staffId) || "Nhân sự không xác định",
+        shift: formatDailyLeaveShift(effectiveShift),
+        reasons: reasonBadges,
+        note: mergeDistinctLeaveNotes(items.map((i) => i.note)),
+      };
+    });
 
     if (tomorrowLeavesList.length === 0) {
       return {
@@ -1468,12 +1501,15 @@ export async function sendDailyLeaveEmail(options?: {
             </tr>
             <tr>
               <td colspan="2" style="padding-top:6px;font-size:13px;color:#475569;">
-                <span style="display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border-radius:4px;background:${item.reason.bg};color:${item.reason.color};">
-                  ${escapeEmailHtml(item.reason.text)}
-                </span>
+                ${item.reasons
+                  .map(
+                    (r) =>
+                      `<span style="display:inline-block;padding:2px 8px;margin-right:4px;font-size:11px;font-weight:600;border-radius:4px;background:${r.bg};color:${r.color};">${escapeEmailHtml(r.text)}</span>`,
+                  )
+                  .join("")}
                 ${
                   item.note
-                    ? `<span style="margin-left:8px;color:#64748b;font-size:12px;font-style:italic;">💬 ${escapeEmailHtml(item.note)}</span>`
+                    ? `<span style="margin-left:4px;color:#64748b;font-size:12px;font-style:italic;">💬 ${escapeEmailHtml(item.note)}</span>`
                     : ""
                 }
               </td>
@@ -1525,7 +1561,7 @@ export async function sendDailyLeaveEmail(options?: {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;border-bottom:1px solid #f1f5f9;">
                 <tr>
                   <td style="padding-bottom:10px;font-size:14px;font-weight:700;color:#0f766e;">
-                    📋 Danh sách nghỉ phép (${tomorrowLeavesList.length} lượt)
+                    📋 Danh sách nghỉ phép (${tomorrowLeavesList.length} người)
                   </td>
                 </tr>
               </table>

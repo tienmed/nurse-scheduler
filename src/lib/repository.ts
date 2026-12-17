@@ -144,7 +144,10 @@ async function persistData(data: AppData, keys: (keyof AppData)[]) {
   return currentWrite;
 }
 
-import { computeEffectiveApprovedLeaves } from "@/lib/leave-lifecycle";
+import {
+  computeEffectiveApprovedLeaves,
+  consolidateSameDayLeaveRecords,
+} from "@/lib/leave-lifecycle";
 
 export { writeAppDataKeysToSheets, invalidateAppDataCache };
 
@@ -520,8 +523,16 @@ export async function upsertLeaveRequest(
 
   data.leaveRequests = data.leaveRequests.filter((item) => item.id !== entry.id);
   data.leaveRequests.push(entry);
+  data.leaveRequests = consolidateSameDayLeaveRecords(data.leaveRequests);
   await persistData(data, ["leaveRequests"]);
-  return entry;
+  return (
+    data.leaveRequests.find(
+      (item) =>
+        item.staffId === entry.staffId &&
+        item.date === entry.date &&
+        (item.id === entry.id || item.shift === "full-day"),
+    ) || entry
+  );
 }
 
 export async function upsertManyLeaveRequests(
@@ -549,6 +560,7 @@ export async function upsertManyLeaveRequests(
     entries.push(entry);
   }
 
+  data.leaveRequests = consolidateSameDayLeaveRecords(data.leaveRequests);
   await persistData(data, ["leaveRequests"]);
   return entries;
 }
