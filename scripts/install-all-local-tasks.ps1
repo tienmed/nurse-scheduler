@@ -50,13 +50,17 @@ foreach ($t in $existing) {
 
 function New-SilentTaskSettings {
   param(
-    [int]$ExecutionTimeLimitMinutes = 30
+    [int]$ExecutionTimeLimitMinutes = 30,
+    [int]$RestartCount = 2,
+    [int]$RestartIntervalMinutes = 5
   )
   $s = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
     -MultipleInstances IgnoreNew `
+    -RestartCount $RestartCount `
+    -RestartInterval (New-TimeSpan -Minutes $RestartIntervalMinutes) `
     -ExecutionTimeLimit (New-TimeSpan -Minutes $ExecutionTimeLimitMinutes)
   $s.Priority = 4
   return $s

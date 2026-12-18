@@ -535,7 +535,7 @@ function computeMonthReports(monthKey, now, sharedCache = null) {
   return reports;
 }
 
-async function saveReportsDirectToGoogleSheets(monthKey, reports) {
+async function saveReportsDirectToGoogleSheets(monthKey, reports, maxAttempts = 3) {
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const rawKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "";
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
@@ -549,90 +549,106 @@ async function saveReportsDirectToGoogleSheets(monthKey, reports) {
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
   const sheets = google.sheets({ version: "v4", auth });
-
   const sheetName = "competency_surveys";
-  const res = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: `${sheetName}!A1:M2000`,
-  });
 
-  const existingValues = res.data.values || [];
-  const header = existingValues[0] || [
-    "id",
-    "weekKey",
-    "staffId",
-    "staffName",
-    "primaryPositionId",
-    "adjacentPositionIds",
-    "accumulatedHoursJson",
-    "focusDomainsJson",
-    "questionsJson",
-    "status",
-    "generatedBy",
-    "createdAt",
-    "updatedAt",
-  ];
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `${sheetName}!A1:M2000`,
+      });
 
-  const rowMap = new Map();
-  for (let i = 1; i < existingValues.length; i++) {
-    const row = existingValues[i];
-    if (row && row[0]) rowMap.set(row[0], row);
-  }
+      const existingValues = res.data.values || [];
+      const header = existingValues[0] || [
+        "id",
+        "weekKey",
+        "staffId",
+        "staffName",
+        "primaryPositionId",
+        "adjacentPositionIds",
+        "accumulatedHoursJson",
+        "focusDomainsJson",
+        "questionsJson",
+        "status",
+        "generatedBy",
+        "createdAt",
+        "updatedAt",
+      ];
 
-  const nowIso = new Date().toISOString();
-  for (const report of reports) {
-    const markerId = `${VTYT_ROOM_MARKER_PREFIX}${monthKey}-${report.roomCode}`;
-    const jsonStr = JSON.stringify([report]);
-    if (jsonStr.length > 48000) {
-      // Cắt bớt details cũ nhất nếu vượt sát ngưỡng 50,000 ký tự của 1 ô Google Sheets
-      const trimmed = {
-        ...report,
-        items: report.items.map((it) => ({
-          ...it,
-          details: it.details.slice(0, 80),
-        })),
-      };
-      rowMap.set(markerId, [
-        markerId,
-        monthKey,
-        VTYT_MONTHLY_STAFF_ID,
-        `VTYT ${report.roomName} (${report.staffShortName})`,
-        report.roomCode,
-        "",
-        "{}",
-        "[]",
-        JSON.stringify([trimmed]),
-        "ready",
-        "vtyt-his-sync",
-        report.syncedAtIso || nowIso,
-        nowIso,
-      ]);
-    } else {
-      rowMap.set(markerId, [
-        markerId,
-        monthKey,
-        VTYT_MONTHLY_STAFF_ID,
-        `VTYT ${report.roomName} (${report.staffShortName})`,
-        report.roomCode,
-        "",
-        "{}",
-        "[]",
-        jsonStr,
-        "ready",
-        "vtyt-his-sync",
-        report.syncedAtIso || nowIso,
-        nowIso,
-      ]);
+      const rowMap = new Map();
+      for (let i = 1; i < existingValues.length; i++) {
+        const row = existingValues[i];
+        if (row && row[0]) rowMap.set(row[0], row);
+      }
+
+      const nowIso = new Date().toISOString();
+      for (const report of reports) {
+        const markerId = `${VTYT_ROOM_MARKER_PREFIX}${monthKey}-${report.roomCode}`;
+        const jsonStr = JSON.stringify([report]);
+        if (jsonStr.length > 48000) {
+          // Cắt bớt details cũ nhất nếu vượt sát ngưỡng 50,000 ký tự của 1 ô Google Sheets
+          const trimmed = {
+            ...report,
+            items: report.items.map((it) => ({
+              ...it,
+              details: it.details.slice(0, 80),
+            })),
+          };
+          rowMap.set(markerId, [
+            markerId,
+            monthKey,
+            VTYT_MONTHLY_STAFF_ID,
+            `VTYT ${report.roomName} (${report.staffShortName})`,
+            report.roomCode,
+            "",
+            "{}",
+            "[]",
+            JSON.stringify([trimmed]),
+            "ready",
+            "vtyt-his-sync",
+            report.syncedAtIso || nowIso,
+            nowIso,
+          ]);
+        } else {
+          rowMap.set(markerId, [
+            markerId,
+            monthKey,
+            VTYT_MONTHLY_STAFF_ID,
+            `VTYT ${report.roomName} (${report.staffShortName})`,
+            report.roomCode,
+            "",
+            "{}",
+            "[]",
+            jsonStr,
+            "ready",
+            "vtyt-his-sync",
+            report.syncedAtIso || nowIso,
+            nowIso,
+          ]);
+        }
+      }
+
+      const nextValues = [header, ...Array.from(rowMap.values())];
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `${sheetName}!A1:M${nextValues.length}`,
+        valueInputOption: "RAW",
+        requestBody: { values: nextValues },
+      });
+      return;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts) {
+        const waitMs = attempt * 3000;
+        console.warn(
+          `[vtyt-his-sync] Lưu Google Sheets tháng ${monthKey} thất bại (lần ${attempt}/${maxAttempts}): ${err?.message || err} — thử lại sau ${waitMs / 1000}s...`,
+        );
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
     }
   }
-
-  const nextValues = [header, ...Array.from(rowMap.values())];
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `${sheetName}!A1:M${nextValues.length}`,
-    valueInputOption: "RAW",
-    requestBody: { values: nextValues },
-  });
+  throw lastError;
 }
 
 async function main() {

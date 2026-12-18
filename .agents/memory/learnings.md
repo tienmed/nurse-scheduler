@@ -14,8 +14,8 @@
 - **Quy tắc bắt buộc:**
   1. **Mọi truy vấn chỉ đọc HIS (`scripts/sync-vtyt-from-his.mjs`) bắt buộc đặt `SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;`** để không khóa bảng và không bị block bởi giao dịch ghi trên HIS.
   2. **Tái sử dụng cache 1 lần** cho `currentStockRows` và `movementRows` (từ mốc tháng sớm nhất), dùng điều kiện ngày SARGable cho `TT_PHAUTHUAT_VTYT` (`NGAYSUDUNG` hoặc `NGAYSUDUNG IS NULL AND NGAYTAO`).
-  3. **Retry tự phục hồi 3 lần (backoff 3s/6s) & Log đủ `exit`/`signal`/`error.code`/`stderr`** với `spawnSync timeout = 150s` (`> CommandTimeout 90s`).
-- **Phạm vi áp dụng:** [VTYT HIS Sync | Legacy OLTP Read-Only | `scripts/sync-vtyt-from-his.mjs`]
+  3. **Retry tự phục hồi 3 lần (backoff 3s/6s) cho cả HIS SQL & Google Sheets, log đủ `exit`/`signal`/`error.code`/`stderr`** với `spawnSync timeout = 150s` (`> CommandTimeout 90s`), kết hợp `RestartCount = 2` / `RestartInterval = 5 phút` trong `scripts/install-all-local-tasks.ps1` và Windows Task Scheduler.
+- **Phạm vi áp dụng:** [VTYT HIS Sync | Legacy OLTP Read-Only | Task Scheduler Resilience | `scripts/sync-vtyt-from-his.mjs`, `scripts/install-all-local-tasks.ps1`]
 
 ---
 
