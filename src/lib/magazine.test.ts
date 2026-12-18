@@ -219,6 +219,22 @@ describe("Phân hệ Tạp chí Chuyên ngành Điều dưỡng Ngoại trú", (
       const withScripts = allArticles.filter((a) => (a.communicationScripts?.length || 0) > 0);
       expect(withScripts.length).toBeGreaterThanOrEqual(2);
 
+      // Các số nâng cấp từ Số 3 → Số 7 phải đạt >= 9 bài/số, >= 3 bài có communicationScripts,
+      // không trùng article.id và 100% URL trích dẫn hợp lệ công khai
+      if (issue.issueNumber >= 3) {
+        expect(allArticles.length).toBeGreaterThanOrEqual(9);
+        expect(withScripts.length).toBeGreaterThanOrEqual(3);
+      }
+
+      const articleIds = allArticles.map((a) => a.id);
+      expect(new Set(articleIds).size).toBe(articleIds.length);
+
+      for (const citation of allArticles.flatMap((a) => a.citations)) {
+        if (citation.url) {
+          expect(isPublicReferenceUrl(citation.url)).toBe(true);
+        }
+      }
+
       // Có trích dẫn ICN 2026 trong Mục 3 EBN
       const ebnCitations = issue.sections[2].articles.flatMap((a) => a.citations);
       expect(ebnCitations.some((c) => c.docNumberOrDoi.includes("ICN Policy Brief"))).toBe(true);

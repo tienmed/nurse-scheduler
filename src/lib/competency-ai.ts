@@ -24,6 +24,10 @@ import type {
 } from "@/lib/types";
 import { buildSkipSummaryForExpertPrompt } from "@/lib/competency-skip-analytics";
 import {
+  buildSixExpertMentorGuidance,
+  type SixExpertMentorGuidance,
+} from "@/lib/competency-mentor-guidance";
+import {
   assertBlindingClean,
   buildEvidenceFirstSystemPrompt,
   callIndependentExpertModel,
@@ -69,6 +73,7 @@ import {
   type StaffPositionMatrix,
 } from "@/lib/competency-framework";
 import {
+  bennerToTargetTier,
   buildCrossPositionBorrowCandidates,
   buildFallbackQuestions,
   buildFallbackStrategicQuestion,
@@ -81,7 +86,9 @@ import {
   clearCviAuditCache,
   getCachedQuestionCviAudit,
   getCviCacheStats,
+  hydrateVerifiedBankFileIntoCache,
   isCacheablePassedCviAudit,
+  pickCrossPotentialVerifiedQuestions,
   pickVerifiedReusableQuestions,
   registerVerifiedQuestionToPool,
   setCachedQuestionCviAudit,
@@ -91,6 +98,7 @@ import {
 export {
   clearCviAuditCache,
   getCviCacheStats,
+  hydrateVerifiedBankFileIntoCache,
   pickVerifiedReusableQuestions,
   registerVerifiedQuestionToPool,
   warmCviCacheFromSurveys,
@@ -136,7 +144,7 @@ async function callLocalTier1AI(
  *   (claude-haiku-5-5 -> gpt-4.1-mini -> gemini-3.1-flash-lite) để cân bằng tốc độ, chi phí siêu thấp và tỉ lệ vượt CVI cao.
  * - Tự động fallback mượt về AI Tầng 1 Local (qwen3) nếu ShopAIKey không khả dụng hoặc hết quota.
  */
-async function callShopAIKeyOrLocalQuestionAuthor(
+export async function callShopAIKeyOrLocalQuestionAuthor(
   systemPrompt: string,
   userPrompt: string,
   timeoutMs = 24000,
@@ -1897,6 +1905,11 @@ export async function generatePersonalizedSurveyQuestions(
 }> {
   const previousScenarios = options?.previousScenarios || [];
   const projectDirection = options?.projectDirection;
+  const staffTargetTier = bennerToTargetTier(
+    profile.currentBennerLevel ?? profile.anchorBennerLevel,
+  );
+  // [QWEN3] Tự động nạp Ngân hàng Câu hỏi Đạt CVI 6/6 bền vững vào pool trước khi rút câu hỏi
+  hydrateVerifiedBankFileIntoCache();
   const magazineDigest = getLatestMagazineDigest();
   const fallbackPool = buildFallbackQuestions(profile, plan, weekKey, previousScenarios);
 
@@ -2032,6 +2045,17 @@ export async function generatePersonalizedSurveyQuestions(
     !isExternalNonInternal && profile.bhytFocus
       ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT theo góc nhìn chuyên môn (QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới các vị trí "${focusScopeLabel}").`
       : "";
+  const staffBennerRef = profile.currentBennerLevel ?? profile.anchorBennerLevel ?? 2.5;
+  const hasMultiOrDeepFocus =
+    adaptabilityList.length > 0 ||
+    sustainabilityList.length > 0 ||
+    strictDynamicPlan.length > 1 ||
+    staffBennerRef >= 3;
+  const ebpMentorBlock = isExternalGeneral
+    ? `\n- TRỤC EBP EDUCATION & EBP MENTOR (TÔNG ẤM ÁP, NHÂN VĂN): Có thể lồng ghép nhẹ nhàng 1 tình huống về học hỏi kiến thức chăm sóc dựa trên bằng chứng theo tốc độ riêng và sự đồng hành không áp lực từ người hướng dẫn đi trước (nguồn sourceRef: Fritz et al., 2026; Miller et al., 2026).`
+    : isExternalSanPhu
+      ? `\n- TRỤC EBP EDUCATION & EBP MENTOR NGOẠI TRÚ SẢN - PHỤ KHOA: Lồng ghép tự nhiên 1 tình huống về cập nhật thực hành Sản - Phụ khoa theo bằng chứng mới hoặc kèm cặp nhẹ nhàng nữ hộ sinh trẻ theo từng nấc kỹ năng (không dính HIS/BHYT nội bộ; nguồn sourceRef: Miller et al., 2026; Julson et al., 2024).`
+      : `\n- TRỤC EBP EDUCATION & EBP MENTOR (LỘ TRÌNH 4 TẦNG — ${hasMultiOrDeepFocus ? "ƯU TIÊN CAO do nhân sự có định hướng đa vị trí/chuyên sâu hoặc bậc năng lực khá–giỏi" : "Lồng ghép tự nhiên 1–2 tình huống"}):\n  + Tầng 1 (EBP Education hằng ngày): Hiểu và áp dụng cập nhật thực hành dựa trên bằng chứng vào thao tác hằng ngày tại "${focusScopeLabel}" thay cho thói quen cũ.\n  + Tầng 2 (Chỉ dẫn người mới vào làm): Kèm cặp điều dưỡng mới nhận việc theo lộ trình phân tầng từng nấc độ khó, tránh gây quá tải nhưng bảo đảm an toàn người bệnh.\n  + Tầng 3 (Chỉ dẫn người mới luân chuyển / đào tạo chéo): Hướng dẫn đồng nghiệp từ bộ phận khác sang làm quen điểm đặc thù của vị trí mới, tôn trọng kinh nghiệm sẵn có.\n  + Tầng 4 (EBP Mentor đa vị trí): Hỗ trợ, giải đáp vướng mắc chuyên môn cho đồng nghiệp liên phòng dựa trên bằng chứng cập nhật, góp ý tinh tế không áp đặt.\n  -> Lưu ý: Diễn đạt hoàn toàn bằng hành động đời thực tại phòng khám (KHÔNG ghi tên mô hình/từ viết tắt lý thuyết trong scenario/prompt/options; ghi dẫn chứng Miller et al. 2026 / Fritz et al. 2026 / Julson et al. 2024 vào sourceRef).`;
   const currentLevelBlock =
     strictDynamicPlan.length > 0
       ? `\n- MỨC NĂNG LỰC HIỆN TẠI CỦA NHÂN SỰ: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel}/5 (Patricia Benner) -> Điều chỉnh độ phức tạp tình huống phù hợp với bậc hiện tại và nhích lên 0.5–1 bậc để kéo năng lực tăng dần qua từng tuần.`
@@ -2064,20 +2088,20 @@ export async function generatePersonalizedSurveyQuestions(
     ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
 - Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${antiRepeatBlock}`
     : isExternalSanPhu
       ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGOẠI TRÚ ĐIỀU DƯỠNG SẢN - PHỤ KHOA / NỮ HỘ SINH bằng tiếng Việt cho nữ hộ sinh có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa:
 - Chuyên môn chính: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${antiRepeatBlock}`
       : strictDynamicPlan.length > 0
         ? `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng theo lộ trình đa vị trí khảo sát:
 - Tập vị trí khảo sát hiện tại: ${strictSelectedNames} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${antiRepeatBlock}`
         : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí trực gần đây: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}${recentPositionsBlock}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${antiRepeatBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -2140,16 +2164,38 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
     ...plan.weakDomains,
     ...COMPETENCY_DOMAIN_CODES.filter((d) => !plan.weakDomains.includes(d)),
   ].filter((d) => (plan.countsByDomain[d] || 0) > 0);
-  const reusedBaseQuestions = pickVerifiedReusableQuestions({
+  const configuredCrossGroups = [
+    ...(profile.adaptabilityTargets || []).map((t) => t.group),
+    ...(profile.crossTrainingTargetGroup ? [profile.crossTrainingTargetGroup] : []),
+  ];
+  const reusedCrossQuestions =
+    !profile.selectedPositionsStrict && !isExternalNonInternal
+      ? pickCrossPotentialVerifiedQuestions({
+          primaryGroup: profile.primaryGroup,
+          configuredTargetGroups: configuredCrossGroups,
+          staffTargetTier,
+          neededDomains: orderedNeededDomains,
+          excludeScenarios: previousScenarios,
+          limit: Math.min(2, Math.max(0, plan.totalQuestions - 1)),
+          staffId: profile.staffId,
+          weekKey,
+        })
+      : [];
+  const reusedPrimaryBase = pickVerifiedReusableQuestions({
     primaryGroup: profile.primaryGroup,
     neededDomains: orderedNeededDomains,
-    excludeScenarios: previousScenarios,
-    limit: plan.totalQuestions,
+    excludeScenarios: [
+      ...previousScenarios,
+      ...reusedCrossQuestions.map((q) => q.scenario),
+    ],
+    limit: Math.max(0, plan.totalQuestions - reusedCrossQuestions.length),
     staffId: profile.staffId,
     weekKey,
     isStrategic: false,
     primaryPositionName: profile.primaryPositionName,
+    targetTier: staffTargetTier,
   });
+  const reusedBaseQuestions = [...reusedPrimaryBase, ...reusedCrossQuestions];
   const expectedStrategicKind = getWeeklyStrategicQuestionKind(weekKey);
   const reusedStrategic =
     pickVerifiedReusableQuestions({
@@ -2160,6 +2206,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
       weekKey,
       isStrategic: true,
       primaryPositionName: profile.primaryPositionName,
+      targetTier: staffTargetTier,
     }).find((q) => q.questionKind === expectedStrategicKind) || null;
   let reusedFromPoolCount =
     reusedBaseQuestions.length + (reusedStrategic ? 1 : 0);
@@ -2430,6 +2477,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
       weekKey,
       isStrategic: false,
       primaryPositionName: profile.primaryPositionName,
+      targetTier: staffTargetTier,
     }).filter((q) => {
       const fp = normalizeScenarioFingerprint(q.scenario);
       if (!fp || triedScenarios.has(fp)) return false;
@@ -2964,6 +3012,10 @@ export async function auditAndReplenishExistingSurvey(
         ...discardedScenarios,
       ];
       // [QWEN3] Tầng ưu tiên #0: rút câu chiến lược đạt CVI 6/6 từ Kho tái sử dụng (0 gọi LLM)
+      const auditTargetTier = bennerToTargetTier(
+        profile.currentBennerLevel ?? profile.anchorBennerLevel,
+      );
+      hydrateVerifiedBankFileIntoCache();
       const reusedStrategicFromPool =
         pickVerifiedReusableQuestions({
           primaryGroup: profile.primaryGroup,
@@ -2973,6 +3025,7 @@ export async function auditAndReplenishExistingSurvey(
           weekKey,
           isStrategic: true,
           primaryPositionName: profile.primaryPositionName,
+          targetTier: auditTargetTier,
         }).find((q) => {
           if (q.questionKind !== strategicKind) return false;
           const fp = normalizeScenarioFingerprint(q.scenario);
@@ -3101,6 +3154,9 @@ export async function auditAndReplenishExistingSurvey(
         weekKey,
         isStrategic: false,
         primaryPositionName: profile.primaryPositionName,
+        targetTier: bennerToTargetTier(
+          profile.currentBennerLevel ?? profile.anchorBennerLevel,
+        ),
       }).filter((q) => {
         const fp = normalizeScenarioFingerprint(q.scenario);
         if (!fp || triedReplenishFps.has(fp)) return false;
@@ -4147,6 +4203,7 @@ export interface PersonalReportSummary {
   aiNarrativeNurse: string;
   highlights: string[];
   completionBenefitNote: string | null;
+  sixExpertMentors?: SixExpertMentorGuidance;
   completedAt: string;
 }
 
@@ -4157,6 +4214,8 @@ export interface PersonalReportSummary {
 export function buildPersonalReportInsights(params: {
   staffName: string;
   primaryPositionName: string;
+  primaryGroup?: string;
+  isExternal?: boolean;
   currentRadar: CompetencyRadarScores;
   prevRadar: CompetencyRadarScores | null;
   referenceWeeksCount?: number;
@@ -4165,14 +4224,22 @@ export function buildPersonalReportInsights(params: {
   answeredCount: number;
   totalQuestions: number;
   isDraft?: boolean;
+  projectDirection?: {
+    endGoal?: string;
+    phaseFocus?: string;
+  } | null;
+  panelEvaluation?: IndividualExpertPanelReport | null;
 }): {
   highlights: string[];
   completionBenefitNote: string | null;
   instantNarrativeNurse: string;
+  sixExpertMentors: SixExpertMentorGuidance;
 } {
   const {
     staffName,
     primaryPositionName,
+    primaryGroup,
+    isExternal = false,
     currentRadar,
     prevRadar,
     referenceWeeksCount = 0,
@@ -4181,6 +4248,8 @@ export function buildPersonalReportInsights(params: {
     answeredCount,
     totalQuestions,
     isDraft = false,
+    projectDirection = null,
+    panelEvaluation = null,
   } = params;
 
   const safeTotal = Math.max(totalQuestions, answeredCount, 1);
@@ -4266,10 +4335,28 @@ export function buildPersonalReportInsights(params: {
       ? `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát cuối tuần tại vị trí ${primaryPositionName}! So với ${comparisonLabel}, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn trên cả 6 miền năng lực.`
       : `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh đầy đủ cả 6 miền năng lực của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}.`;
 
+  const sixExpertMentors = buildSixExpertMentorGuidance({
+    staffName,
+    primaryPositionName,
+    primaryGroup,
+    isExternal,
+    currentRadar,
+    prevRadar,
+    referenceWeeksCount,
+    coveredDomains,
+    missingDomains,
+    answeredCount,
+    totalQuestions: safeTotal,
+    isDraft,
+    projectDirection,
+    panelEvaluation,
+  });
+
   return {
     highlights,
     completionBenefitNote,
     instantNarrativeNurse,
+    sixExpertMentors,
   };
 }
 

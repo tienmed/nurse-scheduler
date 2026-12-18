@@ -14,6 +14,16 @@ export interface AcronymEntry {
 export const FOREIGN_ACRONYM_GLOSSARY: AcronymEntry[] = [
   // Chú ý: đặt các cụm dài hơn trước cụm ngắn hơn (VD: I-CVI trước CVI, Teach-Back trước các từ ngắn)
   {
+    term: "EBP Education",
+    fullEn: "Evidence-Based Practice Education",
+    meaningVi: "Đào tạo và ứng dụng thực hành dựa trên bằng chứng khoa học vào chăm sóc điều dưỡng hằng ngày",
+  },
+  {
+    term: "EBP Mentor",
+    fullEn: "Evidence-Based Practice Mentor",
+    meaningVi: "Điều dưỡng cố vấn hỗ trợ đồng nghiệp đa vị trí tra cứu và áp dụng thực hành dựa trên bằng chứng",
+  },
+  {
     term: "TeamSTEPPS",
     fullEn: "Team Strategies and Tools to Enhance Performance and Patient Safety",
     meaningVi: "Bộ chiến lược và công cụ làm việc nhóm y khoa nâng cao hiệu quả phối hợp và an toàn người bệnh",
@@ -99,9 +109,19 @@ export const FOREIGN_ACRONYM_GLOSSARY: AcronymEntry[] = [
     meaningVi: "Phương pháp đánh giá năng lực qua tình huống thực tế nghề nghiệp (không phải thi học thuộc)",
   },
   {
+    term: "TSAM",
+    fullEn: "Tiered Skills Acquisition Model",
+    meaningVi: "Mô hình định hướng và đào tạo kỹ năng phân tầng theo từng nấc độ khó cho nhân sự mới hoặc luân chuyển vị trí",
+  },
+  {
     term: "EBN",
     fullEn: "Evidence-Based Nursing",
     meaningVi: "Thực hành điều dưỡng dựa trên bằng chứng khoa học cập nhật kết hợp kinh nghiệm lâm sàng",
+  },
+  {
+    term: "EBP",
+    fullEn: "Evidence-Based Practice",
+    meaningVi: "Thực hành dựa trên bằng chứng — kết hợp nghiên cứu khoa học cập nhật, kinh nghiệm chuyên môn và mong muốn người bệnh",
   },
   {
     term: "ICN",

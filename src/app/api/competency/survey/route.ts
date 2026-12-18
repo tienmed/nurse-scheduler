@@ -378,9 +378,15 @@ export async function GET(request: Request) {
             isCompleted: !isDraft,
           },
         });
+        const evalPanelForWeek = snapshot.getIndividualExpertEvaluation(
+          survey.weekKey,
+          currentParticipant.id,
+        );
         const insights = buildPersonalReportInsights({
           staffName: currentParticipant.name,
           primaryPositionName: profile.primaryPositionName,
+          primaryGroup: profile.primaryGroup,
+          isExternal: currentParticipant.isExternal,
           currentRadar: coverage.radar,
           prevRadar: medianRef.medianRadar,
           referenceWeeksCount: medianRef.referenceWeeksCount,
@@ -389,6 +395,8 @@ export async function GET(request: Request) {
           answeredCount: coverage.answeredTotalCount,
           totalQuestions,
           isDraft,
+          projectDirection,
+          panelEvaluation: evalPanelForWeek,
         });
         personalReport = {
           weekKey: survey.weekKey,
@@ -406,6 +414,7 @@ export async function GET(request: Request) {
             : insights.instantNarrativeNurse,
           highlights: insights.highlights,
           completionBenefitNote: insights.completionBenefitNote,
+          sixExpertMentors: insights.sixExpertMentors,
           completedAt:
             thisWeekSummary?.completedAt ||
             draftResponses[draftResponses.length - 1]?.answeredAt ||
@@ -436,9 +445,15 @@ export async function GET(request: Request) {
           responses: store.responses,
           upToWeekKey: latestSummary.weekKey,
         });
+        const evalPanelForLatest = snapshot.getIndividualExpertEvaluation(
+          latestSummary.weekKey,
+          currentParticipant.id,
+        );
         const insights = buildPersonalReportInsights({
           staffName: currentParticipant.name,
           primaryPositionName: profile.primaryPositionName,
+          primaryGroup: profile.primaryGroup,
+          isExternal: currentParticipant.isExternal,
           currentRadar: latestSummary.radar,
           prevRadar: medianRef.medianRadar,
           referenceWeeksCount: medianRef.referenceWeeksCount,
@@ -447,6 +462,8 @@ export async function GET(request: Request) {
           answeredCount,
           totalQuestions,
           isDraft: false,
+          projectDirection,
+          panelEvaluation: evalPanelForLatest,
         });
         personalReport = {
           weekKey: latestSummary.weekKey,
@@ -462,6 +479,7 @@ export async function GET(request: Request) {
           aiNarrativeNurse: latestSummary.aiNarrativeNurse,
           highlights: insights.highlights,
           completionBenefitNote: insights.completionBenefitNote,
+          sixExpertMentors: insights.sixExpertMentors,
           completedAt: latestSummary.completedAt,
         };
       } else {
@@ -482,9 +500,15 @@ export async function GET(request: Request) {
           const coverage = computeRadarCoverageFromResponses(weekResponses, null);
           const isPartial =
             coverage.answeredTotalCount < totalQuestions || coverage.missingDomains.length > 0;
+          const evalPanelForDraft = snapshot.getIndividualExpertEvaluation(
+            latestDraftWeekKey,
+            currentParticipant.id,
+          );
           const insights = buildPersonalReportInsights({
             staffName: currentParticipant.name,
             primaryPositionName: profile.primaryPositionName,
+            primaryGroup: profile.primaryGroup,
+            isExternal: currentParticipant.isExternal,
             currentRadar: coverage.radar,
             prevRadar: null,
             coveredDomains: coverage.coveredDomains,
@@ -492,6 +516,8 @@ export async function GET(request: Request) {
             answeredCount: coverage.answeredTotalCount,
             totalQuestions,
             isDraft: true,
+            projectDirection,
+            panelEvaluation: evalPanelForDraft,
           });
           personalReport = {
             weekKey: latestDraftWeekKey,
@@ -506,6 +532,7 @@ export async function GET(request: Request) {
             aiNarrativeNurse: insights.instantNarrativeNurse,
             highlights: insights.highlights,
             completionBenefitNote: insights.completionBenefitNote,
+            sixExpertMentors: insights.sixExpertMentors,
             completedAt:
               weekResponses[weekResponses.length - 1]?.answeredAt ||
               weekSurvey?.updatedAt ||
@@ -1180,6 +1207,8 @@ export async function POST(request: Request) {
       const personalInsights = buildPersonalReportInsights({
         staffName: currentParticipant.name,
         primaryPositionName: profile.primaryPositionName,
+        primaryGroup: profile.primaryGroup,
+        isExternal: currentParticipant.isExternal,
         currentRadar,
         prevRadar: medianRef.medianRadar,
         referenceWeeksCount: medianRef.referenceWeeksCount,
@@ -1188,6 +1217,8 @@ export async function POST(request: Request) {
         answeredCount: coverage.answeredTotalCount,
         totalQuestions: survey.questions.length,
         isDraft: false,
+        projectDirection: snapshot.projectDirection,
+        panelEvaluation: panelReport || existingEvalReport || null,
       });
 
       const summary: CompetencySummary = {
@@ -1217,6 +1248,7 @@ export async function POST(request: Request) {
         aiNarrativeNurse: summary.aiNarrativeNurse,
         highlights: personalInsights.highlights,
         completionBenefitNote: personalInsights.completionBenefitNote,
+        sixExpertMentors: personalInsights.sixExpertMentors,
         completedAt: summary.completedAt,
       };
 

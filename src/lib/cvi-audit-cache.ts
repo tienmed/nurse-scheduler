@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import {
   classifyPositionGroup,
   isStrategicQuestion,
@@ -7,16 +9,24 @@ import {
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
+  CompetencyTier,
   QuestionCviAudit,
 } from "@/lib/types";
 
 const MAX_CVI_CACHE_SIZE = 2000;
 const MAX_VERIFIED_POOL_SIZE = 3000;
 
+export const DEFAULT_VERIFIED_BANK_PATH = path.join(
+  process.cwd(),
+  "data",
+  "cvi-verified-question-bank.json",
+);
+
 interface VerifiedPoolEntry {
   primaryGroup: string;
   normalizedScenario: string;
   isStrategic: boolean;
+  targetTier: CompetencyTier;
   question: CompetencyQuestion;
   iCvi: number;
   auditedAt: string;
@@ -84,6 +94,86 @@ export function isCacheablePassedCviAudit(
   return evidencedExperts >= 5;
 }
 
+/**
+ * [QWEN3] Chuẩn hóa hoặc suy luận tầng năng lực (1..4) cho câu hỏi khảo sát:
+ * - Tier 1 (Nền tảng, Benner 1-2): Quy trình cơ bản, nhận diện dấu hiệu an toàn thiết yếu, EBP cơ bản hằng ngày.
+ * - Tier 2 (Vững tay nghề, Benner 2.5-3.5): Tình huống phát sinh thường gặp, phối hợp liên phòng, chỉ dẫn người mới vào làm.
+ * - Tier 3 (Thành thạo, Benner 3.5-4.5): Đa biến cố giờ cao điểm, ưu tiên an toàn/cấp cứu, kèm cặp luân chuyển/đào tạo chéo.
+ * - Tier 4 (Chuyên gia & Cố vấn, Benner >= 4.5): Quản trị chất lượng PDCA, sự cố hệ thống, vai trò EBP Mentor hỗ trợ đa vị trí.
+ */
+export function inferQuestionCompetencyTier(
+  question: Pick<
+    CompetencyQuestion,
+    "targetTier" | "scenario" | "prompt" | "sourceRef" | "domainCode"
+  >,
+): CompetencyTier {
+  const explicit = Number(question?.targetTier);
+  if (explicit === 1 || explicit === 2 || explicit === 3 || explicit === 4) {
+    return explicit;
+  }
+  const text = `${question?.scenario || ""} ${question?.prompt || ""} ${question?.sourceRef || ""}`
+    .toLowerCase();
+
+  if (
+    /ebp mentor|cố vấn|pdca|chuẩn hóa quy trình|cải tiến hệ thống|toàn phòng khám|xuất toán|giám sát chuyên môn|tự đánh giá|báo cáo ban giám đốc|23 tiêu chí|25 tiêu chuẩn|tham mưu|đa vị trí/.test(
+      text,
+    )
+  ) {
+    return 4;
+  }
+  if (
+    /luân chuyển|đào tạo chéo|kiêm nhiệm|đa biến cố|phản vệ|cấp cứu|sự cố y khoa|quá tải|ưu tiên an toàn|khẩn cấp|chuyển nhịp|hỗ trợ liên phòng|báo động/.test(
+      text,
+    )
+  ) {
+    return 3;
+  }
+  if (
+    /cơ bản|quy trình chuẩn|bước chuẩn bị|nhận diện dấu hiệu|thói quen|vệ sinh tay|đo huyết áp|sàng lọc đầu vào|tập sự|nền tảng|mới vào nghề/.test(
+      text,
+    )
+  ) {
+    return 1;
+  }
+  return 2;
+}
+
+function computeTierPriorityRank(
+  entryTier: CompetencyTier,
+  targetTier?: CompetencyTier,
+): number {
+  if (!targetTier) return 0;
+  if (entryTier === targetTier) return 0;
+  if (targetTier < 4 && entryTier === targetTier + 1) return 1;
+  if (entryTier === targetTier - 1) return 2;
+  return 2 + Math.abs(entryTier - targetTier);
+}
+
+const POTENTIAL_CROSS_POSITION_GROUPS: Record<string, string[]> = {
+  phong_kham: ["thu_thuat", "sieu_am", "ksk"],
+  thu_thuat: ["phong_kham", "cap_cuu", "sieu_am"],
+  sinh_hieu: ["ecg", "cap_cuu", "ksk"],
+  ecg: ["sinh_hieu", "cap_cuu", "sieu_am"],
+  cap_cuu: ["sinh_hieu", "ecg", "thu_thuat"],
+  sieu_am: ["phong_kham", "ecg", "ksk"],
+  ksk: ["sinh_hieu", "phong_kham", "tiep_nhan"],
+  tiep_nhan: ["ksk", "khnv"],
+  khnv: ["ksk", "tiep_nhan"],
+  noi_soi_tmh: ["thu_thuat", "phong_kham"],
+  san_phu: [],
+  dieu_duong_tong_quat: [],
+};
+
+/**
+ * [QWEN3] Trả về danh sách 1-3 nhóm vị trí tiềm năng mở rộng phạm vi chuyên môn phù hợp nhất,
+ * tuân thủ tuyệt đối ranh giới nghiệp vụ ngoại trú (tiep_nhan/khnv không sang lâm sàng/thủ thuật;
+ * san_phu/dieu_duong_tong_quat ngoài PK giữ riêng).
+ */
+export function getPotentialCrossPositionGroups(primaryGroup: string): string[] {
+  const key = String(primaryGroup || "").trim().toLowerCase();
+  return [...(POTENTIAL_CROSS_POSITION_GROUPS[key] || [])];
+}
+
 function cloneCviAudit(audit: QuestionCviAudit): QuestionCviAudit {
   return {
     ...audit,
@@ -140,11 +230,16 @@ export function registerVerifiedQuestionToPool(
     }
   }
 
+  const tier = inferQuestionCompetencyTier(question);
+  const cloned = cloneCompetencyQuestion(question);
+  cloned.targetTier = tier;
+
   verifiedQuestionPool.set(poolKey, {
     primaryGroup: groupKey,
     normalizedScenario,
     isStrategic: isStrategicQuestion(question),
-    question: cloneCompetencyQuestion(question),
+    targetTier: tier,
+    question: cloned,
     iCvi,
     auditedAt,
   });
@@ -167,6 +262,7 @@ export function pickVerifiedReusableQuestions(params: {
   weekKey: string;
   isStrategic?: boolean;
   primaryPositionName?: string;
+  targetTier?: CompetencyTier;
 }): CompetencyQuestion[] {
   const limit = Math.max(0, Math.floor(params.limit || 0));
   if (limit === 0 || verifiedQuestionPool.size === 0) return [];
@@ -204,6 +300,9 @@ export function pickVerifiedReusableQuestions(params: {
     const aPrimary = a.primaryGroup === primaryGroupKey ? 1 : 0;
     const bPrimary = b.primaryGroup === primaryGroupKey ? 1 : 0;
     if (aPrimary !== bPrimary) return bPrimary - aPrimary;
+    const aTierRank = computeTierPriorityRank(a.targetTier, params.targetTier);
+    const bTierRank = computeTierPriorityRank(b.targetTier, params.targetTier);
+    if (aTierRank !== bTierRank) return aTierRank - bTierRank;
     if (a.iCvi !== b.iCvi) return b.iCvi - a.iCvi;
     if (a.auditedAt !== b.auditedAt) {
       return b.auditedAt.localeCompare(a.auditedAt);
@@ -263,11 +362,64 @@ export function pickVerifiedReusableQuestions(params: {
       id: `reused-${params.weekKey}-${params.staffId}-${idx}`,
       index: idx,
       positionName: cloned.positionName || params.primaryPositionName || "",
+      targetTier: entry.targetTier,
       options: shuffleOptionsDeterministic(cloned.options, seed),
       redTeamFlag: undefined,
       cviAudit: cloned.cviAudit ? cloneCviAudit(cloned.cviAudit) : undefined,
     };
   });
+}
+
+/**
+ * [QWEN3] Rút câu hỏi đạt chuẩn CVI 6/6 từ Kho tái sử dụng để khảo sát chéo các vị trí có tiềm năng
+ * mở rộng phạm vi hoạt động chuyên môn sau này:
+ * - Ưu tiên `configuredTargetGroups` (từ adaptabilityTargets / crossTrainingTargetGroup); nếu trống
+ *   tự động lấy theo `getPotentialCrossPositionGroups(primaryGroup)`.
+ * - Tự động hạ tầng khởi điểm sang vị trí mới về `crossTier = Math.min(2, staffTargetTier)` (Tầng 1-2)
+ *   để thăm dò tiềm năng an toàn, không gây choáng ngợp.
+ */
+export function pickCrossPotentialVerifiedQuestions(params: {
+  primaryGroup: string;
+  configuredTargetGroups?: string[];
+  staffTargetTier: CompetencyTier;
+  neededDomains?: CompetencyDomainCode[];
+  excludeScenarios?: string[];
+  limit: number;
+  staffId: string;
+  weekKey: string;
+}): CompetencyQuestion[] {
+  const primaryKey = String(params.primaryGroup || "").trim().toLowerCase();
+  const configured = (params.configuredTargetGroups || [])
+    .map((g) => String(g || "").trim().toLowerCase())
+    .filter((g) => Boolean(g) && g !== primaryKey);
+
+  const targetGroups =
+    configured.length > 0
+      ? Array.from(new Set(configured))
+      : getPotentialCrossPositionGroups(primaryKey);
+
+  if (targetGroups.length === 0 || params.limit <= 0) return [];
+
+  const crossTier = Math.max(
+    1,
+    Math.min(2, Math.floor(params.staffTargetTier || 2)),
+  ) as 1 | 2;
+
+  return pickVerifiedReusableQuestions({
+    primaryGroup: targetGroups[0],
+    allowedGroups: targetGroups,
+    neededDomains: params.neededDomains,
+    excludeScenarios: params.excludeScenarios,
+    limit: params.limit,
+    staffId: params.staffId,
+    weekKey: params.weekKey,
+    isStrategic: false,
+    targetTier: crossTier,
+  }).map((q, idx) => ({
+    ...q,
+    id: `reused-cross-${params.weekKey}-${params.staffId}-${idx}`,
+    positionScope: "adjacent",
+  }));
 }
 
 export function getCachedQuestionCviAudit(
@@ -347,7 +499,49 @@ function resolveSurveyPrimaryGroup(survey: {
 }
 
 /**
- * [QWEN3] Nạp sẵn các câu hỏi đạt chuẩn CVI từ các bộ khảo sát đã lưu trên Google Sheets vào cache bộ nhớ.
+ * [QWEN3] Nạp toàn bộ câu hỏi đã đạt chuẩn CVI 6/6 chuyên gia từ file ngân hàng bền vững
+ * (`data/cvi-verified-question-bank.json`) vào `verifiedQuestionPool` và `cviAuditCache`.
+ */
+export function hydrateVerifiedBankFileIntoCache(
+  bankFilePath: string = DEFAULT_VERIFIED_BANK_PATH,
+): number {
+  try {
+    if (!fs.existsSync(bankFilePath)) return 0;
+    const raw = fs.readFileSync(bankFilePath, "utf8");
+    const parsed = JSON.parse(raw) as {
+      entries?: Array<{
+        primaryGroup?: string;
+        targetTier?: CompetencyTier;
+        question?: CompetencyQuestion;
+      }>;
+    };
+    const entries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+    let hydrated = 0;
+    for (const entry of entries) {
+      const group = String(entry?.primaryGroup || "").trim().toLowerCase();
+      const question = entry?.question;
+      if (!group || !question || !isCacheablePassedCviAudit(question.cviAudit)) {
+        continue;
+      }
+      const enriched: CompetencyQuestion = {
+        ...question,
+        targetTier:
+          entry.targetTier ?? inferQuestionCompetencyTier(question),
+      };
+      const key = buildQuestionCviCacheKey(group, enriched);
+      setCachedQuestionCviAudit(key, enriched.cviAudit!);
+      if (registerVerifiedQuestionToPool(group, enriched)) {
+        hydrated += 1;
+      }
+    }
+    return hydrated;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * [QWEN3] Nạp sẵn các câu hỏi đạt chuẩn CVI từ Ngân hàng bền vững và các bộ khảo sát đã lưu trên Google Sheets vào cache bộ nhớ.
  */
 export function warmCviCacheFromSurveys(
   surveys: Array<{
@@ -357,7 +551,7 @@ export function warmCviCacheFromSurveys(
     questions?: CompetencyQuestion[];
   }>,
 ): number {
-  let warmedCount = 0;
+  let warmedCount = hydrateVerifiedBankFileIntoCache();
   for (const survey of surveys || []) {
     const primaryGroup = resolveSurveyPrimaryGroup(survey);
     for (const question of survey.questions || []) {

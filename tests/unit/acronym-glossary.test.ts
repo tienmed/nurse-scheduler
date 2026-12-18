@@ -34,6 +34,15 @@ describe("Từ điển Tooltip từ viết tắt nước ngoài (Khảo sát Nă
     expect(tokens.map((t) => t.value).join("")).toBe(sample);
   });
 
+  it("tokenizeTextWithAcronyms tách đúng cụm dài EBP Education, EBP Mentor trước EBP và nhận diện TSAM", () => {
+    const sample = "Chương trình EBP Education kết hợp EBP Mentor, mô hình TSAM và chuẩn EBP tại phòng khám.";
+    const tokens = tokenizeTextWithAcronyms(sample);
+    const acronyms = tokens.filter((t) => t.type === "acronym").map((t) => t.value);
+
+    expect(acronyms).toEqual(["EBP Education", "EBP Mentor", "TSAM", "EBP"]);
+    expect(tokens.map((t) => t.value).join("")).toBe(sample);
+  });
+
   it("annotateAcronymsHtml bọc đúng thẻ <abbr title=...> mà không làm hỏng HTML entities", () => {
     const escaped = "Hệ thống HIS &amp; EMR chuẩn IPSG (&quot;Teach-Back&quot;)";
     const annotated = annotateAcronymsHtml(escaped);

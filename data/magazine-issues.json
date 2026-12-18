@@ -8,7 +8,7 @@
     "theme": "Bảo mật dữ liệu HIS/EMR, Chăm sóc bệnh mạn tính ngoại trú & Công nghệ/AI hỗ trợ trong lộ trình Benner (ICN — Phần 6 Tổng kết)",
     "publishDate": "2027-03-01",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
-    "summary": "Số 7 khép lại trọn vẹn chuỗi 6 kỳ lồng ghép 2 tài liệu ICN Policy Brief 2026: cập nhật an toàn bảo mật dữ liệu HIS/EMR; nâng cao hiệu quả tư vấn người bệnh mạn tính ngoại trú; nhấn mạnh thông điệp ICN (07/2026) rằng công nghệ số & AI là công cụ giảm tải hành chính nhưng không thay thế người hướng dẫn lâm sàng; kèm kịch bản xử lý sự cố HIS và lộ trình học tập suốt đời theo Patricia Benner.",
+    "summary": "Số 7 khép lại trọn vẹn chuỗi 6 kỳ lồng ghép 2 tài liệu ICN Policy Brief 2026: cập nhật an toàn bảo mật dữ liệu HIS/EMR cùng chuẩn 43 năng lực tin học điều dưỡng; nâng cao quản lý bệnh mạn tính và bằng chứng phòng khám do điều dưỡng dẫn dắt giảm lượt đi cấp cứu; phân tích vai trò quản lý điều dưỡng theo WHO 2021–2030, kịch bản xử lý sự cố HIS & nhầm lẫn hồ sơ theo văn hóa không đổ lỗi, và lộ trình học tập suốt đời theo Patricia Benner.",
     "status": "draft",
     "sections": [
       {
@@ -90,6 +90,34 @@
                 "issueDate": "2023"
               }
             ]
+          },
+          {
+            "id": "art-clinical-07-2",
+            "title": "Chuẩn 43 Năng Lực Tin Học Điều Dưỡng (HIS/EMR) & Bảo Mật Dữ Liệu Tại Phòng Khám Ngoại Trú",
+            "subtitle": "Từ khảo sát quốc gia của Hering et al. (2026) đến bộ kỹ năng số thực tế theo từng vị trí công tác",
+            "authorOrCurator": "Tổ Công nghệ Thông tin & Ban Chuyên môn Điều dưỡng",
+            "badge": "Thực hành chuẩn",
+            "summary": "Khảo sát cắt ngang của Hering et al. (2026) đánh giá 43 lĩnh vực năng lực tin học điều dưỡng trên 5 vai trò chăm sóc ngoại trú cho thấy: chuyển đổi số đòi hỏi đào tạo sát theo từng vị trí, trong đó năng lực bảo vệ dữ liệu và quyền riêng tư của người bệnh luôn được xếp mức quan trọng hàng đầu ở mọi vai trò.",
+            "content": [
+              "Trong phòng khám ngoại trú hiện đại, năng lực tin học điều dưỡng không chỉ là biết nhập liệu trên HIS/EMR mà là khả năng khai thác thông tin nhanh, chính xác và an toàn cho quyết định chăm sóc. Nghiên cứu của Hering et al. (2026) trên Studies in Health Technology and Informatics nhấn mạnh rằng mỗi vị trí có nhóm năng lực số trọng tâm khác nhau: khu Tiếp nhận cần độ chính xác định danh và quản lý lịch hẹn; khu Đo sinh hiệu – Đo ECG cần ghi chép thời gian thực chuẩn xác; phòng khám chuyên khoa cần đối chiếu lịch sử toa thuốc, dị ứng và kết quả cận lâm sàng liên thông.",
+              "Điểm đồng thuận cao nhất trên cả 5 nhóm vai trò điều dưỡng trong nghiên cứu của Hering et al. (2026) chính là năng lực bảo vệ dữ liệu và quyền riêng tư (data protection and privacy). Điều này trùng khớp hoàn toàn với yêu cầu pháp lý tại Việt Nam (Nghị định 13/2023/NĐ-CP và Thông tư 46/2026/TT-BYT): dữ liệu sức khỏe là dữ liệu cá nhân nhạy cảm cần được bảo vệ từ thao tác nhỏ nhất như xoay góc màn hình tránh người chờ nhìn thấy, đăng xuất khi đổi ca và kiểm tra đúng tên trước khi in phiếu.",
+              "Để nâng chuẩn năng lực số mà không tạo áp lực công nghệ, mỗi phòng khám nên xây dựng bảng kiểm 5 thao tác HIS cốt lõi cho từng vị trí (kèm hướng dẫn hình ảnh ngắn 1 trang), đồng thời ghép cặp nhân sự thành thạo tin học hỗ trợ đồng nghiệp khi cập nhật phiên bản phần mềm mới."
+            ],
+            "keyTakeaways": [
+              "Bảo vệ dữ liệu và quyền riêng tư người bệnh là năng lực tin học đứng đầu ở mọi vai trò điều dưỡng ngoại trú.",
+              "Chuẩn hóa thao tác HIS/EMR theo đúng đặc thù từng vị trí giúp giảm thời gian gõ máy và hạn chế nhầm lẫn định danh.",
+              "Luôn kiểm tra 2 định danh trên màn hình HIS trước khi ghi nhận sinh hiệu, trả kết quả cận lâm sàng hoặc in phiếu hẹn."
+            ],
+            "citations": [
+              {
+                "title": "Identification of Nursing Informatics Competencies for Ambulatory Care Nurses in Germany: A Cross-Sectional Survey",
+                "source": "Studies in health technology and informatics (Hering et al.)",
+                "docNumberOrDoi": "DOI: 10.3233/shti261016",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.3233/shti261016",
+                "summaryNote": "Khảo sát 43 năng lực tin học điều dưỡng trên 5 vai trò ngoại trú, khẳng định bảo vệ dữ liệu và quyền riêng tư là ưu tiên số 1."
+              }
+            ]
           }
         ]
       },
@@ -130,6 +158,42 @@
                 "docNumberOrDoi": "DOI: 10.1186/s12912-021-00579-2",
                 "issueDate": "2021",
                 "url": "https://doi.org/10.1186/s12912-021-00579-2"
+              }
+            ]
+          },
+          {
+            "id": "art-evidence-07-2",
+            "title": "Phòng Khám Do Điều Dưỡng Dẫn Dắt Giảm Lượt Đi Cấp Cứu & Vai Trò Quản Lý Điều Dưỡng Trong WHO 2021–2030",
+            "subtitle": "Bằng chứng đoàn hệ 2.698 lượt hẹn của Lee et al. (2026) & góc nhìn toàn cầu về an toàn người bệnh của Anders (2025)",
+            "authorOrCurator": "Nhóm Nghiên cứu & Phát triển Năng lực Điều dưỡng",
+            "badge": "Nghiên cứu Ngoại trú",
+            "summary": "Nghiên cứu đoàn hệ của Lee et al. (2026) chứng minh phòng khám ngoại trú do điều dưỡng dẫn dắt giúp giảm rõ rệt tỷ lệ người bệnh phải vào khoa cấp cứu trong 3 tháng, trong khi tổng quan toàn cầu của Anders (2025) khẳng định quản lý điều dưỡng và văn hóa an toàn là trụ cột thực thi Kế hoạch WHO 2021–2030.",
+            "content": [
+              "Lee et al. (2026) công bố trên Western Journal of Emergency Medicine nghiên cứu hồi cứu trên 2.698 lượt hẹn trong 3 năm đầu vận hành phòng khám chăm sóc ngoại trú trung gian do điều dưỡng dẫn dắt (AICC). Sau khi hiệu chỉnh các yếu tố nhân khẩu học, kinh tế – xã hội và lâm sàng, nhóm người bệnh tham dự buổi khám có tỷ lệ phải đến khoa cấp cứu trong vòng 3 tháng thấp hơn rõ rệt so với nhóm bỏ hẹn (10,5% so với 15,2%; chênh lệch nguy cơ tuyệt đối 4,75%; KTC 95%: 0,56–8,93%).",
+              "Kết quả này mang lại niềm tự hào và động lực lớn cho điều dưỡng ngoại trú: mỗi bước theo dõi sát bệnh mạn tính, rà soát tuân thủ thuốc, nhận diện sớm dấu hiệu chuyển nặng và điều phối chuyển tiếp chăm sóc của điều dưỡng đều tạo ra giá trị đo đếm được trong việc ngăn ngừa nhập cấp cứu không cần thiết.",
+              "Ở tầm hệ thống, tổng quan của Anders (2025) trên Healthcare nhấn mạnh để hiện thực hóa Kế hoạch hành động An toàn người bệnh Toàn cầu WHO 2021–2030, quản lý điều dưỡng giữ vai trò trung tâm thông qua 3 đòn bẩy: phong cách lãnh đạo trao quyền, bố trí định mức nhân lực hợp lý và nuôi dưỡng văn hóa an toàn không đổ lỗi để mọi điều dưỡng đều chủ động phát hiện và ngăn chặn nguy cơ trước khi chạm tới người bệnh."
+            ],
+            "keyTakeaways": [
+              "Chăm sóc và theo dõi ngoại trú bài bản do điều dưỡng đảm nhiệm giúp giảm có ý nghĩa tỷ lệ người bệnh phải nhập khoa cấp cứu (10,5% vs 15,2%).",
+              "Kế hoạch WHO 2021–2030 đặt lãnh đạo điều dưỡng, định mức nhân lực hợp lý và văn hóa an toàn không đổ lỗi ở vị trí trung tâm.",
+              "Mỗi điều dưỡng ngoại trú đều là một 'nhà quản lý an toàn' tại chính vị trí phụ trách của mình."
+            ],
+            "citations": [
+              {
+                "title": "Effectiveness of a Nurse-Led Ambulatory Care Clinic in Reducing Emergency Department Visits and Hospitalizations",
+                "source": "Western Journal of Emergency Medicine (Lee et al.)",
+                "docNumberOrDoi": "DOI: 10.5811/westjem.53190",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.5811/westjem.53190",
+                "summaryNote": "Nghiên cứu đoàn hệ 2.698 lượt hẹn chứng minh hiệu quả của phòng khám ngoại trú do điều dưỡng dẫn dắt trong giảm lượt đi cấp cứu 3 tháng."
+              },
+              {
+                "title": "Global Perspectives on Patient Safety: The Central Role of Nursing Management",
+                "source": "Healthcare (Anders)",
+                "docNumberOrDoi": "DOI: 10.3390/healthcare13243240",
+                "issueDate": "2025",
+                "url": "https://doi.org/10.3390/healthcare13243240",
+                "summaryNote": "Tổng quan toàn cầu về vai trò trung tâm của quản lý điều dưỡng và văn hóa an toàn trong Kế hoạch hành động WHO 2021–2030."
               }
             ]
           }
@@ -206,6 +270,42 @@
                 "url": "https://t5g.org.vn/bo-y-te-ban-hanh-ke-hoach-trien-khai-dong-bo-cac-he-gia-tri-quoc-gia-van-hoa-gia-dinh-va-chuan-muc-con-nguoi-viet-nam"
               }
             ]
+          },
+          {
+            "id": "art-casestudy-07-3",
+            "title": "Tình Huống Mở Rộng: Quản Trị Sự Cố Dây Chuyền & Nhầm Lẫn Hồ Sơ Khi Chuyển Đổi Số Theo Tinh Thần Không Đổ Lỗi WHO 2021–2030",
+            "subtitle": "Áp dụng văn hóa an toàn hệ thống từ Anders (2025) để chặn sớm sai sót liên phòng trên HIS mà không quy chụp cá nhân",
+            "authorOrCurator": "Phòng Kế hoạch Nghiệp vụ & Ban Điều hành Điều dưỡng",
+            "badge": "Tình huống thực chiến",
+            "summary": "Giữa giờ khám cao điểm, điều dưỡng phòng khám chuyên khoa phát hiện kết quả siêu âm gắn trên màn hình HIS có năm sinh không khớp với người bệnh đang ngồi trước mặt (do 2 người bệnh trùng họ tên được chọn nhầm dòng ở khâu trước). Cách xử lý ngay lập tức và cách báo cáo sự cố sau đó sẽ quyết định phòng khám có bị lặp lại lỗi dây chuyền hay không.",
+            "content": [
+              "Bước 1 — Chặn đứng sai sót trước khi chạm tới người bệnh (Good Catch): Tạm dừng ngay bước đọc kết quả và kê toa, đối chiếu lại 2 định danh (Họ tên đầy đủ + Ngày tháng năm sinh / Mã người bệnh) với phiếu chỉ định giấy và người bệnh trực tiếp. Liên hệ ngay khu vực Siêu âm/Cận lâm sàng và Tổ IT qua điện thoại nội bộ để tách và gắn lại đúng mã hồ sơ trước khi bác sĩ ký kết luận.",
+              "Bước 2 — Minh bạch trấn an người bệnh, không đổ lỗi bộ phận khác: Giải thích nhẹ nhàng với người bệnh rằng phòng khám đang kiểm tra chéo thêm 1 bước để đảm bảo kết quả hiển thị chính xác tuyệt đối cho bác, tuyệt đối không nói 'bên siêu âm/tiếp nhận làm sai' trước mặt khách hàng.",
+              "Bước 3 — Báo cáo sự cố tự nguyện theo tinh thần không đổ lỗi (Anders, 2025 & TT 43/2018/TT-BYT): Cuối buổi, gửi báo cáo sự cố suýt xảy ra (near-miss) về Phòng KHNV để cùng Tổ IT rà soát nguyên nhân hệ thống (như thêm cảnh báo màu nổi bật trên HIS khi có 2 người bệnh trùng họ tên trong ngày). Theo Anders (2025), môi trường khen ngợi hành động phát hiện sớm 'Good Catch' mới giúp bịt kín lỗ hổng quy trình bền vững."
+            ],
+            "communicationScripts": [
+              {
+                "situation": "Phát hiện kết quả cận lâm sàng trên HIS bị gắn nhầm người trùng tên và cần báo đồng nghiệp + trấn an người bệnh",
+                "avoidPhrase": "Trời ơi bên kia nhập nhầm hồ sơ rồi, bác đợi đi để em gọi qua chửi họ sửa lại!",
+                "suggestedScript": "[Với người bệnh]: Dạ bác ngồi nghỉ 2 phút giúp em nhé, hôm nay có hai bác trùng họ tên nên em đang kiểm tra chéo lại mã hồ sơ trên máy với bên siêu âm để đảm bảo bác sĩ đọc đúng tuyệt đối kết quả của mình ạ. [Gọi nội bộ đồng nghiệp]: Chị [Tên] ơi, ca Nguyễn Văn A (mã BN...) đang hiển thị nhầm kết quả của bác sinh năm 1962, em nhờ chị giữ lại phiếu và phối hợp IT gắn đúng mã giúp em để bác sĩ kịp tư vấn nhé!",
+                "note": "Giữ bình tĩnh, bảo vệ uy tín tập thể trước người bệnh, đồng thời cung cấp đủ 2 định danh khi phối hợp sửa lỗi nội bộ."
+              }
+            ],
+            "keyTakeaways": [
+              "Đối chiếu 2 định danh trước khi trả kết quả/kê toa là chốt chặn cuối cùng vô cùng quan trọng trong kỷ nguyên hồ sơ điện tử.",
+              "Không đổ lỗi bộ phận khác trước mặt người bệnh; luôn xử lý nhanh, minh bạch và tôn trọng đồng nghiệp.",
+              "Ghi nhận sự cố suýt xảy ra (near-miss) theo văn hóa không đổ lỗi WHO 2021–2030 giúp cải tiến phần mềm và quy trình cho toàn phòng khám."
+            ],
+            "citations": [
+              {
+                "title": "Global Perspectives on Patient Safety: The Central Role of Nursing Management",
+                "source": "Healthcare (Anders)",
+                "docNumberOrDoi": "DOI: 10.3390/healthcare13243240",
+                "issueDate": "2025",
+                "url": "https://doi.org/10.3390/healthcare13243240",
+                "summaryNote": "Khung văn hóa an toàn không đổ lỗi và quản trị sự cố hệ thống theo Kế hoạch hành động An toàn người bệnh Toàn cầu WHO 2021–2030."
+              }
+            ]
           }
         ]
       },
@@ -263,7 +363,7 @@
     "theme": "Duy trì CME/GPHN theo TT 32/2023, An toàn phòng thủ thuật/RHM & Khung năng lực Người hướng dẫn WHO/NLN (ICN — Phần 5)",
     "publishDate": "2027-02-15",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
-    "summary": "Số 6 cập nhật quy định duy trì cập nhật kiến thức y khoa liên tục (CME/CPD) theo TT 32/2023/TT-BYT; chuẩn hóa kiểm soát vô khuẩn phòng thủ thuật & RHM; tiếp nối chuyên đề ICN (07/2026) về Khung năng lực Người hướng dẫn (WHO/NLN) & chương trình Mentorship có cấu trúc; kèm tình huống báo động cấp cứu và kỹ năng góp ý 1-1 tinh tế.",
+    "summary": "Số 6 cập nhật quy định duy trì CME/CPD theo TT 32/2023/TT-BYT; chuẩn hóa kiểm soát vô khuẩn phòng thủ thuật – RHM và an toàn tâm lý, sự kín đáo trong thủ thuật phụ khoa/ngoại trú; kết hợp chuyên đề ICN (07/2026) với mô hình định hướng phân tầng TSAM® & cố vấn EBP Mentor; kèm diễn tập chu kỳ nhanh RCDP cấp cứu ngừng tim tại phòng khám và kỹ năng góp ý 1-1 tinh tế.",
     "status": "draft",
     "sections": [
       {
@@ -340,6 +440,34 @@
                 "url": "https://moh.gov.vn"
               }
             ]
+          },
+          {
+            "id": "art-clinical-06-2",
+            "title": "An Toàn Tâm Lý & Sự Kín Đáo Trong Thủ Thuật Phụ Khoa và Thủ Thuật Ngoại Trú",
+            "subtitle": "Ứng dụng phân tích trung gian nối tiếp của Uyar & Taştekin (2026) để biến nỗi lo thủ thuật thành cảm giác an tâm",
+            "authorOrCurator": "Tổ Thủ thuật – Sản Phụ khoa Ngoại trú",
+            "badge": "Thực hành chuẩn",
+            "summary": "Nghiên cứu trên 306 phụ nữ làm thủ thuật phụ khoa ngoại trú của Uyar & Taştekin (2026) trên Journal of PeriAnesthesia Nursing chứng minh: cơn đau không trực tiếp làm mất cảm giác an toàn, mà chính nỗi sợ thủ thuật và sự lo âu là cầu nối trung gian quyết định người bệnh có thấy an toàn hay không.",
+            "content": [
+              "Trong các thủ thuật ngoại trú mang tính nhạy cảm cao (khám phụ khoa, lấy mẫu Pap smear/HPV, soi cổ tử cung, thay băng vùng kín hoặc tiểu phẫu ngoại trú), người bệnh thường mang tâm lý e ngại, sợ đau và lo lắng bị thiếu riêng tư. Nếu điều dưỡng thao tác vội vàng hoặc không giải thích trước, nỗi sợ thủ thuật sẽ khuếch đại cơn đau và làm tăng co thắt, khiến thủ thuật khó khăn hơn.",
+              "Kết quả mô hình trung gian nối tiếp của Uyar & Taştekin (2026) cho thấy can thiệp vào 'nỗi sợ và lo âu' mang lại hiệu quả trực tiếp lên cảm giác an toàn của người bệnh. Điều dưỡng và nữ hộ sinh cần đảm bảo 3 chuẩn mực kín đáo trước khi bắt đầu: (1) Đóng kín cửa/rèm che và hạn chế tuyệt đối người không nhiệm vụ ra vào; (2) Giải thích ngắn gọn từng bước sắp thực hiện, cảm giác có thể gặp (hơi lạnh, hơi tức nhẹ) và thống nhất tín hiệu dừng khi quá khó chịu; (3) Che phủ tối đa các vùng cơ thể không cần bộc lộ.",
+              "Trong và ngay sau thủ thuật, duy trì giao tiếp bằng giọng nhẹ nhàng, hướng dẫn nhịp thở chậm đều, đồng hành sát bên người bệnh và dành 1–2 phút theo dõi sắc mặt, mạch, cảm giác chóng mặt trước khi mời người bệnh đứng dậy sẽ tạo nên trải nghiệm chăm sóc nhân văn và an toàn trọn vẹn."
+            ],
+            "keyTakeaways": [
+              "Giảm nỗi sợ thủ thuật và lo âu (bằng giải thích rõ ràng, nâng đỡ cảm xúc) là chìa khóa trực tiếp củng cố cảm giác an toàn cho người bệnh.",
+              "Luôn kiểm tra chốt cửa, rèm che, khăn phủ kín đáo và sự hiện diện phù hợp trong phòng trước khi bộc lộ vùng làm thủ thuật.",
+              "Hướng dẫn nhịp thở chậm và thống nhất tín hiệu báo đau giúp người bệnh giữ quyền chủ động và hợp tác tốt hơn."
+            ],
+            "citations": [
+              {
+                "title": "Psychological Predictors of Safety Feeling in Women Undergoing Outpatient Gynecologic Procedures: A Serial Mediation Analysis",
+                "source": "Journal of PeriAnesthesia Nursing (Uyar & Taştekin)",
+                "docNumberOrDoi": "DOI: 10.1016/j.jopan.2026.08.021",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.1016/j.jopan.2026.08.021",
+                "summaryNote": "Phân tích vai trò trung gian nối tiếp của nỗi sợ thủ thuật và lo âu trong việc định hình cảm giác an toàn ở phụ nữ làm thủ thuật phụ khoa ngoại trú."
+              }
+            ]
           }
         ]
       },
@@ -380,6 +508,42 @@
                 "docNumberOrDoi": "WHO Core Competencies 2016",
                 "issueDate": "2016",
                 "url": "https://www.who.int"
+              }
+            ]
+          },
+          {
+            "id": "art-evidence-06-2",
+            "title": "Định Hướng Phân Tầng TSAM® & Cố Vấn Thực Hành Dựa Trên Bằng Chứng (EBP Mentor) Tại Phòng Khám",
+            "subtitle": "Kết hợp mô hình TSAM® (Julson et al., 2024) & đào tạo EBP có cố vấn (Miller et al., 2026) để chuẩn hóa đào tạo chéo bền vững",
+            "authorOrCurator": "Nhóm Nghiên cứu & Phát triển Năng lực Điều dưỡng",
+            "badge": "Nghiên cứu Ngoại trú",
+            "summary": "Hai nghiên cứu thực tiễn tại môi trường chăm sóc ngoại trú của Julson et al. (2024) và Miller et al. (2026) chứng minh: thiết kế định hướng hội nhập phân tầng (TSAM®) kết hợp đào tạo trực tuyến ngắn gọn cùng cố vấn EBP Mentor giúp nâng rõ rệt năng lực chuyên môn mà không làm gián đoạn lịch khám.",
+            "content": [
+              "Julson et al. (2024) trên Journal for Nurses in Professional Development đã ứng dụng thành công mô hình định hướng phân tầng TSAM® (Tiered Skills Acquisition Model) cho hệ thống phòng khám ngoại trú: thay vì giao dồn toàn bộ đầu việc cho điều dưỡng mới trong tuần đầu, chương trình chia nhỏ mục tiêu kỹ năng theo từng tầng từ cơ bản đến phức tạp, gắn hồ sơ định hướng chuẩn hóa và thời gian tài nguyên cố định cho cặp hướng dẫn – người học.",
+              "Tiếp nối mạch phát triển sau hội nhập, dự án can thiệp của Miller et al. (2026) trên Journal of Ambulatory Care Management đánh giá hiệu quả kết hợp khóa học trực tuyến về Thực hành dựa trên bằng chứng (EBP) và hỗ trợ của Cố vấn EBP (EBP Mentor) tại phòng khám ngoại trú. Kết quả cho thấy điểm trung bình năng lực EBP tăng có ý nghĩa thống kê từ 2,12 lên 2,56 (p = 0,003), đồng thời củng cố rõ rệt giá trị nghề nghiệp và tính chuyên nghiệp của điều dưỡng.",
+              "Điểm thực tế nhất với phòng khám đa khoa của chúng ta là cả hai mô hình đều được thiết kế riêng cho nơi có quỹ thời gian ngoài giờ khám hạn chế: chuẩn hóa phiếu theo dõi kỹ năng phân tầng cho từng vị trí đào tạo chéo (từ Tiếp nhận, Đo sinh hiệu đến các phòng chuyên khoa) và tận dụng các buổi học ngắn định kỳ kết hợp Tập san & Cố vấn nội bộ."
+            ],
+            "keyTakeaways": [
+              "Áp dụng định hướng phân tầng (TSAM®) giúp điều dưỡng mới và người đào tạo chéo làm chủ từng nhóm kỹ năng chắc chắn, tránh quá tải thông tin.",
+              "Đào tạo EBP trực tuyến ngắn gọn đi kèm Cố vấn (EBP Mentor) tăng rõ rệt điểm năng lực thực hành (2,12 → 2,56; p = 0,003) ngay cả khi quỹ thời gian phòng khám hạn hẹp.",
+              "Gắn hồ sơ theo dõi tiến độ minh bạch giữa người hướng dẫn, người học và quản lý giúp duy trì chất lượng đào tạo bền vững qua nhiều kỳ."
+            ],
+            "citations": [
+              {
+                "title": "TSAM®: A Novel Application to Ambulatory Nursing Orientation",
+                "source": "Journal for Nurses in Professional Development (Julson et al.)",
+                "docNumberOrDoi": "DOI: 10.1097/nnd.0000000000001068",
+                "issueDate": "2024",
+                "url": "https://doi.org/10.1097/nnd.0000000000001068",
+                "summaryNote": "Ứng dụng mô hình tiếp thu kỹ năng phân tầng TSAM® vào chuẩn hóa chương trình định hướng điều dưỡng ngoại trú."
+              },
+              {
+                "title": "Evidence-Based Practice Strategies to Improve Nurses’ Professionalism: Use of EBP Education and EBP Mentor Support in an Ambulatory Care Setting",
+                "source": "Journal of Ambulatory Care Management (Miller et al.)",
+                "docNumberOrDoi": "DOI: 10.1097/jac.0000000000000549",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.1097/jac.0000000000000549",
+                "summaryNote": "Hiệu quả của đào tạo EBP trực tuyến kết hợp cố vấn EBP Mentor trong nâng cao năng lực và tính chuyên nghiệp tại cơ sở ngoại trú."
               }
             ]
           }
@@ -449,6 +613,42 @@
                 "url": "https://moh.gov.vn"
               }
             ]
+          },
+          {
+            "id": "art-casestudy-06-3",
+            "title": "Tình Huống Mở Rộng: Diễn Tập Chu Kỳ Nhanh (RCDP) Cấp Cứu Ngừng Tim Ngay Tại Phòng Khám Ngoại Trú",
+            "subtitle": "Ứng dụng cải tiến chất lượng từ Fjeld (2026) trên BMJ Open Quality cho cụm Đo sinh hiệu – Phòng Cấp cứu – Đo ECG",
+            "authorOrCurator": "Tổ Cấp cứu Ngoại trú & Ban Chuyên môn Điều dưỡng",
+            "badge": "Tình huống thực chiến",
+            "summary": "Ngừng tim tại phòng khám ngoại trú là biến cố hiếm gặp nhưng nguy cơ tử vong rất cao nếu ê-kíp lúng túng phân vai hoặc chậm ép tim. Dự án cải tiến của Fjeld (2026) chứng minh phương pháp Thực hành có chủ đích chu kỳ nhanh (RCDP — Rapid-Cycle Deliberate Practice) giúp nhân viên phòng khám hình thành phản xạ cấp cứu chuẩn xác chỉ trong các buổi diễn tập ngắn.",
+            "content": [
+              "Khác với buổi diễn tập truyền thống chạy hết kịch bản mới góp ý, RCDP (Fjeld, 2026 trên BMJ Open Quality) chia tình huống ngừng tim ngoại trú thành các chặng 1–2 phút: (1) Nhận diện ngừng thở/mất mạch và hô báo động cấp cứu; (2) Bắt đầu ép tim ngoài lồng ngực chất lượng cao trong < 10 giây; (3) Đẩy xe cấp cứu – gắn máy khử rung/AED hoặc máy đo ECG và phân vai rõ ràng (người ép tim, người bóp bóng/oxy, người lấy ven/thuốc, người ghi chép thời gian).",
+              "Khi diễn tập tại cụm Đo sinh hiệu – Phòng Cấp cứu – Đo ECG, nếu có thao tác chậm hoặc giao tiếp chưa rõ (ví dụ gọi chung chung 'ai lấy xe cấp cứu đi' thay vì chỉ đích danh), người hướng dẫn lập tức bấm dừng 15 giây, chỉnh ngắn gọn 1 điểm rồi cho ê-kíp chạy lại ngay chặng đó cho tới khi thuần thục.",
+              "Duy trì diễn tập RCDP định kỳ 15–20 phút mỗi quý ngay tại phòng khám giúp cả điều dưỡng mới lẫn nhân sự lâu năm nắm chắc vị trí từng dụng cụ trong xe cấp cứu, rút ngắn thời gian tiếp cận sốc điện và giữ vững bình tĩnh khi gặp tình huống thật."
+            ],
+            "communicationScripts": [
+              {
+                "situation": "Phân vai giao tiếp vòng kín (Closed-loop) khi kích hoạt báo động ngừng tim tại khu Đo sinh hiệu – Phòng Cấp cứu",
+                "avoidPhrase": "Trời ơi bác ngưng thở rồi, ai gọi bác sĩ với lấy xe cấp cứu lẹ lên!",
+                "suggestedScript": "[Gọi đích danh]: Anh/chị [Tên A], kích hoạt báo động đỏ gọi Bác sĩ cấp cứu trực và xe cấp cứu ngay giúp em! Chị [Tên B], hỗ trợ gắn máy AED/điện cực và chuẩn bị oxy; em bắt đầu ép tim ngay lúc [giờ:phút]. [Người nhận lệnh đáp vòng kín]: Đã rõ, em gọi Bác sĩ trực và đẩy xe cấp cứu ngay đây!",
+                "note": "Gọi đích danh, giao 1 việc rõ ràng và xác nhận lặp lại (closed-loop) giúp loại bỏ bỏ sót nhiệm vụ trong phút vàng cấp cứu."
+              }
+            ],
+            "keyTakeaways": [
+              "RCDP (dừng – sửa ngay – lặp lại) giúp biến kỹ năng cấp cứu ngừng tim hiếm gặp thành phản xạ cơ bắp chuẩn xác cho ê-kíp ngoại trú.",
+              "Luôn dùng giao tiếp vòng kín (gọi đích danh – giao việc cụ thể – xác nhận đã thực hiện) khi kích hoạt cấp cứu.",
+              "Định kỳ kiểm tra vị trí, niêm phong xe cấp cứu và tổ chức diễn tập ngắn 15 phút theo cụm Đo sinh hiệu – Phòng Cấp cứu – Đo ECG."
+            ],
+            "citations": [
+              {
+                "title": "Performance improvement project for healthcare professionals in outpatient cardiology using rapid-cycle deliberate practice in cardiac arrest simulations",
+                "source": "BMJ Open Quality (Fjeld)",
+                "docNumberOrDoi": "DOI: 10.1136/bmjoq-2026-004616",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.1136/bmjoq-2026-004616",
+                "summaryNote": "Dự án cải tiến hiệu suất cấp cứu ngừng tim tại phòng khám ngoại trú bằng phương pháp mô phỏng thực hành có chủ đích chu kỳ nhanh (RCDP)."
+              }
+            ]
           }
         ]
       },
@@ -505,7 +705,7 @@
     "theme": "Phối hợp hỗ trợ cùng cụm chuyên khoa, Khuyến cáo ICN (07/2026) về thiếu hụt người hướng dẫn & Xây dựng văn hóa tôn trọng chống kiệt sức",
     "publishDate": "2027-02-01",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
-    "summary": "Số 5 mở đầu chuỗi 3 kỳ lồng ghép bản tin chính sách ICN (07/2026) về Thiếu hụt Giảng viên & Người hướng dẫn Lâm sàng: nhìn rõ vai trò không thể thay thế của điều dưỡng kinh nghiệm khi kèm cặp đồng nghiệp mới; cập nhật nguyên tắc điều chuyển hỗ trợ giữa các phòng cùng cụm khu vực; và nhận diện sớm kiệt sức (burnout) để xây dựng môi trường tôn trọng.",
+    "summary": "Số 5 mở đầu chuỗi 3 kỳ lồng ghép bản tin chính sách ICN (07/2026) về Thiếu hụt Giảng viên & Người hướng dẫn Lâm sàng: nhìn rõ vai trò không thể thay thế của điều dưỡng kinh nghiệm khi kèm cặp đồng nghiệp mới; cập nhật nguyên tắc điều chuyển hỗ trợ cùng cụm khu vực, quản trị lưu lượng cuộc gọi giờ cao điểm; dẫn bằng chứng quốc tế về kiệt sức nghề nghiệp (burnout) với an toàn người bệnh và kịch bản hạ nhiệt bạo lực lời nói bảo vệ đồng nghiệp.",
     "status": "draft",
     "sections": [
       {
@@ -597,6 +797,34 @@
                 "issueDate": "12/2026"
               }
             ]
+          },
+          {
+            "id": "art-clinical-05-2",
+            "title": "Quản Trị Lưu Lượng Cuộc Gọi & Phân Loại Từ Xa Giờ Cao Điểm Tại Phòng Khám",
+            "subtitle": "Chuẩn hóa tiếp nhận thông tin qua điện thoại, giảm ùn ứ quầy và kết nối kịp thời ca cần ưu tiên",
+            "authorOrCurator": "Ban Điều hành Điều dưỡng Ngoại trú & Khu Tiếp nhận",
+            "badge": "Thực hành chuẩn",
+            "summary": "Nghiên cứu của Varty et al. (2025) trên Nursing Management cho thấy nhu cầu phân loại và tư vấn qua điện thoại tại ngoại trú tăng vọt hậu đại dịch, đòi hỏi quy chuẩn phân luồng rõ ràng để vừa hỗ trợ người bệnh kịp thời, vừa không làm quá tải nhân sự trực quầy.",
+            "content": [
+              "Tại phòng khám ngoại trú, khu vực Tiếp nhận thường xuyên xử lý song song người bệnh đăng ký trực tiếp, cuộc gọi đặt lịch (bao gồm lịch hẹn Âm ngữ trị liệu) và chỉ định từ bác sĩ đối tác bên ngoài gửi tới. Nếu không có bộ câu hỏi sàng lọc nhanh trong 60 giây đầu, nhân sự rất dễ bị kéo dài cuộc gọi gây dồn hàng chờ tại quầy.",
+              "Theo phân tích của Varty et al. (2025), mô hình quản trị cuộc gọi hiệu quả cần tách rõ 3 luồng: (1) Hành chính – đặt lịch – hướng dẫn thủ tục do Tiếp nhận xử lý gọn trong < 2 phút; (2) Hỏi đáp kết quả cận lâm sàng/tái khám chuyển đúng khung giờ phản hồi; (3) Các cuộc gọi mô tả dấu hiệu cảnh báo cấp tính (đau ngực, khó thở, phản ứng sau dùng thuốc) cần hướng dẫn gọi cấp cứu 115 hoặc kết nối ngay bác sĩ/điều dưỡng chuyên môn mà không tự ý chẩn đoán qua điện thoại.",
+              "Do đặc thù mặt bằng khu Tiếp nhận nằm cách xa khu Đo sinh hiệu, khi có người bệnh đặt lịch trước báo mệt nặng hoặc cần xe lăn đón tại cổng, điều dưỡng Tiếp nhận cần chủ động nhắn nội bộ/gọi điện báo trước cho tổ Đo sinh hiệu – Phòng Cấp cứu chuẩn bị đón, đảm bảo luồng di chuyển an toàn và mạch lạc."
+            ],
+            "keyTakeaways": [
+              "Phân tách rõ 3 luồng cuộc gọi (hành chính/đặt lịch – theo dõi tái khám – cảnh báo cấp tính) giúp giữ ổn định quầy Tiếp nhận giờ cao điểm.",
+              "Tuyệt đối không chẩn đoán hoặc tự ý chỉnh thuốc qua điện thoại; mọi dấu hiệu cảnh báo phải kích hoạt kết nối bác sĩ hoặc hướng dẫn cấp cứu ngay.",
+              "Phối hợp qua điện thoại nội bộ/tin nhắn sớm giữa Tiếp nhận và Đo sinh hiệu khi đón người bệnh có nguy cơ cao hoặc hạn chế vận động."
+            ],
+            "citations": [
+              {
+                "title": "The challenges of growth in telephone triage nursing post-COVID-19 pandemic: Implications for future development of the role",
+                "source": "Nursing Management (Varty et al.)",
+                "docNumberOrDoi": "DOI: 10.1097/nmg.0000000000000285",
+                "issueDate": "2025",
+                "url": "https://doi.org/10.1097/nmg.0000000000000285",
+                "summaryNote": "Phân tích thách thức tăng trưởng của điều dưỡng phân loại qua điện thoại hậu COVID-19 và hàm ý tổ chức nhân lực ngoại trú."
+              }
+            ]
           }
         ]
       },
@@ -638,6 +866,42 @@
                 "docNumberOrDoi": "DOI: 10.1016/j.nedt.2024.106352",
                 "issueDate": "2024",
                 "url": "https://doi.org/10.1016/j.nedt.2024.106352"
+              }
+            ]
+          },
+          {
+            "id": "art-evidence-05-2",
+            "title": "Kiệt Sức Nghề Nghiệp (Burnout), An Toàn Người Bệnh & Xu Hướng Môi Trường Thực Hành Ngoại Trú",
+            "subtitle": "Bằng chứng từ Nishimura (2022) & Cantlin et al. (2025): Giữ vững sức khỏe tinh thần điều dưỡng là lá chắn loại trừ tổn hại có thể phòng tránh",
+            "authorOrCurator": "Nhóm Nghiên cứu & Phát triển Năng lực Điều dưỡng",
+            "badge": "Nghiên cứu Ngoại trú",
+            "summary": "Tổng quan của Nishimura (2022) gắn kết trực tiếp kiệt sức nghề nghiệp tại chăm sóc ban đầu/ngoại trú với nguy cơ sự cố an toàn người bệnh, trong khi nghiên cứu xu hướng của Cantlin et al. (2025) chỉ ra chất lượng môi trường thực hành là yếu tố quyết định ý định gắn bó lâu dài của điều dưỡng ngoại trú.",
+            "content": [
+              "Theo Nishimura (2022) trên International Journal of Environmental Research and Public Health, trong bối cảnh Kế hoạch hành động An toàn người bệnh Toàn cầu WHO 2021–2030, kiệt sức nghề nghiệp (burnout) ở tuyến ngoại trú không còn là vấn đề tâm lý cá nhân mà là nguy cơ hệ thống làm suy giảm sự tập trung, tăng sai sót ghi chép và bỏ sót cảnh báo lâm sàng.",
+              "Bổ sung góc nhìn thực chứng giai đoạn hậu đại dịch, Cantlin et al. (2025) trên Nursing Management khảo sát xu hướng môi trường thực hành điều dưỡng ngoại trú và ý định nghề nghiệp cho thấy: ở những phòng khám có phân bổ nhân lực minh bạch, quản lý lắng nghe, giao tiếp bác sĩ – điều dưỡng tôn trọng và lộ trình phát triển rõ ràng, tỷ lệ điều dưỡng muốn gắn bó lâu dài cao hơn rõ rệt so với nhóm cảm thấy bị quá tải kéo dài.",
+              "Vận dụng tại phòng khám đa khoa, mỗi tổ chuyên môn cần duy trì 'van xả áp lực' thực tế: xoay vòng hợp lý giữa các vị trí tải cao và tải vừa, kích hoạt hỗ trợ sớm trong cùng cụm chuyên khoa trước khi kiệt sức tích tụ, và xem việc báo cáo sớm tình trạng quá tải là hành động chuyên nghiệp bảo vệ người bệnh."
+            ],
+            "keyTakeaways": [
+              "Phòng chống kiệt sức (burnout) cho điều dưỡng chính là giải pháp trực tiếp giúp giảm sai sót và loại trừ tổn hại có thể phòng tránh cho người bệnh.",
+              "Môi trường thực hành minh bạch, hỗ trợ đồng đội và giao tiếp tôn trọng là yếu tố cốt lõi giữ chân điều dưỡng ngoại trú lành nghề.",
+              "Chủ động chia sẻ sớm khi tải công việc vượt ngưỡng để tổ điều phối phân bổ hỗ trợ kịp thời thay vì âm thầm chịu đựng."
+            ],
+            "citations": [
+              {
+                "title": "Primary Care, Burnout, and Patient Safety: Way to Eliminate Avoidable Harm",
+                "source": "International Journal of Environmental Research and Public Health (Nishimura)",
+                "docNumberOrDoi": "DOI: 10.3390/ijerph191610112",
+                "issueDate": "2022",
+                "url": "https://doi.org/10.3390/ijerph191610112",
+                "summaryNote": "Phân tích mối liên hệ giữa kiệt sức nghề nghiệp tại tuyến chăm sóc ban đầu/ngoại trú và an toàn người bệnh."
+              },
+              {
+                "title": "Exploring trends in the ambulatory nursing practice environment and nurses' career intentions",
+                "source": "Nursing Management (Cantlin et al.)",
+                "docNumberOrDoi": "DOI: 10.1097/nmg.0000000000000289",
+                "issueDate": "2025",
+                "url": "https://doi.org/10.1097/nmg.0000000000000289",
+                "summaryNote": "Khảo sát xu hướng môi trường thực hành điều dưỡng ngoại trú và các yếu tố ảnh hưởng đến ý định gắn bó nghề nghiệp."
               }
             ]
           }
@@ -705,6 +969,42 @@
                 "url": "https://www.icn.ch"
               }
             ]
+          },
+          {
+            "id": "art-casestudy-05-3",
+            "title": "Tình Huống Mở Rộng: Bạo Lực Lời Nói Tại Sảnh Khám Ngoại Trú & Kỹ Thuật Hạ Nhiệt Bảo Vệ Đồng Nghiệp",
+            "subtitle": "Từ nghiên cứu định tính Fafa Dartey et al. (2026) đến quy trình 3 bước giữ an toàn cho nhân viên y tế và chất lượng chăm sóc",
+            "authorOrCurator": "Ban Điều hành & Tổ Chăm sóc Khách hàng",
+            "badge": "Tình huống thực chiến",
+            "summary": "Nghiên cứu định tính của Fafa Dartey et al. (2026) trên Journal of Research in Nursing ghi nhận bạo lực lời nói và hành vi công kích tại khoa khám bệnh ngoại trú ảnh hưởng nặng nề tới sức khỏe tinh thần điều dưỡng lẫn chất lượng chăm sóc các người bệnh kế tiếp. Xử lý đúng bài bản giúp cắt đứt vòng xoáy leo thang ngay tại sảnh.",
+            "content": [
+              "Tình huống thực tế: Cuối buổi sáng đông bệnh nhân, một người nhà sốt ruột vì người thân phải chờ kết quả xét nghiệm và siêu âm lâu đã tiến sát bàn điều dưỡng, lớn tiếng xúc phạm cá nhân và quay điện thoại sát mặt nhân viên. Các người bệnh xung quanh bắt đầu hoang mang và không khí khu vực chờ căng thẳng tột độ.",
+              "Bước 1 — Giữ khoảng cách an toàn & thiết lập ranh giới tôn trọng: Tuyệt đối không tranh cãi đúng – sai hay lớn tiếng đáp trả. Giữ khoảng cách 1,5–2m, tư thế mở bình tĩnh, đồng thời ra tín hiệu ngắn cho đồng nghiệp gần nhất báo bảo vệ và mời đại diện Tổ trưởng/Phòng KHNV có mặt hỗ trợ xử lý phản ánh theo đúng thẩm quyền.",
+              "Bước 2 — Hạ nhiệt có nguyên tắc & chăm sóc hậu sự cố: Mời người nhà sang khu vực trao đổi riêng để tránh kích động đám đông; khẳng định rõ phòng khám luôn sẵn sàng kiểm tra tiến độ kết quả cho người thân nhưng đề nghị giao tiếp tôn trọng để nhân viên làm việc an toàn. Sau khi sự việc lắng xuống, điều dưỡng trưởng cho nhân sự vừa chịu công kích nghỉ giải lao 5–10 phút, ghi nhận sự cố an toàn nhân viên và rà soát lại điểm nghẽn thông báo thời gian chờ."
+            ],
+            "communicationScripts": [
+              {
+                "situation": "Người nhà lớn tiếng xúc phạm nhân viên và giơ điện thoại quay sát mặt tại sảnh khám ngoại trú",
+                "avoidPhrase": "Anh bỏ điện thoại xuống ngay, ở đây ai cũng đợi chứ đâu riêng nhà anh mà làm loạn lên vậy!",
+                "suggestedScript": "Dạ em hiểu anh đang rất lo lắng vì bác chờ kết quả lâu ạ. Em rất muốn kiểm tra ngay tiến độ xét nghiệm và siêu âm cho bác, nhưng em xin phép đề nghị mình trao đổi bình tĩnh và tôn trọng quyền riêng tư của các cô chú đang khám xung quanh. Mời anh đi cùng em và chị phụ trách sang góc yên tĩnh này để kiểm tra và giải quyết nhanh nhất cho bác nhé!",
+                "note": "Giữ giọng trầm, dứt khoát ranh giới an toàn nhưng vẫn mở lối giải quyết công việc; luôn có đồng nghiệp hoặc quản lý đứng hỗ trợ."
+              }
+            ],
+            "keyTakeaways": [
+              "Bạo lực lời nói tại sảnh ngoại trú làm suy giảm trực tiếp chất lượng chăm sóc cho cả những người bệnh phía sau nếu không được cắt nhịp kịp thời.",
+              "Áp dụng quy tắc 'Không đơn độc': luôn có đồng nghiệp hỗ trợ, giữ khoảng cách an toàn và mời Tổ trưởng/Phòng KHNV phối hợp khi căng thẳng leo thang.",
+              "Chăm sóc tâm lý ngắn 5–10 phút và ghi nhận sự cố sau va chạm giúp bảo vệ sức bền tinh thần của điều dưỡng."
+            ],
+            "citations": [
+              {
+                "title": "Workplace violence and its effects on outpatient nursing care quality in Ghana: a qualitative study",
+                "source": "Journal of Research in Nursing (Fafa Dartey et al.)",
+                "docNumberOrDoi": "DOI: 10.1177/17449871261426948",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.1177/17449871261426948",
+                "summaryNote": "Nghiên cứu định tính về các hình thức bạo lực nơi làm việc tại khoa khám ngoại trú và tác động đến sức khỏe điều dưỡng lẫn chất lượng chăm sóc."
+              }
+            ]
           }
         ]
       },
@@ -760,7 +1060,7 @@
     "theme": "Chuẩn KSNK TT 16/2018 & TT 20/2021, Ghi chép HIS thời gian thực & 6 chiến lược CBE phối hợp đa chuyên ngành (CBE — Phần 3)",
     "publishDate": "2027-01-15",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
-    "summary": "Số 4 tổng hợp điểm cốt lõi về kiểm soát nhiễm khuẩn, xử trí phơi nhiễm (TT 16/2018/TT-BYT) và phân loại chất thải y tế tại nguồn (TT 20/2021/TT-BYT); hướng dẫn ghi chép thời gian thực tránh xuất toán BHYT; hoàn tất chuỗi 3 kỳ CBE từ ICN (11/2026) với trọng tâm chăm sóc đa chuyên ngành, hạ tầng số bình đẳng và bàn giao ca SBAR.",
+    "summary": "Số 4 tổng hợp điểm cốt lõi về kiểm soát nhiễm khuẩn, xử trí phơi nhiễm (TT 16/2018/TT-BYT) và phân loại chất thải y tế tại nguồn (TT 20/2021/TT-BYT); hướng dẫn ghi chép thời gian thực và đối chiếu định danh an toàn thuốc ngoại trú theo khung SEIPS 2.0; cập nhật mô phỏng liên chuyên ngành (Sim-IPE) cùng chuỗi 3 kỳ CBE (ICN 11/2026); mở rộng tình huống phân loại qua điện thoại (Telephone Triage) và bàn giao ca chuẩn AAACN.",
     "status": "draft",
     "sections": [
       {
@@ -844,6 +1144,34 @@
                 "url": "https://moh.gov.vn"
               }
             ]
+          },
+          {
+            "id": "art-clinical-04-2",
+            "title": "Nhận Diện Người Bệnh & Đối Chiếu Thuốc Tại Phòng Thủ Thuật Ngoại Trú Theo Hệ Thống SEIPS 2.0",
+            "subtitle": "Khắc phục rủi ro đặc thù ngoại trú: không đeo vòng tay định danh, lưu lượng cao, thời gian tiếp xúc ngắn",
+            "authorOrCurator": "Ban Chuyên môn Điều dưỡng Lâm sàng & Tổ An toàn Người bệnh",
+            "badge": "An toàn thủ thuật",
+            "summary": "Khác với nội trú nơi người bệnh đeo vòng tay nhận diện cố định, tại phòng tiêm/thủ thuật ngoại trú người bệnh ra vào liên tục và dễ nhầm lẫn khi trùng họ tên. Nghiên cứu của Nishida et al. (2026) trên JMIR Human Factors phân tích hệ thống công việc SEIPS 2.0 chỉ ra các điểm kiểm soát then chốt giúp chống nhầm người, nhầm thuốc ngay cả khi chưa triển khai mã vạch di động.",
+            "content": [
+              "Theo phân tích hệ thống công việc SEIPS 2.0 của Nishida et al. (2026), sai sót thực hiện thuốc ngoại trú hiếm khi do lỗi cá nhân đơn lẻ mà thường đến từ 4 yếu tố hệ thống: người bệnh không mang vòng tay định danh, không gian thao tác chật hẹp dễ gián đoạn, phiếu chỉ định giấy/màn hình HIS hiển thị nhiều ca liền kề, và áp lực giải tỏa hàng chờ.",
+              "Áp dụng trực tiếp tại buồng tiêm/thủ thuật ngoại trú: (1) Xác minh chủ động 2 định danh bằng câu hỏi mở ('Bác vui lòng cho em biết họ tên đầy đủ và ngày tháng năm sinh của bác ạ?') — không hỏi xác nhận kiểu 'Có phải bác Nguyễn Văn A không?'; (2) Chuẩn bị thuốc từng người bệnh một trên khay riêng, đối chiếu 5 đúng ngay trước mặt người bệnh; (3) Nếu bị gián đoạn giữa chừng (điện thoại reo, đồng nghiệp hỏi), bắt buộc kiểm tra lại từ đầu tên người bệnh và nhãn thuốc trước khi tiêm.",
+              "Khi phòng khám triển khai quét mã vạch/QR trên phiếu chỉ định và vỏ thuốc trong tương lai, thói quen xác minh 2 định danh bằng lời kết hợp đối chiếu vật lý ngay hôm nay chính là nền tảng văn hóa an toàn bền vững nhất."
+            ],
+            "keyTakeaways": [
+              "Luôn dùng câu hỏi mở để người bệnh tự nói Họ tên + Ngày sinh trước mọi thao tác tiêm, lấy máu hoặc thủ thuật.",
+              "Nguyên tắc '1 khay – 1 người bệnh – 1 thời điểm': tuyệt đối không chuẩn bị sẵn thuốc của nhiều người bệnh trên cùng một khay.",
+              "Bất kỳ sự gián đoạn nào giữa bước chuẩn bị và bước thực hiện đều đòi hỏi kiểm tra lại 5 đúng từ đầu."
+            ],
+            "citations": [
+              {
+                "title": "Factors Contributing to the Establishment of Outpatient Smartphone-Based Barcode Medication Administration: Work System Analysis",
+                "source": "JMIR Human Factors (Nishida et al.)",
+                "docNumberOrDoi": "DOI: 10.2196/94511",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.2196/94511",
+                "summaryNote": "Phân tích hệ thống công việc SEIPS 2.0 cho quy trình đối chiếu định danh và an toàn thuốc tại ngoại trú."
+              }
+            ]
           }
         ]
       },
@@ -884,6 +1212,33 @@
                 "docNumberOrDoi": "DOI: 10.3233/SHTI240127",
                 "issueDate": "2024",
                 "url": "https://pubmed.ncbi.nlm.nih.gov/39049246/"
+              }
+            ]
+          },
+          {
+            "id": "art-evidence-04-2",
+            "title": "Mô Phỏng Liên Chuyên Ngành (Sim-IPE) Cho Điều Dưỡng Ngoại Trú: Rõ Vai Trò, Giảm Trễ Quy Trình",
+            "subtitle": "Bằng chứng từ The Journal of Continuing Education in Nursing (Pence et al., 2023)",
+            "authorOrCurator": "Nhóm Nghiên cứu & Y học Chứng cứ (EBN)",
+            "badge": "EBN Ngoại trú",
+            "summary": "Nghiên cứu của Pence, Watkins & Neubrander (2023) chứng minh chương trình đào tạo liên chuyên ngành tăng cường bằng mô phỏng (Sim-IPE) dành riêng cho điều dưỡng chăm sóc ngoại trú giúp cải thiện rõ rệt sự thấu hiểu vai trò giữa các bộ phận, tăng tự tin giao tiếp SBAR và rút ngắn thời gian xử trí ca phức tạp.",
+            "content": [
+              "Tại phòng khám đa khoa, nhiều tình huống trễ hẹn hoặc phàn nàn không bắt nguồn từ sai sót kỹ thuật mà từ khoảng trống phối hợp giữa Tiếp nhận – Đo sinh hiệu – Phòng khám – Cận lâm sàng – Dược/Thu ngân. Pence et al. (2023) áp dụng khung mô phỏng Jeffries để các nhóm nhân sự cùng nhập vai xử lý một ca ngoại trú trọn vòng từ lúc tiếp đón đến khi ra về.",
+              "Kết quả cho thấy sau khi cùng tham gia mô phỏng ngắn và thảo luận rút kinh nghiệm (debriefing), điều dưỡng và các chuyên ngành liên quan hiểu rõ áp lực công việc của nhau hơn, giảm mạnh thói quen đổ lỗi chéo và chủ động dùng thông điệp ngắn gọn, đầy đủ thông tin khi chuyển tiếp người bệnh.",
+              "Ứng dụng ngay tại phòng khám: mỗi tháng có thể dành 15 phút họp giao ban liên bộ phận mô phỏng 'chạy khô' 1 kịch bản thực tế (như bổ sung chỉ định khẩn sau thu ngân hoặc chuyển người bệnh ưu tiên cấp cứu) để tối ưu điểm chạm giữa các khu vực."
+            ],
+            "keyTakeaways": [
+              "Mô phỏng liên chuyên ngành không cần phòng lab đắt tiền — chỉ cần 15 phút diễn tập trực tiếp ngay tại sảnh/phòng khám sau giờ cao điểm.",
+              "Hiểu đúng vai trò và áp lực của đồng nghiệp bộ phận kế bên là chìa khóa giảm nghẽn quy trình ngoại trú."
+            ],
+            "citations": [
+              {
+                "title": "Simulation-Enhanced Interprofessional Education for Ambulatory Care Registered Nurses and Health Professions Students",
+                "source": "The Journal of Continuing Education in Nursing (Pence et al.)",
+                "docNumberOrDoi": "DOI: 10.3928/00220124-20230405-07",
+                "issueDate": "2023",
+                "url": "https://doi.org/10.3928/00220124-20230405-07",
+                "summaryNote": "Mô phỏng liên chuyên ngành (Sim-IPE) nâng cao năng lực phối hợp và rõ ràng vai trò cho điều dưỡng ngoại trú."
               }
             ]
           }
@@ -953,6 +1308,42 @@
                 "url": "https://vanban.chinhphu.vn"
               }
             ]
+          },
+          {
+            "id": "art-casestudy-04-3",
+            "title": "Tình Huống Mở Rộng: Tiếp Nhận Cuộc Gọi Tư Vấn & Phân Loại Từ Xa (Telephone Triage) Đúng Ranh Giới An Toàn",
+            "subtitle": "Ứng dụng tổng quan của Haimi (2026) trên Healthcare cho nhân sự trực điện thoại & Tiếp nhận ngoại trú",
+            "authorOrCurator": "Tổ Tiếp nhận & Ban Chuyên môn Điều dưỡng",
+            "badge": "Tình huống thực chiến",
+            "summary": "Người bệnh gọi điện tới quầy Tiếp nhận báo vừa tiêm/uống thuốc khám hôm qua nay nổi mẩn ngứa nhẹ hoặc sốt, hỏi 'có cần đến khám lại ngay không hay uống thêm thuốc gì ở nhà?'. Tổng quan của Haimi (2026) nhấn mạnh nguyên tắc an toàn quyết định khi không nhìn thấy trực tiếp người bệnh.",
+            "content": [
+              "Theo Haimi (2026) trên tạp chí Healthcare, phân loại qua điện thoại do điều dưỡng thực hiện đóng vai trò cầu nối giữa nhu cầu người bệnh và nguồn lực phòng khám, nhưng luôn tiềm ẩn rủi ro bỏ sót triệu chứng nặng vì thiếu quan sát trực quan. Do đó, mọi cuộc gọi liên quan triệu chứng lâm sàng phải đi theo bảng hỏi sàng lọc dấu hiệu cảnh báo đỏ (Red Flags) trước tiên.",
+              "Đúng ranh giới nghiệp vụ tại phòng khám: Nhân sự trực Tiếp nhận tuyệt đối không tự chẩn đoán, không tự khuyên uống thêm/ngưng thuốc qua điện thoại. Nếu có bất kỳ dấu hiệu cảnh báo đỏ nào (khó thở, sưng môi/mí mắt, đau ngực, choáng ngất, sốt cao co giật), phải hướng dẫn người bệnh tới cơ sở cấp cứu gần nhất hoặc gọi 115 ngay lập tức.",
+              "Nếu người bệnh ổn định và cần tư vấn chuyên môn về toa thuốc đã khám, ghi nhận đầy đủ họ tên, SĐT, thời điểm khám, triệu chứng hiện tại và chuyển thông tin ngay cho bác sĩ phòng khám/điều dưỡng chuyên khoa phụ trách gọi lại hoặc sắp xếp lịch tái khám sớm."
+            ],
+            "communicationScripts": [
+              {
+                "situation": "Người bệnh gọi điện hỏi sau khi uống thuốc ngoại trú thấy nổi mẩn đỏ, hỏi có nên tự mua thuốc dị ứng uống không",
+                "avoidPhrase": "Chắc bị dị ứng nhẹ thôi chị, chị ngưng thuốc đó ra tiệm mua viên chống dị ứng uống thử đi!",
+                "suggestedScript": "Dạ em ghi nhận ngay tình trạng nổi mẩn của chị ạ. Trước hết chị cho em hỏi nhanh: hiện tại chị có thấy khó thở, tức ngực, khàn tiếng hay sưng môi/mắt không ạ? [Nếu không có Red Flags]: Để đảm bảo an toàn tuyệt đối, em không tư vấn tự mua thêm thuốc qua điện thoại; em xin ghi lại họ tên, mã hồ sơ và SĐT để chuyển ngay cho bác sĩ khám hôm qua liên hệ tư vấn hướng xử trí hoặc mời chị đến phòng khám kiểm tra sớm nhất nhé chị!",
+                "note": "Luôn sàng lọc Red Flags đầu tiên; không vượt thẩm quyền kê/điều chỉnh thuốc qua điện thoại; ghi nhận đầy đủ để bàn giao bác sĩ."
+              }
+            ],
+            "keyTakeaways": [
+              "Qua điện thoại: luôn hỏi sàng lọc dấu hiệu nguy hiểm (khó thở, phù mặt, đau ngực, lơ mơ) trong 30 giây đầu.",
+              "Tuyệt đối không tự ý hướng dẫn ngưng/đổi/mua thêm thuốc qua điện thoại khi chưa có ý kiến bác sĩ.",
+              "Ghi chép ngắn gọn cuộc gọi (thời gian, triệu chứng, hướng dẫn đã trao đổi) để đảm bảo tính liên tục và an toàn pháp lý."
+            ],
+            "citations": [
+              {
+                "title": "Nurse-Led Telephone Triage in Contemporary Healthcare: Bridging the Gap Between Patient Need and Resource Allocation",
+                "source": "Healthcare (Haimi, M.)",
+                "docNumberOrDoi": "DOI: 10.3390/healthcare14040461",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.3390/healthcare14040461",
+                "summaryNote": "Tổng quan thực hành phân loại qua điện thoại do điều dưỡng đảm nhiệm, kiểm soát an toàn quyết định và phân bổ nguồn lực."
+              }
+            ]
           }
         ]
       },
@@ -972,7 +1363,8 @@
             "badge": "Phối hợp Liên đơn vị",
             "summary": "Khi bác sĩ cần bổ sung xét nghiệm/siêu âm sau khi người bệnh đã đóng tiền, hoặc quầy dược phát hiện cần làm rõ liều thuốc, sự phối hợp trơn tru giữa các bộ phận quyết định cảm nhận chuyên nghiệp của cả phòng khám.",
             "content": [
-              "Áp dụng cơ chế xác nhận hai chiều (Closed-loop): bộ phận gửi thông tin nói rõ mã người bệnh và yêu cầu cụ thể; bộ phận nhận nhắc lại điểm chính để đảm bảo không nhầm lẫn, sau đó mới hướng dẫn người bệnh di chuyển một lượt gọn gàng."
+              "Áp dụng cơ chế xác nhận hai chiều (Closed-loop): bộ phận gửi thông tin nói rõ mã người bệnh và yêu cầu cụ thể; bộ phận nhận nhắc lại điểm chính để đảm bảo không nhầm lẫn, sau đó mới hướng dẫn người bệnh di chuyển một lượt gọn gàng.",
+              "Theo giáo trình chuẩn Core Curriculum for Ambulatory Care Nursing của Hiệp hội Điều dưỡng Chăm sóc Ngoại trú Hoa Kỳ (Laughlin & Witwer, 2019 — AAACN), điều phối chăm sóc (Care Coordination) và chuyển tiếp thông tin chính xác giữa các điểm chạm ngoại trú là năng lực cốt lõi phân biệt một phòng khám vận hành chuyên nghiệp với quy trình rời rạc."
             ],
             "communicationScripts": [
               {
@@ -984,6 +1376,7 @@
             ],
             "keyTakeaways": [
               "Phối hợp liên đơn vị tốt giúp người bệnh thấy phòng khám vận hành như một đội ngũ thống nhất.",
+              "Vận dụng nguyên tắc điều phối chăm sóc ngoại trú (AAACN): giảm tối đa số lần người bệnh phải tự di chuyển đi hỏi thông tin giữa các quầy.",
               "Khép lại 3 kỳ CBE: hãy tiếp tục đồng hành cùng Khảo sát Năng lực cuối tuần để theo dõi bước tiến trên Radar 6 trục của bạn!"
             ],
             "citations": [
@@ -993,6 +1386,14 @@
                 "docNumberOrDoi": "AHRQ Pub. No. 23-0035",
                 "issueDate": "2023",
                 "url": "https://www.ahrq.gov/teamstepps-program"
+              },
+              {
+                "title": "Core curriculum for ambulatory care nursing",
+                "source": "American Academy of Ambulatory Care Nursing (Laughlin & Witwer)",
+                "docNumberOrDoi": "ISBN 9781940325507",
+                "issueDate": "2019",
+                "url": "http://openlibrary.org/books/OL44420780M/Core_curriculum_for_ambulatory_care_nursing",
+                "summaryNote": "Giáo trình chuẩn mực của AAACN về phạm vi thực hành và điều phối chăm sóc điều dưỡng ngoại trú."
               }
             ]
           }
@@ -1009,7 +1410,7 @@
     "theme": "Áp dụng Thông tư 46/2026/TT-BYT (hiệu lực 01/01/2027) song hành 23 Tiêu chí SYT TP.HCM v2.0, Kỹ thuật Teach-Back dùng thuốc & Đánh giá định hình (CBE — Phần 2)",
     "publishDate": "2027-01-01",
     "editorInChief": "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
-    "summary": "Số đầu năm 2027 ra mắt đúng ngày Thông tư 46/2026/TT-BYT chính thức có hiệu lực (01/01/2027), hệ thống hóa trọn vẹn 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám song hành 23 Tiêu chí SYT TP.HCM v2.0; hướng dẫn tư vấn dùng thuốc ngoại trú bằng Teach-Back; tiếp nối chuyên đề ICN (11/2026) về Đánh giá định hình & mô phỏng lâm sàng.",
+    "summary": "Số đầu năm 2027 ra mắt đúng ngày Thông tư 46/2026/TT-BYT chính thức có hiệu lực (01/01/2027), hệ thống hóa trọn vẹn 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám song hành 23 Tiêu chí SYT TP.HCM v2.0 và 17 chỉ số chất lượng điều dưỡng ngoại trú quốc tế; mở rộng thực hành an toàn thuốc với Teach-Back và Đối chiếu thuốc ngoại trú (Medication Reconciliation); cập nhật khảo sát quốc tế trên 2.790 điều dưỡng ngoại trú về EBP cùng chuyên đề ICN (11/2026) và tình huống lâm sàng người bệnh cao tuổi đa bệnh lý.",
     "status": "draft",
     "sections": [
       {
@@ -1105,6 +1506,34 @@
                 "url": "https://www.ahrq.gov/health-literacy"
               }
             ]
+          },
+          {
+            "id": "art-clinical-03-2",
+            "title": "Đối Chiếu Thuốc Ngoại Trú (Medication Reconciliation): Chốt Chặn Ngăn Trùng Liều & Tương Tác Thuốc",
+            "subtitle": "84,8% hồ sơ ngoại trú có sai lệch thuốc so với tuyến chăm sóc ban đầu — Quy trình rà soát nhanh 60 giây",
+            "authorOrCurator": "Ban Chuyên môn Điều dưỡng Lâm sàng & Tổ An toàn Thuốc",
+            "badge": "An toàn dùng thuốc",
+            "summary": "Nghiên cứu định lượng của Acoulon et al. (2026) trên Journal of Advanced Nursing cho thấy tới 84,8% hồ sơ người bệnh ngoại trú tồn tại ít nhất một sai lệch thuốc khi so sánh với đơn thuốc đang dùng tại cộng đồng. Điều dưỡng phòng khám chuyên khoa là mắt xích quan trọng giúp phát hiện sớm trùng hoạt chất, bỏ sót thuốc nền hoặc tự ý dùng thêm thực phẩm chức năng.",
+            "content": [
+              "Người bệnh đến khám ngoại trú thường mang theo đơn từ nhiều cơ sở khác nhau hoặc tự mua thêm thuốc không kê đơn nhưng ít khi chủ động kể ra nếu không được hỏi đúng cách. Sai lệch phổ biến nhất gồm: dùng song song hai biệt dược cùng hoạt chất (ví dụ thuốc hạ áp, giảm đau NSAID), ngừng đột ngột thuốc chống đông/đái tháo đường, hoặc quên khai báo thuốc nhỏ/xịt mạn tính.",
+              "Quy trình đối chiếu thuốc 3 bước trong 60 giây tại phòng khám chuyên khoa: (1) Mời người bệnh xuất trình toàn bộ túi thuốc hoặc ảnh chụp vỏ thuốc đang uống (kể cả thuốc bổ, thảo dược); (2) So khớp nhanh với danh mục thuốc trên HIS và tiền sử dị ứng, đánh dấu đỏ các thuốc nguy cơ cao; (3) Ghi chú rõ sai lệch lên phiếu để bác sĩ cân nhắc trước khi kê đơn mới, tuyệt đối không tự ý khuyên người bệnh bỏ thuốc khi chưa có y lệnh.",
+              "Khi phối hợp nhịp nhàng giữa Đối chiếu thuốc trước khám và Kỹ thuật Teach-Back sau khám, điều dưỡng ngoại trú tạo thành vòng khép kín bảo vệ người bệnh khỏi phần lớn sự cố thuốc có thể phòng tránh tại nhà."
+            ],
+            "keyTakeaways": [
+              "Chủ động hỏi câu mở 'Ngoài toa khám hôm nay, cô/chú đang uống thêm thuốc huyết áp, tiểu đường hay thuốc bổ nào ở nhà không?' thay vì chỉ hỏi 'Có dị ứng thuốc không?'.",
+              "Khuyến khích người bệnh chụp ảnh toa/vỏ thuốc lưu trong điện thoại để đối chiếu chính xác ở mỗi lần tái khám.",
+              "Báo ngay bác sĩ khi phát hiện dấu hiệu trùng nhóm thuốc, tương tác hoặc người bệnh tự ý bỏ thuốc nền."
+            ],
+            "citations": [
+              {
+                "title": "Medication Reconciliation in Outpatient Psychiatry: An Indicator of Communication With Primary Care? A Quantitative Descriptive Study",
+                "source": "Journal of Advanced Nursing (Acoulon et al.)",
+                "docNumberOrDoi": "DOI: 10.1111/jan.70511",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.1111/jan.70511",
+                "summaryNote": "84,8% hồ sơ ngoại trú phát hiện sai lệch thuốc khi đối chiếu với tuyến chăm sóc ban đầu."
+              }
+            ]
           }
         ]
       },
@@ -1152,6 +1581,41 @@
                 "docNumberOrDoi": "DOI: 10.1186/s41077-022-00238-9",
                 "issueDate": "2022",
                 "url": "https://doi.org/10.1186/s41077-022-00238-9"
+              }
+            ]
+          },
+          {
+            "id": "art-evidence-03-2",
+            "title": "17 Chỉ Số Chất Lượng Điều Dưỡng Ngoại Trú & Năng Lực EBP Từ Khảo Sát 2.790 Điều Dưỡng",
+            "subtitle": "Hai bằng chứng quốc tế mới nhất (2025–2026) giúp phòng khám lượng hóa chất lượng chăm sóc ngoại trú",
+            "authorOrCurator": "Nhóm Nghiên cứu & Y học Chứng cứ (EBN)",
+            "badge": "EBN Ngoại trú 2025–2026",
+            "summary": "Tổng quan phạm vi của Brum et al. (2025) xác lập 17 chỉ số chất lượng đặc thù cho điều dưỡng ngoại trú theo khung Donabedian, trong khi khảo sát toàn quốc của Fritz et al. (2026) trên 2.790 điều dưỡng ngoại trú chỉ ra khoảng trống năng lực thực hành dựa trên bằng chứng (EBP) và nhu cầu học tập sát từng vị trí công việc.",
+            "content": [
+              "Khác với nội trú vốn đo chất lượng bằng loét tỳ đè hay nhiễm khuẩn bệnh viện kéo dài, Brum et al. (2025) trên Revista Latino-Americana de Enfermagem tổng hợp 17 chỉ số chất lượng riêng cho ngoại trú gồm: 4 chỉ số cấu trúc (định biên, quy trình chuẩn, phương tiện giáo dục sức khỏe, không gian riêng tư), 7 chỉ số quy trình (đánh giá nguy cơ, tư vấn liên tục, giao tiếp, điều phối lịch hẹn, ghi chép chuẩn) và 6 chỉ số kết quả (tuân thủ điều trị, giảm tái khám cấp cứu, mức độ hài lòng).",
+              "Song song đó, Fritz et al. (2026) trên Worldviews on Evidence-Based Nursing khảo sát 2.790 điều dưỡng ngoại trú và ghi nhận: dù điều dưỡng có niềm tin rất cao vào giá trị của y học chứng cứ, điểm thực hành EBP thường bị kéo xuống do thiếu thời gian đọc tài liệu trong ca khám đông và thiếu bản tóm lược ngắn gọn gắn với chuyên khoa đang phụ trách.",
+              "Hàm ý trực tiếp cho NurseFlow: mỗi số Tập san 2 tuần/lần cô đọng bằng chứng mới thành điểm cốt lõi dễ áp dụng trong 3 phút, kết hợp đối chiếu song hành Thông tư 46/2026/TT-BYT để biến chất lượng ngoại trú thành hành động đo lường được."
+            ],
+            "keyTakeaways": [
+              "Chất lượng điều dưỡng ngoại trú không chỉ đo bằng tốc độ khám mà bằng độ an toàn quy trình, chất lượng tư vấn và sự liền mạch chăm sóc.",
+              "Học EBP hiệu quả nhất tại phòng khám là qua các bản tóm lược ngắn gắn thẳng với tình huống phòng khám chuyên khoa/thủ thuật đang làm."
+            ],
+            "citations": [
+              {
+                "title": "Quality of outpatient nursing care: a scoping review",
+                "source": "Revista Latino-Americana de Enfermagem (Brum et al.)",
+                "docNumberOrDoi": "DOI: 10.1590/1518-8345.7028.4524",
+                "issueDate": "2025",
+                "url": "https://doi.org/10.1590/1518-8345.7028.4524",
+                "summaryNote": "Tổng hợp 17 chỉ số chất lượng điều dưỡng ngoại trú theo khung cấu trúc – quy trình – kết quả của Donabedian."
+              },
+              {
+                "title": "Evidence-Based Practice and Research Competency Among Ambulatory Care Nurses: Results From a National Survey Study",
+                "source": "Worldviews on Evidence-Based Nursing (Fritz et al.)",
+                "docNumberOrDoi": "DOI: 10.1111/wvn.70116",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.1111/wvn.70116",
+                "summaryNote": "Khảo sát toàn quốc trên 2.790 điều dưỡng ngoại trú về năng lực EBP và nhu cầu phát triển chuyên môn theo phân khu."
               }
             ]
           }
@@ -1220,6 +1684,41 @@
                 "url": "https://moh.gov.vn"
               }
             ]
+          },
+          {
+            "id": "art-casestudy-03-3",
+            "title": "Tình Huống Mở Rộng: Người Bệnh Cao Tuổi Đa Bệnh Lý Đi Khám Một Mình & Rối Loạn Lịch Uống Thuốc",
+            "subtitle": "Ứng dụng học tập tình huống với người bệnh chuẩn (SP) và phản tư có cấu trúc theo Ma et al. (2026)",
+            "authorOrCurator": "Ban Chuyên môn Điều dưỡng Lâm sàng",
+            "badge": "Tình huống thực chiến",
+            "summary": "Bác nam 74 tuổi (tăng huyết áp, đái tháo đường type 2, nghe kém nhẹ) đi tái khám một mình, mang túi 7 loại thuốc cũ trộn lẫn và nói hay quên uống cữ trưa. Tình huống đòi hỏi điều dưỡng phối hợp đồng bộ đánh giá nguy cơ té ngã, đối chiếu thuốc và hướng dẫn dễ nhớ.",
+            "content": [
+              "Bước 1 — Quan sát & đánh giá nhanh: Nhận diện nguy cơ cao ở người cao tuổi đi một mình (nghe kém, dáng đi chậm, dễ nhầm phòng cận lâm sàng). Mời bác ngồi ghế có tay vịn, nói chậm, rõ chữ, hướng mặt trực diện để bác dễ đọc khẩu hình.",
+              "Bước 2 — Xử trí trọng tâm: Tách riêng thuốc đang uống và thuốc cũ đã ngừng, ghi chú rõ vào hồ sơ để bác sĩ rà soát tránh trùng hoạt chất. Sau khi có toa mới, dùng bút dạ màu đánh dấu ký hiệu Sáng (mặt trời) – Chiều – Tối (mặt trăng) ngay trên bao thuốc và mời bác nhắc lại bằng Teach-Back.",
+              "Bước 3 — Phản tư ngắn sau ca (theo mô hình học tập tình huống của Ma et al., 2026 trên Frontiers in Public Health): Tự hỏi 2 câu — 'Mình đã kiểm tra đủ nguy cơ an toàn khi bác di chuyển sang lấy máu/siêu âm chưa?' và 'Có cần nhờ nhân viên hỗ trợ dẫn bác tới đúng khu chờ không?'."
+            ],
+            "communicationScripts": [
+              {
+                "situation": "Hướng dẫn toa thuốc mới cho người bệnh cao tuổi nghe kém, đi khám một mình",
+                "avoidPhrase": "Toa mới đây bác nhé, cứ uống y như tờ giấy ghi, có gì về nhà bảo con cháu đọc cho!",
+                "suggestedScript": "Dạ bác ơi, bác ngồi sát lại đây em ghi thật to lên từng vỉ thuốc cho bác dễ nhìn nhé. Vỉ màu xanh này bác uống 1 viên sau ăn sáng — em vẽ hình ông mặt trời ở góc này. Bác nhắc lại giúp em vỉ có hình ông mặt trời bác uống lúc nào để em yên tâm nhé!",
+                "note": "Nói giọng trầm, rõ, tốc độ vừa phải; dùng ký hiệu trực quan kết hợp Teach-Back giúp giảm mạnh nguy cơ uống nhầm liều tại nhà."
+              }
+            ],
+            "keyTakeaways": [
+              "Người cao tuổi đa bệnh lý đi khám một mình là nhóm ưu tiên cần kiểm tra kép cả thuốc đang dùng lẫn lộ trình di chuyển trong phòng khám.",
+              "Kết hợp đánh dấu trực quan trên vỉ thuốc + Teach-Back giúp tăng rõ rệt tỷ lệ tuân thủ thuốc an toàn tại nhà."
+            ],
+            "citations": [
+              {
+                "title": "Enhancing community geriatric nursing competencies through standardized patients in scenario-based learning: a qualitative study using CIVA analysis",
+                "source": "Frontiers in Public Health (Ma et al.)",
+                "docNumberOrDoi": "DOI: 10.3389/fpubh.2026.1911413",
+                "issueDate": "2026",
+                "url": "https://doi.org/10.3389/fpubh.2026.1911413",
+                "summaryNote": "Học tập theo tình huống với người bệnh chuẩn và phản tư cấu trúc nâng cao năng lực chăm sóc người cao tuổi ngoại trú."
+              }
+            ]
           }
         ]
       },
@@ -1240,7 +1739,8 @@
             "summary": "Tinh thần Đánh giá định hình của ICN (2026) gặp gỡ trọn vẹn với Thông tư 43/2018/TT-BYT: phát hiện sớm sự cố tiềm ẩn (near-miss) và phản hồi xây dựng kịp thời giúp sửa quy trình hệ thống thay vì truy lỗi cá nhân.",
             "content": [
               "Khi nhận thấy một đồng nghiệp sắp nhầm lẫn phiếu chỉ định, thiếu đối chiếu 2 định danh hoặc quên ghi giờ thực hiện thủ thuật, cách nhắc nhở khéo léo, tôn trọng sẽ vừa bảo vệ người bệnh, vừa giữ trọn tình cảm đồng nghiệp.",
-              "Mọi sự cố y khoa hoặc sự cố suýt xảy ra cần được báo cáo tự nguyện theo TT 43/2018/TT-BYT để tập thể cùng phân tích nguyên nhân hệ thống (PDCA) và không lặp lại."
+              "Mọi sự cố y khoa hoặc sự cố suýt xảy ra cần được báo cáo tự nguyện theo TT 43/2018/TT-BYT để tập thể cùng phân tích nguyên nhân hệ thống (PDCA) và không lặp lại.",
+              "Câu hỏi tự kiểm tra nhanh (theo chuẩn tình huống thực hành điều dưỡng ngoại trú của Witwer, 2020): Khi phát hiện bác sĩ vừa kê thuốc có chứa hoạt chất người bệnh từng báo dị ứng nhẹ trên hồ sơ cũ nhưng người bệnh đã cầm phiếu ra quầy thu ngân, bước ưu tiên ĐẦU TIÊN của điều dưỡng là gì? → Chủ động liên hệ trực tiếp bác sĩ xác nhận lại y lệnh và báo quầy dược/thu ngân tạm giữ đơn để điều chỉnh an toàn trước khi người bệnh lĩnh thuốc, đồng thời ghi nhận sự cố suýt xảy ra (near-miss) để cải tiến cảnh báo dị ứng trên HIS."
             ],
             "communicationScripts": [
               {
@@ -1252,7 +1752,8 @@
             ],
             "keyTakeaways": [
               "Báo cáo sự cố tự nguyện theo TT 43/2018/TT-BYT nhằm bảo vệ người bệnh và cải tiến hệ thống, không nhằm kỷ luật trừng phạt.",
-              "Góp ý đồng nghiệp theo nguyên tắc: khen công khai, nhắc nhẹ nhàng tập trung vào hành vi/quy trình, không công kích cá nhân."
+              "Góp ý đồng nghiệp theo nguyên tắc: khen công khai, nhắc nhẹ nhàng tập trung vào hành vi/quy trình, không công kích cá nhân.",
+              "Tập thói quen tự giải 1 tình huống an toàn thuốc/định danh mỗi tuần giúp phản xạ lâm sàng ngoại trú ngày càng sắc bén."
             ],
             "citations": [
               {
@@ -1261,6 +1762,14 @@
                 "docNumberOrDoi": "Số 43/2018/TT-BYT",
                 "issueDate": "26/12/2018",
                 "url": "https://moh.gov.vn"
+              },
+              {
+                "title": "Ambulatory Care Nursing Review Questions",
+                "source": "Jannetti Publications / AAACN (Witwer, S.)",
+                "docNumberOrDoi": "ISBN 9781940325637",
+                "issueDate": "2020",
+                "url": "http://openlibrary.org/books/OL28102379M/Ambulatory_Care_Nursing_Review_Questions",
+                "summaryNote": "Bộ câu hỏi tình huống chuẩn hóa thực hành an toàn và lập luận lâm sàng điều dưỡng ngoại trú."
               }
             ]
           }

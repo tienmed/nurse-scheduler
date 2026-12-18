@@ -198,6 +198,8 @@ export type CompetencyDomainCode = "C1" | "C2" | "C3" | "P1" | "P2" | "P3";
 
 export type BennerLevel = 1 | 2 | 3 | 4 | 5;
 
+export type CompetencyTier = 1 | 2 | 3 | 4;
+
 export type PositionScope = "primary" | "adjacent" | "support";
 
 export type CompetencySurveyStatus =
@@ -316,6 +318,8 @@ export interface CompetencyQuestion {
   flagReason?: string;
   redTeamFlag?: string;
   cviAudit?: QuestionCviAudit;
+  /** [QWEN3] Tầng năng lực mục tiêu của câu hỏi (1: Nền tảng, 2: Vững tay nghề, 3: Thành thạo, 4: Chuyên gia/Cố vấn) */
+  targetTier?: CompetencyTier;
   /** [QWEN3] Nhãn truy vết nội bộ các kinh nghiệm thực tiễn chuyên gia đã định hướng sinh câu hỏi (ẩn tuyệt đối phía Điều dưỡng) */
   practicalLessonIds?: string[];
   practicalLessonNote?: string;

@@ -24,6 +24,7 @@ import { ICN_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-icn-bank";
 import { TT46_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-tt46-bank";
 import { KH2009_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-kh2009-bank";
 import { CLINIC_PRACTICE_COMPETENCY_TEMPLATES } from "@/lib/competency-clinic-practice-bank";
+import { EBP_MENTOR_COMPETENCY_TEMPLATES } from "@/lib/competency-ebp-bank";
 
 export interface FallbackScenarioTemplate {
   key: string;
@@ -2266,7 +2267,7 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
   },
 ];
 
-function formatPositionDisplayName(rawName: string): string {
+export function formatPositionDisplayName(rawName: string): string {
   const name = rawName.trim();
   if (!name) return name;
   const lower = name
@@ -2299,7 +2300,7 @@ function formatPositionDisplayName(rawName: string): string {
   return `Phòng khám ${name}`;
 }
 
-function hydrateText(
+export function hydrateText(
   text: string,
   profile: StaffPositionMatrix,
   adjacentName: string,
@@ -2384,7 +2385,7 @@ function inferTemplateTier(tpl: FallbackScenarioTemplate): 1 | 2 | 3 | 4 {
   return 2;
 }
 
-function bennerToTargetTier(bennerLevel?: number): 1 | 2 | 3 | 4 {
+export function bennerToTargetTier(bennerLevel?: number): 1 | 2 | 3 | 4 {
   const lvl = bennerLevel ?? 2.5;
   if (lvl < 2.2) return 1;
   if (lvl < 3.2) return 2;
@@ -2423,6 +2424,7 @@ export function buildFallbackQuestions(
     ...TT46_2026_COMPETENCY_TEMPLATES,
     ...KH2009_2026_COMPETENCY_TEMPLATES,
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
+    ...EBP_MENTOR_COMPETENCY_TEMPLATES,
   ];
 
   for (const tpl of combinedTemplates) {
@@ -2821,6 +2823,7 @@ export function buildCrossPositionBorrowCandidates(
     ...TT46_2026_COMPETENCY_TEMPLATES,
     ...KH2009_2026_COMPETENCY_TEMPLATES,
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
+    ...EBP_MENTOR_COMPETENCY_TEMPLATES,
   ];
   const borrowGroups = SAFE_BORROW_GROUPS[profile.primaryGroup] || [];
   const preferredDomainSet = new Set(preferredDomains || []);

@@ -41,6 +41,11 @@ import {
   synthesizePracticalLessonsFromExpertEvaluations,
 } from "@/lib/competency-practical-lessons";
 import {
+  getVerifiedBankStats,
+  isValidPositionGroupKey,
+  verifyAndIngestQuestion,
+} from "@/lib/cvi-verified-bank";
+import {
   evaluateCompetencyWith6ExpertPanel,
   regenerateSingleQuestionWithAI,
   rewriteQuestionForRedTeamBias,
@@ -535,7 +540,8 @@ export async function POST(request: Request) {
       | "acknowledge_red_team_flag"
       | "rewrite_red_team_question"
       | "exclude_bank_scenario"
-      | "rewrite_flagged_skipped_question";
+      | "rewrite_flagged_skipped_question"
+      | "ingest_verified_bank_question";
 
     if (action === "synthesize_practical_lessons") {
       const windowStatus = isWeekendSurveyWindowOpen();
@@ -1536,6 +1542,63 @@ export async function POST(request: Request) {
         ok: true,
         question: rewritten,
         surveyStatus: updatedSurveyStatus,
+      });
+    }
+
+    if (action === "ingest_verified_bank_question") {
+      const primaryGroupRaw = String(body?.primaryGroup || "").trim();
+      if (!isValidPositionGroupKey(primaryGroupRaw)) {
+        return NextResponse.json(
+          { ok: false, error: "Nhóm vị trí (primaryGroup) không hợp lệ." },
+          { status: 400 },
+        );
+      }
+      const idea = typeof body?.idea === "string" ? body.idea.trim() : "";
+      const draftQuestion = body?.draftQuestion && typeof body.draftQuestion === "object"
+        ? body.draftQuestion
+        : undefined;
+      if (!idea && !draftQuestion) {
+        return NextResponse.json(
+          { ok: false, error: "Cần cung cấp nội dung `idea` hoặc `draftQuestion`." },
+          { status: 400 },
+        );
+      }
+      const domainCode = COMPETENCY_DOMAIN_CODES.includes(body?.domainCode)
+        ? body.domainCode
+        : undefined;
+      const tierNum = Number(body?.targetTier);
+      const targetTier =
+        tierNum === 1 || tierNum === 2 || tierNum === 3 || tierNum === 4
+          ? tierNum
+          : undefined;
+      const sourceRef =
+        typeof body?.sourceRef === "string" ? body.sourceRef.trim() : undefined;
+      const primaryPositionName =
+        typeof body?.primaryPositionName === "string"
+          ? body.primaryPositionName.trim()
+          : undefined;
+
+      const result = await verifyAndIngestQuestion({
+        primaryGroup: primaryGroupRaw,
+        primaryPositionName,
+        idea: idea || undefined,
+        draftQuestion,
+        domainCode,
+        sourceRef,
+        targetTier,
+        origin: draftQuestion ? "manual_draft" : "idea",
+      });
+
+      return NextResponse.json({
+        ok: true,
+        ingested: result.ingested,
+        saved: result.saved,
+        reason: result.reason,
+        attempts: result.attempts,
+        entry: result.entry,
+        question: result.question,
+        audit: result.audit,
+        stats: getVerifiedBankStats(),
       });
     }
 

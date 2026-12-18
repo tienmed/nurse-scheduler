@@ -23,6 +23,8 @@ import {
   WeeklyMissionCard,
 } from "@/components/competency/participant-value-cards";
 import { AcronymText } from "@/components/ui/acronym-text";
+import { PersonalMentorPanel } from "@/components/competency/personal-mentor-panel";
+import type { SixExpertMentorGuidance } from "@/lib/competency-mentor-guidance";
 import type { ParticipantValuePayload } from "@/lib/competency-participant-value";
 import type {
   CompetencyDomainCode,
@@ -82,6 +84,7 @@ interface SurveyApiData {
     aiNarrativeNurse: string;
     highlights: string[];
     completionBenefitNote: string | null;
+    sixExpertMentors?: SixExpertMentorGuidance;
     completedAt: string;
   } | null;
   completedWeeksCount: number;
@@ -953,6 +956,17 @@ export function MobileSurveyRunner({
               {activeReport.aiNarrativeNurse}
             </p>
           </div>
+
+          {activeReport.sixExpertMentors &&
+            activeReport.sixExpertMentors.mentors.length > 0 && (
+              <PersonalMentorPanel
+                guidance={activeReport.sixExpertMentors}
+                staffId={staff.id}
+                weekKey={activeReport.weekKey}
+                accessToken={accessToken}
+                isOwnerPreview={Boolean(isOwnerPreview || data.ownerPreview?.active)}
+              />
+            )}
 
           {activeReport.isPartial && activeReport.completionBenefitNote && (
             <div className="rounded-2xl bg-amber-50/80 border border-amber-200/90 p-4 space-y-2.5">

@@ -60,6 +60,7 @@ import {
 import { PracticalLessonsPanel } from "@/components/competency/practical-lessons-panel";
 import { FlaggedSkippedQuestionsPanel } from "@/components/competency/flagged-skipped-questions-panel";
 import { ProjectJournalPanel } from "@/components/competency/project-journal-panel";
+import { MonthlyStrategyRoadmapPanel } from "@/components/competency/monthly-strategy-roadmap";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -262,6 +263,7 @@ export function ManagerCompetencyDashboard({
     | "anonymous_team"
     | "preview"
     | "weekly_reports"
+    | "monthly_roadmap"
     | "expert_governance"
     | "project_journal"
   >("individual");
@@ -1923,6 +1925,19 @@ export function ManagerCompetencyDashboard({
           >
             <TrendingUp className="h-4 w-4" />
             2 Bảng Đánh Giá Tuần
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode("monthly_roadmap")}
+            className={`inline-flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold transition ${
+              viewMode === "monthly_roadmap"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/70"
+            }`}
+          >
+            <Compass className="h-4 w-4" />
+            Lộ trình Chiến lược Tháng
           </button>
 
           <button
@@ -4250,6 +4265,11 @@ export function ManagerCompetencyDashboard({
 
       {/* CHẾ ĐỘ 4: 2 BẢNG ĐÁNH GIÁ TUẦN (CHỦ DỰ ÁN + XEM TRƯỚC TẬP THỂ + TỔ THẨM ĐỊNH 6 CHUYÊN GIA) */}
       {viewMode === "weekly_reports" && <WeeklyOwnerReportView initialWeekKey={activeWeekKey} />}
+
+      {/* CHẾ ĐỘ 4B: LỘ TRÌNH CHIẾN LƯỢC NHÂN SỰ THEO THÁNG (CHU KỲ 4 ĐỢT KHẢO SÁT) */}
+      {viewMode === "monthly_roadmap" && (
+        <MonthlyStrategyRoadmapPanel initialWeekKey={activeWeekKey} />
+      )}
 
       {/* CHẾ ĐỘ 5: HỒ SƠ MINH CHỨNG HỘI ĐỒNG 6 CHUYÊN GIA ĐỘC LẬP NGOẠI VIỆN */}
       {viewMode === "expert_governance" && (
