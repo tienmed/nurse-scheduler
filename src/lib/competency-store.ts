@@ -774,37 +774,14 @@ export function getStaffPreviousScenarios(
     addScenario(ex.scenario);
   }
 
-  const hasResponses = Array.isArray(options?.responses);
-  const responsesBySurveyId = new Map<string, CompetencyResponse[]>();
-  if (hasResponses) {
-    for (const r of options!.responses!) {
-      if (r.staffId !== staffId) continue;
-      const list = responsesBySurveyId.get(r.surveyId) || [];
-      list.push(r);
-      responsesBySurveyId.set(r.surveyId, list);
-    }
-  }
-
   for (const s of surveys) {
     if (s.staffId !== staffId) continue;
     if (excludeWeekKey && s.weekKey === excludeWeekKey) continue;
 
-    // Nếu có truyền responses, chỉ chặn lặp các câu ĐÃ TRẢ LỜI hoặc BỎ QUA CHỌN LỌC (selective).
-    // Câu bỏ qua đoạn cuối do bận (drop_off) có thể tái dùng hợp lý ở tuần sau nếu điều dưỡng chưa xem tới.
-    let dropOffIndexSet: Set<number> | null = null;
-    if (hasResponses) {
-      const svResps = responsesBySurveyId.get(s.id) || [];
-      const metaMap = options?.skipMetaBySurveyKey?.[`${s.weekKey}::${s.staffId}`] || {};
-      const skipProfile = classifySurveySkips(s, svResps, metaMap);
-      dropOffIndexSet = new Set(
-        skipProfile.skippedQuestions
-          .filter((sk) => sk.pattern === "drop_off")
-          .map((sk) => sk.questionIndex),
-      );
-    }
-
+    // [QWEN3] Khóa chống lặp tuyệt đối trên cùng 1 nhân sự: MỌI câu hỏi từng xuất hiện trong bất kỳ bộ đề nào
+    // trước đó của nhân sự này (kể cả câu drop_off chưa làm tới) đều bị chặn lặp lại trên chính nhân sự đó.
+    // Các câu đạt CVI 6/6 vẫn nằm trong `verifiedQuestionPool` để tái sử dụng cho nhân sự khác.
     for (const q of s.questions || []) {
-      if (dropOffIndexSet && dropOffIndexSet.has(q.index)) continue;
       addScenario(q.scenario);
     }
   }

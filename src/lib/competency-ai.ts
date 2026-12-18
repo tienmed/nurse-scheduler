@@ -82,11 +82,19 @@ import {
   getCachedQuestionCviAudit,
   getCviCacheStats,
   isCacheablePassedCviAudit,
+  pickVerifiedReusableQuestions,
+  registerVerifiedQuestionToPool,
   setCachedQuestionCviAudit,
   warmCviCacheFromSurveys,
 } from "@/lib/cvi-audit-cache";
 
-export { clearCviAuditCache, getCviCacheStats, warmCviCacheFromSurveys };
+export {
+  clearCviAuditCache,
+  getCviCacheStats,
+  pickVerifiedReusableQuestions,
+  registerVerifiedQuestionToPool,
+  warmCviCacheFromSurveys,
+};
 
 /**
  * [QWEN3] Engine AI Nội Viện (Tầng 1 duy nhất: https://pnt.badt.vn)
@@ -731,6 +739,7 @@ export async function evaluateQuestionsWith6ExpertCvi(
         redTeamFlag: undefined,
         cviAudit: mergedAudit,
       };
+      registerVerifiedQuestionToPool(profile.primaryGroup, auditedQuestion);
       auditedQuestions.push(auditedQuestion);
       options?.onQuestionAudited?.(auditedQuestion, qIdx + 1, rulePassed.length);
       continue;
@@ -1000,8 +1009,13 @@ Chỉ trả về DUY NHẤT 1 JSON Object: {"evidence":"nhận xét thẩm đị
       redTeamFlag: rtFlag || undefined,
       cviAudit,
     };
-    if (cacheKey && isCacheablePassedCviAudit(cviAudit)) {
-      setCachedQuestionCviAudit(cacheKey, cviAudit);
+    if (isCacheablePassedCviAudit(cviAudit)) {
+      if (cacheKey) {
+        setCachedQuestionCviAudit(cacheKey, cviAudit);
+      }
+      if (!options?.bypassCviCache) {
+        registerVerifiedQuestionToPool(profile.primaryGroup, auditedQuestion);
+      }
     }
     auditedQuestions.push(auditedQuestion);
     options?.onQuestionAudited?.(auditedQuestion, qIdx + 1, rulePassed.length);
@@ -2120,12 +2134,61 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   ]
 }`;
 
-  // Chạy song song 2 lượt AI Tầng 1 Local (8 + 8 = 16 câu mới/tuần, 0đ) + 1 câu chiến lược
-  const [aiRaw1, aiRaw2, strategicQuestion] = await Promise.all([
-    callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 26000, options?.transport),
-    callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 26000, options?.transport),
-    generateStrategicQuestionWithAI(profile, weekKey, undefined, undefined, 0, options?.transport),
+  // [QWEN3] TẦNG ƯU TIÊN #0: Rút trước câu hỏi đạt chuẩn CVI 6/6 từ Kho tái sử dụng (Cross-Week & Cross-Staff)
+  // Khóa chống lặp tuyệt đối trên cùng 1 nhân sự (`excludeScenarios: previousScenarios`).
+  const orderedNeededDomains = [
+    ...plan.weakDomains,
+    ...COMPETENCY_DOMAIN_CODES.filter((d) => !plan.weakDomains.includes(d)),
+  ].filter((d) => (plan.countsByDomain[d] || 0) > 0);
+  const reusedBaseQuestions = pickVerifiedReusableQuestions({
+    primaryGroup: profile.primaryGroup,
+    neededDomains: orderedNeededDomains,
+    excludeScenarios: previousScenarios,
+    limit: plan.totalQuestions,
+    staffId: profile.staffId,
+    weekKey,
+    isStrategic: false,
+    primaryPositionName: profile.primaryPositionName,
+  });
+  const expectedStrategicKind = getWeeklyStrategicQuestionKind(weekKey);
+  const reusedStrategic =
+    pickVerifiedReusableQuestions({
+      primaryGroup: profile.primaryGroup,
+      excludeScenarios: previousScenarios,
+      limit: 8,
+      staffId: profile.staffId,
+      weekKey,
+      isStrategic: true,
+      primaryPositionName: profile.primaryPositionName,
+    }).find((q) => q.questionKind === expectedStrategicKind) || null;
+  let reusedFromPoolCount =
+    reusedBaseQuestions.length + (reusedStrategic ? 1 : 0);
+
+  const remainingBaseNeeded = Math.max(
+    0,
+    plan.totalQuestions - reusedBaseQuestions.length,
+  );
+
+  // Chỉ gọi AI sinh mới & chấm 6 chuyên gia cho đúng phần số câu còn thiếu sau khi đã rút từ Kho tái sử dụng
+  const [aiRaw1, aiRaw2, freshStrategicQuestion] = await Promise.all([
+    remainingBaseNeeded > 0
+      ? callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 26000, options?.transport)
+      : Promise.resolve(null),
+    remainingBaseNeeded > 8
+      ? callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 26000, options?.transport)
+      : Promise.resolve(null),
+    reusedStrategic
+      ? Promise.resolve(reusedStrategic)
+      : generateStrategicQuestionWithAI(
+          profile,
+          weekKey,
+          expectedStrategicKind,
+          undefined,
+          0,
+          options?.transport,
+        ),
   ]);
+  const strategicQuestion = freshStrategicQuestion;
   const parsedArr1 = aiRaw1 ? extractJsonArray(aiRaw1) : null;
   const parsedArr2 = aiRaw2 ? extractJsonArray(aiRaw2) : null;
   const rawAi1 = parsedArr1
@@ -2136,9 +2199,15 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
     : [];
 
   // Khử trùng lặp nội bộ toàn bộ ứng viên Vòng 1 (AI mới sinh + Ngân hàng chuẩn hóa + Câu chiến lược)
-  // Đảm bảo 100% câu hỏi (kể cả ngân hàng chuẩn hóa & câu chiến lược) đều đi qua 6 chuyên gia chấm I-CVI
+  // Đảm bảo 100% câu hỏi mới (kể cả ngân hàng chuẩn hóa & câu chiến lược) đều đi qua 6 chuyên gia chấm I-CVI
   const usedFingerprints = new Set<string>(
-    previousScenarios.map(normalizeScenarioFingerprint),
+    [
+      ...previousScenarios,
+      ...reusedBaseQuestions.map((q) => q.scenario),
+      ...(reusedStrategic ? [reusedStrategic.scenario] : []),
+    ]
+      .map(normalizeScenarioFingerprint)
+      .filter(Boolean),
   );
   const dedupePush = (list: CompetencyQuestion[], target: CompetencyQuestion[]) => {
     for (const q of list) {
@@ -2150,27 +2219,53 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   };
 
   const round1BaseCandidates: CompetencyQuestion[] = [];
-  dedupePush([...rawAi1, ...rawAi2], round1BaseCandidates);
+  if (remainingBaseNeeded > 0) {
+    dedupePush([...rawAi1, ...rawAi2], round1BaseCandidates);
+  }
   const aiCandidateCount = round1BaseCandidates.length;
-  // Bổ sung ngân hàng chuẩn hóa cùng vị trí để luôn có đủ dư ứng viên (~28 câu) đưa qua 6 chuyên gia
-  dedupePush(fallbackPool, round1BaseCandidates);
+  if (remainingBaseNeeded > 0) {
+    // Bổ sung ngân hàng chuẩn hóa cùng vị trí để luôn có đủ dư ứng viên đưa qua 6 chuyên gia
+    dedupePush(fallbackPool, round1BaseCandidates);
+  }
 
-  const round1ToAudit = [...round1BaseCandidates.slice(0, Math.max(plan.totalQuestions + 4, 28)), strategicQuestion];
-  const round1Audit = await evaluateQuestionsWith6ExpertCvi(round1ToAudit, profile, {
-    previousScenarios,
-    weekKey,
-    applyHardRules: true,
-    practicalCriteriaBlock: practicalLessonsCtx.cviCriteriaBlock || undefined,
-    transport: options?.transport,
-    skipActivityLog: options?.skipActivityLog,
-  });
+  const round1ToAudit: CompetencyQuestion[] = [
+    ...(remainingBaseNeeded > 0
+      ? round1BaseCandidates.slice(
+          0,
+          Math.max(remainingBaseNeeded + 4, Math.min(remainingBaseNeeded * 2, 28)),
+        )
+      : []),
+    ...(reusedStrategic ? [] : [strategicQuestion]),
+  ];
+  const round1Audit =
+    round1ToAudit.length > 0
+      ? await evaluateQuestionsWith6ExpertCvi(round1ToAudit, profile, {
+          previousScenarios,
+          weekKey,
+          applyHardRules: true,
+          practicalCriteriaBlock: practicalLessonsCtx.cviCriteriaBlock || undefined,
+          transport: options?.transport,
+          skipActivityLog: options?.skipActivityLog,
+        })
+      : {
+          auditedQuestions: [] as CompetencyQuestion[],
+          passedQuestions: [] as CompetencyQuestion[],
+          failedQuestions: [] as CompetencyQuestion[],
+          panelRespondedSufficiently: true,
+          respondedExperts: 6,
+          avgICvi: null,
+          blindingVerified: true,
+        };
 
   // Tách riêng câu chiến lược đã chấm CVI và nhóm câu năng lực 6 miền
   let auditedStrategic: CompetencyQuestion | null =
-    round1Audit.auditedQuestions.find((q) => isStrategicQuestion(q)) || strategicQuestion;
-  const allAuditedBase: CompetencyQuestion[] = round1Audit.auditedQuestions.filter(
-    (q) => !isStrategicQuestion(q),
-  );
+    reusedStrategic ||
+    round1Audit.auditedQuestions.find((q) => isStrategicQuestion(q)) ||
+    strategicQuestion;
+  const allAuditedBase: CompetencyQuestion[] = [
+    ...reusedBaseQuestions,
+    ...round1Audit.auditedQuestions.filter((q) => !isStrategicQuestion(q)),
+  ];
   const passedBase: CompetencyQuestion[] = allAuditedBase.filter((q) =>
     isQuestionCviPassed(q),
   );
@@ -2325,13 +2420,40 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
       ...allAuditedBase.map((q) => q.scenario),
       ...discardedScenarios,
     ];
+    // [QWEN3] Tầng ưu tiên #0 trong vòng cấp bù: rút từ Kho tái sử dụng CVI 6/6 trước (0 gọi LLM)
+    const poolReusedRound = pickVerifiedReusableQuestions({
+      primaryGroup: profile.primaryGroup,
+      neededDomains,
+      excludeScenarios: excludeList,
+      limit: deficit,
+      staffId: profile.staffId,
+      weekKey,
+      isStrategic: false,
+      primaryPositionName: profile.primaryPositionName,
+    }).filter((q) => {
+      const fp = normalizeScenarioFingerprint(q.scenario);
+      if (!fp || triedScenarios.has(fp)) return false;
+      triedScenarios.add(fp);
+      return true;
+    });
+    if (poolReusedRound.length > 0) {
+      allAuditedBase.push(...poolReusedRound);
+      passedBase.push(...poolReusedRound);
+      reusedFromPoolCount += poolReusedRound.length;
+      if (passedBase.length >= plan.totalQuestions) continue;
+    }
+    const remainingRoundDeficit = Math.max(0, plan.totalQuestions - passedBase.length);
+    const updatedExcludeList = [
+      ...excludeList,
+      ...poolReusedRound.map((q) => q.scenario),
+    ];
     const roundCandidates = await generateReplenishCandidatesForDeficit(
       profile,
       plan,
       weekKey,
-      Math.min(Math.max(deficit + 2, 4), 10),
+      Math.min(Math.max(remainingRoundDeficit + 2, 4), 10),
       neededDomains,
-      excludeList,
+      updatedExcludeList,
       {
         allowAiReplenish: true,
         allowBorrowReplenish: true,
@@ -2534,6 +2656,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
       : "pending_cvi";
 
   const passPct = Math.round(cviSummary.passRate * 100);
+  const reuseNote = reusedFromPoolCount > 0 ? `, tái sử dụng ${reusedFromPoolCount}` : "";
   const rewriteNote = rewrittenPassedCount > 0 ? `, viết lại ${rewrittenPassedCount}` : "";
   const advisoryNote =
     advisoryClearedCount > 0 ? `, tinh chỉnh #6 sạch ${advisoryClearedCount}` : "";
@@ -2542,8 +2665,8 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   const replenishNote = aiReplenishedCount > 0 ? `, cấp bù ${aiReplenishedCount}` : "";
   const generatedBy =
     aiCandidateCount > 0
-      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`
-      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`;
+      ? `6-expert-cvi (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${reuseNote}${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`
+      : `6-expert-cvi-bank (${cviSummary.passedCount}/${cviSummary.totalQuestions} đạt ${passPct}%${reuseNote}${rewriteNote}${advisoryNote}${discardNote}${replenishNote}${borrowNote})`;
 
   const annotated = annotateQuestionsWithPracticalLessons(reindexed, practicalLessonsCtx.lessons);
 
@@ -2833,51 +2956,79 @@ export async function auditAndReplenishExistingSurvey(
     if (wantsStrategic && !alreadyHasPassedStrategic) {
       madeProgressOrTried = true;
       const strategicKind = getWeeklyStrategicQuestionKind(weekKey);
-      const strategicCandidate = await generateStrategicQuestionWithAI(
-        profile,
-        weekKey,
-        strategicKind,
-        undefined,
-        round,
-        options?.transport,
-      );
-      const strategicAudit = await evaluateQuestionsWith6ExpertCvi(
-        [strategicCandidate],
-        profile,
-        {
-          previousScenarios: options?.previousScenarios,
+      const strategicExcludeScenarios = [
+        ...(options?.previousScenarios || []),
+        ...existingQuestions.map((q) => q.scenario),
+        ...combinedPassed.map((q) => q.scenario),
+        ...stillRetryableFailed.map((q) => q.scenario),
+        ...discardedScenarios,
+      ];
+      // [QWEN3] Tầng ưu tiên #0: rút câu chiến lược đạt CVI 6/6 từ Kho tái sử dụng (0 gọi LLM)
+      const reusedStrategicFromPool =
+        pickVerifiedReusableQuestions({
+          primaryGroup: profile.primaryGroup,
+          excludeScenarios: strategicExcludeScenarios,
+          limit: 8,
+          staffId: profile.staffId,
           weekKey,
-          applyHardRules: false,
-          transport: options?.transport,
-          skipActivityLog: options?.skipActivityLog,
-          onQuestionAudited: options?.onQuestionAudited,
-        },
-      );
-      if (!strategicAudit.panelRespondedSufficiently) {
-        panelOk = false;
-        break;
-      }
-      let auditedStrategic = strategicAudit.auditedQuestions[0] || strategicCandidate;
-      if (
-        !(isQuestionCviPassed(auditedStrategic) && !isQuestionRedTeamBlocked(auditedStrategic)) &&
-        options?.autoRewriteFailed !== false
-      ) {
-        const rwStrat = await rewriteFailedQuestionFromExpertNotes(
-          auditedStrategic,
+          isStrategic: true,
+          primaryPositionName: profile.primaryPositionName,
+        }).find((q) => {
+          if (q.questionKind !== strategicKind) return false;
+          const fp = normalizeScenarioFingerprint(q.scenario);
+          return Boolean(fp && !triedReplenishFps.has(fp));
+        }) || null;
+
+      let auditedStrategic: CompetencyQuestion | null = reusedStrategicFromPool;
+      if (auditedStrategic) {
+        triedReplenishFps.add(normalizeScenarioFingerprint(auditedStrategic.scenario));
+      } else {
+        const strategicCandidate = await generateStrategicQuestionWithAI(
           profile,
           weekKey,
+          strategicKind,
+          undefined,
+          round,
+          options?.transport,
+        );
+        const strategicAudit = await evaluateQuestionsWith6ExpertCvi(
+          [strategicCandidate],
+          profile,
           {
             previousScenarios: options?.previousScenarios,
-            maxRewriteAttempts: isIncremental ? 1 : rewriteAttempts,
+            weekKey,
+            applyHardRules: false,
             transport: options?.transport,
-            skipActivityLog: true,
-            onRewriteAttempt: options?.onQuestionRewritten,
+            skipActivityLog: options?.skipActivityLog,
+            onQuestionAudited: options?.onQuestionAudited,
           },
         );
-        auditedStrategic = rwStrat.question;
-        if ((auditedStrategic.cviAudit?.totalResponded ?? 0) < 5) {
+        if (!strategicAudit.panelRespondedSufficiently) {
           panelOk = false;
           break;
+        }
+        auditedStrategic = strategicAudit.auditedQuestions[0] || strategicCandidate;
+        if (
+          !(isQuestionCviPassed(auditedStrategic) && !isQuestionRedTeamBlocked(auditedStrategic)) &&
+          options?.autoRewriteFailed !== false
+        ) {
+          const rwStrat = await rewriteFailedQuestionFromExpertNotes(
+            auditedStrategic,
+            profile,
+            weekKey,
+            {
+              previousScenarios: options?.previousScenarios,
+              maxRewriteAttempts: isIncremental ? 1 : rewriteAttempts,
+              transport: options?.transport,
+              skipActivityLog: true,
+              onRewriteAttempt: options?.onQuestionRewritten,
+            },
+          );
+          auditedStrategic = rwStrat.question;
+          if ((auditedStrategic.cviAudit?.totalResponded ?? 0) < 5) {
+            panelOk = false;
+            break;
+          }
         }
       }
       if (isQuestionCviPassed(auditedStrategic) && !isQuestionRedTeamBlocked(auditedStrategic)) {
@@ -2940,17 +3091,59 @@ export async function auditAndReplenishExistingSurvey(
         return currentInDomain < (plan.countsByDomain[d] || 0);
       });
 
+      // [QWEN3] Tầng ưu tiên #0: rút câu năng lực đạt CVI 6/6 từ Kho tái sử dụng trước (0 gọi LLM)
+      const poolReused = pickVerifiedReusableQuestions({
+        primaryGroup: profile.primaryGroup,
+        neededDomains,
+        excludeScenarios,
+        limit: competencyDeficit,
+        staffId: profile.staffId,
+        weekKey,
+        isStrategic: false,
+        primaryPositionName: profile.primaryPositionName,
+      }).filter((q) => {
+        const fp = normalizeScenarioFingerprint(q.scenario);
+        if (!fp || triedReplenishFps.has(fp)) return false;
+        triedReplenishFps.add(fp);
+        return true;
+      });
+      if (poolReused.length > 0) {
+        madeProgressOrTried = true;
+        combinedPassed.push(...poolReused);
+        replenishedCount += poolReused.length;
+      }
+
+      const remainingDeficit = Math.max(
+        0,
+        targetCompetencyCount -
+          combinedPassed.filter((q) => !isStrategicQuestion(q)).length,
+      );
+      if (remainingDeficit <= 0) {
+        continue;
+      }
+
+      const updatedExcludeScenarios = [
+        ...excludeScenarios,
+        ...poolReused.map((q) => q.scenario),
+      ];
+      const updatedNeededDomains = COMPETENCY_DOMAIN_CODES.filter((d) => {
+        const currentInDomain = combinedPassed.filter(
+          (q) => !isStrategicQuestion(q) && q.domainCode === d,
+        ).length;
+        return currentInDomain < (plan.countsByDomain[d] || 0);
+      });
+
       const replenishLimit = isIncremental
-        ? Math.min(competencyDeficit + 1, Math.max(batchLimit, 3))
-        : Math.min(Math.max(competencyDeficit + 2, 4), 10);
+        ? Math.min(remainingDeficit + 1, Math.max(batchLimit, 3))
+        : Math.min(Math.max(remainingDeficit + 2, 4), 10);
 
       const rawCandidates = await generateReplenishCandidatesForDeficit(
         profile,
         plan,
         weekKey,
         replenishLimit,
-        neededDomains,
-        excludeScenarios,
+        updatedNeededDomains,
+        updatedExcludeScenarios,
         {
           allowAiReplenish: options?.allowAiReplenish !== false,
           allowBorrowReplenish: true,

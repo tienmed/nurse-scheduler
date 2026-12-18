@@ -53,6 +53,7 @@ import {
   buildPersonalReportInsights,
   evaluateCompetencyWith6ExpertPanel,
   generateLongitudinalNarrativeWithAI,
+  warmCviCacheFromSurveys,
   type PersonalReportSummary,
 } from "@/lib/competency-ai";
 import type {
@@ -230,6 +231,7 @@ export async function GET(request: Request) {
       loadCompetencySnapshot(),
     ]);
     const store = snapshot;
+    warmCviCacheFromSurveys(store.surveys);
     const weeklyHotspots = snapshot.getWeeklyHotspots(windowStatus.weekKey);
     const crossTrainingTargets = snapshot.crossTrainingTargets;
     const projectDirection = snapshot.projectDirection;
