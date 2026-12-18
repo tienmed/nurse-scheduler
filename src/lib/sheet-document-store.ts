@@ -383,7 +383,21 @@ function serializeSurveyQuestionsPayload(
         }
       : undefined,
   }));
-  return JSON.stringify({ primaryPositionName, questions: maxCompact });
+  const compact4 = JSON.stringify({ primaryPositionName, questions: maxCompact });
+  if (compact4.length <= MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+    return compact4;
+  }
+
+  // Bước 5: nén gzip+base64 khi 25 câu vẫn vượt ngưỡng 48k ký tự (giữ nguyên 100% nội dung câu hỏi & chỉ số CVI)
+  const gzFromCompact2 = JSON.stringify({
+    __gz_survey_v1: gzipSync(Buffer.from(compact2, "utf8")).toString("base64"),
+  });
+  if (gzFromCompact2.length <= MAX_SURVEY_QUESTIONS_CELL_CHARS) {
+    return gzFromCompact2;
+  }
+  return JSON.stringify({
+    __gz_survey_v1: gzipSync(Buffer.from(compact4, "utf8")).toString("base64"),
+  });
 }
 
 export function serializeSurveyRow(s: CompetencySurvey): string[] {
@@ -407,9 +421,25 @@ export function serializeSurveyRow(s: CompetencySurvey): string[] {
 export function parseSurveyRow(row: readonly string[]): CompetencySurvey | null {
   const id = row[0]?.trim();
   if (!id) return null;
-  const qPayload = safeJsonParse<
-    CompetencyQuestion[] | { primaryPositionName?: string; questions?: CompetencyQuestion[] }
+  let qPayload = safeJsonParse<
+    | CompetencyQuestion[]
+    | { primaryPositionName?: string; questions?: CompetencyQuestion[]; __gz_survey_v1?: string }
   >(row[8], []);
+  if (
+    !Array.isArray(qPayload) &&
+    qPayload &&
+    typeof qPayload.__gz_survey_v1 === "string"
+  ) {
+    try {
+      const inflated = gunzipSync(Buffer.from(qPayload.__gz_survey_v1, "base64")).toString("utf8");
+      qPayload = safeJsonParse<{ primaryPositionName?: string; questions?: CompetencyQuestion[] }>(
+        inflated,
+        { questions: [] },
+      );
+    } catch {
+      qPayload = { questions: [] };
+    }
+  }
   const rawQuestions = Array.isArray(qPayload) ? qPayload : qPayload.questions || [];
   const primaryPositionName = Array.isArray(qPayload)
     ? row[4] || "Phòng khám ngoại trú"
