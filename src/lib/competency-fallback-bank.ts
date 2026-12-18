@@ -23,6 +23,7 @@ import { EXPANDED_POSITION_TEMPLATES } from "@/lib/competency-banks";
 import { ICN_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-icn-bank";
 import { TT46_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-tt46-bank";
 import { KH2009_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-kh2009-bank";
+import { CLINIC_PRACTICE_COMPETENCY_TEMPLATES } from "@/lib/competency-clinic-practice-bank";
 
 export interface FallbackScenarioTemplate {
   key: string;
@@ -2421,6 +2422,7 @@ export function buildFallbackQuestions(
     ...ICN_2026_COMPETENCY_TEMPLATES,
     ...TT46_2026_COMPETENCY_TEMPLATES,
     ...KH2009_2026_COMPETENCY_TEMPLATES,
+    ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
   ];
 
   for (const tpl of combinedTemplates) {
@@ -2818,6 +2820,7 @@ export function buildCrossPositionBorrowCandidates(
     ...ICN_2026_COMPETENCY_TEMPLATES,
     ...TT46_2026_COMPETENCY_TEMPLATES,
     ...KH2009_2026_COMPETENCY_TEMPLATES,
+    ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
   ];
   const borrowGroups = SAFE_BORROW_GROUPS[profile.primaryGroup] || [];
   const preferredDomainSet = new Set(preferredDomains || []);

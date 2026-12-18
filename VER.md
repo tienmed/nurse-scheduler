@@ -1,5 +1,14 @@
 # NurseFlow Versioning
 
+## v1.12.12 (2026-12-18)
+### Kho Tình Huống Chuyên Môn Thực Tế Tại Phòng Khám: Bảng Tra Nhanh Đo Sinh Hiệu KSK (`HD-KSK-SH02 v1.1`) & 22 Tình Huống 11 Chuyên Khoa (IPE) [QWEN3]
+- **Khởi tạo Kho Tình huống Thực tế tại Phòng khám (`src/lib/competency-clinic-practice-bank.ts`, `src/lib/competency-clinic-specialty-bank.ts`, `src/lib/competency-fallback-bank.ts`):**
+  - Tích hợp **9 tình huống SJT chuẩn 5 bậc Patricia Benner** bám sát **HD-KSK-SH02 (v1.1 — 18/12/2026)** cho nhóm `sinh_hieu`, `ksk`, mở rộng sang `phong_kham` (phối hợp luân chuyển) và `khnv` (giám sát hồ sơ HMEDIC): đủ 4 chỉ số, chốt ô Thể lực theo cột BMI khớp HMEDIC, ghi trung thực HA/Mạch khoanh đỏ chuyển BS Nội, kỹ thuật đo chuẩn & mức Loại IV, Cờ đỏ Loại V, quy tắc lấy mức nặng nhất, ngưỡng khám tuyển `QĐ 1613/BYT-QĐ` và bảng tra nhanh 5 giây.
+  - Tích hợp trọn bộ **22 tình huống chuyên môn thực tế tại 11 chuyên khoa ngoại trú** (BSGĐ, Sản – Phụ khoa, Ngoại khoa, Nội khoa, Da liễu, Mắt, TMH, RHM, Độc chất, Dị ứng – Miễn dịch lâm sàng, YHCT) gắn năng lực nhận diện cờ đỏ, ứng đáp an toàn và phối hợp liên chuyên khoa (IPE), tuân thủ 100% `[P0-OPS-26]` (không lọt mã văn bản/mô hình lý thuyết vào thân câu và 5 phương án).
+- **Đồng bộ Fact Sheet Hội đồng 6 Chuyên gia & Ghim ưu tiên kỳ khảo sát tới (`src/lib/independent-expert-panel.ts`, `docs/quy-trinh-thuc-te/`, `src/lib/__tests__/competency-clinic-practice-bank.test.ts`):**
+  - Cập nhật `NEUTRAL_OUTPATIENT_FACILITY_FACT_SHEET` với quy chuẩn `HD-KSK-SH02 (v1.1)` và phối hợp liên chuyên khoa (IPE) 11 chuyên khoa để Hội đồng 6/6 Chuyên gia chấm CVI chính xác, không chấm rớt nhầm quy định nội bộ mới ban hành.
+  - Nạp 5 mục bài học thực tế trạng thái `pinned` vào `practicalLessonsRegistry` trên Google Sheets (tầng `position_group`: `sinh_hieu`, `ksk`, `phong_kham`, `thu_thuat`) để ưu tiên đưa ngay vào kỳ khảo sát cuối tuần gần nhất; lưu tư liệu chuẩn vào `docs/quy-trinh-thuc-te/`.
+
 ## v1.12.11 (2026-12-16)
 ### Tối Ưu ShopAIKey 100% `economy` + Local Auto `0đ`, Vá Lỗi Khớp `staffId` Ngoài PK & Nâng Cấp Văn Phong Thành Quả Tập Thể [QWEN3]
 - **Tối ưu chi phí Hội đồng 6 Chuyên gia & định tuyến Local 0đ (`src/lib/independent-expert-panel.ts`, `src/lib/competency-ai.ts`, `src/lib/shopaikey-expert-gateway.ts`, `tests/unit/shopaikey-expert-gateway.test.ts`):**
