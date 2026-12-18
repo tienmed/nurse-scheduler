@@ -82,10 +82,11 @@ function formatVnTimestamp(date = new Date()) {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).formatToParts(date);
   const get = (t) => parts.find((p) => p.type === t)?.value || "00";
-  return `${get("day")}/${get("month")}/${get("year")}, ${get("hour")}:${get("minute")}:${get("second")}`;
+  const hour = get("hour") === "24" ? "00" : get("hour");
+  return `${get("day")}/${get("month")}/${get("year")}, ${hour}:${get("minute")}:${get("second")}`;
 }
 
 function getDefaultMonthKeys(now = new Date()) {
@@ -112,7 +113,11 @@ function getMonthDateBounds(monthKey) {
   return { startIso, endIso };
 }
 
-function runHisQuery(query) {
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function runHisQuery(query, label = "HIS query", maxAttempts = 3) {
   const server = process.env.HIS_SQL_SERVER || "172.16.254.253";
   const database = process.env.HIS_SQL_DATABASE || "PKPNT_HIS_PRO";
   const user = process.env.HIS_SQL_USER || "";
@@ -121,9 +126,12 @@ function runHisQuery(query) {
     throw new Error("BLOCKED_MISSING_ENV: Thiếu HIS_SQL_USER hoặc HIS_SQL_PASSWORD trong .env.local hoặc Alert PT-VTYT/.env");
   }
 
+  // Chỉ đọc không khóa bảng OLTP HIS (chống blocking giờ cao điểm 16:30)
+  const readOnlyQuery = `SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;\n${query}`;
+
   const psScript = `
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$cs = "Server=$($env:HIS_SQL_SERVER);Database=$($env:HIS_SQL_DATABASE);User ID=$($env:HIS_SQL_USER);Password=$($env:HIS_SQL_PASSWORD);TrustServerCertificate=True;Connection Timeout=15"
+$cs = "Server=$($env:HIS_SQL_SERVER);Database=$($env:HIS_SQL_DATABASE);User ID=$($env:HIS_SQL_USER);Password=$($env:HIS_SQL_PASSWORD);TrustServerCertificate=True;Connection Timeout=20"
 $conn = New-Object System.Data.SqlClient.SqlConnection $cs
 try {
     $conn.Open()
@@ -147,32 +155,51 @@ try {
 }
 `;
 
-  const res = spawnSync(
-    "powershell.exe",
-    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", psScript],
-    {
-      env: {
-        ...process.env,
-        HIS_SQL_SERVER: server,
-        HIS_SQL_DATABASE: database,
-        HIS_SQL_USER: user,
-        HIS_SQL_PASSWORD: password,
-        HIS_SQL_QUERY: query,
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const res = spawnSync(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", psScript],
+      {
+        env: {
+          ...process.env,
+          HIS_SQL_SERVER: server,
+          HIS_SQL_DATABASE: database,
+          HIS_SQL_USER: user,
+          HIS_SQL_PASSWORD: password,
+          HIS_SQL_QUERY: readOnlyQuery,
+        },
+        encoding: "utf8",
+        windowsHide: true,
+        maxBuffer: 50 * 1024 * 1024,
+        timeout: 150000,
       },
-      encoding: "utf8",
-      windowsHide: true,
-      maxBuffer: 50 * 1024 * 1024,
-      timeout: 120000,
-    },
-  );
+    );
 
-  if (res.status !== 0) {
-    throw new Error(`HIS SQL query thất bại (exit ${res.status}): ${(res.stderr || "").slice(0, 400)}`);
+    if (res.status === 0) {
+      const txt = (res.stdout || "").trim();
+      if (!txt) return [];
+      const parsed = JSON.parse(txt);
+      return Array.isArray(parsed) ? parsed : [parsed];
+    }
+
+    const detail = [
+      `exit=${res.status}`,
+      res.signal ? `signal=${res.signal}` : "",
+      res.error ? `error=${res.error.code || res.error.message}` : "",
+      (res.stderr || "").trim().slice(0, 400),
+    ]
+      .filter(Boolean)
+      .join(" | ");
+    lastError = new Error(`HIS SQL [${label}] thất bại (lần ${attempt}/${maxAttempts}): ${detail}`);
+
+    if (attempt < maxAttempts) {
+      const waitMs = attempt * 3000;
+      console.warn(`[vtyt-his-sync] ${lastError.message} — thử lại sau ${waitMs / 1000}s...`);
+      sleepSync(waitMs);
+    }
   }
-  const txt = (res.stdout || "").trim();
-  if (!txt) return [];
-  const parsed = JSON.parse(txt);
-  return Array.isArray(parsed) ? parsed : [parsed];
+  throw lastError;
 }
 
 function evaluateEarlyAlerts({ tonDauKy, nhapBuThang, daNhapThang, tonCon, lots, elapsedWorkdays }) {
@@ -240,15 +267,8 @@ function isoToVnDate(isoStr) {
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
-function computeMonthReports(monthKey, now) {
-  const { startIso, endIso } = getMonthDateBounds(monthKey);
-  const allKhoIds = [...new Set(ROOM_ASSIGNMENTS.flatMap((r) => r.hisKhoDuocIds))];
-  const allPbIds = [...new Set(ROOM_ASSIGNMENTS.flatMap((r) => r.hisPhongBanIds))];
-  const khoIn = allKhoIds.join(",");
-  const pbIn = allPbIds.join(",");
-
-  // 1. Tồn kho hiện tại theo Tủ trực + Lô + Hạn dùng
-  const currentStockRows = runHisQuery(`
+function fetchCurrentStockRows(khoIn) {
+  return runHisQuery(`
     SELECT
       t.KHODUOC_ID,
       t.DUOC_ID,
@@ -264,18 +284,17 @@ function computeMonthReports(monthKey, now) {
     LEFT JOIN TT_DUOC_CHUNGTU_SOLONHAP sl ON t.SOLONHAP_ID = sl.SOLONHAP_ID
     WHERE t.KHODUOC_ID IN (${khoIn})
       AND t.SOLUONG > 0
-  `);
+  `, "currentStock");
+}
 
-  // 2. Tổng nhập/xuất từ đầu tháng [startIso] đến hiện tại (để suy ngược chính xác Tồn đầu kỳ)
-  //    và trong đúng tháng [startIso, endIso)
-  const movementRows = runHisQuery(`
+function fetchMovementRowsSince(earliestStartIso, khoIn) {
+  return runHisQuery(`
     SELECT
       ct.KHOXUAT_ID,
       ct.KHONHAP_ID,
       ct.LOAICHUNGTU,
       ct.CHUNGTU_ID,
       CONVERT(VARCHAR(10), ct.NGAYCHUNGTU, 23) AS NGAY_ISO,
-      CASE WHEN ct.NGAYCHUNGTU >= '${startIso}' AND ct.NGAYCHUNGTU < '${endIso}' THEN 1 ELSE 0 END AS IN_MONTH,
       ctct.DUOC_ID,
       ISNULL(d.MADUOCBV, ISNULL(d.MADUOC, CAST(ctct.DUOC_ID AS VARCHAR(20)))) AS MADUOC,
       COALESCE(d.TENDUOCDAYDU, d.TENHANG, N'VTYT #' + CAST(ctct.DUOC_ID AS NVARCHAR(20))) AS TENDUOC,
@@ -286,10 +305,26 @@ function computeMonthReports(monthKey, now) {
     JOIN TT_DUOC_CHUNGTU_CHITIET ctct ON ct.CHUNGTU_ID = ctct.CHUNGTU_ID
     JOIN TM_DUOC d ON ctct.DUOC_ID = d.DUOC_ID
     LEFT JOIN TM_NHANVIEN nv ON ct.NGUOITAO_ID = nv.NHANVIEN_ID
-    WHERE ct.NGAYCHUNGTU >= '${startIso}'
+    WHERE ct.NGAYCHUNGTU >= '${earliestStartIso}'
       AND (ct.KHOXUAT_ID IN (${khoIn}) OR ct.KHONHAP_ID IN (${khoIn}))
       AND COALESCE(ctct.SOLUONGTHUCTE, ctct.SOLUONGYEUCAU, 0) > 0
-  `);
+  `, `movements>=${earliestStartIso}`);
+}
+
+function computeMonthReports(monthKey, now, sharedCache = null) {
+  const { startIso, endIso } = getMonthDateBounds(monthKey);
+  const allKhoIds = [...new Set(ROOM_ASSIGNMENTS.flatMap((r) => r.hisKhoDuocIds))];
+  const allPbIds = [...new Set(ROOM_ASSIGNMENTS.flatMap((r) => r.hisPhongBanIds))];
+  const khoIn = allKhoIds.join(",");
+  const pbIn = allPbIds.join(",");
+
+  // 1. Tồn kho hiện tại theo Tủ trực + Lô + Hạn dùng (tái sử dụng 1 lần cho mọi tháng)
+  const currentStockRows = sharedCache?.currentStockRows ?? fetchCurrentStockRows(khoIn);
+
+  // 2. Tổng nhập/xuất từ đầu tháng [startIso] đến hiện tại (lọc từ cache nếu đã nạp mốc sớm hơn)
+  const movementRows = sharedCache?.movementRows
+    ? sharedCache.movementRows.filter((m) => m.NGAY_ISO && m.NGAY_ISO >= startIso)
+    : fetchMovementRowsSince(startIso, khoIn);
 
   // 3. Chi tiết nhập VTYT gắn Mã Y tế theo thủ thuật trong tháng [startIso, endIso)
   const ptRows = runHisQuery(`
@@ -316,12 +351,14 @@ function computeMonthReports(monthKey, now) {
     LEFT JOIN TT_TIEPNHAN tn ON yc.TIEPNHAN_ID = tn.TIEPNHAN_ID
     LEFT JOIN TT_BENHNHAN bn ON tn.BENHNHAN_ID = bn.BENHNHAN_ID
     LEFT JOIN TT_NGOAITRU_KHAMBENH kb ON yc.KHAMBENH_ID = kb.KHAMBENH_ID
-    WHERE COALESCE(v.NGAYSUDUNG, v.NGAYTAO) >= '${startIso}'
-      AND COALESCE(v.NGAYSUDUNG, v.NGAYTAO) < '${endIso}'
+    WHERE (
+        (v.NGAYSUDUNG >= '${startIso}' AND v.NGAYSUDUNG < '${endIso}')
+        OR (v.NGAYSUDUNG IS NULL AND v.NGAYTAO >= '${startIso}' AND v.NGAYTAO < '${endIso}')
+      )
       AND v.SOLUONG > 0
       AND (v.KHOSUDUNG_ID IN (${khoIn}) OR COALESCE(yc.NOITHUCHIEN_ID, kb.PHONGBAN_ID) IN (${pbIn}))
     ORDER BY COALESCE(v.NGAYSUDUNG, v.NGAYTAO) DESC
-  `);
+  `, `ptRows:${monthKey}`);
 
   const ptChungTuIds = new Set(ptRows.map((r) => r.CHUNGTU_ID).filter(Boolean));
   const syncedAtIso = now.toISOString();
@@ -375,18 +412,19 @@ function computeMonthReports(monthKey, now) {
       const isNhap = khoSet.has(Number(m.KHONHAP_ID));
       const isXuat = khoSet.has(Number(m.KHOXUAT_ID));
       if (!isNhap && !isXuat) continue;
+      const inMonth = Boolean(m.NGAY_ISO && m.NGAY_ISO >= startIso && m.NGAY_ISO < endIso);
 
       const item = ensureItem(m.DUOC_ID, m.MADUOC, m.TENDUOC, m.DONVITINH);
       if (isNhap) {
         item.nhapTuDauThangDenNay = roundQty(item.nhapTuDauThangDenNay + qty);
-        if (m.IN_MONTH === 1) {
+        if (inMonth) {
           item.nhapBuThang = roundQty(item.nhapBuThang + qty);
         }
       }
       if (isXuat) {
         item.xuatTuDauThangDenNay = roundQty(item.xuatTuDauThangDenNay + qty);
         // Nếu phiếu xuất tủ trực không nằm trong TT_PHAUTHUAT_VTYT, ghi nhận vào chi tiết xuất tủ trực
-        if (m.IN_MONTH === 1 && !ptChungTuIds.has(m.CHUNGTU_ID)) {
+        if (inMonth && !ptChungTuIds.has(m.CHUNGTU_ID)) {
           item.daNhapThang = roundQty(item.daNhapThang + qty);
           item.details.push({
             dateVn: isoToVnDate(m.NGAY_ISO),
@@ -615,8 +653,19 @@ async function main() {
   const now = new Date();
   console.log(`[vtyt-his-sync] Bắt đầu đồng bộ HIS (${formatVnTimestamp(now)}) cho các tháng: ${monthKeys.join(", ")}`);
 
+  // Nạp 1 lần tồn kho hiện tại & chứng từ từ mốc sớm nhất để giảm số lần gọi PowerShell/HIS
+  const allKhoIds = [...new Set(ROOM_ASSIGNMENTS.flatMap((r) => r.hisKhoDuocIds))];
+  const khoIn = allKhoIds.join(",");
+  const earliestStartIso = monthKeys
+    .map((mk) => getMonthDateBounds(mk).startIso)
+    .sort()[0];
+  const sharedCache = {
+    currentStockRows: fetchCurrentStockRows(khoIn),
+    movementRows: fetchMovementRowsSince(earliestStartIso, khoIn),
+  };
+
   for (const monthKey of monthKeys) {
-    const reports = computeMonthReports(monthKey, now);
+    const reports = computeMonthReports(monthKey, now, sharedCache);
     const totalItems = reports.reduce((s, r) => s + r.summary.totalItems, 0);
     const totalEntries = reports.reduce((s, r) => s + r.summary.totalUsageEntries, 0);
     const totalAlerts = reports.reduce(

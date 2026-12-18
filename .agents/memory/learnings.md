@@ -6,6 +6,19 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-33] Chống Timeout & Blocking Truy Vấn HIS VTYT Giờ Cao Điểm 16:30 (`READ UNCOMMITTED`, Gộp Cache & Retry 3 Lần)
+- **Ngày ghi nhận:** 2026-12-18
+- **Bối cảnh & Nguyên nhân gốc rễ:**
+  - Lần chạy `NurseFlow_VTYT_HIS_Sync_1630` lúc `18/12/2026, 16:30:01` đồng bộ xong tháng `2026-12` nhưng thất bại ở tháng `2026-11` sau `198.00s` với thông báo rỗng `HIS SQL query thất bại (exit null):`.
+  - Nguyên nhân: (1) `runHisQuery` chạy 6 lượt `spawnSync("powershell.exe")` không có `SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED` nên bị blocking giờ khóa sổ cuối ngày trên HIS OLTP (`PKPNT_HIS_PRO`); (2) truy vấn `currentStockRows` và `movementRows` bị chạy lặp thừa qua từng tháng, và `COALESCE(v.NGAYSUDUNG, v.NGAYTAO)` không SARGable; (3) `spawnSync` timeout `120s` trả `status=null` nhưng không ghi `res.error`/`res.signal` và không có cơ chế retry.
+- **Quy tắc bắt buộc:**
+  1. **Mọi truy vấn chỉ đọc HIS (`scripts/sync-vtyt-from-his.mjs`) bắt buộc đặt `SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;`** để không khóa bảng và không bị block bởi giao dịch ghi trên HIS.
+  2. **Tái sử dụng cache 1 lần** cho `currentStockRows` và `movementRows` (từ mốc tháng sớm nhất), dùng điều kiện ngày SARGable cho `TT_PHAUTHUAT_VTYT` (`NGAYSUDUNG` hoặc `NGAYSUDUNG IS NULL AND NGAYTAO`).
+  3. **Retry tự phục hồi 3 lần (backoff 3s/6s) & Log đủ `exit`/`signal`/`error.code`/`stderr`** với `spawnSync timeout = 150s` (`> CommandTimeout 90s`).
+- **Phạm vi áp dụng:** [VTYT HIS Sync | Legacy OLTP Read-Only | `scripts/sync-vtyt-from-his.mjs`]
+
+---
+
 ### [P0-OPS-32] Hạ 100% Chuyên Gia Về ShopAIKey `economy` + Local Auto `0đ`, Vá Khớp `ext.id` Ngoài PK & Chuẩn Văn Phong Thành Quả Tập Thể
 - **Ngày ghi nhận:** 2026-12-16
 - **Bối cảnh & Nguyên nhân gốc rễ:**
