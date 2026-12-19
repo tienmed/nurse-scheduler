@@ -9,8 +9,6 @@
  */
 
 import { FOREIGN_ACRONYM_GLOSSARY } from "@/lib/acronym-glossary";
-import { ISSUE_01_LAUNCH } from "@/lib/magazine-data";
-import { PLANNED_ISSUES_02_TO_07 } from "@/lib/magazine-issues-2026-2027";
 import type { CompetencyDomainCode } from "@/lib/types";
 
 export const GARDEN_DOMAIN_ORDER: readonly CompetencyDomainCode[] = [
@@ -536,7 +534,7 @@ export const RELAX_SWIPE_CARDS: readonly RelaxSwipeCard[] = [
   },
 ];
 
-const EXTRA_MATCH_PAIRS: readonly RelaxMatchPair[] = [
+export const EXTRA_MATCH_PAIRS: readonly RelaxMatchPair[] = [
   {
     id: "mp-reg-tt51",
     domainCode: "P1",
@@ -597,7 +595,7 @@ const EXTRA_MATCH_PAIRS: readonly RelaxMatchPair[] = [
   },
 ];
 
-function inferAcronymDomain(term: string): CompetencyDomainCode {
+export function inferAcronymDomain(term: string): CompetencyDomainCode {
   if (["AIDET", "HEART", "Teach-Back"].includes(term)) return "C1";
   if (["SBAR", "TeamSTEPPS", "Preceptor", "Mentorship", "TSAM"].includes(term)) return "C2";
   if (["IPSG", "PDCA", "5S", "JCI", "SOP"].includes(term)) return "P3";
@@ -608,7 +606,7 @@ function inferAcronymDomain(term: string): CompetencyDomainCode {
   return "C3";
 }
 
-function isInternalAcronym(term: string): boolean {
+export function isInternalAcronym(term: string): boolean {
   return term === "HIS";
 }
 
@@ -673,87 +671,6 @@ export function pickMatchRoundPairs(
     unique.set(item.id, item);
   }
   return Array.from(unique.values()).slice(0, pairCount);
-}
-
-/**
- * Xây dựng Kho Tra Cứu Nhanh 0đ từ:
- * 1) Từ điển thuật ngữ (`FOREIGN_ACRONYM_GLOSSARY`)
- * 2) Quy chuẩn ngoại trú (`EXTRA_MATCH_PAIRS`)
- * 3) Tập san Điều dưỡng (`ISSUE_01_LAUNCH` + `PLANNED_ISSUES_02_TO_07`)
- */
-export function buildQuickLookupCatalog(isExternalOnly: boolean): RelaxLookupItem[] {
-  const items: RelaxLookupItem[] = [];
-
-  for (const entry of FOREIGN_ACRONYM_GLOSSARY) {
-    const internalOnly = isInternalAcronym(entry.term);
-    if (isExternalOnly && internalOnly) continue;
-    items.push({
-      id: `lk-acr-${normalizeSearchKey(entry.term).replace(/\s+/g, "-")}`,
-      kind: "acronym",
-      title: entry.term,
-      subtitle: entry.fullEn,
-      summary: entry.meaningVi,
-      domainCode: inferAcronymDomain(entry.term),
-      keywords: [entry.term, entry.fullEn, entry.meaningVi],
-      internalOnly,
-    });
-  }
-
-  for (const reg of EXTRA_MATCH_PAIRS) {
-    if (isExternalOnly && reg.internalOnly) continue;
-    items.push({
-      id: `lk-${reg.id}`,
-      kind: "regulation",
-      title: reg.left,
-      subtitle: reg.sourceRef,
-      summary: reg.right,
-      domainCode: reg.domainCode,
-      keywords: [reg.left, reg.right, reg.sourceRef],
-      internalOnly: reg.internalOnly,
-    });
-  }
-
-  const allIssues = [ISSUE_01_LAUNCH, ...PLANNED_ISSUES_02_TO_07];
-  for (const issue of allIssues) {
-    for (const sec of issue.sections || []) {
-      for (const art of sec.articles || []) {
-        const textBlob = `${art.title} ${art.subtitle || ""} ${art.summary || ""}`;
-        const isBhytHis = /\b(bhyt|his|xuất toán|giám định)\b/i.test(textBlob);
-        if (isExternalOnly && isBhytHis) continue;
-        items.push({
-          id: `lk-mag-${issue.id}-${art.id}`,
-          kind: "magazine",
-          title: art.title,
-          subtitle: `Tập san Kỳ ${issue.issueNumber} • ${art.badge || sec.title}`,
-          summary: art.keyTakeaways?.[0] || art.summary,
-          domainCode: sec.category === "policy" ? "P3" : sec.category === "clinical" ? "P1" : "C1",
-          keywords: [art.title, art.subtitle || "", art.summary, ...(art.keyTakeaways || [])],
-          href: isExternalOnly ? undefined : `/magazine/${issue.id}`,
-          internalOnly: isBhytHis,
-        });
-      }
-    }
-  }
-
-  return items;
-}
-
-/**
- * Chọn cố định 1 gợi ý "Tra cứu có thưởng nhẹ" cho ngày hôm nay theo giờ VN.
- */
-export function pickDailyLookupSuggestion(
-  vnDateIso: string,
-  isExternalOnly: boolean,
-): RelaxLookupItem {
-  const catalog = buildQuickLookupCatalog(isExternalOnly);
-  // Ưu tiên thuật ngữ & quy chuẩn ngắn gọn dễ đọc trong 10 giây
-  const concise = catalog.filter((i) => i.kind === "acronym" || i.kind === "regulation");
-  const pool = concise.length > 0 ? concise : catalog;
-  let hash = 0;
-  for (let i = 0; i < vnDateIso.length; i++) {
-    hash = (hash * 31 + vnDateIso.charCodeAt(i)) >>> 0;
-  }
-  return pool[hash % pool.length];
 }
 
 export function searchQuickLookupCatalog(

@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   applyGardenAction,
   buildCollectiveGardenSummary,
-  buildQuickLookupCatalog,
   computeBranchGrowthStage,
   createEmptyPersonalGarden,
   getMatchPoolForStaff,
   getSwipeDeckForStaff,
-  pickDailyLookupSuggestion,
   searchQuickLookupCatalog,
 } from "@/lib/relax-garden";
+import {
+  buildQuickLookupCatalog,
+  pickDailyLookupSuggestion,
+} from "@/lib/relax-garden-catalog";
 import { isMarkerSurveyRow } from "@/lib/sheet-document-store";
 import { RELAX_GARDEN_MARKER_ID, RELAX_GARDEN_STAFF_ID } from "@/lib/relax-garden-store";
 

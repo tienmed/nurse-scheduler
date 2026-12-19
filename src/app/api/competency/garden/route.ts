@@ -3,16 +3,18 @@ import { resolveRequestActor } from "@/lib/session";
 import { resolveParticipantByStaffId } from "@/lib/competency-owner-preview";
 import {
   applyGardenAction,
-  buildQuickLookupCatalog,
   createEmptyPersonalGarden,
   formatVnDateShort,
   getMatchPoolForStaff,
   getSwipeDeckForStaff,
   getVnDateIso,
   isValidGardenDomain,
-  pickDailyLookupSuggestion,
   type GardenActionInput,
 } from "@/lib/relax-garden";
+import {
+  buildQuickLookupCatalog,
+  pickDailyLookupSuggestion,
+} from "@/lib/relax-garden-catalog";
 import {
   getStaffGardenSnapshot,
   recordStaffGardenActions,
