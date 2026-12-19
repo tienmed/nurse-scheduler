@@ -1,5 +1,16 @@
 # NurseFlow Versioning
 
+## v1.12.13 (2026-12-19)
+### Mini-Game "Vườn Năng Lực — Góc Giải Lao" Trên `/phat-trien` (2 Chế Độ Theo Tâm Trạng, Nhiệm Vụ Tra Cứu & Vườn Chung Tập Thể Ẩn Danh) [QWEN3]
+- **Lõi Mini-Game 0đ & Kho Tra Cứu Nhanh (`src/lib/relax-garden.ts`, `src/lib/relax-garden-store.ts`, `src/lib/sheet-document-store.ts`):**
+  - Xây dựng Cây Năng Lực 6 Nhánh tương ứng 6 miền (`C1..P3`) tách bạch hoàn toàn khỏi điểm Radar và dữ liệu nghiên cứu khảo sát cuối tuần; tổng hợp **Vườn Chung Tập Thể** ẩn danh 100% (không bảng xếp hạng cá nhân, không điểm số/bậc Benner).
+  - Tái sử dụng 100% kho tri thức sẵn có (`acronym-glossary.ts`, Tập san Điều dưỡng, quy chuẩn ngoại trú `TT 51/2017`, `TT 43/2018`, `TT 16/2018`, `TT 20/2021`, `TT 32/2023`, `TT 46/2026`, `TT 25/2026`, `QĐ 130/QĐ-BYT`) với **0đ AI runtime**; tự động lọc sạch nội dung HIS/BHYT nội bộ đối với nhóm Điều dưỡng Ngoài PK (`isExternalOnly`).
+  - Lưu trữ đồng bộ đa thiết bị bằng 1 Marker-Row duy nhất (`id: "relax-garden-state"`, `staffId: "__relax_garden__"`) qua `SheetDocumentStore`, bảo toàn 100% `SHEET_HEADERS` trên Google Sheets.
+- **API & Giao Diện Mobile-First (`src/app/api/competency/garden/route.ts`, `src/components/competency/relax-garden-panel.tsx`, `src/app/phat-trien/page.tsx`, `src/components/competency/mobile-survey-runner.tsx`, `src/components/competency/owner-participant-view-bar.tsx`):**
+  - Thêm tab riêng **Góc Giải Lao** trên `/phat-trien` (hỗ trợ đầy đủ Google OAuth, Email OTP, link mã hóa `?t=` và chế độ xem thử chỉ đọc của Chủ dự án `?as=`) kèm banner mời nhẹ vào ngày thường (Thứ 2–Thứ 6) khi cổng khảo sát cuối tuần đóng.
+  - Hỗ trợ 2 chế độ chơi theo tâm trạng: **Thư giãn 1 phút** (quẹt thẻ nhanh 1 tay) và **Động não 2 phút** (ghép 4 cặp thuật ngữ/quy chuẩn), kết hợp nhiệm vụ **Tra cứu có thưởng nhẹ** (+2 giọt/ngày theo giờ VN `Asia/Ho_Chi_Minh`) và đồng bộ gom nhịp (debounce 1.5s) chống quá tải Google Sheets API.
+- **Kiểm Thử (`src/lib/__tests__/relax-garden.test.ts`):** Bổ sung bộ test xác minh lọc Ngoài PK, tưới nhánh cây, giới hạn 1 lần/ngày giờ VN, tính ẩn danh Vườn Chung và cách ly Marker-Row.
+
 ## v1.12.12 (2026-12-18)
 ### Kho Tình Huống Chuyên Môn Thực Tế Tại Phòng Khám: Bảng Tra Nhanh Đo Sinh Hiệu KSK (`HD-KSK-SH02 v1.1`) & 22 Tình Huống 11 Chuyên Khoa (IPE) [QWEN3]
 - **Khởi tạo Kho Tình huống Thực tế tại Phòng khám (`src/lib/competency-clinic-practice-bank.ts`, `src/lib/competency-clinic-specialty-bank.ts`, `src/lib/competency-fallback-bank.ts`):**

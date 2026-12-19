@@ -12,6 +12,7 @@ import {
   Eye,
   Loader2,
   Sparkles,
+  Sprout,
 } from "lucide-react";
 import { CompetencyRadarChart } from "@/components/competency/radar-chart";
 import { MobilePushReminderCard } from "@/components/competency/mobile-push-reminder-card";
@@ -411,6 +412,13 @@ export function MobileSurveyRunner({
       : "before_survey";
   const teamReportHref = (() => {
     const params = new URLSearchParams({ tab: "tap-the" });
+    if (accessToken) params.set("t", accessToken);
+    if (previewStaffId) params.set("as", previewStaffId);
+    if (simulateOpen) params.set("sim", "1");
+    return `/phat-trien?${params.toString()}`;
+  })();
+  const relaxGardenHref = (() => {
+    const params = new URLSearchParams({ tab: "giai-lao" });
     if (accessToken) params.set("t", accessToken);
     if (previewStaffId) params.set("as", previewStaffId);
     if (simulateOpen) params.set("sim", "1");
@@ -825,26 +833,47 @@ export function MobileSurveyRunner({
             </div>
           )
         ) : (
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-start gap-3">
-            <Clock className="h-5 w-5 shrink-0 text-teal-600 mt-0.5" />
-            <div className="text-xs sm:text-sm text-slate-700 space-y-1">
-              <p className="font-semibold text-slate-900">{windowStatus.nextOpenLabel}</p>
-              <p className="text-slate-600">
-                Khung giờ mở cổng định kỳ: <strong>{windowStatus.windowLabel}</strong>. Trong tuần,
-                bạn có thể theo dõi Lộ trình triển khai cá nhân, Đánh giá cá nhân và Biểu đồ Radar
-                diễn tiến ngay bên dưới
-                {!staff.isExternal && (
-                  <>
-                    {" "}
-                    hoặc đọc{" "}
-                    <Link href="/magazine" className="font-semibold text-teal-700 underline">
-                      Tập san Điều dưỡng
-                    </Link>
-                  </>
-                )}
-                .
-              </p>
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-start gap-3">
+              <Clock className="h-5 w-5 shrink-0 text-teal-600 mt-0.5" />
+              <div className="text-xs sm:text-sm text-slate-700 space-y-1">
+                <p className="font-semibold text-slate-900">{windowStatus.nextOpenLabel}</p>
+                <p className="text-slate-600">
+                  Khung giờ mở cổng định kỳ: <strong>{windowStatus.windowLabel}</strong>. Trong tuần,
+                  bạn có thể theo dõi Lộ trình triển khai cá nhân, Đánh giá cá nhân và Biểu đồ Radar
+                  diễn tiến ngay bên dưới
+                  {!staff.isExternal && (
+                    <>
+                      {" "}
+                      hoặc đọc{" "}
+                      <Link href="/magazine" className="font-semibold text-teal-700 underline">
+                        Tập san Điều dưỡng
+                      </Link>
+                    </>
+                  )}
+                  .
+                </p>
+              </div>
             </div>
+            <Link
+              href={relaxGardenHref}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-teal-200/90 bg-gradient-to-r from-teal-50/90 via-emerald-50/70 to-white px-4 py-3 hover:border-teal-400 transition group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
+                  <Sprout className="h-4.5 w-4.5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                    Góc Giải Lao 1 phút • Tưới Cây Năng Lực
+                  </p>
+                  <p className="text-[11px] text-slate-600 leading-snug">
+                    Thư giãn giữa ca với thẻ quẹt nhanh, ghép cặp thuật ngữ & nhận mẹo tra cứu hôm nay
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-teal-600 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
           </div>
         )}
       </div>

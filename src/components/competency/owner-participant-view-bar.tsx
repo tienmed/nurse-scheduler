@@ -10,7 +10,7 @@ interface OwnerParticipantViewBarProps {
   selectedStaffId: string;
   simulateOpen: boolean;
   realWindowIsOpen: boolean;
-  activeView: "ca-nhan" | "tap-the";
+  activeView: "ca-nhan" | "tap-the" | "giai-lao";
   selfIsParticipant: boolean;
 }
 
@@ -38,6 +38,8 @@ export function OwnerParticipantViewBar({
     const params = new URLSearchParams();
     if (activeView === "tap-the") {
       params.set("tab", "tap-the");
+    } else if (activeView === "giai-lao") {
+      params.set("tab", "giai-lao");
     }
     if (nextStaffId) {
       params.set("as", nextStaffId);

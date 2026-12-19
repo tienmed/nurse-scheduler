@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass, HeartHandshake, HeartPulse, ShieldCheck } from "lucide-react";
+import { Compass, HeartHandshake, HeartPulse, ShieldCheck, Sprout } from "lucide-react";
 import { signIn } from "@/auth";
 import { resolveRequestActor } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
@@ -11,6 +11,7 @@ import {
 import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
 import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
 import { OwnerParticipantViewBar } from "@/components/competency/owner-participant-view-bar";
+import { RelaxGardenPanel } from "@/components/competency/relax-garden-panel";
 import { WeeklyTeamReportView } from "@/components/competency/weekly-team-report-view";
 import { MobileBottomNav } from "@/components/mobile-portal/mobile-bottom-nav";
 
@@ -85,9 +86,11 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
   const activeView =
     view === "quan-ly" && isManager
       ? "quan-ly"
-      : view === "tap-the" || tab === "tap-the"
-        ? "tap-the"
-        : "ca-nhan";
+      : view === "giai-lao" || tab === "giai-lao"
+        ? "giai-lao"
+        : view === "tap-the" || tab === "tap-the"
+          ? "tap-the"
+          : "ca-nhan";
 
   const previewParticipants =
     isProjectOwner && appData ? buildOwnerPreviewParticipantList(appData) : [];
@@ -105,9 +108,10 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
     isProjectOwner && effectivePreviewStaffId && (sim === "1" || sim === "true"),
   );
 
-  const buildTabHref = (targetTab: "ca-nhan" | "tap-the") => {
+  const buildTabHref = (targetTab: "ca-nhan" | "tap-the" | "giai-lao") => {
     const params = new URLSearchParams();
     if (targetTab === "tap-the") params.set("tab", "tap-the");
+    if (targetTab === "giai-lao") params.set("tab", "giai-lao");
     if (tokenPayload && t) params.set("t", t);
     if (isProjectOwner && effectivePreviewStaffId) params.set("as", effectivePreviewStaffId);
     if (simulateOpen) params.set("sim", "1");
@@ -185,6 +189,17 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
             <HeartHandshake className="h-3.5 w-3.5" />
             Thành quả Tập thể
           </Link>
+          <Link
+            href={buildTabHref("giai-lao")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              activeView === "giai-lao"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Sprout className="h-3.5 w-3.5" />
+            Góc Giải Lao
+          </Link>
           {isManager && (
             <Link
               href="/phat-trien?view=quan-ly"
@@ -213,6 +228,11 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
 
         {activeView === "quan-ly" ? (
           <ManagerCompetencyDashboard isProjectOwner={isProjectOwner} />
+        ) : activeView === "giai-lao" ? (
+          <RelaxGardenPanel
+            accessToken={tokenPayload ? t : undefined}
+            previewStaffId={effectivePreviewStaffId || undefined}
+          />
         ) : activeView === "tap-the" ? (
           <WeeklyTeamReportView mode="public" accessToken={tokenPayload ? t : undefined} />
         ) : (
