@@ -56,6 +56,7 @@ import {
   warmCviCacheFromSurveys,
   type PersonalReportSummary,
 } from "@/lib/competency-ai";
+import { redactPositionNamesForNurse } from "@/lib/competency-mentor-guidance";
 import type {
   CompetencyDomainCode,
   CompetencyResponse,
@@ -542,6 +543,24 @@ export async function GET(request: Request) {
       }
     }
 
+    const positionsToRedact = [
+      profile.primaryPositionName,
+      ...profile.adjacentPositionNames,
+      ...(survey?.questions.map((q) => q.positionName) || []),
+    ];
+    if (personalReport) {
+      personalReport = {
+        ...personalReport,
+        aiNarrativeNurse: redactPositionNamesForNurse(
+          personalReport.aiNarrativeNurse,
+          positionsToRedact,
+        ),
+        highlights: personalReport.highlights.map((h) =>
+          redactPositionNamesForNurse(h, positionsToRedact),
+        ),
+      };
+    }
+
     return NextResponse.json({
       ok: true,
       windowStatus: effectiveWindowStatus,
@@ -549,8 +568,8 @@ export async function GET(request: Request) {
       staff: {
         id: currentParticipant.id,
         name: currentParticipant.name,
-        primaryPositionName: profile.primaryPositionName,
-        adjacentPositionNames: profile.adjacentPositionNames,
+        primaryPositionName: "",
+        adjacentPositionNames: [],
         totalHours: profile.totalHours,
         isExternal: currentParticipant.isExternal,
       },
@@ -561,7 +580,10 @@ export async function GET(request: Request) {
               weekKey: survey.weekKey,
               status: survey.status,
               totalQuestions: survey.questions.length,
-              questions: stripBennerLevels(survey.questions),
+              questions: stripBennerLevels(survey.questions).map((q) => ({
+                ...q,
+                positionName: "",
+              })),
             }
           : null,
       surveyPendingReview: survey?.status === "pending_cvi",
@@ -591,7 +613,10 @@ export async function GET(request: Request) {
               radar: latestSummary.radar,
               prevRadar: latestSummary.prevRadar,
               referenceWeeksCount: 0,
-              aiNarrativeNurse: latestSummary.aiNarrativeNurse,
+              aiNarrativeNurse: redactPositionNamesForNurse(
+                latestSummary.aiNarrativeNurse,
+                positionsToRedact,
+              ),
               completedAt: latestSummary.completedAt,
             }
           : null,

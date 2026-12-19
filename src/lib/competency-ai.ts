@@ -25,6 +25,7 @@ import type {
 import { buildSkipSummaryForExpertPrompt } from "@/lib/competency-skip-analytics";
 import {
   buildSixExpertMentorGuidance,
+  redactPositionNamesForNurse,
   type SixExpertMentorGuidance,
 } from "@/lib/competency-mentor-guidance";
 import {
@@ -4283,7 +4284,7 @@ export function buildPersonalReportInsights(params: {
   const highlights: string[] = [];
   if (coveredDomains.length > 0) {
     highlights.push(
-      `Điểm sáng bước đầu: Nổi bật ở khía cạnh ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()} tại vị trí ${primaryPositionName}.`,
+      `Điểm sáng bước đầu: Nổi bật ở khía cạnh ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}.`,
     );
   }
   if (mostImproved) {
@@ -4318,7 +4319,7 @@ export function buildPersonalReportInsights(params: {
     .join(", ");
 
   const instantNarrativeNurse = isPartial
-    ? `Cảm ơn ${staffName} đã dành thời gian chia sẻ ${answeredCount}/${safeTotal} tình huống thực tế tại vị trí ${primaryPositionName}! ${
+    ? `Cảm ơn ${staffName} đã dành thời gian chia sẻ ${answeredCount}/${safeTotal} tình huống thực tế! ${
         isDraft
           ? "Hệ thống đã tự động tổng hợp trước bản đồ Radar và báo cáo cá nhân sơ bộ từ các câu bạn vừa chọn"
           : "Hệ thống đã ghi nhận trọn vẹn các lựa chọn của bạn để dựng bản đồ Radar hiện tại"
@@ -4332,8 +4333,8 @@ export function buildPersonalReportInsights(params: {
           : `Nếu có thêm ít phút bổ sung ${remainingCount} tình huống còn lại, báo cáo cá nhân sẽ phản ánh toàn diện và chính xác hơn hành trình phát triển của bạn!`
       }`
     : prevRadar
-      ? `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát cuối tuần tại vị trí ${primaryPositionName}! So với ${comparisonLabel}, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn trên cả 6 miền năng lực.`
-      : `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh đầy đủ cả 6 miền năng lực của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}.`;
+      ? `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát cuối tuần! So với ${comparisonLabel}, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn trên cả 6 miền năng lực.`
+      : `Cảm ơn ${staffName} đã hoàn thành trọn vẹn kỳ khảo sát khởi điểm! Biểu đồ Radar hôm nay ghi lại bức tranh đầy đủ cả 6 miền năng lực của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestCovered].fullLabel.toLowerCase()}.`;
 
   const sixExpertMentors = buildSixExpertMentorGuidance({
     staffName,
@@ -4456,8 +4457,8 @@ export async function generateLongitudinalNarrativeWithAI(params: {
   const fallbackNurse = isPartial
     ? partialInsights.instantNarrativeNurse
     : prevRadar
-      ? `Cảm ơn ${staffName} đã dành thời gian cuối tuần đồng hành cùng NurseFlow! So với giai đoạn trước, góc nhìn thực hành của bạn tại vị trí ${primaryPositionName}${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn. Trong tuần làm việc tới, khi có dịp phối hợp với ${adjLabel}, bạn có thể thử quan sát thêm những tình huống liên quan đến ${weakLabels.toLowerCase()} để vùng năng lực trên biểu đồ Radar tiếp tục mở rộng tự nhiên nhé!`
-      : `Cảm ơn ${staffName} đã hoàn thành kỳ khảo sát khởi điểm tại vị trí ${primaryPositionName}! Biểu đồ Radar hôm nay ghi lại bức tranh góc nhìn thực hành đầu tiên của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestDomain].fullLabel.toLowerCase()}. Từ những cuối tuần sau, biểu đồ sẽ hiển thị thêm lớp đối chiếu theo thời gian để bạn nhìn rõ hành trình trưởng thành của chính mình qua từng tuần.`;
+      ? `Cảm ơn ${staffName} đã dành thời gian cuối tuần đồng hành cùng NurseFlow! So với giai đoạn trước, góc nhìn thực hành của bạn${mostImproved ? ` — đặc biệt ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}` : ""} — đang ngày càng chủ động và bao quát hơn. Trong tuần làm việc tới, khi có dịp phối hợp liên phòng, bạn có thể thử quan sát thêm những tình huống liên quan đến ${weakLabels.toLowerCase()} để vùng năng lực trên biểu đồ Radar tiếp tục mở rộng tự nhiên nhé!`
+      : `Cảm ơn ${staffName} đã hoàn thành kỳ khảo sát khởi điểm! Biểu đồ Radar hôm nay ghi lại bức tranh góc nhìn thực hành đầu tiên của bạn — nổi bật ở sự chủ động trong ${COMPETENCY_DOMAINS[strongestDomain].fullLabel.toLowerCase()}. Từ những cuối tuần sau, biểu đồ sẽ hiển thị thêm lớp đối chiếu theo thời gian để bạn nhìn rõ hành trình trưởng thành của chính mình qua từng tuần.`;
 
   const coverageTagManager = isPartial
     ? ` [Khảo sát bán phần: ${answeredCount ?? "?"}/${totalQuestions ?? "?"} câu, phủ ${coveredDomains.length}/6 miền${missingDomains.length > 0 ? `, thiếu ${missingDomains.join(", ")}` : ""}]`
@@ -4468,11 +4469,11 @@ export async function generateLongitudinalNarrativeWithAI(params: {
   const systemPrompt =
     "Bạn là chuyên gia phát triển đội ngũ điều dưỡng phòng khám ngoại trú. " +
     "Hãy trả về JSON Object thuần gồm đúng 3 khóa: \"nurse\", \"manager\" và \"takeaways\". " +
-    "KHÓA \"nurse\": Viết 3-4 câu tiếng Việt ấm áp, khích lệ, nói về diễn tiến phát triển theo thời gian gắn vị trí làm việc; TUYỆT ĐỐI KHÔNG nhắc con số điểm, KHÔNG nhắc bậc 1-5, KHÔNG đánh giá đúng/sai. " +
+    "KHÓA \"nurse\": Viết 3-4 câu tiếng Việt ấm áp, khích lệ, nói về diễn tiến phát triển theo thời gian; TUYỆT ĐỐI KHÔNG nhắc tên vị trí việc làm/phòng ban cụ thể, KHÔNG nhắc con số điểm, KHÔNG nhắc bậc 1-5, KHÔNG đánh giá đúng/sai. " +
     (isPartial
       ? "Do điều dưỡng mới hoàn thành một phần khảo sát, hãy trân trọng ghi nhận kết quả từ những câu đã làm và khéo léo, nhẹ nhàng giúp họ thấy rằng hoàn thành đầy đủ toàn bộ câu hỏi sẽ giúp biểu đồ Radar và báo cáo cá nhân phản ánh đầy đủ, chính xác hơn trên cả 6 miền năng lực (tuyệt đối không trách móc hay gây áp lực). "
       : "") +
-    "KHÓA \"takeaways\": Mảng gồm 2-3 chuỗi tiếng Việt ngắn gọn (mỗi câu 18-32 từ) là các mẹo thực hành đời thực áp dụng được ngay tuần sau từ chính bối cảnh làm việc của họ; TUYỆT ĐỐI KHÔNG nêu điểm số, KHÔNG nhắc bậc Benner 1-5, KHÔNG viện dẫn số hiệu thông tư hay tên mô hình lý thuyết. " +
+    "KHÓA \"takeaways\": Mảng gồm 2-3 chuỗi tiếng Việt ngắn gọn (mỗi câu 18-32 từ) là các mẹo thực hành đời thực áp dụng được ngay tuần sau; TUYỆT ĐỐI KHÔNG nhắc tên vị trí việc làm cụ thể, KHÔNG nêu điểm số, KHÔNG nhắc bậc Benner 1-5, KHÔNG viện dẫn số hiệu thông tư hay tên mô hình lý thuyết. " +
     "KHÓA \"manager\": Viết 2-3 câu phân tích chuyên môn sắc gọn cho quản lý về xu hướng 6 miền, nêu rõ nếu dữ liệu là bán phần, và gợi ý kèm cặp 1-1.";
 
   const userPrompt = `Dữ liệu diễn tiến của điều dưỡng ${staffName}:
@@ -4505,10 +4506,12 @@ export async function generateLongitudinalNarrativeWithAI(params: {
           manager?: string;
           takeaways?: unknown;
         };
+        const positionsToRedact = [primaryPositionName, ...adjacentPositionNames];
         const aiTakeaways = Array.isArray(parsed.takeaways)
           ? parsed.takeaways
               .filter((item): item is string => typeof item === "string" && item.trim().length >= 20)
-              .map((item) => item.trim())
+              .map((item) => redactPositionNamesForNurse(item.trim(), positionsToRedact))
+              .filter((item) => item.length >= 20)
               .slice(0, 3)
           : [];
         if (parsed.nurse && parsed.nurse.trim().length > 30) {
@@ -4517,7 +4520,10 @@ export async function generateLongitudinalNarrativeWithAI(params: {
               ? parsed.manager.trim()
               : fallbackManager;
           return {
-            aiNarrativeNurse: parsed.nurse.trim(),
+            aiNarrativeNurse: redactPositionNamesForNurse(
+              parsed.nurse.trim(),
+              positionsToRedact,
+            ),
             aiInsightManager: panelReport?.formattedManagerSummary
               ? `${panelReport.formattedManagerSummary}\n\n${baseManager}`
               : baseManager,

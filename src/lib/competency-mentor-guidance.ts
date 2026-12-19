@@ -123,15 +123,83 @@ const SIX_MENTOR_DEFINITIONS: readonly MentorDefinition[] = [
 ];
 
 /**
+ * [QWEN3] Che toàn bộ tên vị trí việc làm cụ thể trong nội dung hiển thị cho điều dưỡng
+ * (tránh làm lộ định hướng/vị trí đang khảo sát thích ứng, kể cả dữ liệu đã lưu từ các kỳ trước).
+ */
+export function redactPositionNamesForNurse(
+  rawText: string,
+  positionNames: Array<string | null | undefined>,
+): string {
+  if (!rawText) return "";
+  const uniqueNames = Array.from(
+    new Set(
+      positionNames
+        .map((n) => (typeof n === "string" ? n.trim() : ""))
+        .filter((n) => n.length >= 3),
+    ),
+  ).sort((a, b) => b.length - a.length);
+
+  if (uniqueNames.length === 0) return rawText;
+
+  let cleaned = rawText;
+  for (const name of uniqueNames) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // 1. "tại vị trí <pos>" / "ở vị trí <pos>" / "từ vị trí <pos>"
+    cleaned = cleaned.replace(
+      new RegExp(
+        `\\s*(?:tại|ở|từ)\\s+vị\\s+trí\\s+(?:phòng\\s+khám\\s+|phòng\\s+|khu\\s+vực\\s+)?${escaped}(?![\\p{L}\\p{N}])`,
+        "giu",
+      ),
+      "",
+    );
+    // 2. "phối hợp với/cùng <pos>" / "kết nối cùng <pos>"
+    cleaned = cleaned.replace(
+      new RegExp(
+        `(?:phối\\s+hợp|kết\\s+nối)\\s+(?:với|cùng)\\s+(?:phòng\\s+khám\\s+|phòng\\s+|khu\\s+vực\\s+)?${escaped}(?![\\p{L}\\p{N}])`,
+        "giu",
+      ),
+      "phối hợp liên phòng",
+    );
+    // 3. "tại/ở/từ <pos>" đứng giữa hoặc cuối câu
+    cleaned = cleaned.replace(
+      new RegExp(
+        `\\s*(?:tại|ở|từ)\\s+(?:phòng\\s+khám\\s+|phòng\\s+|khu\\s+vực\\s+)?${escaped}(?![\\p{L}\\p{N}])`,
+        "giu",
+      ),
+      "",
+    );
+    // 4. Tên vị trí đứng độc lập còn sót lại
+    cleaned = cleaned.replace(
+      new RegExp(
+        `(?<![\\p{L}\\p{N}])(?:phòng\\s+khám\\s+)?${escaped}(?![\\p{L}\\p{N}])`,
+        "giu",
+      ),
+      "công việc hiện tại",
+    );
+  }
+
+  return cleaned
+    .replace(/[ \t]+([,.;:!?])/g, "$1")
+    .replace(/([,.;:])\s*([,.;:])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+/**
  * [QWEN3] Bộ lọc nhân văn (Defense-in-Depth) cho toàn bộ nội dung Mentor gửi tới điều dưỡng:
  * - Loại sạch tuyệt đối điểm số, thang điểm, nhãn bậc Benner (1–5), chỉ số thẩm định nội bộ
  *   và tên trường cấu hình nội bộ của Quản lý.
  * - Với nhóm ngoài PK không dùng HIS/BHYT (`dieu_duong_tong_quat`, `san_phu`), loại sạch
  *   thuật ngữ quy trình nội bộ phòng khám.
+ * - Khi có `redactPositions`, loại sạch tên vị trí việc làm cụ thể.
  */
 export function sanitizeMentorTextForNurse(
   rawText: string,
-  options?: { stripInternalClinicTerms?: boolean; preserveParagraphs?: boolean },
+  options?: {
+    stripInternalClinicTerms?: boolean;
+    preserveParagraphs?: boolean;
+    redactPositions?: Array<string | null | undefined>;
+  },
 ): string {
   if (!rawText) return "";
 
@@ -187,6 +255,10 @@ export function sanitizeMentorTextForNurse(
       .replace(/phòng khám đa khoa nội bộ/gi, "môi trường chăm sóc ngoại trú")
       .replace(/[ \t]{2,}/g, " ")
       .trim();
+  }
+
+  if (options?.redactPositions && options.redactPositions.length > 0) {
+    cleaned = redactPositionNamesForNurse(cleaned, options.redactPositions);
   }
 
   return cleaned;
@@ -331,13 +403,16 @@ function getPositionBoundaryContext(
 
   // Mặc định cho các phòng khám chuyên khoa / thủ thuật / RHM / vị trí lâm sàng ngoại trú khác
   return {
-    practicalActivityTip: `Trong tuần tới tại ${primaryPositionName}, tập trung làm mượt 1 khâu phối hợp bàn giao giữa ca sáng — ca chiều hoặc hướng dẫn người bệnh sau khám thật rõ ràng, dễ nhớ.`,
-    professionalStandardTip: `Tiếp tục giữ vững chuẩn mực quy trình chuyên môn, rà soát kỹ tiền sử dị ứng/chỉ định và tuân thủ đúng phạm vi thực hành điều dưỡng tại ${primaryPositionName}.`,
+    practicalActivityTip:
+      "Trong tuần tới, tập trung làm mượt 1 khâu phối hợp bàn giao giữa ca sáng — ca chiều hoặc hướng dẫn người bệnh sau khám thật rõ ràng, dễ nhớ.",
+    professionalStandardTip:
+      "Tiếp tục giữ vững chuẩn mực quy trình chuyên môn, rà soát kỹ tiền sử dị ứng/chỉ định và tuân thủ đúng phạm vi thực hành điều dưỡng.",
     safetyImprovementTip:
       "Duy trì thói quen nhận diện sớm rủi ro an toàn người bệnh, kiểm soát nhiễm khuẩn và chia sẻ cởi mở các bài học thực tế để cùng tập thể cải tiến bền vững.",
     communicationTip:
       "Kết hợp lắng nghe thấu cảm với cách giải thích ngắn gọn, kiểm tra lại mức độ hiểu của người bệnh giúp tăng sự tin cậy và giảm lo âu trong suốt buổi khám.",
-    careerPathTip: `Từng bước đi từ làm chủ vững vàng ${primaryPositionName} sang sẵn sàng hỗ trợ các phòng khám cùng khu vực và chia sẻ kinh nghiệm với đồng nghiệp mới.`,
+    careerPathTip:
+      "Từng bước đi từ làm chủ vững vàng công việc hiện tại sang sẵn sàng hỗ trợ các khu vực liên quan và chia sẻ kinh nghiệm với đồng nghiệp mới.",
     stripInternalClinicTerms: false,
   };
 }
@@ -396,8 +471,8 @@ function buildEarlyMentorOpinion(params: {
   switch (def.expertId) {
     case "clinical_outpatient_auditor": {
       observation = mostImproved
-        ? `Qua ${answeredCount}/${totalQuestions} tình huống đã chia sẻ tại ${primaryPositionName}, bạn đang thể hiện sự chủ động rõ nét hơn ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} trong nhịp làm việc thực tế.`
-        : `Từ những tình huống đầu tiên bạn chọn tại ${primaryPositionName}, có thể thấy nền tảng xử lý khá vững ở khía cạnh ${strongestLabel}.`;
+        ? `Qua ${answeredCount}/${totalQuestions} tình huống đã chia sẻ, bạn đang thể hiện sự chủ động rõ nét hơn ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} trong nhịp làm việc thực tế.`
+        : `Từ những tình huống đầu tiên bạn chọn, có thể thấy nền tảng xử lý khá vững ở khía cạnh ${strongestLabel}.`;
       nextStep = boundary.practicalActivityTip;
       projectLink = `Mỗi tình huống thực tế bạn suy ngẫm hằng tuần đều giúp nối sát thực hành ca trực với ${safePhase}.`;
       break;
@@ -405,8 +480,8 @@ function buildEarlyMentorOpinion(params: {
     case "healthcare_legal_auditor": {
       observation =
         coveredDomains.length >= 4
-          ? `Cách bạn tiếp cận các tình huống tại ${primaryPositionName} cho thấy ý thức tôn trọng quy trình chuẩn và phối hợp đúng vai trò chuyên môn.`
-          : `Những lựa chọn bước đầu của bạn phản ánh sự cẩn trọng trong chuẩn mực nghề nghiệp tại ${primaryPositionName}; khi có thêm dữ liệu ở các miền còn lại, định hướng chuyên môn sẽ càng rõ nét hơn.`;
+          ? "Cách bạn tiếp cận các tình huống cho thấy ý thức tôn trọng quy trình chuẩn và phối hợp đúng vai trò chuyên môn."
+          : "Những lựa chọn bước đầu của bạn phản ánh sự cẩn trọng trong chuẩn mực nghề nghiệp; khi có thêm dữ liệu ở các miền còn lại, định hướng chuyên môn sẽ càng rõ nét hơn.";
       nextStep = boundary.professionalStandardTip;
       projectLink = `Giữ vững chuẩn mực chuyên môn từ sớm là nền tảng an toàn để bạn tiến xa cùng ${safeEndGoal}.`;
       break;
@@ -441,9 +516,9 @@ function buildEarlyMentorOpinion(params: {
       observation =
         strongestDomain !== focusDomain
           ? `Hành trình phát triển của bạn đang có điểm tựa tốt từ ${strongestLabel}; đồng thời còn nhiều dư địa thú vị để bồi đắp thêm ở khía cạnh ${focusLabel}.`
-          : `Bạn đang khởi đầu hành trình phát triển cá nhân rất đều tay tại ${primaryPositionName}, tạo đà thuận lợi cho các bước mở rộng tiếp theo.`;
+          : "Bạn đang khởi đầu hành trình phát triển cá nhân rất đều tay, tạo đà thuận lợi cho các bước mở rộng tiếp theo.";
       nextStep = boundary.careerPathTip;
-      projectLink = `Lộ trình cá nhân của bạn sẽ đồng hành cùng ${safePhase}, từng bước mở rộng từ vững vị trí hiện tại sang tư duy chủ động và sẻ chia cùng tập thể.`;
+      projectLink = `Lộ trình cá nhân của bạn sẽ đồng hành cùng ${safePhase}, từng bước mở rộng từ vững chuyên môn cốt lõi sang tư duy chủ động và sẻ chia cùng tập thể.`;
       break;
     }
   }
@@ -457,12 +532,15 @@ function buildEarlyMentorOpinion(params: {
     source: "early_guidance",
     observation: sanitizeMentorTextForNurse(observation, {
       stripInternalClinicTerms: boundary.stripInternalClinicTerms,
+      redactPositions: [primaryPositionName],
     }),
     nextStep: sanitizeMentorTextForNurse(nextStep, {
       stripInternalClinicTerms: boundary.stripInternalClinicTerms,
+      redactPositions: [primaryPositionName],
     }),
     projectLink: sanitizeMentorTextForNurse(projectLink, {
       stripInternalClinicTerms: boundary.stripInternalClinicTerms,
+      redactPositions: [primaryPositionName],
     }),
   };
 }
@@ -472,13 +550,16 @@ function adaptPanelOpinionToMentor(params: {
   opinion: IndividualExpertOpinion;
   earlyFallback: PersonalMentorOpinion;
   stripInternalClinicTerms: boolean;
+  redactPositions?: Array<string | null | undefined>;
 }): PersonalMentorOpinion {
-  const { def, opinion, earlyFallback, stripInternalClinicTerms } = params;
+  const { def, opinion, earlyFallback, stripInternalClinicTerms, redactPositions } = params;
   const sanitizedStrength = sanitizeMentorTextForNurse(opinion.strength || "", {
     stripInternalClinicTerms,
+    redactPositions,
   });
   const sanitizedAction = sanitizeMentorTextForNurse(opinion.nextWeekAction || "", {
     stripInternalClinicTerms,
+    redactPositions,
   });
 
   const observation =
@@ -609,6 +690,7 @@ export function buildSixExpertMentorGuidance(params: {
         opinion: matchedOpinion,
         earlyFallback,
         stripInternalClinicTerms,
+        redactPositions: [primaryPositionName],
       });
     }
 
@@ -733,6 +815,7 @@ export function buildMentorChatPrompts(params: {
     `Bạn đang đóng vai "${target.mentorName}" (${target.mentorRole}) trong Hội đồng 6 Chuyên gia đồng hành phát triển năng lực điều dưỡng.`,
     "NGUYÊN TẮC BẮT BUỘC:",
     "- TUYỆT ĐỐI KHÔNG nhắc tới bất kỳ con số điểm đánh giá nào, KHÔNG nhắc 'Bậc 1..5', 'Benner level', xếp hạng hay thuật ngữ chấm điểm nội bộ.",
+    "- TUYỆT ĐỐI KHÔNG nêu tên vị trí việc làm cụ thể (như tên phòng/bộ phận đang làm) trong câu trả lời vì đang trong giai đoạn khảo sát năng lực và tìm vị trí thích ứng.",
     `- ${boundaryRule}`,
     "PHONG CÁCH VIẾT TỰ NHIÊN (CHUẨN AUTHENTIC VOICE WRITER / WP:AISIGNS):",
     "- Mở đầu trực diện từ thực tế công việc hoặc tình huống người hỏi đang gặp (Problem-First). CẤM rào đón kiểu chatbot ('Câu hỏi rất hay!', 'Cảm ơn bạn đã hỏi', 'Dưới đây là 3 gợi ý nhỏ...').",
@@ -750,7 +833,6 @@ export function buildMentorChatPrompts(params: {
 
   const userPrompt = [
     `Người đang trao đổi: ${staffName}`,
-    `Vị trí hiện tại: ${primaryPositionName}`,
     `Các miền đã phản hồi gần nhất: ${coveredText}`,
     `Miền còn ít dữ liệu: ${missingText}`,
     safePhase ? `Trọng tâm giai đoạn hiện tại của dự án: ${safePhase}` : "",
@@ -806,11 +888,11 @@ export function generateMentorChatFallbackReply(params: {
   let rawReply = "";
 
   if (target.mentorId === "all") {
-    rawReply = `Từ góc nhìn tổng hợp của 6 Mentor tại ${primaryPositionName}, điểm nên làm trước nằm ở thao tác lặp lại hằng ngày. ${boundary.practicalActivityTip}\n\nSong song với chuyên môn, giữ nhịp trao đổi bình tĩnh giúp giảm rất nhiều căng thẳng trong ca. ${boundary.communicationTip}${missingHint}`;
+    rawReply = `Từ góc nhìn tổng hợp của 6 Mentor, điểm nên làm trước nằm ở thao tác lặp lại hằng ngày. ${boundary.practicalActivityTip}\n\nSong song với chuyên môn, giữ nhịp trao đổi bình tĩnh giúp giảm rất nhiều căng thẳng trong ca. ${boundary.communicationTip}${missingHint}`;
   } else if (target.mentorId === "expert_1") {
     rawReply = isAskingCrossPosition
-      ? `Muốn hỗ trợ thêm khu vực khác mà không bị rối nhịp, trước hết cần nắm gọn đầu vào và đầu ra ngay tại ${primaryPositionName}.\n\nMỗi tuần ${staffName} thử chọn đúng một khâu liền kề để quan sát cách đồng nghiệp xử lý trong giờ đông khách, rồi trao đổi nhanh vài phút sau ca để nhớ mạch phối hợp.`
-      : `Ở ${primaryPositionName}, phản xạ thường chững lại nhất khi vừa đông việc vừa gặp tình huống khác thường. ${boundary.practicalActivityTip}\n\nTuần này ${staffName} chỉ cần chọn đúng một thao tác hay bị khựng nhất để làm đều trong 3 đến 5 ngày, tay quen nhịp rồi mọi khâu sau sẽ nhẹ hơn.`;
+      ? `Muốn hỗ trợ thêm khu vực khác mà không bị rối nhịp, trước hết cần nắm gọn đầu vào và đầu ra trong công việc hằng ngày.\n\nMỗi tuần ${staffName} thử chọn đúng một khâu liền kề để quan sát cách đồng nghiệp xử lý trong giờ đông khách, rồi trao đổi nhanh vài phút sau ca để nhớ mạch phối hợp.`
+      : `Trong nhịp làm việc hằng ngày, phản xạ thường chững lại nhất khi vừa đông việc vừa gặp tình huống khác thường. ${boundary.practicalActivityTip}\n\nTuần này ${staffName} chỉ cần chọn đúng một thao tác hay bị khựng nhất để làm đều trong 3 đến 5 ngày, tay quen nhịp rồi mọi khâu sau sẽ nhẹ hơn.`;
   } else if (target.mentorId === "expert_2") {
     rawReply = `Điểm dễ gây lúng túng nhất trong thực tế là những tình huống nằm sát ranh giới nhiệm vụ. ${boundary.professionalStandardTip}\n\nKhi còn phân vân một bước xử lý có thuộc phạm vi của mình hay không, dừng lại xác nhận nhanh với người phụ trách hoặc bác sĩ là cách làm chắc tay và an toàn nhất cho cả người bệnh lẫn ${staffName}.`;
   } else if (target.mentorId === "expert_3") {
@@ -825,12 +907,13 @@ export function generateMentorChatFallbackReply(params: {
       : `Trong môi trường ngoại trú nhịp nhanh, cách mở lời bình tĩnh thường quyết định phần lớn bầu không khí của cả lượt khám. ${boundary.communicationTip}`;
   } else {
     rawReply = isAskingCrossPosition
-      ? `Để mở rộng sang các vị trí khác một cách chắc chắn, nền tảng vẫn là làm chủ nhịp công việc tại ${primaryPositionName} trước.\n\nThay vì học dàn trải nhiều mảng cùng lúc, ${staffName} chọn trước một khâu phối hợp liên phòng hay chạm tới nhất để làm quen trong tháng này.${missingHint}`
+      ? `Để mở rộng sang các vị trí khác một cách chắc chắn, nền tảng vẫn là làm chủ nhịp công việc hiện tại trước.\n\nThay vì học dàn trải nhiều mảng cùng lúc, ${staffName} chọn trước một khâu phối hợp liên phòng hay chạm tới nhất để làm quen trong tháng này.${missingHint}`
       : `Lộ trình nghề nghiệp đi bền nhất khi mỗi giai đoạn chỉ tập trung vào một bước chuyển rõ ràng. ${boundary.careerPathTip}${missingHint}`;
   }
 
   return sanitizeMentorTextForNurse(rawReply, {
     stripInternalClinicTerms: boundary.stripInternalClinicTerms,
     preserveParagraphs: true,
+    redactPositions: [primaryPositionName],
   });
 }

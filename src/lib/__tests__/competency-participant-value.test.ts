@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { buildPersonalReportInsights } from "@/lib/competency-ai";
+import { redactPositionNamesForNurse } from "@/lib/competency-mentor-guidance";
 import {
   buildCollectiveImpactBridge,
   buildCompanionJourneySummary,
@@ -70,11 +72,43 @@ describe("competency-participant-value", () => {
     });
 
     expect(mission).not.toBeNull();
-    expect(mission?.themeLine).toContain("Đo sinh hiệu");
+    expect(mission?.themeLine).not.toContain("Đo sinh hiệu");
+    expect(mission?.themeLine).not.toContain("Đo ECG");
+    expect(mission?.focusTags.join(" ")).not.toContain("Đo sinh hiệu");
     expect(mission?.themeLine).toContain("BHYT");
     expect(mission?.continuityLine).toContain("an toàn");
     expect(mission?.takeawayLine).toContain("2–3 mẹo");
     expect(mission?.focusTags.length).toBeLessThanOrEqual(3);
+  });
+
+  it("không làm lộ tên vị trí việc làm cụ thể trong báo cáo cá nhân, 6 Mentor và dữ liệu cũ đã lưu", () => {
+    const insights = buildPersonalReportInsights({
+      staffName: "Nguyễn Thị Lan",
+      primaryPositionName: "Nhập liệu KSK",
+      currentRadar: SAMPLE_RADAR,
+      prevRadar: null,
+      coveredDomains: ["C1", "C2", "C3", "P1", "P2"],
+      missingDomains: ["P3"],
+      answeredCount: 20,
+      totalQuestions: 25,
+      isDraft: false,
+    });
+
+    const allNurseText = [
+      ...insights.highlights,
+      insights.instantNarrativeNurse,
+      insights.sixExpertMentors.introNote,
+      ...insights.sixExpertMentors.mentors.flatMap((m) => [m.observation, m.nextStep, m.projectLink]),
+    ].join(" ");
+    expect(allNurseText).not.toContain("Nhập liệu KSK");
+
+    const redactedLegacy = redactPositionNamesForNurse(
+      "Điểm sáng bước đầu: Nổi bật ở khía cạnh giao tiếp & phối hợp đồng nghiệp tại vị trí Nhập liệu KSK.",
+      ["Nhập liệu KSK"],
+    );
+    expect(redactedLegacy).toBe(
+      "Điểm sáng bước đầu: Nổi bật ở khía cạnh giao tiếp & phối hợp đồng nghiệp.",
+    );
   });
 
   it("dựng PracticalTakeaways lai 2 tầng: ưu tiên AI sạch và tự rơi về Tầng 1 nếu AI bị rò rỉ hoặc trống", () => {

@@ -512,7 +512,7 @@ export function MobileSurveyRunner({
               {DOMAIN_BADGE_LABELS[q.domainCode]}
             </span>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-              {SCOPE_LABELS[q.positionScope]} • {q.positionName}
+              {SCOPE_LABELS[q.positionScope]}
             </span>
             {savingIdx === q.index && (
               <span className="ml-auto text-[11px] text-teal-600">Đang lưu nháp...</span>

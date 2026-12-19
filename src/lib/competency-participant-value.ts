@@ -1,4 +1,5 @@
 import { COMPETENCY_DOMAIN_CODES, COMPETENCY_DOMAINS } from "@/lib/competency-framework";
+import { redactPositionNamesForNurse } from "@/lib/competency-mentor-guidance";
 import type {
   CompetencyDomainCode,
   CompetencyQuestion,
@@ -157,9 +158,9 @@ export function buildWeeklyMissionBrief(params: {
     if (bhytFocus) focusExtras.push("phối hợp xử lý tình huống BHYT");
     const extraSuffix = focusExtras.length > 0 ? `, lồng ghép ${focusExtras.join(" và ")}` : "";
     const scopeDetail =
-      adjacentCount > 0 && adjSummary
-        ? `${primaryCount} tình huống tại ${primaryPositionName} và ${adjacentCount} tình huống phối hợp cùng ${adjSummary}`
-        : `các tình huống sát thực tế hằng ngày tại ${primaryPositionName}`;
+      adjacentCount > 0
+        ? `${primaryCount} tình huống chuyên môn trọng tâm và ${adjacentCount} tình huống phối hợp liên khâu`
+        : "các tình huống thực tế sát với nhịp làm việc hằng ngày";
     themeLine = `Tuần này gồm ${questions.length} tình huống hoàn toàn mới (không lặp kỳ trước), xoáy vào ${scopeDetail}${extraSuffix}.`;
   }
 
@@ -189,11 +190,12 @@ export function buildWeeklyMissionBrief(params: {
         ? "Hoàn tất xong bạn nhận ngay 2–3 mẹo xử lý thực hành Sản - Phụ khoa áp dụng ngay tuần tới và bản đồ 6 góc nhìn đối chiếu theo thời gian."
         : "Hoàn tất xong bạn nhận ngay 2–3 mẹo xử lý đời thực áp dụng vào ca trực tuần sau, bản đồ Radar mới nhất và góp tiếng nói ẩn danh giúp phòng khám cải thiện hỗ trợ.";
 
-  const focusTags: string[] = [primaryPositionName];
+  const focusTags: string[] = [];
   if (audienceTone === "internal") {
+    focusTags.push("Năng lực thực hành");
     if (cskhFocus) focusTags.push("CSKH trước & trong khám");
     if (bhytFocus) focusTags.push("Thực hành BHYT");
-    else if (uniqueAdjPositions[0]) focusTags.push(`Phối hợp ${uniqueAdjPositions[0]}`);
+    else if (adjacentCount > 0) focusTags.push("Phối hợp liên khâu");
   } else if (audienceTone === "san_phu") {
     focusTags.push("Thực hành Sản - Phụ khoa");
   } else {
@@ -256,20 +258,20 @@ function buildInstantTipForDomain(params: {
     }
   }
 
-  // Nhóm Nội bộ phòng khám & RHM
+  // Nhóm Nội bộ phòng khám & RHM (không nêu tên vị trí việc làm cụ thể)
   switch (domain) {
     case "C1":
-      return `Tại ${primaryPositionName}, khi người bệnh chờ lâu hoặc bức xúc, chủ động cập nhật ngắn tiến độ thực tế và bước tiếp theo (thay vì chờ họ hỏi lại) giúp hạ nhiệt rất nhanh.`;
+      return "Khi người bệnh chờ lâu hoặc bức xúc, chủ động cập nhật ngắn tiến độ thực tế và bước tiếp theo (thay vì chờ họ hỏi lại) giúp hạ nhiệt rất nhanh.";
     case "C2":
-      return `Khi khung giờ cao điểm ở ${primaryPositionName} hoặc ${adj} bắt đầu dồn khách, chủ động nhắn/gọi nội bộ sớm 5–10 phút để chia tải giúp cả hai khu vực đỡ bị động.`;
+      return "Khi khung giờ cao điểm bắt đầu dồn khách giữa các khu vực, chủ động nhắn/gọi nội bộ sớm 5–10 phút để chia tải giúp đồng nghiệp hai bên đỡ bị động.";
     case "C3":
-      return `Khi gặp ca phát sinh cần trao đổi với bác sĩ hoặc Phòng KHNV, gom gọn trong 2 câu: tình huống đang vướng + hướng xử lý bạn đề xuất để chốt nhanh mà không làm gián đoạn luồng khám.`;
+      return "Khi gặp ca phát sinh cần trao đổi với bác sĩ hoặc bộ phận điều phối, gom gọn trong 2 câu: tình huống đang vướng + hướng xử lý bạn đề xuất để chốt nhanh mà không làm gián đoạn luồng khám.";
     case "P1":
-      return `Trong ca làm việc tại ${primaryPositionName}, rà nhanh 3 điểm dễ sót trước khi chuyển bước (đúng người bệnh, đúng chỉ định/giấy tờ và dặn dò rõ sau bước này) giúp giảm hẳn việc phải quay lại xử lý.`;
+      return "Trong ca làm việc hằng ngày, rà nhanh 3 điểm dễ sót trước khi chuyển bước (đúng người bệnh, đúng chỉ định/giấy tờ và dặn dò rõ sau bước này) giúp giảm hẳn việc phải quay lại xử lý.";
     case "P2":
-      return `Khi điều phối người bệnh sang ${adj} hoặc khu cận lâm sàng, dặn thêm 1 câu rõ họ cần mang gì và chờ ở đâu để người bệnh yên tâm và đồng nghiệp bên kia tiếp nhận trơn tru.`;
+      return "Khi điều phối người bệnh sang khu vực lân cận hoặc cận lâm sàng, dặn thêm 1 câu rõ họ cần mang gì và chờ ở đâu để người bệnh yên tâm và đồng nghiệp bên kia tiếp nhận trơn tru.";
     case "P3":
-      return `Khi thấy một điểm nhỏ dễ gây nhầm lẫn lặp lại trong ca trực tại ${primaryPositionName}, ghi chú lại ngay cuối buổi hoặc gửi góp ý ẩn danh để tập thể cùng tháo gỡ tận gốc.`;
+      return "Khi thấy một điểm nhỏ dễ gây nhầm lẫn lặp lại trong ca trực, ghi chú lại ngay cuối buổi hoặc gửi góp ý ẩn danh để tập thể cùng tháo gỡ tận gốc.";
   }
 }
 
@@ -340,10 +342,15 @@ export function buildPracticalTakeaways(params: {
 
   const targetDomains = pickedDomains.slice(0, activePool.length === 1 ? 2 : 3);
 
-  // Tầng 2: Nếu AI nội viện đã trả về danh sách takeaways sạch (không lộ điểm/Benner), ưu tiên ghép vào
+  // Tầng 2: Nếu AI nội viện đã trả về danh sách takeaways sạch (không lộ điểm/Benner/tên vị trí), ưu tiên ghép vào
+  const positionsToRedact = [primaryPositionName, ...adjacentPositionNames];
   const sanitizedAi = Array.isArray(aiTakeaways)
     ? aiTakeaways
-        .map((t) => (typeof t === "string" ? sanitizeNurseFacingCopy(t) : ""))
+        .map((t) =>
+          typeof t === "string"
+            ? redactPositionNamesForNurse(sanitizeNurseFacingCopy(t), positionsToRedact)
+            : "",
+        )
         .filter((t) => t.length >= 24 && t.length <= 260)
         .slice(0, 3)
     : [];
@@ -413,7 +420,7 @@ export function buildImmediateContributionSummary(params: {
 
   if (audienceTone === "internal") {
     items.push(
-      `Góp ${answeredCount} góc nhìn thực tế từ vị trí ${primaryPositionName} vào bức tranh chung của tập thể phòng khám tuần này (ẩn danh 100%).`,
+      `Góp ${answeredCount} góc nhìn thực tế vào bức tranh chung của tập thể phòng khám tuần này (ẩn danh 100%).`,
     );
   } else if (audienceTone === "san_phu") {
     items.push(
@@ -535,8 +542,7 @@ export function buildCompanionJourneySummary(params: {
     const nextDomain = weakDomains[0]
       ? COMPETENCY_DOMAINS[weakDomains[0]].shortLabel.toLowerCase()
       : "phối hợp liên phòng";
-    const adjHint = adjacentPositionNames[0] ? ` và kết nối cùng ${adjacentPositionNames[0]}` : "";
-    nextWeekInvitation = `Hẹn gặp bạn cuối tuần tới: bộ tình huống mới tại ${primaryPositionName}${adjHint} sẽ mở rộng thêm góc nhìn ${nextDomain} cùng 2–3 mẹo thực chiến mới cho tuần làm việc kế tiếp.`;
+    nextWeekInvitation = `Hẹn gặp bạn cuối tuần tới: bộ tình huống mới sẽ mở rộng thêm góc nhìn ${nextDomain} cùng 2–3 mẹo thực chiến mới cho tuần làm việc kế tiếp.`;
   }
 
   return {

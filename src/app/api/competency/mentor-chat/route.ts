@@ -204,6 +204,10 @@ export async function POST(request: Request) {
         const sanitized = sanitizeMentorTextForNurse(aiRes.text, {
           stripInternalClinicTerms,
           preserveParagraphs: true,
+          redactPositions: [
+            participant.profile.primaryPositionName,
+            ...participant.profile.adjacentPositionNames,
+          ],
         });
         if (sanitized.length >= 20) {
           reply = sanitized;
