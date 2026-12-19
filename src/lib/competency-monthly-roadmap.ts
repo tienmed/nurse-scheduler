@@ -150,6 +150,30 @@ export function isValidMonthKey(monthKey: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey);
 }
 
+/**
+ * [QWEN3] Xác định tháng khảo sát (YYYY-MM) từ weekKey (Thứ Hai đầu tuần)
+ * theo ngày mở cổng khảo sát cuối tuần (Thứ Bảy = weekKey + 5 ngày).
+ * Ví dụ: tuần 2026-11-30 mở cổng Thứ Bảy 05/12/2026 → thuộc tháng 2026-12.
+ */
+export function getSurveyMonthKeyForWeek(weekKey: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((weekKey || "").trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const base = new Date(Date.UTC(year, month - 1, day));
+  if (
+    base.getUTCFullYear() !== year ||
+    base.getUTCMonth() !== month - 1 ||
+    base.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  const saturday = new Date(Date.UTC(year, month - 1, day + 5));
+  const mk = `${saturday.getUTCFullYear()}-${String(saturday.getUTCMonth() + 1).padStart(2, "0")}`;
+  return isValidMonthKey(mk) ? mk : null;
+}
+
 export function formatMonthKeyVn(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
   if (!match) return monthKey;
@@ -194,9 +218,9 @@ export function listAvailableRoadmapMonths(params: {
 }): string[] {
   const set = new Set<string>();
   const collect = (weekKey?: string) => {
-    if (!weekKey || weekKey.length < 7) return;
-    const mk = weekKey.slice(0, 7);
-    if (isValidMonthKey(mk)) set.add(mk);
+    if (!weekKey) return;
+    const mk = getSurveyMonthKeyForWeek(weekKey);
+    if (mk) set.add(mk);
   };
   for (const s of params.surveys) collect(s.weekKey);
   for (const r of params.responses) collect(r.weekKey);
@@ -209,7 +233,7 @@ export function listAvailableRoadmapMonths(params: {
 }
 
 /**
- * [QWEN3] Lấy 4 ngày Thứ Hai của tháng (chuẩn tuần bắt đầu Thứ Hai theo lịch Việt Nam).
+ * [QWEN3] Lấy 4 ngày Thứ Hai có Thứ Bảy mở cổng khảo sát nằm trong tháng (chuẩn tuần Thứ Hai VN).
  */
 function getFourMondaysOfMonth(monthKey: string): string[] {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
@@ -218,8 +242,8 @@ function getFourMondaysOfMonth(monthKey: string): string[] {
   const month = Number(match[2]); // 1..12
   const firstDay = new Date(Date.UTC(year, month - 1, 1));
   const dayOfWeek = firstDay.getUTCDay(); // 0=CN, 1=T2..6=T7
-  const offsetToMonday = dayOfWeek === 1 ? 0 : dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
-  const firstMondayDate = 1 + offsetToMonday;
+  const offsetToSaturday = (6 - dayOfWeek + 7) % 7;
+  const firstMondayDate = 1 + offsetToSaturday - 5;
 
   const mondays: string[] = [];
   for (let i = 0; i < 4; i++) {
@@ -337,17 +361,17 @@ export function buildMonthlyStrategyRoadmap(
     : getCurrentVietnamMonthKey(params.now);
   const nextMonthKey = getNextMonthKey(monthKey);
 
-  // 1. Gom các weekKey thuộc tháng này (tối đa 4 đợt theo thứ tự tăng dần)
+  // 1. Gom các weekKey có ngày mở cổng khảo sát (Thứ Bảy) thuộc tháng này (tối đa 4 đợt tăng dần)
   const weekSet = new Set<string>();
-  const prefix = `${monthKey}-`;
+  const belongsToMonth = (wk: string) => getSurveyMonthKeyForWeek(wk) === monthKey;
   for (const s of params.surveys) {
-    if (s.weekKey.startsWith(prefix)) weekSet.add(s.weekKey);
+    if (belongsToMonth(s.weekKey)) weekSet.add(s.weekKey);
   }
   for (const r of params.responses) {
-    if (r.weekKey.startsWith(prefix)) weekSet.add(r.weekKey);
+    if (belongsToMonth(r.weekKey)) weekSet.add(r.weekKey);
   }
   for (const sm of params.summaries) {
-    if (sm.weekKey.startsWith(prefix)) weekSet.add(sm.weekKey);
+    if (belongsToMonth(sm.weekKey)) weekSet.add(sm.weekKey);
   }
 
   const monthWeekKeys = Array.from(weekSet)

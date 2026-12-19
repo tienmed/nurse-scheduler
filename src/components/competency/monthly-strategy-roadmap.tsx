@@ -14,10 +14,11 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import type {
-  MonthlyStrategyGroupKey,
-  MonthlyStrategyRoadmap,
-  MonthlyStaffStrategyItem,
+import {
+  getSurveyMonthKeyForWeek,
+  type MonthlyStrategyGroupKey,
+  type MonthlyStrategyRoadmap,
+  type MonthlyStaffStrategyItem,
 } from "@/lib/competency-monthly-roadmap";
 
 interface MonthlyRoadmapApiResponse {
@@ -138,10 +139,9 @@ export function MonthlyStrategyRoadmapPanel({
 }: {
   initialWeekKey?: string;
 }) {
-  const defaultMonth =
-    initialWeekKey && /^\d{4}-\d{2}-\d{2}$/.test(initialWeekKey)
-      ? initialWeekKey.slice(0, 7)
-      : "";
+  const defaultMonth = initialWeekKey
+    ? getSurveyMonthKeyForWeek(initialWeekKey) || ""
+    : "";
 
   const [selectedMonth, setSelectedMonth] = useState<string>(defaultMonth);
   const [availableMonths, setAvailableMonths] = useState<string[]>([]);
