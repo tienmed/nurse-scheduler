@@ -131,12 +131,38 @@ const SIX_MENTOR_DEFINITIONS: readonly MentorDefinition[] = [
  */
 export function sanitizeMentorTextForNurse(
   rawText: string,
-  options?: { stripInternalClinicTerms?: boolean },
+  options?: { stripInternalClinicTerms?: boolean; preserveParagraphs?: boolean },
 ): string {
   if (!rawText) return "";
 
+  const preserveParagraphs = Boolean(options?.preserveParagraphs);
+
   let cleaned = rawText
-    .replace(/\s+/g, " ")
+    // Chuẩn hóa ký tự điều khiển vô hình & dấu ngoặc theo chuẩn authentic-voice-writer
+    .replace(/[\u200B\u200C\u200D\uFEFF]/g, "")
+    .replace(/\u00A0/g, " ")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    // Bóc cú pháp Markdown thô để không lộ ** hoặc # trong khung chat
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/(^|\n)\s{0,3}#{1,6}\s+/g, "$1")
+    .replace(/(^|\n)\s*\*\s+/g, "$1- ")
+    // Chuẩn hóa khoảng trắng: giữ ngắt đoạn cho chat nếu preserveParagraphs = true
+    .replace(/\r\n?/g, "\n");
+
+  if (preserveParagraphs) {
+    cleaned = cleaned
+      .split("\n")
+      .map((line) => line.replace(/[ \t]+/g, " ").trim())
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n");
+  } else {
+    cleaned = cleaned.replace(/\s+/g, " ");
+  }
+
+  cleaned = cleaned
     // Loại bỏ mọi dạng nhãn bậc Benner / Level / điểm số thô (dùng Unicode boundary cho tiếng Việt)
     .replace(/(?<![\p{L}\p{N}])(?:bậc|mức|cấp)\s*benner\s*[:\-]?\s*[1-5](?:[.,]\d+)?(?:\s*\/\s*5)?/giu, "góc nhìn thực hành")
     .replace(/(?<![\p{L}\p{N}])benner\s*(?:level|bậc|mức)?\s*[:\-]?\s*[1-5](?:[.,]\d+)?(?:\s*\/\s*5)?/giu, "góc nhìn thực hành")
@@ -149,9 +175,9 @@ export function sanitizeMentorTextForNurse(
     .replace(/(?<![\p{L}\p{N}])đồng thuận\s*\d+(?:[.,]\d+)?%/giu, "")
     // Loại bỏ mọi rò rỉ cấu hình nội bộ Quản lý
     .replace(/\b(?:adaptabilityTargets|sustainabilityTargets|needsDirectObservation|redTeamSeverity|manualDecision|crossTrainingTargetGroup)\b/gi, "")
-    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/[ \t]+([,.;:!?])/g, "$1")
     .replace(/\(\s*\)/g, "")
-    .replace(/\s{2,}/g, " ")
+    .replace(/[ \t]{2,}/g, " ")
     .trim();
 
   if (options?.stripInternalClinicTerms) {
@@ -159,7 +185,7 @@ export function sanitizeMentorTextForNurse(
       .replace(/\b(?:HIS|BHYT|BHXH|EMR)\b/gi, "hồ sơ chuyên môn")
       .replace(/xuất toán/gi, "sai sót hồ sơ")
       .replace(/phòng khám đa khoa nội bộ/gi, "môi trường chăm sóc ngoại trú")
-      .replace(/\s{2,}/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
       .trim();
   }
 
@@ -706,10 +732,15 @@ export function buildMentorChatPrompts(params: {
   const systemPrompt = [
     `Bạn đang đóng vai "${target.mentorName}" (${target.mentorRole}) trong Hội đồng 6 Chuyên gia đồng hành phát triển năng lực điều dưỡng.`,
     "NGUYÊN TẮC BẮT BUỘC:",
-    "- Trả lời bằng tiếng Việt ấm áp, tôn trọng, chân thành như một người Mentor đồng hành phát triển bản thân.",
     "- TUYỆT ĐỐI KHÔNG nhắc tới bất kỳ con số điểm đánh giá nào, KHÔNG nhắc 'Bậc 1..5', 'Benner level', xếp hạng hay thuật ngữ chấm điểm nội bộ.",
-    "- Đưa ra 2–3 gợi ý hành động nhỏ, thực tế, dễ áp dụng ngay trong tuần (ngắn gọn, tối đa ~180 từ).",
     `- ${boundaryRule}`,
+    "PHONG CÁCH VIẾT TỰ NHIÊN (CHUẨN AUTHENTIC VOICE WRITER / WP:AISIGNS):",
+    "- Mở đầu trực diện từ thực tế công việc hoặc tình huống người hỏi đang gặp (Problem-First). CẤM rào đón kiểu chatbot ('Câu hỏi rất hay!', 'Cảm ơn bạn đã hỏi', 'Dưới đây là 3 gợi ý nhỏ...').",
+    "- CẤM khẩu hiệu rỗng ('nâng tầm chất lượng', 'lấy người bệnh làm trung tâm', 'đóng vai trò then chốt'), CẤM công thức đối lập sáo rỗng ('không chỉ là X mà còn là Y', 'không đến từ X mà là kết quả của Y'), CẤM ép liệt kê đúng 3 mục đánh số 1. 2. 3.",
+    "- CẤM dùng cú pháp Markdown (không dùng **in đậm**, *in nghiêng*, # tiêu đề). Hạn chế tối đa dấu gạch ngang dài (—); ưu tiên dấu phẩy, dấu chấm hoặc tách câu đơn.",
+    "- Giải thích bằng ví dụ thực tế ngay tại phòng khám hoặc ẩn dụ đời thường trực quan, chỉ rõ ai làm khâu nào và làm bằng cách nào. Ưu tiên gợi ý 1–2 việc nhỏ thử áp dụng ngay trong tuần (tư duy thí điểm nhỏ, không tạo áp lực).",
+    "- Giọng văn tiếng Việt chuẩn mực, điềm tĩnh, thấu cảm như đồng nghiệp đi trước chia sẻ thẳng thắn nhưng ấm áp; đan xen câu phức giải thích với câu đơn ngắn chốt ý.",
+    "- Viết gọn thành 2–3 đoạn văn ngắn cách nhau một dòng trống (tổng khoảng 110–170 từ). Khi hết ý thì dừng tự nhiên, CẤM đoạn kết tóm tắt ('Tóm lại', 'Nhìn chung') hay lời chúc sáo rỗng ('Chúc bạn luôn vững vàng và tìm thấy niềm vui...').",
   ].join("\n");
 
   const recentHistory = history
@@ -726,7 +757,7 @@ export function buildMentorChatPrompts(params: {
     safeGoal ? `Định hướng dài hạn của dự án: ${safeGoal}` : "",
     recentHistory ? `Lịch sử trao đổi gần nhất:\n${recentHistory}` : "",
     `Câu hỏi / chia sẻ mới của điều dưỡng:\n"${message.trim()}"`,
-    "Hãy phản hồi ngắn gọn, thực tế và khích lệ đúng vai trò Mentor của bạn.",
+    "Trả lời trực tiếp bằng văn bản thuần chia 2–3 đoạn ngắn tự nhiên, không Markdown, không rào đón hay chúc kết sáo rỗng.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -736,7 +767,8 @@ export function buildMentorChatPrompts(params: {
 
 /**
  * [QWEN3] Instant deterministic fallback (< 2ms, 0đ) khi AI Tầng 1 Local offline/timeout:
- * luôn trả về lời khuyên Mentor ấm áp, sát câu hỏi và tôn trọng tuyệt đối ranh giới vị trí.
+ * viết theo chuẩn authentic-voice-writer (đi thẳng vào ý, tách đoạn gọn, không rào đón/Markdown)
+ * và tôn trọng tuyệt đối ranh giới vị trí.
  */
 export function generateMentorChatFallbackReply(params: {
   target: ResolvedMentorTarget;
@@ -765,47 +797,40 @@ export function generateMentorChatFallbackReply(params: {
 
   const missingHint =
     missingDomains.length > 0
-      ? ` Khi thuận tiện, bạn cũng có thể thử xem thêm vài tình huống ở mảng ${missingDomains
+      ? `\n\nKhi rảnh, ${staffName} có thể xem thêm vài tình huống ở mảng ${missingDomains
           .slice(0, 2)
           .map((d) => COMPETENCY_DOMAINS[d].shortLabel.toLowerCase())
-          .join(", ")} để góc nhìn đồng hành đầy đủ hơn.`
+          .join(", ")} để góc nhìn đồng hành sát thực tế hơn.`
       : "";
 
   let rawReply = "";
 
   if (target.mentorId === "all") {
-    rawReply = `Chào ${staffName}, cảm ơn bạn đã chủ động trao đổi cùng 6 Mentor! Từ góc nhìn tổng hợp tại ${primaryPositionName}: (1) Về thực hành hằng ngày: ${boundary.practicalActivityTip} (2) Về giao tiếp và giữ nhịp bình tĩnh: ${boundary.communicationTip} (3) Về định hướng dài hạn: ${boundary.careerPathTip}${missingHint}`;
+    rawReply = `Từ góc nhìn tổng hợp của 6 Mentor tại ${primaryPositionName}, điểm nên làm trước nằm ở thao tác lặp lại hằng ngày. ${boundary.practicalActivityTip}\n\nSong song với chuyên môn, giữ nhịp trao đổi bình tĩnh giúp giảm rất nhiều căng thẳng trong ca. ${boundary.communicationTip}${missingHint}`;
   } else if (target.mentorId === "expert_1") {
-    rawReply = `Chào ${staffName}, với góc nhìn ${target.mentorRole} tại ${primaryPositionName}: ${
-      isAskingCrossPosition
-        ? `Để sẵn sàng hỗ trợ thêm khu vực khác, bạn hãy bắt đầu từ việc nắm thật chắc nhịp đầu vào — đầu ra của ${primaryPositionName}, sau đó quan sát thêm 1 khâu liền kề mỗi tuần.`
-        : boundary.practicalActivityTip
-    } Bạn cứ chọn đúng 1 thói quen nhỏ để áp dụng đều trong 3–5 ngày tới là đã thấy khác biệt rõ rệt.`;
+    rawReply = isAskingCrossPosition
+      ? `Muốn hỗ trợ thêm khu vực khác mà không bị rối nhịp, trước hết cần nắm gọn đầu vào và đầu ra ngay tại ${primaryPositionName}.\n\nMỗi tuần ${staffName} thử chọn đúng một khâu liền kề để quan sát cách đồng nghiệp xử lý trong giờ đông khách, rồi trao đổi nhanh vài phút sau ca để nhớ mạch phối hợp.`
+      : `Ở ${primaryPositionName}, phản xạ thường chững lại nhất khi vừa đông việc vừa gặp tình huống khác thường. ${boundary.practicalActivityTip}\n\nTuần này ${staffName} chỉ cần chọn đúng một thao tác hay bị khựng nhất để làm đều trong 3 đến 5 ngày, tay quen nhịp rồi mọi khâu sau sẽ nhẹ hơn.`;
   } else if (target.mentorId === "expert_2") {
-    rawReply = `Chào ${staffName}, với vai trò ${target.mentorRole}: ${boundary.professionalStandardTip} Khi gặp tình huống còn băn khoăn về ranh giới xử lý, việc chủ động xác nhận lại với người phụ trách hoặc bác sĩ luôn là thói quen chuyên nghiệp và an toàn nhất.`;
+    rawReply = `Điểm dễ gây lúng túng nhất trong thực tế là những tình huống nằm sát ranh giới nhiệm vụ. ${boundary.professionalStandardTip}\n\nKhi còn phân vân một bước xử lý có thuộc phạm vi của mình hay không, dừng lại xác nhận nhanh với người phụ trách hoặc bác sĩ là cách làm chắc tay và an toàn nhất cho cả người bệnh lẫn ${staffName}.`;
   } else if (target.mentorId === "expert_3") {
-    rawReply = `Chào ${staffName}, rất vui khi bạn quan tâm đến tư duy học tập! ${
-      isAskingEbp
-        ? "Với quỹ thời gian 15 phút mỗi tuần, bạn chỉ cần chọn 1 tình huống thật vừa gặp trong tuần, đặt 1 câu hỏi ngắn (PICO đơn giản) rồi đọc 1 khuyến cáo tin cậy hoặc trao đổi nhanh với đồng nghiệp có kinh nghiệm."
-        : "Cách rèn tư duy nghề nghiệp bền vững nhất là tự hỏi sau mỗi tình huống khó: 'Điều gì giúp cách xử lý này an toàn và dễ hiểu hơn cho người bệnh?'."
-    }${missingHint}`;
+    rawReply = isAskingEbp
+      ? `Với 15 phút mỗi tuần, đừng cố đọc tài liệu dài dễ nản. ${staffName} chỉ cần nhặt đúng một tình huống thật vừa gặp trong ca, viết ra một câu hỏi ngắn gọn rồi đối chiếu với một khuyến cáo tin cậy hoặc hỏi lại đồng nghiệp có kinh nghiệm.\n\nLàm đều từng mẩu nhỏ như vậy dễ nhớ lâu hơn nhiều so với việc gom lại học một lần.${missingHint}`
+      : `Cách rèn tư duy thực hành nhẹ nhàng nhất là sau một tình huống hơi khó, tự hỏi lại một câu: nếu gặp ca tương tự vào tuần sau, mình sẽ đổi khâu nào để người bệnh dễ hiểu và an toàn hơn.\n\nChỉ cần giữ thói quen nhìn lại ngắn gọn như vậy, kinh nghiệm ca trực sẽ tự động gom thành phản xạ nghề nghiệp.${missingHint}`;
   } else if (target.mentorId === "expert_4") {
-    rawReply = `Chào ${staffName}, từ góc nhìn ${target.mentorRole}: ${boundary.safetyImprovementTip} Đừng ngại ghi chú lại một điểm nhỏ có thể làm gọn hơn trong công việc hằng ngày — những cải tiến bền vững nhất luôn bắt đầu từ quan sát thực tế của người trực tiếp làm nghề.`;
+    rawReply = `Nhiều sai sót lặp lại trong ca không phải do sơ suất cá nhân, mà do một bước thao tác đang quá dễ nhầm. ${boundary.safetyImprovementTip}\n\nTuần này ${staffName} thử ghi lại đúng một điểm nhỏ thấy rườm rà hoặc dễ sót trong công việc hằng ngày, rồi bàn thử với nhóm xem có thể rút gọn cách kiểm tra chéo hay không.`;
   } else if (target.mentorId === "expert_5") {
-    rawReply = `Chào ${staffName}, cảm ơn bạn đã chia sẻ rất chân thành. ${
-      isAskingStressOrComm
-        ? "Khi đối diện áp lực hoặc người bệnh đang sốt ruột, hãy dừng lại 2 giây hít thở chậm, lắng nghe trọn vẹn trước khi giải thích từng bước rõ ràng — sự bình tĩnh của bạn sẽ tự nhiên hạ nhiệt cuộc trao đổi."
-        : boundary.communicationTip
-    } Hãy ghi nhận cả những nỗ lực nhỏ nhất của chính mình sau mỗi ngày làm việc nhé!`;
+    rawReply = isAskingStressOrComm
+      ? `Khi người bệnh đang sốt ruột hoặc ca làm bị dồn áp lực, phản xạ tự nhiên của mình hay là nói nhanh hơn để giải quyết cho xong, nhưng cách đó lại dễ làm cả hai bên căng thẳng thêm.\n\nLần tới gặp tình huống như vậy, ${staffName} thử dừng khoảng hai giây để nghe trọn câu người bệnh nói, sau đó giải thích từng bước thật ngắn và rõ mốc thời gian chờ.`
+      : `Trong môi trường ngoại trú nhịp nhanh, cách mở lời bình tĩnh thường quyết định phần lớn bầu không khí của cả lượt khám. ${boundary.communicationTip}`;
   } else {
-    rawReply = `Chào ${staffName}, từ góc nhìn ${target.mentorRole}: ${
-      isAskingCrossPosition
-        ? `Bước chuẩn bị tốt nhất để mở rộng sang các vị trí khác là giữ vững nền tảng tại ${primaryPositionName}, chủ động học hỏi quy trình phối hợp liên phòng và đặt cho mình 1 mục tiêu nhỏ mỗi tháng.`
-        : boundary.careerPathTip
-    }${missingHint}`;
+    rawReply = isAskingCrossPosition
+      ? `Để mở rộng sang các vị trí khác một cách chắc chắn, nền tảng vẫn là làm chủ nhịp công việc tại ${primaryPositionName} trước.\n\nThay vì học dàn trải nhiều mảng cùng lúc, ${staffName} chọn trước một khâu phối hợp liên phòng hay chạm tới nhất để làm quen trong tháng này.${missingHint}`
+      : `Lộ trình nghề nghiệp đi bền nhất khi mỗi giai đoạn chỉ tập trung vào một bước chuyển rõ ràng. ${boundary.careerPathTip}${missingHint}`;
   }
 
   return sanitizeMentorTextForNurse(rawReply, {
     stripInternalClinicTerms: boundary.stripInternalClinicTerms,
+    preserveParagraphs: true,
   });
 }

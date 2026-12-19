@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildMentorChatPrompts,
   buildSixExpertMentorGuidance,
   generateMentorChatFallbackReply,
   resolveMentorChatTarget,
@@ -285,5 +286,42 @@ describe("competency-mentor-guidance", () => {
     );
     expect(sanitized).not.toMatch(FORBIDDEN_SCORE_OR_BENNER_REGEX);
     expect(sanitized).not.toMatch(/\b(HIS|BHYT)\b/i);
+  });
+
+  it("áp dụng chuẩn authentic-voice-writer cho prompt chat Mentor và bóc sạch Markdown / ký tự ẩn trong khi giữ xuống dòng", () => {
+    const target = resolveMentorChatTarget("expert_1");
+    const { systemPrompt } = buildMentorChatPrompts({
+      target,
+      staffName: "Tiến",
+      primaryPositionName: "Phòng khám Dị ứng - Miễn dịch",
+      primaryGroup: "phong_kham",
+      coveredDomains: ["C1", "P1"],
+      missingDomains: ["C2"],
+      message: "Làm sao rèn phản xạ tốt hơn ở vị trí hiện tại?",
+    });
+
+    expect(systemPrompt).toContain("WP:AISIGNS");
+    expect(systemPrompt).toContain("CẤM dùng cú pháp Markdown");
+    expect(systemPrompt).toContain("Problem-First");
+
+    const cleaned = sanitizeMentorTextForNurse(
+      "### Gợi ý\n\n**Bước đầu:**\u200B Quan sát\u00A0kỹ tình huống.\n\n**Bước sau:** Trao đổi nhanh với đồng nghiệp.",
+      { preserveParagraphs: true },
+    );
+    expect(cleaned).not.toContain("**");
+    expect(cleaned).not.toContain("###");
+    expect(cleaned).not.toMatch(/[\u200B\u00A0\uFEFF]/);
+    expect(cleaned).toContain("\n\n");
+
+    const fallback = generateMentorChatFallbackReply({
+      target,
+      staffName: "Tiến",
+      primaryPositionName: "Phòng khám Dị ứng - Miễn dịch",
+      primaryGroup: "phong_kham",
+      message: "Làm sao rèn phản xạ tốt hơn ở vị trí hiện tại?",
+    });
+    expect(fallback).toContain("\n\n");
+    expect(fallback).not.toContain("**");
+    expect(fallback).not.toMatch(/câu hỏi rất hay|dưới đây là/i);
   });
 });
