@@ -2,6 +2,13 @@
 # - 100% duong dan dong ($PSScriptRoot), khong hardcode C:\Users\...
 # - 100% chay ngam qua wscript.exe //B //NoLogo (khong chop cua so console)
 # - Tu dong pin .env.local tren OneDrive tranh loi Cloud-Only (0x8007016A)
+# - Ho tro Primary + Backup failover: mac dinh giu nguyen ownerHostname neu may hien tai da la backup; truyen -Role Backup hoac -SetAsPrimary de chi dinh ro.
+
+param(
+  [ValidateSet("Auto", "Primary", "Backup")]
+  [string]$Role = "Auto",
+  [string]$PrimaryTailscaleIp = ""
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -18,13 +25,50 @@ if (-not (Test-Path $envLocalPath)) {
   throw "Khong tim thay .env.local tai thu muc du an: $projectRoot"
 }
 
-# Pin .env.local va thu muc scripts tren OneDrive de tranh loi Cloud-Only 0x8007016A
+# Cap nhat cau hinh Primary + Backup trong cron-host-owner.json (giu nguyen backupHostnames hien co)
 $ownerConfigPath = Join-Path $scriptDir "cron-host-owner.json"
+$existingCfg = $null
+if (Test-Path $ownerConfigPath) {
+  try { $existingCfg = Get-Content -Path $ownerConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $existingCfg = $null }
+}
+$currentHost = $env:COMPUTERNAME
+$existingOwner = if ($existingCfg -and $existingCfg.ownerHostname) { [string]$existingCfg.ownerHostname } else { $currentHost }
+$existingBackups = @()
+if ($existingCfg -and $existingCfg.backupHostnames) {
+  $existingBackups = @($existingCfg.backupHostnames | ForEach-Object { [string]$_ } | Where-Object { $_ })
+}
+$effectiveRole = $Role
+if ($effectiveRole -eq "Auto") {
+  if (($existingBackups -contains $currentHost) -and ($existingOwner -ne $currentHost)) {
+    $effectiveRole = "Backup"
+  } else {
+    $effectiveRole = "Primary"
+  }
+}
+
+$finalOwner = if ($effectiveRole -eq "Backup") { $existingOwner } else { $currentHost }
+$finalBackups = @($existingBackups | Where-Object { $_ -ne $finalOwner })
+if ($effectiveRole -eq "Backup" -and ($finalBackups -notcontains $currentHost)) {
+  $finalBackups += $currentHost
+}
+$finalPrimaryIp = $PrimaryTailscaleIp
+if (-not $finalPrimaryIp -and $existingCfg -and $existingCfg.primaryTailscaleIp) {
+  $finalPrimaryIp = [string]$existingCfg.primaryTailscaleIp
+}
+if ($effectiveRole -eq "Primary" -and (-not $finalPrimaryIp -or $existingOwner -ne $currentHost)) {
+  try {
+    $tsIp = (& tailscale ip -4 2>$null | Select-Object -First 1)
+    if ($tsIp) { $finalPrimaryIp = $tsIp.Trim() }
+  } catch {}
+}
+
 $ownerPayload = [ordered]@{
-  ownerHostname = $env:COMPUTERNAME
-  updatedAt     = (Get-Date).ToString("dd/MM/yyyy, HH:mm:ss")
-  note          = "Toan bo 14 tac vu NurseFlow_* chi chay tap trung tren may $($env:COMPUTERNAME). Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
-} | ConvertTo-Json -Depth 2
+  ownerHostname      = $finalOwner
+  primaryTailscaleIp = $finalPrimaryIp
+  backupHostnames    = @($finalBackups)
+  updatedAt          = (Get-Date).ToString("dd/MM/yyyy, HH:mm:ss")
+  note               = "Chay chinh tren $finalOwner ($finalPrimaryIp), backup tu dong tren [$($finalBackups -join ', ')] khi may chinh offline. Cac may khac dong bo qua OneDrive se tu dong bo qua va go bo task trung."
+} | ConvertTo-Json -Depth 3
 [System.IO.File]::WriteAllText(
   $ownerConfigPath,
   $ownerPayload + "`n",

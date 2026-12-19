@@ -154,6 +154,22 @@ function appendLog(logDir, taskKey, content) {
   fs.appendFileSync(path.join(logDir, `${taskKey}.log`), content, "utf8");
 }
 
+function isHostReachable(target) {
+  if (!target) return false;
+  const pingRes = spawnSync("ping.exe", ["-n", "2", "-w", "2000", target], {
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 8000,
+  });
+  if (pingRes.status === 0) return true;
+  const tsRes = spawnSync("tailscale", ["ping", "-c", "1", "--timeout=4s", target], {
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 8000,
+  });
+  return tsRes.status === 0;
+}
+
 function runCheck() {
   const envLocalExists = fs.existsSync(path.join(PROJECT_ROOT, ".env.local"));
   const emailEnvExists = fs.existsSync(path.join(PROJECT_ROOT, "email.env"));
@@ -207,15 +223,42 @@ function main() {
   const startStamp = formatVnTimestamp(new Date(startAt));
   const scriptPath = path.join(PROJECT_ROOT, task.script);
 
-  // [QWEN3] Bao ve 1 may chu lich duy nhat (tranh chay trung tren cac may khac dong bo OneDrive)
+  // [QWEN3] Bao ve Primary + Backup failover (tranh chay trung tren cac may dong bo OneDrive)
   const ownerConfigPath = path.join(__dirname, "cron-host-owner.json");
   if (!passthroughArgs.includes("--force-host") && fs.existsSync(ownerConfigPath)) {
     try {
       const rawOwnerText = fs.readFileSync(ownerConfigPath, "utf8").replace(/^\uFEFF/, "");
       const ownerCfg = JSON.parse(rawOwnerText);
       const ownerHost = String(ownerCfg?.ownerHostname || "").trim();
+      const backupHosts = Array.isArray(ownerCfg?.backupHostnames)
+        ? ownerCfg.backupHostnames.map((h) => String(h || "").trim().toUpperCase()).filter(Boolean)
+        : [];
+      const primaryIp = String(ownerCfg?.primaryTailscaleIp || "").trim();
       const currentHost = os.hostname().trim();
-      if (ownerHost && currentHost.toUpperCase() !== ownerHost.toUpperCase()) {
+      const currentUpper = currentHost.toUpperCase();
+      const isPrimary = !ownerHost || currentUpper === ownerHost.toUpperCase();
+      const isBackup = !isPrimary && backupHosts.includes(currentUpper);
+
+      if (isBackup) {
+        const probeTarget = primaryIp || ownerHost;
+        if (isHostReachable(probeTarget)) {
+          const skipLines = [
+            "================================================================",
+            `[SKIP_BACKUP_PRIMARY_ONLINE] ${startStamp} | task=${taskKey} | backupHost=${currentHost} | primaryHost=${ownerHost} (${probeTarget}) online -> giu nguyen task backup`,
+            "",
+          ].join("\n");
+          appendLog(logDir, taskKey, skipLines);
+          console.log(skipLines.trim());
+          process.exit(0);
+        }
+        const failoverLines = [
+          "================================================================",
+          `[BACKUP_FAILOVER_ACTIVE] ${startStamp} | task=${taskKey} | primaryHost=${ownerHost} (${probeTarget}) offline -> ${currentHost} chay thay`,
+          "",
+        ].join("\n");
+        appendLog(logDir, taskKey, failoverLines);
+        console.log(failoverLines.trim());
+      } else if (!isPrimary) {
         const cleanupCmd = [
           "Get-ScheduledTask -ErrorAction SilentlyContinue |",
           "Where-Object { $_.TaskName -match '^(Nusres_|NurseFlow_)' } |",
