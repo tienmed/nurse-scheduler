@@ -85,6 +85,9 @@ function buildHtml(verifyUrl, deadlineText = "07/12/2026") {
   let html = fs.readFileSync(templatePath, "utf8");
   html = html.replaceAll("[CẦN BỔ SUNG: URL_XAC_THUC_TU_NGUYEN]", verifyUrl);
   html = html.replaceAll("[CẦN BỔ SUNG: ngày/tháng/2026]", deadlineText);
+  if (deadlineText && deadlineText !== "07/12/2026") {
+    html = html.replaceAll("07/12/2026", deadlineText);
+  }
   return html;
 }
 

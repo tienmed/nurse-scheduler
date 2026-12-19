@@ -735,6 +735,19 @@ function isExternalMidwifeObGyn(subscriber: ExternalSubscriber): boolean {
   );
 }
 
+function isExternalGeneralManagementNurse(subscriber: ExternalSubscriber): boolean {
+  const combinedNorm = `${subscriber.id || ""} ${subscriber.name || ""} ${subscriber.unit || ""} ${subscriber.title || ""} ${subscriber.notes || ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+  return (
+    combinedNorm.includes("quan ly") ||
+    combinedNorm.includes("dieu duong truong") ||
+    combinedNorm.includes("kieu xuan")
+  );
+}
+
 /**
  * [QWEN3] Xây dựng hồ sơ năng lực cho Điều dưỡng ngoài biên chế lịch phân phòng (ExternalSubscriber):
  * - Nhóm Phòng khám Răng Hàm Mặt (Hân, Hiền, Yến / đơn vị RHM): đang làm chuyên môn RHM, chịu trách nhiệm
@@ -787,6 +800,35 @@ export function resolveExternalNurseProfile(
         "An toàn người bệnh & Cấp cứu Sản - Phụ ban đầu",
       ],
       supportPositionNames: SUPPORT_TOPICS_BY_GROUP.san_phu,
+      accumulatedHours: {},
+      totalHours: 0,
+      hasMultiPositionShifts: false,
+      isExternal: true,
+      externalUnit: subscriber.unit || "Ngoài PK",
+    };
+  }
+
+  if (isExternalGeneralManagementNurse(subscriber)) {
+    return {
+      staffId: subscriber.id,
+      staffName: subscriber.name,
+      primaryPositionId: "ext-general-nursing-mgmt",
+      primaryPositionName: "Điều dưỡng Đa khoa có kinh nghiệm Quản lý (Ngoài PK)",
+      primaryGroup: "dieu_duong_tong_quat",
+      primaryHours: 0,
+      anchorBennerLevel: 4,
+      adjacentPositionIds: [],
+      adjacentPositionNames: [
+        "Điều phối nhân lực, phân công ca trực & quản lý chất lượng điều dưỡng",
+        "An toàn người bệnh, KSNK & đào tạo kèm cặp đồng nghiệp (Preceptorship)",
+        "Thực hành Điều dưỡng Đa khoa & xử trí tình huống lâm sàng phức tạp",
+      ],
+      supportPositionNames: [
+        "Điều phối nhân lực, phân công công việc, cân bằng tải và giữ tinh thần đội ngũ điều dưỡng",
+        "Quản lý chất lượng điều dưỡng (PDCA), giám sát tuân thủ an toàn người bệnh (IPSG), KSNK (TT 16/2018) và xử lý sự cố không đổ lỗi (TT 43/2018)",
+        "Đào tạo kèm cặp điều dưỡng mới/luân chuyển (Preceptorship), phản hồi xây dựng và phát triển năng lực theo bằng chứng (EBP Mentor)",
+        "Thực hành điều dưỡng đa khoa tổng quát, xử trí cấp cứu ban đầu (TT 51/2017) và giải quyết phản ánh/khiếu nại người bệnh chuyên nghiệp",
+      ],
       accumulatedHours: {},
       totalHours: 0,
       hasMultiPositionShifts: false,

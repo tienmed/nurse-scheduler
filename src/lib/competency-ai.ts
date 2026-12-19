@@ -767,8 +767,13 @@ export async function evaluateQuestionsWith6ExpertCvi(
       profile.primaryGroup === "dieu_duong_tong_quat" ||
       profile.primaryGroup === "san_phu" ||
       isRhmExternal;
+    const isExternalGeneralMgmt =
+      profile.primaryGroup === "dieu_duong_tong_quat" &&
+      /quản lý/i.test(profile.primaryPositionName || "");
     const externalScopeFact =
-      profile.primaryGroup === "dieu_duong_tong_quat"
+      isExternalGeneralMgmt
+        ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO ĐIỀU DƯỠNG ĐA KHOA CÓ KINH NGHIỆM QUẢN LÝ (NGOÀI PHÒNG KHÁM): Nhân sự là điều dưỡng đa khoa đã có kinh nghiệm quản lý, hiện KHÔNG làm việc trong mặt bằng nội bộ phòng khám (KHÔNG áp dụng mặt bằng phòng khám, HIS hay BHYT nội bộ). Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy lâm sàng điều dưỡng đa khoa & an toàn người bệnh; (2) Năng lực quản lý, điều phối nhân lực/quy trình, kèm cặp đồng nghiệp & cải tiến chất lượng; (3) Giao tiếp lãnh đạo, giải quyết phản ánh & đạo đức nghề nghiệp. TUYỆT ĐỐI KHÔNG trừ điểm hay đánh rớt vì câu hỏi không có bối cảnh mặt bằng/HIS/BHYT nội bộ phòng khám."
+        : profile.primaryGroup === "dieu_duong_tong_quat"
         ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO ĐIỀU DƯỠNG NGOÀI PHÒNG KHÁM (nhóm dieu_duong_tong_quat): Do đặc thù nhân sự hiện KHÔNG làm việc trong môi trường phòng khám nên sẽ KHÔNG có tình huống thực tiễn vận hành phòng khám (KHÔNG áp dụng mặt bằng phòng khám, ca trực, HIS hay BHYT nội bộ). Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy điều dưỡng, phân tích tình huống & đạo đức nghề nghiệp; (2) Năng lực thích ứng, xử lý tình huống mở và khả năng kết nối/chuyển đổi vai trò nghề; (3) Năng lực chuyên môn điều dưỡng nền tảng hoặc chuyên biệt (nếu có). TUYỆT ĐỐI KHÔNG trừ điểm hay đánh rớt vì câu hỏi không có bối cảnh vận hành phòng khám."
         : profile.primaryGroup === "san_phu"
           ? "TIÊU CHÍ THẨM ĐỊNH RIÊNG CHO ĐIỀU DƯỠNG / NỮ HỘ SINH NGOÀI PHÒNG KHÁM (nhóm san_phu): Do đặc thù nhân sự làm việc ngoài phòng khám (KHÔNG áp dụng mặt bằng nội bộ phòng khám, HIS hay BHYT nội bộ), Hội đồng 6 chuyên gia chấm điểm chất lượng câu hỏi dựa trên 3 trục cốt lõi: (1) Tư duy lâm sàng điều dưỡng/hộ sinh; (2) Năng lực thích ứng & xử lý tình huống linh hoạt; (3) Năng lực chuyên môn chuyên biệt Sản - Phụ khoa theo chuẩn Bộ Y tế. TUYỆT ĐỐI KHÔNG trừ điểm vì không gắn quy trình/mặt bằng nội bộ phòng khám."
@@ -1296,27 +1301,36 @@ async function generateReplenishCandidatesForDeficit(
     newCandidates.push(q);
   };
 
+  const isExternalGeneralMgmt =
+    profile.primaryGroup === "dieu_duong_tong_quat" &&
+    /quản lý/i.test(profile.primaryPositionName || "");
+
   // Nguồn A: Ngân hàng chuẩn vị trí chính chưa dùng (chỉ lấy câu nguyên bản, không lấy câu tái chế [Tình huống nâng cao])
-  const primaryPool = buildFallbackQuestions(profile, plan, weekKey, excludeScenarios).filter(
-    (q) => !q.scenario.includes("[Tình huống nâng cao"),
-  );
-  const prioritizedPrimary = [
-    ...primaryPool.filter((q) => neededDomains.includes(q.domainCode)),
-    ...primaryPool.filter((q) => !neededDomains.includes(q.domainCode)),
-  ];
-  for (const q of prioritizedPrimary) {
-    if (newCandidates.length >= neededCount) break;
-    pushUniqueCandidate(q);
+  // Bỏ qua Nguồn A với nhóm ĐD Đa khoa có kinh nghiệm Quản lý (Ngoài PK) vì kho dieu_duong_tong_quat.json dành cho người nghỉ lâm sàng lâu ngày.
+  if (!isExternalGeneralMgmt) {
+    const primaryPool = buildFallbackQuestions(profile, plan, weekKey, excludeScenarios).filter(
+      (q) => !q.scenario.includes("[Tình huống nâng cao"),
+    );
+    const prioritizedPrimary = [
+      ...primaryPool.filter((q) => neededDomains.includes(q.domainCode)),
+      ...primaryPool.filter((q) => !neededDomains.includes(q.domainCode)),
+    ];
+    for (const q of prioritizedPrimary) {
+      if (newCandidates.length >= neededCount) break;
+      pushUniqueCandidate(q);
+    }
   }
 
   // Nguồn B: Sinh mới hoàn toàn bằng AI Tầng 1 Local (qwen3) cho các miền còn thiếu
   if (options?.allowAiReplenish !== false && newCandidates.length < neededCount) {
-    const aiNeed = Math.min(6, neededCount - newCandidates.length + 1);
+    const aiNeed = Math.min(isExternalGeneralMgmt ? 8 : 6, neededCount - newCandidates.length + 1);
     const focusDomains =
       neededDomains.length > 0
         ? neededDomains
         : (["P1", "C1", "P2", "C2"] as CompetencyDomainCode[]);
-    const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
+    const coreFocusList = isExternalGeneralMgmt
+      ? profile.supportPositionNames
+      : POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
     const isRhmExternal =
       Boolean(profile.isExternal) &&
       /răng hàm mặt|\brhm\b/i.test(profile.primaryPositionName || "");
@@ -1372,7 +1386,7 @@ async function generateReplenishCandidatesForDeficit(
   }
 
   // Nguồn C: Vay mượn câu từ vị trí liên quan trong cùng cụm phòng khám
-  if (options?.allowBorrowReplenish !== false && newCandidates.length < neededCount) {
+  if (!isExternalGeneralMgmt && options?.allowBorrowReplenish !== false && newCandidates.length < neededCount) {
     const borrowCandidates = buildCrossPositionBorrowCandidates(
       profile,
       weekKey,
@@ -1933,6 +1947,8 @@ export async function generatePersonalizedSurveyQuestions(
     "(9) Lồng ghép tự nhiên Kế hoạch số 2009/KH-BYT (28/10/2026 của Bộ Y tế triển khai QĐ 1189/QĐ-TTg) song hành TT 07/2014/TT-BYT thành các tình huống hành vi đời thực: văn hóa ứng xử nhân văn tôn trọng gia đình người bệnh, môi trường y tế văn minh – không đổ lỗi công khai giữa đồng nghiệp, và gắn thái độ phục vụ minh bạch với chuyển đổi số y tế/BHYT giảm phiền hà (TUYỆT ĐỐI KHÔNG hỏi thuộc lòng số hiệu văn bản hay viết khẩu hiệu giáo điều).";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat";
+  const isExternalGeneralMgmt =
+    isExternalGeneral && /quản lý/i.test(profile.primaryPositionName || "");
   const isExternalSanPhu = profile.primaryGroup === "san_phu";
   const isExternalNonInternal = isExternalGeneral || isExternalSanPhu;
   const practicalLessonsCtx = selectActivePracticalLessonsForParticipant(
@@ -1944,11 +1960,15 @@ export async function generatePersonalizedSurveyQuestions(
       seenLessonIds: options?.seenPracticalLessonIds,
     },
   );
-  const coreFocusList = POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
+  const coreFocusList = isExternalGeneralMgmt
+    ? profile.supportPositionNames
+    : POSITION_GROUP_CORE_FOCUS[profile.primaryGroup];
   const coreFocusBlock = coreFocusList
     ? `\n- Trọng tâm nghiệp vụ ĐẶC THÙ bắt buộc xoay quanh:\n${coreFocusList.map((t) => `  + ${t}`).join("\n")}`
     : "";
-  const multiPosNote = isExternalGeneral
+  const multiPosNote = isExternalGeneralMgmt
+    ? "\n- LƯU Ý ĐỐI TƯỢNG ĐIỀU DƯỠNG ĐA KHOA CÓ KINH NGHIỆM QUẢN LÝ (NGOÀI PK): Nhân sự là điều dưỡng đa khoa có kinh nghiệm thực tế trong công tác quản lý điều dưỡng (điều phối nhóm/ca trực, giám sát chất lượng chăm sóc, an toàn người bệnh, kèm cặp đồng nghiệp mới, giải quyết phản ánh/xung đột trong khoa/đơn vị, phối hợp liên chuyên khoa). TUYỆT ĐỐI KHÔNG giả định nhân sự đã nghỉ nghề lâu ngày hay đang làm nghề ngoài y tế, và TUYỆT ĐỐI KHÔNG hỏi quy trình HIS/BHYT nội bộ phòng khám. Tập trung tình huống thực tế ở mức độ Thành thạo – Tinh thông – Chuyên gia về điều dưỡng đa khoa kết hợp tư duy quản lý điều dưỡng hiện đại."
+    : isExternalGeneral
     ? "\n- LƯU Ý ĐỐI TƯỢNG ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Đây là những người CÓ BẰNG CẤP ĐIỀU DƯỠNG nhưng hiện tại KHÔNG làm công việc chuyên môn điều dưỡng trong phòng khám. MỤC ĐÍCH KHẢO SÁT là khơi gợi, tìm lại nơi họ TÌNH YÊU NGHỀ ĐIỀU DƯỠNG và đánh thức KHẢ NĂNG QUAY LẠI ĐÚNG LĨNH VỰC ĐÃ ĐƯỢC ĐÀO TẠO trong tương lai. Tuyệt đối KHÔNG hỏi quy trình nội bộ phòng khám (HIS, BHYT, phòng cụ thể) và KHÔNG dùng giọng kiểm tra đánh đố gây áp lực quên tay nghề; thay vào đó hãy dùng tông giọng ấm áp, nhân văn, truyền cảm hứng gắn với chăm sóc người bệnh, sơ cứu ban đầu, giao tiếp thấu cảm (AIDET/Teach-Back), kết nối đồng nghiệp điều dưỡng và sự sẵn sàng từng bước tái hội nhập nghề."
     : isExternalSanPhu
       ? "\n- LƯU Ý ĐỐI TƯỢNG NỮ HỘ SINH / ĐIỀU DƯỠNG SẢN - PHỤ KHOA NGOẠI TRÚ: Nhân sự xuất thân là Nữ hộ sinh và có trải nghiệm thực tế hằng ngày trong môi trường Sản - Phụ khoa. Toàn bộ tình huống chuyên môn PHẢI xoay quanh thực hành ngoại trú của điều dưỡng Sản - Phụ khoa (quản lý thai kỳ, khai thác PARA/LMP, nhận diện tiền sản giật/ra huyết âm đạo/thai máy yếu, phụ khám phụ khoa tôn trọng riêng tư, hỗ trợ lấy mẫu Pap smear/HPV/soi cổ tử cung, tư vấn OGTT 75g/nước tiểu giữa dòng/tiêm ngừa VAT/KHHGĐ/chăm sóc hậu sản – nuôi con bằng sữa mẹ, đo Monitoring sản khoa NST, KSNK mỏ vịt & phân loại chất thải y tế, xử trí cấp cứu sản phụ ban đầu & phản vệ TT 51/2017, giao tiếp thấu cảm với thai phụ/sản phụ). TUYỆT ĐỐI KHÔNG hỏi quy trình HIS/BHYT nội bộ phòng khám và KHÔNG giả định nhân sự đã nghỉ nghề lâu ngày."
@@ -1960,7 +1980,9 @@ export async function generatePersonalizedSurveyQuestions(
     !isExternalNonInternal && weeklyHotspots.length > 0
       ? `\n- TÌNH HUỐNG THỰC TẾ PHÁT SINH TRONG TUẦN DO QUẢN LÝ GHI NHẬN (ƯU TIÊN CAO NHẤT — hãy sử dụng chính các dữ kiện thực tế này để chuyển hóa thành 2–4 câu hỏi ĐỜI THỰC, TỰ NHIÊN, GẦN GŨI với ngôn ngữ và nhịp làm việc hằng ngày tại phòng khám, ẩn danh hoàn toàn cá nhân/phòng cụ thể, TUYỆT ĐỐI tránh viết rập khuôn hay lý thuyết sách vở):\n${weeklyHotspots.map((h) => `  * ${h}`).join("\n")}`
       : "";
-  const quarterlyGoalBlock = isExternalGeneral
+  const quarterlyGoalBlock = isExternalGeneralMgmt
+    ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG ĐA KHOA CÓ KINH NGHIỆM QUẢN LÝ (NGOÀI PK): Đánh giá và phát huy đồng bộ năng lực thực hành điều dưỡng đa khoa vững vàng cùng năng lực quản lý – điều phối nhóm, chuẩn hóa quy trình an toàn người bệnh/KSNK, dẫn dắt kèm cặp đồng nghiệp trẻ và giải quyết tình huống phức tạp."
+    : isExternalGeneral
     ? "\n- MỤC TIÊU NHÓM ĐIỀU DƯỠNG TỔNG QUÁT (NGOÀI PK): Khơi lại tình yêu nghề điều dưỡng, giữ ấm bản sắc chăm sóc người bệnh, xóa bỏ tâm lý e ngại 'lâu không làm lâm sàng sợ quên tay nghề' và đánh giá/nuôi dưỡng khả năng từng bước quay lại đúng lĩnh vực điều dưỡng đã được đào tạo trong tương lai."
     : isExternalSanPhu
       ? "\n- MỤC TIÊU NHÓM NỮ HỘ SINH / ĐIỀU DƯỠNG SẢN - PHỤ KHOA NGOẠI TRÚ: Củng cố và nâng tầm năng lực thực hành ngoại trú Sản - Phụ khoa theo chuẩn Bộ Y tế (QĐ 4128/QĐ-BYT), sắc bén trong sàng lọc sớm nguy cơ thai kỳ – phụ khoa, tinh tế trong giao tiếp tôn trọng riêng tư và bảo đảm chuẩn KSNK/an toàn người bệnh."
@@ -2182,33 +2204,36 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
           weekKey,
         })
       : [];
-  const reusedPrimaryBase = pickVerifiedReusableQuestions({
-    primaryGroup: profile.primaryGroup,
-    neededDomains: orderedNeededDomains,
-    excludeScenarios: [
-      ...previousScenarios,
-      ...reusedCrossQuestions.map((q) => q.scenario),
-    ],
-    limit: Math.max(0, plan.totalQuestions - reusedCrossQuestions.length),
-    staffId: profile.staffId,
-    weekKey,
-    isStrategic: false,
-    primaryPositionName: profile.primaryPositionName,
-    targetTier: staffTargetTier,
-  });
+  const reusedPrimaryBase = isExternalGeneralMgmt
+    ? []
+    : pickVerifiedReusableQuestions({
+        primaryGroup: profile.primaryGroup,
+        neededDomains: orderedNeededDomains,
+        excludeScenarios: [
+          ...previousScenarios,
+          ...reusedCrossQuestions.map((q) => q.scenario),
+        ],
+        limit: Math.max(0, plan.totalQuestions - reusedCrossQuestions.length),
+        staffId: profile.staffId,
+        weekKey,
+        isStrategic: false,
+        primaryPositionName: profile.primaryPositionName,
+        targetTier: staffTargetTier,
+      });
   const reusedBaseQuestions = [...reusedPrimaryBase, ...reusedCrossQuestions];
   const expectedStrategicKind = getWeeklyStrategicQuestionKind(weekKey);
-  const reusedStrategic =
-    pickVerifiedReusableQuestions({
-      primaryGroup: profile.primaryGroup,
-      excludeScenarios: previousScenarios,
-      limit: 8,
-      staffId: profile.staffId,
-      weekKey,
-      isStrategic: true,
-      primaryPositionName: profile.primaryPositionName,
-      targetTier: staffTargetTier,
-    }).find((q) => q.questionKind === expectedStrategicKind) || null;
+  const reusedStrategic = isExternalGeneralMgmt
+    ? null
+    : pickVerifiedReusableQuestions({
+        primaryGroup: profile.primaryGroup,
+        excludeScenarios: previousScenarios,
+        limit: 8,
+        staffId: profile.staffId,
+        weekKey,
+        isStrategic: true,
+        primaryPositionName: profile.primaryPositionName,
+        targetTier: staffTargetTier,
+      }).find((q) => q.questionKind === expectedStrategicKind) || null;
   let reusedFromPoolCount =
     reusedBaseQuestions.length + (reusedStrategic ? 1 : 0);
 
@@ -2218,12 +2243,25 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   );
 
   // Chỉ gọi AI sinh mới & chấm 6 chuyên gia cho đúng phần số câu còn thiếu sau khi đã rút từ Kho tái sử dụng
-  const [aiRaw1, aiRaw2, freshStrategicQuestion] = await Promise.all([
+  const [aiRaw1, aiRaw2, aiRaw3, freshStrategicQuestion] = await Promise.all([
     remainingBaseNeeded > 0
-      ? callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 26000, options?.transport)
+      ? isExternalGeneralMgmt
+        ? callShopAIKeyOrLocalQuestionAuthor(systemPrompt, fullUserPrompt, 30000, options?.transport, 4200)
+        : callLocalTier1AI(systemPrompt, fullUserPrompt, "qwen3", 26000, options?.transport)
       : Promise.resolve(null),
     remainingBaseNeeded > 8
-      ? callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 26000, options?.transport)
+      ? isExternalGeneralMgmt
+        ? callShopAIKeyOrLocalQuestionAuthor(systemPrompt, fullUserPromptBatch2, 30000, options?.transport, 4200)
+        : callLocalTier1AI(systemPrompt, fullUserPromptBatch2, "qwen3", 26000, options?.transport)
+      : Promise.resolve(null),
+    isExternalGeneralMgmt && remainingBaseNeeded > 16
+      ? callShopAIKeyOrLocalQuestionAuthor(
+          systemPrompt,
+          `${userPrompt}\n- Phủ đều toàn bộ 6 miền năng lực (C1, C2, C3, P1, P2, P3) với tình huống thực chiến MỚI HOÀN TOÀN kết hợp chuyên môn điều dưỡng đa khoa và vai trò quản lý/điều phối/kèm cặp/cải tiến chất lượng (KHÔNG trùng 2 đợt trước, KHÔNG nhắc tên mô hình hay số hiệu văn bản trong scenario/prompt/options).\nYêu cầu JSON Array gồm đúng 8 phần tử có các khóa: domainCode, positionScope, positionName, scenario, prompt, sourceRef, options (đủ 5 bậc bennerLevel 1..5).`,
+          30000,
+          options?.transport,
+          4200,
+        )
       : Promise.resolve(null),
     reusedStrategic
       ? Promise.resolve(reusedStrategic)
@@ -2239,11 +2277,15 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   const strategicQuestion = freshStrategicQuestion;
   const parsedArr1 = aiRaw1 ? extractJsonArray(aiRaw1) : null;
   const parsedArr2 = aiRaw2 ? extractJsonArray(aiRaw2) : null;
+  const parsedArr3 = aiRaw3 ? extractJsonArray(aiRaw3) : null;
   const rawAi1 = parsedArr1
     ? validateAndNormalizeAIQuestions(parsedArr1, weekKey, profile.staffId, 0)
     : [];
   const rawAi2 = parsedArr2
     ? validateAndNormalizeAIQuestions(parsedArr2, weekKey, profile.staffId, rawAi1.length)
+    : [];
+  const rawAi3 = parsedArr3
+    ? validateAndNormalizeAIQuestions(parsedArr3, weekKey, profile.staffId, rawAi1.length + rawAi2.length)
     : [];
 
   // Khử trùng lặp nội bộ toàn bộ ứng viên Vòng 1 (AI mới sinh + Ngân hàng chuẩn hóa + Câu chiến lược)
@@ -2268,10 +2310,10 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
 
   const round1BaseCandidates: CompetencyQuestion[] = [];
   if (remainingBaseNeeded > 0) {
-    dedupePush([...rawAi1, ...rawAi2], round1BaseCandidates);
+    dedupePush([...rawAi1, ...rawAi2, ...rawAi3], round1BaseCandidates);
   }
   const aiCandidateCount = round1BaseCandidates.length;
-  if (remainingBaseNeeded > 0) {
+  if (remainingBaseNeeded > 0 && !isExternalGeneralMgmt) {
     // Bổ sung ngân hàng chuẩn hóa cùng vị trí để luôn có đủ dư ứng viên đưa qua 6 chuyên gia
     dedupePush(fallbackPool, round1BaseCandidates);
   }

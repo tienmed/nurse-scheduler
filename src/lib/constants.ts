@@ -280,6 +280,17 @@ export const DEFAULT_EXTERNAL_SUBSCRIBERS: ExternalSubscriber[] = [
     active: true,
     notes: "Điều dưỡng ngoài phòng khám - Nhận Tập san, CME & Chương trình Phát triển bản thân tổng quát",
   },
+  {
+    id: "ext-ngoai-pk-kieu-xuan",
+    name: "Kiều Xuân",
+    email: "kieuxuanbmt71@gmail.com",
+    unit: "Ngoài PK",
+    title: "ĐD.",
+    channels: ["magazine", "cme", "competency"],
+    active: true,
+    notes:
+      "Điều dưỡng ngoài phòng khám - Điều dưỡng đa khoa, có kinh nghiệm quản lý - Nhận Tập san, CME & Khảo sát năng lực hàng tuần",
+  },
 ];
 
 export const DEMO_ACCESS_CONTROL: AccessControlEntry[] = [
