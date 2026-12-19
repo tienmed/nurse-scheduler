@@ -1322,12 +1322,22 @@ export function ManagerCompetencyDashboard({
     };
   };
 
-  const completedMembers = staffReports.filter(
-    (r) => getStaffParticipation(r).status === "completed",
-  );
-  const inProgressMembers = staffReports.filter(
-    (r) => getStaffParticipation(r).status === "in_progress",
-  );
+  const compareByLatestActivityDesc = (
+    a: (typeof staffReports)[number],
+    b: (typeof staffReports)[number],
+  ) => {
+    const tA = Date.parse(getStaffParticipation(a).lastActivityAt || "") || 0;
+    const tB = Date.parse(getStaffParticipation(b).lastActivityAt || "") || 0;
+    if (tB !== tA) return tB - tA;
+    return a.staffName.localeCompare(b.staffName, "vi");
+  };
+
+  const completedMembers = staffReports
+    .filter((r) => getStaffParticipation(r).status === "completed")
+    .sort(compareByLatestActivityDesc);
+  const inProgressMembers = staffReports
+    .filter((r) => getStaffParticipation(r).status === "in_progress")
+    .sort(compareByLatestActivityDesc);
   const notStartedMembers = staffReports.filter(
     (r) => getStaffParticipation(r).status === "not_started",
   );

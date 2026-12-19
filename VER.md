@@ -1,5 +1,15 @@
 # NurseFlow Versioning
 
+## v1.12.14 (19/12/2026, 20:48:00)
+### Nâng Cấp Nhận Xét Thực Chiến 6 Mentor (`/phat-trien`) Chuẩn `authentic-voice-writer` & Sắp Xếp Danh Sách Hoàn Tất Theo Thời Gian Mới Nhất [QWEN3]
+- **Nhận xét 6 Mentor đi sát thực tế ca làm & GAP cá nhân (`src/lib/competency-mentor-guidance.ts`, `src/lib/competency-ai.ts`, `src/app/api/competency/survey/route.ts`, `src/components/competency/personal-mentor-panel.tsx`, `tests/unit/competency-mentor-guidance.test.ts`):**
+  - Truyền trực tiếp `questions` + `responses` vào `buildSixExpertMentorGuidance` để 6 Mentor neo vào tình huống bài làm thật (ẩn tuyệt đối điểm số, bậc Benner, mã `HS-*` và tên vị trí).
+  - Tận dụng đầy đủ `strength`/`observedEvidence` và `gap`/`identifiedRisk` từ Hội đồng 6 Chuyên gia AI; thu gọn mỗi thẻ Mentor còn 2 khối sắc nét (**Điểm đang làm chắc tay** và **Điểm nên soi lại** kèm thao tác thực chiến cá nhân tự chỉnh ngay trong ca), bỏ hẳn dòng khẩu hiệu `projectLink` và khối `Thử ngay tuần này` mang tính vẽ quy trình.
+  - Siết prompt `evaluateCompetencyWith6ExpertPanel` theo chuẩn WP:AISIGNS: cấm nêu tên mô hình lý thuyết sách vở (`ABCDE`, `IPE`, `SBAR`, `PDCA`, `Stop Work`...), cấm khẩu hiệu quản trị vĩ mô và cấm đề xuất điều dưỡng đi xây dựng quy trình toàn phòng khám.
+- **Dashboard Quản lý (`src/components/competency/manager-competency-dashboard.tsx`):**
+  - Sắp xếp danh sách `Thành viên đã hoàn tất` và `Thành viên đang làm dở` theo thời gian hoạt động khảo sát mới nhất lên đầu (`compareByLatestActivityDesc`) giúp dễ nhận diện người vừa làm bài.
+- **Chấm lại dữ liệu tuần `2026-12-14`:** Chạy lại `evaluate-completed-surveys-local.mjs --week=2026-12-14 --fresh` cập nhật trực tiếp 6/6 chuyên gia theo prompt thực chiến mới cho toàn bộ bài đã hoàn tất trong tuần.
+
 ## v1.12.13 (2026-12-19)
 ### Mini-Game "Vườn Năng Lực — Góc Giải Lao" Trên `/phat-trien` (2 Chế Độ Theo Tâm Trạng, Nhiệm Vụ Tra Cứu & Vườn Chung Tập Thể Ẩn Danh) [QWEN3]
 - **Lõi Mini-Game 0đ & Kho Tra Cứu Nhanh (`src/lib/relax-garden.ts`, `src/lib/relax-garden-store.ts`, `src/lib/sheet-document-store.ts`):**

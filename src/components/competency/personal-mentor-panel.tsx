@@ -261,11 +261,6 @@ export function PersonalMentorPanel({
                   {mentor.selfReflection}
                 </div>
               )}
-
-              <div className="rounded-xl bg-teal-50/60 border border-teal-100/80 px-2.5 py-2 text-[11px] leading-relaxed text-teal-950">
-                <span className="font-semibold text-teal-800">Thử ngay tuần này: </span>
-                {mentor.nextStep}
-              </div>
             </div>
           ))}
         </div>

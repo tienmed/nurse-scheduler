@@ -235,10 +235,11 @@ export function sanitizeMentorTextForNurse(
   }
 
   cleaned = cleaned
-    // Loại bỏ mã hồ sơ ẩn danh & chỉ mục câu thô từ báo cáo thẩm định AI
+    // Loại bỏ mã hồ sơ ẩn danh, chỉ mục câu thô và ký hiệu mô hình lý thuyết thừa từ báo cáo thẩm định AI
     .replace(/(?:hồ\s*sơ\s*ẩn\s*danh\s*)?\bHS-[A-Z0-9]{3,10}\b/gi, "bạn")
     .replace(/\(\s*tình\s*huống\s*\[?\d+\]?\s*\)/gi, "")
     .replace(/\[(?:\d{1,2})\]/g, "")
+    .replace(/\(\s*(?:IPE|SBAR|PDCA|ABCDE|AIDET|IPSG|JCI|Stop\s*Work)\s*\)/gi, "")
     // Hạn chế dấu gạch ngang dài (—) theo chuẩn authentic-voice-writer
     .replace(/\s*—\s*/g, ", ")
     // Loại bỏ mọi dạng nhãn bậc Benner / Level / điểm số thô (dùng Unicode boundary cho tiếng Việt)
@@ -665,9 +666,9 @@ function buildEarlyMentorOpinion(params: {
       }
 
       if (growthCue) {
-        selfReflection = `Ở tình huống "${growthCue.scenarioShort}", phương án bạn chọn có xu hướng xử lý gọn cho xong trước mắt. Hãy thử tự hỏi: nếu đặt vào giờ cao điểm thật, bước đó có để sót đầu mối kiểm tra hoặc phối hợp kế tiếp không.`;
+        selfReflection = `Ở tình huống "${growthCue.scenarioShort}", phương án bạn chọn có xu hướng xử lý gọn cho xong trước mắt. Trong ca làm thật, hãy dừng thêm vài giây chốt lại đầu mối kiểm tra hoặc báo nối với khâu kế tiếp trước khi chuyển lượt.`;
       } else {
-        selfReflection = boundary.practicalBlindSpot;
+        selfReflection = `${boundary.practicalBlindSpot} ${boundary.practicalActivityTip}`;
       }
       nextStep = boundary.practicalActivityTip;
       break;
@@ -683,9 +684,9 @@ function buildEarlyMentorOpinion(params: {
       }
 
       if (growthCue) {
-        selfReflection = `Khi gặp tình huống "${growthCue.scenarioShort}", cách chọn hiện tại vẫn còn khoảng hở về xác nhận thông tin hoặc phân rõ thẩm quyền. Tự soi lại xem ngoài thực tế ca làm bạn có hay xử lý nhanh kiểu này khi người bệnh giục không.`;
+        selfReflection = `Khi gặp tình huống "${growthCue.scenarioShort}", cách chọn hiện tại vẫn còn khoảng hở về xác nhận thông tin hoặc phân rõ thẩm quyền. Khi người bệnh giục trong ca, hãy dừng lại xác nhận nhanh với bác sĩ hoặc người phụ trách thay vì trả lời vội cho xong.`;
       } else {
-        selfReflection = boundary.standardBlindSpot;
+        selfReflection = `${boundary.standardBlindSpot} ${boundary.professionalStandardTip}`;
       }
       nextStep = boundary.professionalStandardTip;
       break;
@@ -718,9 +719,9 @@ function buildEarlyMentorOpinion(params: {
       }
 
       if (growthCue) {
-        selfReflection = `Ngược lại, ở tình huống "${growthCue.scenarioShort}", lựa chọn hiện tại vẫn dựa khá nhiều vào việc xử lý tình thế tại chỗ mà chưa có bước kiểm tra chéo hoặc cảnh báo sớm. Đây là kiểu khe hở rất dễ lặp lại khi ca làm đông.`;
+        selfReflection = `Ngược lại, ở tình huống "${growthCue.scenarioShort}", lựa chọn hiện tại vẫn dựa khá nhiều vào việc xử lý tình thế tại chỗ mà chưa có bước kiểm tra chéo hoặc cảnh báo sớm. Cách vá nhanh trong ca là cố định một điểm dừng 10 giây đối chiếu lại trước khi chốt thao tác.`;
       } else {
-        selfReflection = boundary.safetyBlindSpot;
+        selfReflection = `${boundary.safetyBlindSpot} ${boundary.safetyImprovementTip}`;
       }
       nextStep = boundary.safetyImprovementTip;
       break;
@@ -734,9 +735,9 @@ function buildEarlyMentorOpinion(params: {
       }
 
       if (growthCue) {
-        selfReflection = `Ở tình huống "${growthCue.scenarioShort}", câu trả lời thiên về giải quyết thủ tục nhanh nên phần giải thích hoặc trấn an người đối diện còn hơi mỏng. Bạn thử tự kiểm lại xem lúc cuối buổi mệt mình có hay rút ngắn lời giải thích như vậy không.`;
+        selfReflection = `Ở tình huống "${growthCue.scenarioShort}", câu trả lời thiên về giải quyết thủ tục nhanh nên phần giải thích hoặc trấn an người đối diện còn hơi mỏng. Lần tới gặp ca tương tự, tách rõ lý do và mốc thời gian chờ trong 1 đến 2 câu ngắn rồi hỏi lại xem họ đã rõ chưa.`;
       } else {
-        selfReflection = boundary.communicationBlindSpot;
+        selfReflection = `${boundary.communicationBlindSpot} ${boundary.communicationTip}`;
       }
       nextStep = boundary.communicationTip;
       break;
@@ -965,8 +966,8 @@ export function buildSixExpertMentorGuidance(params: {
   const mode = panelUsedCount > 0 ? "panel_enriched" : "early_roadmap";
   const introNote =
     mode === "panel_enriched"
-      ? `6 Mentor đã đọc bài làm của ${staffName} để chỉ ra thói quen đang làm chắc tay, một điểm nên tự soi lại và một việc nhỏ có thể thử ngay trong tuần. Nội dung chỉ giúp bạn tự nhìn lại mình, không chấm điểm hay xếp hạng.`
-      : `Từ ${answeredCount}/${safeTotal} tình huống ${staffName} vừa chọn, 6 Mentor gửi trước góc nhìn về điểm bạn đang xử lý gọn tay và chỗ nên để ý thêm. Nội dung chỉ để bạn tự đối chiếu với thực tế ca làm, không chấm điểm.`;
+      ? `6 Mentor đã đọc bài làm của ${staffName} để chỉ ra thói quen thực hành đang làm chắc tay và một điểm nên tự soi lại kèm cách chỉnh ngay trong ca. Nội dung chỉ giúp bạn tự nhìn lại mình, không chấm điểm hay xếp hạng.`
+      : `Từ ${answeredCount}/${safeTotal} tình huống ${staffName} vừa chọn, 6 Mentor gửi trước góc nhìn về điểm bạn đang xử lý gọn tay và chỗ nên chỉnh ngay trong ca làm. Nội dung chỉ để bạn tự đối chiếu với thực tế, không chấm điểm.`;
 
   return {
     mode,
