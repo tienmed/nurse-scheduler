@@ -8,12 +8,17 @@ import {
 } from "@/lib/competency-mentor-guidance";
 import { buildPersonalReportInsights } from "@/lib/competency-ai";
 import type {
+  CompetencyQuestion,
   CompetencyRadarScores,
+  CompetencyResponse,
   IndividualExpertPanelReport,
 } from "@/lib/types";
 
 const FORBIDDEN_SCORE_OR_BENNER_REGEX =
-  /(bậc\s*[1-5]|benner\s*level|level\s*[1-5]|\b\d+(?:[.,]\d+)?\s*\/\s*[45]\b|adaptabilityTargets|sustainabilityTargets|needsDirectObservation)/i;
+  /(bậc\s*[1-5]|benner\s*level|level\s*[1-5]|\b\d+(?:[.,]\d+)?\s*\/\s*[45]\b|adaptabilityTargets|sustainabilityTargets|needsDirectObservation|\bHS-[A-Z0-9]{3,10}\b)/i;
+
+const FORBIDDEN_CLICHE_REGEX =
+  /(cảm ơn bạn đã chia sẻ|nhiều dư địa thú vị|nền tảng an toàn để bạn tiến xa|đóng góp thiết thực nhất|không phải để chấm điểm,\s*mà giúp|—)/i;
 
 const SAMPLE_RADAR: CompetencyRadarScores = {
   C1: 3.6,
@@ -179,13 +184,20 @@ describe("competency-mentor-guidance", () => {
       guidance.introNote,
       ...guidance.mentors.flatMap((m) => [
         m.observation,
+        m.selfReflection,
         m.nextStep,
-        m.projectLink,
+        m.projectLink || "",
       ]),
     ].join("\n");
 
     expect(joined).not.toMatch(FORBIDDEN_SCORE_OR_BENNER_REGEX);
     expect(joined).not.toMatch(/I-?CVI|đồng thuận\s*100%/i);
+    expect(joined).not.toMatch(FORBIDDEN_CLICHE_REGEX);
+    // Tất cả 6 mentor đều có selfReflection cụ thể (kể cả khi gap của AI ghi "Không đáng kể." thì fallback tự thay thế)
+    expect(guidance.mentors.every((m) => m.selfReflection.length >= 25)).toBe(true);
+    expect(guidance.mentors.every((m) => m.selfReflection !== "Không đáng kể.")).toBe(true);
+    expect(guidance.mentors[0].selfReflection).toContain("dự phòng quá tải");
+    expect(guidance.mentors.every((m) => !m.projectLink)).toBe(true);
   });
 
   it("tôn trọng tuyệt đối ranh giới nhóm ngoài PK (dieu_duong_tong_quat, san_phu): 0 nhắc HIS/BHYT", () => {
@@ -323,5 +335,95 @@ describe("competency-mentor-guidance", () => {
     expect(fallback).toContain("\n\n");
     expect(fallback).not.toContain("**");
     expect(fallback).not.toMatch(/câu hỏi rất hay|dưới đây là/i);
+  });
+
+  it("neo trực tiếp vào tình huống thực tế từ bài làm (questions + responses) và không dùng câu sáo rỗng", () => {
+    const sampleQuestions: CompetencyQuestion[] = [
+      {
+        id: "q-0",
+        index: 0,
+        domainCode: "C1",
+        positionScope: "primary",
+        positionName: "Phòng khám Nội",
+        scenario:
+          "Tại Phòng khám Nội, người bệnh lớn tuổi mang 2 toa thuốc cũ có thuốc trùng hoạt chất nhưng đang vội về.",
+        prompt: "Bạn xử lý thế nào?",
+        sourceRef: "IPSG 3",
+        options: [
+          { id: "a", text: "Đưa toa mới và dặn về uống theo đơn bác sĩ vừa kê.", bennerLevel: 2 },
+          { id: "b", text: "Mời ngồi lại 2 phút, rà trùng hoạt chất và báo bác sĩ xác nhận trước khi hướng dẫn.", bennerLevel: 5 },
+        ],
+      },
+      {
+        id: "q-1",
+        index: 1,
+        domainCode: "P1",
+        positionScope: "primary",
+        positionName: "Phòng khám Nội",
+        scenario:
+          "Người nhà sốt ruột gõ cửa hỏi vì sao người đến sau lại được gọi vào trước trong giờ cao điểm.",
+        prompt: "Bạn phản hồi thế nào?",
+        sourceRef: "AIDET",
+        options: [
+          { id: "a", text: "Nói ngắn gọn là hệ thống gọi theo ưu tiên rồi mời ra ngoài chờ tiếp.", bennerLevel: 2 },
+          { id: "b", text: "Giải thích bình tĩnh lý do ưu tiên ca mệt và báo mốc thời gian dự kiến gọi lượt kế.", bennerLevel: 5 },
+        ],
+      },
+    ];
+
+    const sampleResponses: CompetencyResponse[] = [
+      {
+        id: "r1",
+        surveyId: "s1",
+        weekKey: "2026-12-14",
+        staffId: "st1",
+        questionIndex: 0,
+        domainCode: "C1",
+        positionScope: "primary",
+        selectedOptionId: "b",
+        bennerLevel: 5,
+        sourceRef: "IPSG 3",
+        answeredAt: "2026-12-19T08:00:00.000Z",
+      },
+      {
+        id: "r2",
+        surveyId: "s1",
+        weekKey: "2026-12-14",
+        staffId: "st1",
+        questionIndex: 1,
+        domainCode: "P1",
+        positionScope: "primary",
+        selectedOptionId: "a",
+        bennerLevel: 2,
+        sourceRef: "AIDET",
+        answeredAt: "2026-12-19T08:01:00.000Z",
+      },
+    ];
+
+    const guidance = buildSixExpertMentorGuidance({
+      staffName: "Nguyễn Thị Lan",
+      primaryPositionName: "Phòng khám Nội",
+      primaryGroup: "phong_kham",
+      currentRadar: SAMPLE_RADAR,
+      prevRadar: null,
+      coveredDomains: ["C1", "P1"],
+      missingDomains: ["C2", "C3", "P2", "P3"],
+      answeredCount: 2,
+      totalQuestions: 24,
+      questions: sampleQuestions,
+      responses: sampleResponses,
+    });
+
+    const allText = [
+      guidance.introNote,
+      ...guidance.mentors.flatMap((m) => [m.observation, m.selfReflection, m.nextStep]),
+    ].join("\n");
+
+    expect(allText).toContain("trùng hoạt chất");
+    expect(allText).toContain("gõ cửa hỏi");
+    expect(allText).not.toContain("Phòng khám Nội");
+    expect(allText).not.toMatch(FORBIDDEN_SCORE_OR_BENNER_REGEX);
+    expect(allText).not.toMatch(FORBIDDEN_CLICHE_REGEX);
+    expect(guidance.mentors.every((m) => m.selfReflection.length >= 25)).toBe(true);
   });
 });

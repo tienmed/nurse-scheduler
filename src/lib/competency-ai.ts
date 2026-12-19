@@ -5,6 +5,7 @@ import type {
   CompetencyOption,
   CompetencyQuestion,
   CompetencyRadarScores,
+  CompetencyResponse,
   CompetencySummary,
   DisagreementOutlierExpert,
   ExpertDisagreementSynthesis,
@@ -3968,8 +3969,10 @@ export async function evaluateCompetencyWith6ExpertPanel(params: {
   const evalUserPrompt = sanitizeBlindedText(rawPromptBody, [staffName]);
   const blindingCheck = assertBlindingClean(evalUserPrompt, [staffName]);
 
-  const jsonRule =
-    'Chỉ trả về DUY NHẤT 1 JSON Object bằng 100% TIẾNG VIỆT gồm đúng 6 khóa theo thứ tự Evidence-First: {"observedEvidence": "1-2 câu trích dẫn cụ thể bằng chứng thô quan sát được", "identifiedRisk": "1-2 câu nêu rõ hạn chế, rủi ro thực hành hoặc điểm cần kiểm chứng thêm", "assessedBennerLevel": number (1.0..5.0), "strength": "1-2 câu ngắn điểm sáng nổi bật", "gap": "1-2 câu ngắn khoảng trống cần bồi dưỡng", "nextWeekAction": "1 gợi ý hành động cụ thể cho tuần tới"}, KHÔNG giải thích thừa, KHÔNG dùng cụm từ tiếng Anh.';
+  const jsonRule = [
+    'Chỉ trả về DUY NHẤT 1 JSON Object bằng 100% TIẾNG VIỆT gồm đúng 6 khóa theo thứ tự Evidence-First: {"observedEvidence": "1-2 câu trích dẫn cụ thể hành vi chọn từ bằng chứng thô", "identifiedRisk": "1-2 câu nêu rõ rủi ro thực hành hoặc điểm cần kiểm chứng thêm", "assessedBennerLevel": number (1.0..5.0), "strength": "1-2 câu chỉ rõ 1 thói quen xử lý cụ thể đang làm chắc tay từ tình huống thật trong bài làm", "gap": "1-2 câu chỉ thẳng 1 thói quen phản xạ hoặc điểm hở cụ thể cần tự soi lại từ tình huống thật trong bài làm, giọng đồng nghiệp điềm tĩnh và tôn trọng", "nextWeekAction": "1 thao tác nhỏ thử ngay tuần tới, nói rõ làm ở khâu nào và bằng cách nào"}, KHÔNG giải thích thừa, KHÔNG dùng cụm từ tiếng Anh.',
+    "CHUẨN VĂN PHONG CHỐNG SÁO RỖNG (WP:AISIGNS): strength, gap và nextWeekAction dùng trực tiếp để người khảo sát đọc và tự nhận diện năng lực bản thân, vì vậy TUYỆT ĐỐI CẤM câu khen/nhận xét chung chung ('chủ động linh hoạt', 'tận tâm', 'cần trau dồi thêm', 'không đáng kể', 'nâng tầm chất lượng', 'lấy người bệnh làm trung tâm'), CẤM công thức đối lập sáo ('không chỉ... mà còn...'), CẤM dấu gạch ngang dài (—), KHÔNG nêu điểm số, bậc Benner hay mã hồ sơ trong strength/gap/nextWeekAction.",
+  ].join("\n");
 
   try {
     // Bảo toàn nguyên vẹn 100% nhận định của các chuyên gia đã đánh giá trước đó (không chấm lại)
@@ -4272,6 +4275,8 @@ export function buildPersonalReportInsights(params: {
     phaseFocus?: string;
   } | null;
   panelEvaluation?: IndividualExpertPanelReport | null;
+  questions?: CompetencyQuestion[];
+  responses?: CompetencyResponse[];
 }): {
   highlights: string[];
   completionBenefitNote: string | null;
@@ -4293,6 +4298,8 @@ export function buildPersonalReportInsights(params: {
     isDraft = false,
     projectDirection = null,
     panelEvaluation = null,
+    questions,
+    responses,
   } = params;
 
   const safeTotal = Math.max(totalQuestions, answeredCount, 1);
@@ -4393,6 +4400,8 @@ export function buildPersonalReportInsights(params: {
     isDraft,
     projectDirection,
     panelEvaluation,
+    questions,
+    responses,
   });
 
   return {

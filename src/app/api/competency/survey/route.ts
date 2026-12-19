@@ -401,6 +401,8 @@ export async function GET(request: Request) {
           isDraft,
           projectDirection,
           panelEvaluation: evalPanelForWeek,
+          questions: survey.questions,
+          responses: draftResponses,
         });
         personalReport = {
           weekKey: survey.weekKey,
@@ -468,6 +470,8 @@ export async function GET(request: Request) {
           isDraft: false,
           projectDirection,
           panelEvaluation: evalPanelForLatest,
+          questions: latestWeekSurvey?.questions,
+          responses: latestWeekResponses,
         });
         personalReport = {
           weekKey: latestSummary.weekKey,
@@ -522,6 +526,8 @@ export async function GET(request: Request) {
             isDraft: true,
             projectDirection,
             panelEvaluation: evalPanelForDraft,
+            questions: weekSurvey?.questions,
+            responses: weekResponses,
           });
           personalReport = {
             weekKey: latestDraftWeekKey,
@@ -1306,6 +1312,8 @@ export async function POST(request: Request) {
         isDraft: false,
         projectDirection: snapshot.projectDirection,
         panelEvaluation: panelReport || existingEvalReport || null,
+        questions: survey.questions,
+        responses: finalResponses,
       });
 
       const summary: CompetencySummary = {

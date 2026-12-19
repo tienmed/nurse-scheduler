@@ -248,14 +248,24 @@ export function PersonalMentorPanel({
                 </button>
               </div>
 
-              <p className="text-xs leading-relaxed text-slate-700">{mentor.observation}</p>
-
-              <div className="rounded-xl bg-teal-50/60 border border-teal-100/80 px-2.5 py-2 text-[11px] leading-relaxed text-teal-950">
-                <span className="font-semibold text-teal-800">Gợi ý thực hành: </span>
-                {mentor.nextStep}
+              <div className="space-y-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Điểm đang làm chắc tay
+                </p>
+                <p className="text-xs leading-relaxed text-slate-700">{mentor.observation}</p>
               </div>
 
-              <p className="text-[11px] leading-relaxed text-slate-500">{mentor.projectLink}</p>
+              {mentor.selfReflection && (
+                <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 px-2.5 py-2 text-[11px] leading-relaxed text-amber-950">
+                  <span className="font-semibold text-amber-900">Điểm nên soi lại: </span>
+                  {mentor.selfReflection}
+                </div>
+              )}
+
+              <div className="rounded-xl bg-teal-50/60 border border-teal-100/80 px-2.5 py-2 text-[11px] leading-relaxed text-teal-950">
+                <span className="font-semibold text-teal-800">Thử ngay tuần này: </span>
+                {mentor.nextStep}
+              </div>
             </div>
           ))}
         </div>

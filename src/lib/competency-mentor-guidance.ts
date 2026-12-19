@@ -7,7 +7,9 @@ import {
 } from "@/lib/competency-framework";
 import type {
   CompetencyDomainCode,
+  CompetencyQuestion,
   CompetencyRadarScores,
+  CompetencyResponse,
   IndividualExpertOpinion,
   IndividualExpertPanelReport,
 } from "@/lib/types";
@@ -36,8 +38,10 @@ export interface PersonalMentorOpinion {
   focusAxis: PersonalMentorFocusAxis;
   source: "panel_ai" | "early_guidance";
   observation: string;
+  selfReflection: string;
   nextStep: string;
-  projectLink: string;
+  /** @deprecated Bỏ khẩu hiệu nối dự án; giữ optional rỗng để tương thích ngược */
+  projectLink?: string;
 }
 
 export interface SixExpertMentorGuidance {
@@ -231,6 +235,12 @@ export function sanitizeMentorTextForNurse(
   }
 
   cleaned = cleaned
+    // Loại bỏ mã hồ sơ ẩn danh & chỉ mục câu thô từ báo cáo thẩm định AI
+    .replace(/(?:hồ\s*sơ\s*ẩn\s*danh\s*)?\bHS-[A-Z0-9]{3,10}\b/gi, "bạn")
+    .replace(/\(\s*tình\s*huống\s*\[?\d+\]?\s*\)/gi, "")
+    .replace(/\[(?:\d{1,2})\]/g, "")
+    // Hạn chế dấu gạch ngang dài (—) theo chuẩn authentic-voice-writer
+    .replace(/\s*—\s*/g, ", ")
     // Loại bỏ mọi dạng nhãn bậc Benner / Level / điểm số thô (dùng Unicode boundary cho tiếng Việt)
     .replace(/(?<![\p{L}\p{N}])(?:bậc|mức|cấp)\s*benner\s*[:\-]?\s*[1-5](?:[.,]\d+)?(?:\s*\/\s*5)?/giu, "góc nhìn thực hành")
     .replace(/(?<![\p{L}\p{N}])benner\s*(?:level|bậc|mức)?\s*[:\-]?\s*[1-5](?:[.,]\d+)?(?:\s*\/\s*5)?/giu, "góc nhìn thực hành")
@@ -244,6 +254,7 @@ export function sanitizeMentorTextForNurse(
     // Loại bỏ mọi rò rỉ cấu hình nội bộ Quản lý
     .replace(/\b(?:adaptabilityTargets|sustainabilityTargets|needsDirectObservation|redTeamSeverity|manualDecision|crossTrainingTargetGroup)\b/gi, "")
     .replace(/[ \t]+([,.;:!?])/g, "$1")
+    .replace(/([,.;:])\s*([,.;:])/g, "$1")
     .replace(/\(\s*\)/g, "")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
@@ -278,13 +289,17 @@ function resolveGroupKey(
 
 function getPositionBoundaryContext(
   group: PositionGroupKey,
-  primaryPositionName: string,
+  _primaryPositionName: string,
 ): {
   practicalActivityTip: string;
   professionalStandardTip: string;
   safetyImprovementTip: string;
   communicationTip: string;
   careerPathTip: string;
+  practicalBlindSpot: string;
+  standardBlindSpot: string;
+  safetyBlindSpot: string;
+  communicationBlindSpot: string;
   stripInternalClinicTerms: boolean;
 } {
   const stripInternalClinicTerms = isExternalWithoutInternalBhyt(group);
@@ -292,15 +307,23 @@ function getPositionBoundaryContext(
   if (group === "dieu_duong_tong_quat") {
     return {
       practicalActivityTip:
-        "Chọn 1 tình huống giao tiếp hoặc chăm sóc sức khỏe gần gũi trong đời sống hằng ngày để tự hình dung cách một người điều dưỡng quan sát và hỗ trợ an toàn.",
+        "Tuần này chọn một tình huống chăm sóc sức khỏe quen thuộc quanh mình, thử tự liệt kê 2 dấu hiệu cần hỏi thêm trước khi đưa ra lời khuyên.",
       professionalStandardTip:
-        "Ôn lại nhẹ nhàng các nguyên tắc chăm sóc điều dưỡng nền tảng, an toàn người bệnh và đạo đức nghề nghiệp mà không cần tạo áp lực về quy trình hành chính.",
+        "Khi đọc lại một hướng dẫn chăm sóc sức khỏe, tách rõ phần điều dưỡng tự hướng dẫn được và phần cần khuyên người bệnh đi khám bác sĩ ngay.",
       safetyImprovementTip:
-        "Giữ thói quen nhận diện sớm các dấu hiệu bất thường về sức khỏe và nguyên tắc phòng ngừa rủi ro cơ bản để luôn sẵn sàng khi có cơ hội quay lại chuyên môn.",
+        "Tập thói quen tự kiểm tra nhanh các dấu hiệu cảnh báo sớm (khó thở, choáng, đau tăng dần, dị ứng) trước khi trấn an người đối diện.",
       communicationTip:
-        "Sự thấu cảm và thái độ lắng nghe chân thành chính là sợi dây giữ lửa nghề điều dưỡng đẹp nhất — hãy ghi nhận từng bước bạn kết nối lại với chuyên môn đã được đào tạo.",
+        "Trước khi giải thích cách chăm sóc, thử hỏi một câu ngắn để biết người nghe đang lo điều gì nhất, câu trả lời của bạn sẽ đi trúng ý hơn.",
       careerPathTip:
-        "Đi từng bước thoải mái từ việc khơi lại tư duy nghề nghiệp, cập nhật kiến thức nền tảng đến mở rộng khả năng quay lại thực hành chuyên môn trong tương lai khi phù hợp.",
+        "Giữ nhịp đọc 1 tình huống lâm sàng ngắn mỗi tuần thay vì ôn dồn, phản xạ nghề nghiệp sẽ tự quay lại mà không gây áp lực.",
+      practicalBlindSpot:
+        "Khi rời môi trường lâm sàng một thời gian, phản xạ hay bị nghiêng về trả lời theo cảm tính thay vì hỏi kiểm chứng từng dấu hiệu trước.",
+      standardBlindSpot:
+        "Ranh giới giữa tư vấn chăm sóc hỗ trợ và lời khuyên điều trị đôi khi dễ bị mờ nếu người thân hoặc người hỏi đang sốt ruột.",
+      safetyBlindSpot:
+        "Ở tình huống tưởng như nhẹ, thói quen trấn an ngay có thể làm bỏ qua một dấu hiệu bất thường cần được đánh giá y khoa sớm.",
+      communicationBlindSpot:
+        "Giải thích quá nhiều thông tin một lúc thường khiến người nghe khó nhớ bước quan trọng nhất cần làm ngay.",
       stripInternalClinicTerms: true,
     };
   }
@@ -308,15 +331,23 @@ function getPositionBoundaryContext(
   if (group === "san_phu") {
     return {
       practicalActivityTip:
-        "Trong thực hành Sản - Phụ khoa ngoại trú, chú ý chuẩn hóa chuỗi hỏi bệnh sử thai kỳ (LMP/PARA), chuẩn bị kín đáo khi phụ khám và hướng dẫn dấu hiệu cảnh báo rõ ràng cho thai phụ.",
+        "Trong lượt khám tuần tới, chuẩn hóa lại thứ tự hỏi nhanh ngày kinh cuối, tiền sử sản khoa và dấu hiệu bất thường trước khi vào bước phụ khám.",
       professionalStandardTip:
-        "Giữ vững ranh giới tư vấn chuyên môn của Nữ hộ sinh/Điều dưỡng Sản - Phụ khoa, tuân thủ chặt quy trình vô khuẩn dụng cụ phụ khoa và xử trí ban đầu các tình huống khẩn cấp sản phụ.",
+        "Rà lại ranh giới tư vấn của điều dưỡng Sản - Phụ khoa: phần nào hướng dẫn chăm sóc và theo dõi tại nhà, phần nào chuyển ngay bác sĩ kết luận.",
       safetyImprovementTip:
-        "Luôn đặt quyền riêng tư, kiểm soát nhiễm khuẩn dụng cụ thăm khám và nhận diện sớm dấu hiệu nguy hiểm thai kỳ làm ưu tiên hàng đầu trong mỗi lượt chăm sóc.",
+        "Kiểm tra lại một khâu dễ sót nhất trong ca là chuẩn bị che chắn riêng tư và đối chiếu dụng cụ vô khuẩn trước khi mời người bệnh lên bàn khám.",
       communicationTip:
-        "Duy trì giọng nói nhẹ nhàng, kín đáo và dùng kỹ thuật kiểm tra mức độ hiểu (Teach-Back) giúp thai phụ và phụ nữ thăm khám cảm thấy an tâm, được tôn trọng.",
+        "Sau khi dặn dấu hiệu cảnh báo thai kỳ hoặc lịch tái khám, nhờ người bệnh nhắc lại 1 đến 2 ý chính để chắc chắn họ nhớ đúng khi về nhà.",
       careerPathTip:
-        "Tiếp tục đào sâu thực hành Sản - Phụ khoa ngoại trú theo bằng chứng mới, từng bước xây dựng phong thái chuyên nghiệp và sẵn sàng chia sẻ kinh nghiệm chăm sóc bà mẹ — phụ nữ.",
+        "Chọn đúng một nhóm tình huống hay gặp (thai kỳ nguy cơ, hậu sản hoặc tư vấn sàng lọc phụ khoa) để đối chiếu lại hướng dẫn thực hành mới trong tháng này.",
+      practicalBlindSpot:
+        "Khi phòng khám đông, khâu hỏi tiền sử nhanh hoặc chuẩn bị tâm lý trước khi phụ khám dễ bị rút ngắn hơn mức cần thiết.",
+      standardBlindSpot:
+        "Người bệnh Sản - Phụ khoa thường hỏi dồn về kết quả hoặc thuốc ngay ngoài bàn khám, dễ kéo mình vào việc giải thích vượt phạm vi nếu không khéo chốt lại với bác sĩ.",
+      safetyBlindSpot:
+        "Thao tác lặp lại hằng ngày ở khâu kiểm soát nhiễm khuẩn dụng cụ hoặc nhận diện dấu hiệu tiền sản giật, ra huyết dễ tạo cảm giác quen tay mà bỏ qua bước rà chéo.",
+      communicationBlindSpot:
+        "Với thai phụ đang lo lắng, nói quá nhanh hoặc dùng từ chuyên môn khiến họ gật đầu cho xong nhưng vẫn chưa thật sự hiểu khi nào cần quay lại viện ngay.",
       stripInternalClinicTerms: true,
     };
   }
@@ -324,15 +355,23 @@ function getPositionBoundaryContext(
   if (group === "khnv") {
     return {
       practicalActivityTip:
-        "Trong tuần tới, chọn 1 đầu việc điều phối hồ sơ, lịch đoàn khám sức khỏe hoặc rà soát quy trình tại Phòng Kế hoạch Nghiệp vụ để chuẩn hóa thao tác kiểm tra chéo giảm phải chỉnh sửa lặp lại.",
+        "Tuần này chọn đúng một loại hồ sơ hoặc phiếu hay phải chỉnh sửa lại nhất, ghi ra 2 lỗi lặp lại nhiều nhất để gắn thành bước rà chéo 30 giây trước khi ký chuyển.",
       professionalStandardTip:
-        "Củng cố vững vàng phân cấp thẩm quyền, quy chế chuyên môn, tiêu chuẩn chất lượng phòng khám và quy định hồ sơ pháp lý để tham mưu mạch lạc, đúng vai trò Phòng KHNV.",
+        "Trước khi trả lời một đề nghị phối hợp liên phòng, đối chiếu nhanh phân cấp thẩm quyền và văn bản hướng dẫn hiện hành để câu trả lời rõ người chịu trách nhiệm.",
       safetyImprovementTip:
-        "Nhìn các phản ánh và sai sót hồ sơ dưới góc độ cải tiến quy trình hệ thống (PDCA), biến mỗi điểm nghẽn phát hiện được thành giải pháp phòng ngừa chung cho toàn phòng khám.",
+        "Khi tiếp nhận một sai sót hồ sơ hay phản ánh, thử viết lại nguyên nhân theo khâu quy trình bị hở thay vì dừng ở việc nhắc cá nhân làm cẩn thận hơn.",
       communicationTip:
-        "Khi trao đổi điều phối giữa các bộ phận hoặc giải đáp phản ánh, giữ phong thái điềm tĩnh, trung lập và rõ đầu mối sẽ giúp đồng nghiệp hợp tác thuận lợi hơn.",
+        "Khi trao đổi điều phối giữa các bộ phận, chốt gọn đầu việc, người phụ trách và mốc thời gian phản hồi ngay trong tin nhắn hoặc cuộc gọi đầu tiên.",
       careerPathTip:
-        "Mở rộng năng lực từ vận hành chuẩn xác các mảng được giao sang tư duy điều phối liên phòng, chuẩn hóa chất lượng và đồng hành hỗ trợ đồng nghiệp trẻ.",
+        "Chọn một điểm nghẽn hành chính đang làm đồng nghiệp tốn nhiều thao tác nhất để đề xuất thí điểm cách rút gọn ở quy mô nhỏ trong tuần tới.",
+      practicalBlindSpot:
+        "Khi xử lý nhiều đầu việc hành chính cùng lúc, thói quen sửa tay ngay cho kịp tiến độ dễ khiến lỗi gốc lặp lại ở những lượt hồ sơ sau.",
+      standardBlindSpot:
+        "Trong các yêu cầu gấp từ nhiều bộ phận, việc đồng ý hỗ trợ nhanh mà chưa chốt rõ phạm vi thẩm quyền dễ tạo tiền lệ khó xử về sau.",
+      safetyBlindSpot:
+        "Nếu chỉ dừng ở khắc phục từng hồ sơ sai lẻ tẻ mà không ghi lại mẫu hình lỗi, rủi ro hệ thống vẫn nằm nguyên ở khâu đầu vào.",
+      communicationBlindSpot:
+        "Trao đổi công việc kiểu nhắc chung chung dễ làm người nghe có cảm giác bị kiểm tra hơn là được hỗ trợ tháo gỡ vướng mắc.",
       stripInternalClinicTerms: false,
     };
   }
@@ -340,15 +379,23 @@ function getPositionBoundaryContext(
   if (group === "tiep_nhan") {
     return {
       practicalActivityTip:
-        "Tập trung làm mượt khâu tiếp đón, xác nhận đúng thông tin đăng ký, phân luồng người bệnh ưu tiên và kết nối rõ ràng qua điện thoại nội bộ khi cần phối hợp với các khu vực ở xa.",
+        "Trong giờ đông sáng, thử cố định bước đọc lại họ tên, năm sinh và dịch vụ đăng ký ngay trước khi bấm lưu phiếu để giảm phải sửa lại giữa chừng.",
       professionalStandardTip:
-        "Giữ vững ranh giới nghiệp vụ hành chính — đăng ký khám, hẹn lịch và tiếp nhận chỉ định từ bên ngoài, chuyển ngay các câu hỏi chuyên môn lâm sàng về đúng khu vực phụ trách.",
+        "Khi người bệnh hỏi sâu về chẩn đoán, đọc kết quả hay cách dùng thuốc, chốt gọn một câu hẹn chuyển sang đúng khu vực chuyên môn thay vì cố giải thích thêm.",
       safetyImprovementTip:
-        "Kiểm tra đối chiếu chính xác thông tin nhận diện người bệnh ngay từ khâu đầu vào giúp giảm thiểu tối đa nhầm lẫn cho toàn bộ chuỗi khám chữa bệnh phía sau.",
+        "Khi gặp người bệnh có biểu hiện mệt rõ, khó thở hoặc ưu tiên đặc biệt tại khu vực chờ, gọi ngay điện thoại nội bộ báo khu vực chuyên môn gần nhất thay vì chờ theo số thứ tự.",
       communicationTip:
-        "Một lời chào ấm áp, thông tin thời gian chờ minh bạch và sự kiên nhẫn khi người bệnh lo lắng tạo nên ấn tượng tin cậy đầu tiên cho cả phòng khám.",
+        "Khi hàng chờ kéo dài, báo trước khoảng thời gian dự kiến và bước tiếp theo người bệnh cần làm ngay lúc phát số để họ chủ động chờ hơn.",
       careerPathTip:
-        "Phát triển từ thành thạo thủ tục đầu vào sang nắm bắt nhịp vận hành liên khu vực để điều phối luồng khách chủ động và hỗ trợ đồng nghiệp hiệu quả.",
+        "Dành vài phút sau ca trao đổi với khu vực kế tiếp xem thông tin đầu vào nào hay thiếu nhất, từ đó chỉnh lại cách hỏi ngay tại quầy.",
+      practicalBlindSpot:
+        "Lúc khách dồn đông, phản xạ bấm nhanh cho kịp hàng chờ dễ làm sót bước đối chiếu thông tin định danh hoặc nhu cầu khám thực sự của người bệnh.",
+      standardBlindSpot:
+        "Muốn giúp người bệnh khỏi phải hỏi nhiều nơi đôi khi khiến mình vô tình trả lời lấn sang phần tư vấn chuyên môn lâm sàng.",
+      safetyBlindSpot:
+        "Do khoảng cách xa với khu vực lâm sàng, nếu không chủ động gọi điện nội bộ sớm khi thấy ca bất thường, người bệnh có thể phải tự di chuyển trong tình trạng mệt.",
+      communicationBlindSpot:
+        "Khi đang bận xử lý máy tính mà trả lời ngắn gọn, người bệnh dễ hiểu nhầm là thái độ vội vàng dù bạn đang cố làm nhanh cho họ.",
       stripInternalClinicTerms: false,
     };
   }
@@ -356,15 +403,23 @@ function getPositionBoundaryContext(
   if (group === "sinh_hieu") {
     return {
       practicalActivityTip:
-        "Trong mỗi lượt đo dấu hiệu sinh tồn, rèn thói quen ghi nhận đầy đủ thời gian thực, nhận diện nhanh chỉ số bất thường và hướng dẫn rõ đường đi tới phòng khám hoặc cận lâm sàng.",
+        "Rèn thói quen nhập chỉ số ngay sau khi đo xong từng người thay vì nhớ nhẩm vài lượt rồi mới ghi, nhất là lúc sảnh chờ bắt đầu đông.",
       professionalStandardTip:
-        "Thực hiện chuẩn kỹ thuật đo sinh hiệu và điều phối người bệnh đúng phạm vi nhiệm vụ, phối hợp kịp thời với khu vực cấp cứu hoặc đo điện tim khi phát hiện dấu hiệu cảnh báo.",
+        "Khi thấy chỉ số huyết áp, mạch hoặc SpO2 bất thường, thực hiện đo kiểm tra lại đúng kỹ thuật và báo ngay khu vực cấp cứu hoặc đo điện tim thay vì tự quyết định trì hoãn.",
       safetyImprovementTip:
-        "Quan sát tổng trạng người bệnh ngay tại sảnh chờ và báo ngay cho bác sĩ khi thấy dấu hiệu bất thường là hàng rào an toàn sớm rất giá trị của phòng khám ngoại trú.",
+        "Trước khi gọi lượt kế tiếp, liếc nhanh tổng trạng người đang ngồi chờ (sắc mặt, nhịp thở, dáng ngồi) để phát hiện sớm người cần ưu tiên trước.",
       communicationTip:
-        "Giải thích ngắn gọn ý nghĩa bước đo và hướng dẫn khu vực tiếp theo bằng ngôn ngữ dễ hiểu giúp người bệnh giảm căng thẳng khi di chuyển trong phòng khám.",
+        "Nói ngắn gọn 1 câu về chỉ số vừa đo và chỉ rõ hướng đi tới khu vực tiếp theo để người bệnh lớn tuổi không bị lúng túng giữa hành lang.",
       careerPathTip:
-        "Tiếp tục làm chủ nhịp sàng lọc ban đầu, đồng thời tìm hiểu sâu hơn cách phối hợp liên hoàn với các khu vực lân cận để xử lý êm đẹp giờ cao điểm.",
+        "Thử ghi lại trong 1 tuần những khung giờ hay ùn ứ nhất và cách báo phối hợp nhanh với khu vực kế cận để giảm chờ cục bộ.",
+      practicalBlindSpot:
+        "Khi sảnh chờ đông liên tục, việc đo nhanh và dồn ghi chép về sau dễ làm mất chi tiết quan trọng hoặc nhầm giữa hai người bệnh liền kề.",
+      standardBlindSpot:
+        "Đôi lúc người bệnh nhờ giải thích ngay chỉ số cao thấp hay hỏi có cần uống thuốc không, dễ kéo mình ra khỏi phạm vi sàng lọc và điều phối.",
+      safetyBlindSpot:
+        "Tập trung quá nhiều vào con số trên máy đo đôi khi làm bỏ lỡ dấu hiệu mệt lả, vã mồ hôi hay loạng choạng của người bệnh ngay trước mắt.",
+      communicationBlindSpot:
+        "Chỉ đọc số hoặc chỉ tay về phía hành lang khiến người mới đi khám lần đầu dễ đi nhầm phòng rồi phải quay lại hỏi lại.",
       stripInternalClinicTerms: false,
     };
   }
@@ -372,15 +427,23 @@ function getPositionBoundaryContext(
   if (group === "cap_cuu") {
     return {
       practicalActivityTip:
-        "Duy trì kiểm tra sẵn sàng phương tiện cấp cứu đầu ca và thuần thục chuỗi báo động, huy động hỗ trợ liên khu vực khi phát sinh tình huống khẩn cấp bất ngờ.",
+        "Đầu mỗi ca, tự rà nhanh 3 nhóm vật tư dễ thiếu nhất trên xe cấp cứu trong 2 phút và báo bù ngay nếu thấy sắp hết cơ số.",
       professionalStandardTip:
-        "Nắm chắc các bước xử trí cấp cứu ban đầu, phác đồ phản vệ và nguyên tắc phối hợp theo y lệnh rõ ràng trong môi trường áp lực thời gian cao.",
+        "Trong tình huống khẩn, luôn đọc lặp lại rõ ràng tên thuốc và liều trước khi thực hiện y lệnh miệng để chặn nhầm lẫn dưới áp lực thời gian.",
       safetyImprovementTip:
-        "Giữ kỷ luật đối chiếu an toàn, ghi chép thời gian thực và rà soát lại bài học sau mỗi tình huống khẩn để không ngừng nâng độ tin cậy cho ê-kíp.",
+        "Ngay sau khi ca khẩn ổn định, dành 3 phút đối chiếu lại mốc giờ xử trí và thông số đã ghi để hồ sơ khớp hoàn toàn với diễn tiến thực tế.",
       communicationTip:
-        "Truyền đạt ngắn gọn, rõ ràng theo cấu trúc SBAR với bác sĩ và trấn an kịp thời người nhà giúp giữ bình tĩnh cho cả ê-kíp trong tình huống cấp bách.",
+        "Khi gọi hỗ trợ bác sĩ hoặc điều dưỡng khu vực lân cận, báo thẳng tình trạng hiện tại, chỉ số chính và việc cần hỗ trợ ngay trong 15 giây đầu.",
       careerPathTip:
-        "Hướng tới vai trò trụ cột xử lý tình huống nhanh, từng bước chia sẻ kinh nghiệm thực chiến và đồng hành huấn luyện phản xạ an toàn cho đồng nghiệp.",
+        "Sau mỗi tình huống xử trí nhanh trong tháng, ghi lại 1 điểm ê-kíp làm khớp và 1 điểm bị khựng để trao đổi ngắn cùng đồng nghiệp.",
+      practicalBlindSpot:
+        "Dưới áp lực chạy đua với thời gian, thói quen tự làm luôn mọi khâu thay vì gọi hỗ trợ sớm dễ khiến mình bị quá tải ở phút quyết định.",
+      standardBlindSpot:
+        "Trong ca gấp có nhiều y lệnh miệng liên tiếp, bỏ qua bước nhắc lại liều và đường dùng là khe hở dễ gây nhầm nhất.",
+      safetyBlindSpot:
+        "Khi tình huống vừa qua cơn căng thẳng, khâu ghi chép bổ sung mốc giờ và theo dõi lại sau xử trí thường dễ bị chậm hoặc thiếu chi tiết.",
+      communicationBlindSpot:
+        "Tập trung xử trí chuyên môn khiến người nhà đứng ngoài dễ hoảng loạn nếu không có một câu cập nhật ngắn rằng ê-kíp đang làm gì.",
       stripInternalClinicTerms: false,
     };
   }
@@ -388,33 +451,161 @@ function getPositionBoundaryContext(
   if (group === "sieu_am") {
     return {
       practicalActivityTip:
-        "Chủ động rà soát danh sách chỉ định và hướng dẫn chuẩn bị tiền siêu âm sớm, đồng thời sẵn sàng phương án điều phối linh hoạt khi lịch kỹ thuật hoặc máy móc thay đổi đột xuất.",
+        "Đầu buổi, rà nhanh danh sách chỉ định để nhắc sớm những người cần nhịn ăn hoặc nhịn tiểu, tránh tới lượt mới phát hiện chưa đủ điều kiện làm kỹ thuật.",
       professionalStandardTip:
-        "Giữ chuẩn quy trình vô khuẩn đầu dò, bảo mật hình ảnh — thông tin người bệnh và phối hợp nhịp nhàng với phòng khám chuyên khoa khi cần xác nhận lại chỉ định.",
+        "Khi gặp chỉ định vượt phạm vi thực hiện của bác sĩ trực hôm đó hoặc vướng điều kiện bảo hiểm, gọi xác nhận lại với phòng khám chỉ định trước khi báo người bệnh.",
       safetyImprovementTip:
-        "Kiểm soát nhiễm khuẩn đầu dò giữa các lượt khám và đối chiếu đúng người bệnh — đúng vị trí siêu âm giúp bảo vệ an toàn tuyệt đối cho người bệnh.",
+        "Giữ cố định bước vệ sinh đầu dò và đối chiếu lại họ tên, vị trí cần khảo sát trước khi bắt đầu từng lượt, kể cả khi khách đang chờ đông.",
       communicationTip:
-        "Thông báo kịp thời, tế nhị khi người bệnh cần chờ thêm hoặc chuyển phòng siêu âm giúp giữ trải nghiệm khám bệnh nhẹ nhàng và tôn trọng.",
+        "Nếu máy gặp trục trặc hoặc cần chuyển phòng, báo thẳng lý do ngắn gọn và ước lượng thời gian chờ mới để người bệnh yên tâm hợp tác.",
       careerPathTip:
-        "Phát triển từ vận hành trơn tru khu vực Siêu âm sang nâng cao kỹ năng điều phối linh hoạt và phối hợp chuyên sâu với các phòng khám chuyên khoa.",
+        "Ghi lại 1 đến 2 tình huống hay phải gọi xác nhận lại chỉ định trong tuần để thống nhất cách báo trước với các phòng khám liên quan.",
+      practicalBlindSpot:
+        "Khi lượng khách siêu âm tăng đột ngột, việc chưa rà sớm nhóm cần chuẩn bị đặc biệt dễ gây ùn ứ dây chuyền vào giữa buổi.",
+      standardBlindSpot:
+        "Nếu tự giải thích thay bác sĩ về kết quả hình ảnh hoặc tự ý đổi kỹ thuật khi chưa xác nhận lại, rủi ro hiểu nhầm chuyên môn rất cao.",
+      safetyBlindSpot:
+        "Nhịp quay vòng khách nhanh là lúc bước kiểm soát nhiễm khuẩn đầu dò và che chắn riêng tư dễ bị làm lướt nhất.",
+      communicationBlindSpot:
+        "Để người bệnh ngồi chờ lâu mà không biết vì sao lượt sau lại vào trước dễ tạo bức xúc dù lý do chuyên môn hoàn toàn chính đáng.",
       stripInternalClinicTerms: false,
     };
   }
 
-  // Mặc định cho các phòng khám chuyên khoa / thủ thuật / RHM / vị trí lâm sàng ngoại trú khác
   return {
     practicalActivityTip:
-      "Trong tuần tới, tập trung làm mượt 1 khâu phối hợp bàn giao giữa ca sáng — ca chiều hoặc hướng dẫn người bệnh sau khám thật rõ ràng, dễ nhớ.",
+      "Tuần này chọn đúng một khâu hay bị khựng trong ca, như bàn giao cuối buổi sáng hoặc kiểm tra lại toa hướng dẫn trước khi người bệnh ra về, rồi làm đều trong 3 đến 5 ngày.",
     professionalStandardTip:
-      "Tiếp tục giữ vững chuẩn mực quy trình chuyên môn, rà soát kỹ tiền sử dị ứng/chỉ định và tuân thủ đúng phạm vi thực hành điều dưỡng.",
+      "Trước khi hướng dẫn người bệnh thực hiện bước tiếp theo, đối chiếu lại nhanh tiền sử dị ứng và chỉ định của bác sĩ để tránh bỏ sót thông tin quan trọng.",
     safetyImprovementTip:
-      "Duy trì thói quen nhận diện sớm rủi ro an toàn người bệnh, kiểm soát nhiễm khuẩn và chia sẻ cởi mở các bài học thực tế để cùng tập thể cải tiến bền vững.",
+      "Chọn một thao tác mình đang làm hoàn toàn theo trí nhớ, thử đặt một điểm dừng 10 giây để kiểm tra chéo lại trước khi chốt lượt khám.",
     communicationTip:
-      "Kết hợp lắng nghe thấu cảm với cách giải thích ngắn gọn, kiểm tra lại mức độ hiểu của người bệnh giúp tăng sự tin cậy và giảm lo âu trong suốt buổi khám.",
+      "Sau khi dặn cách dùng thuốc hoặc bước làm cận lâm sàng, hỏi người bệnh nhắc lại 1 ý quan trọng nhất thay vì hỏi chung chung xem họ đã hiểu chưa.",
     careerPathTip:
-      "Từng bước đi từ làm chủ vững vàng công việc hiện tại sang sẵn sàng hỗ trợ các khu vực liên quan và chia sẻ kinh nghiệm với đồng nghiệp mới.",
+      "Ngoài công việc quen tay hằng ngày, chọn 1 khâu phối hợp liền kề hay chạm tới nhất để quan sát cách đồng nghiệp xử lý khi cao điểm.",
+    practicalBlindSpot:
+      "Khi ca khám vào giờ đông, phản xạ hay nghiêng về giải quyết nhanh từng lượt mà dễ rút gọn bước bàn giao hoặc rà soát lại thông tin cuối lượt.",
+    standardBlindSpot:
+      "Những câu hỏi phát sinh ngoài lề của người bệnh dễ kéo mình trả lời theo kinh nghiệm cá nhân thay vì xác nhận lại với bác sĩ phụ trách.",
+    safetyBlindSpot:
+      "Chính những thao tác đã làm hàng trăm lần mới dễ phát sinh sơ suất nếu mình bỏ qua bước đối chiếu lại vì tin vào trí nhớ.",
+    communicationBlindSpot:
+      "Khi phải dặn nhiều đầu việc trong thời gian ngắn, người bệnh thường chỉ nhớ câu cuối cùng nếu mình không tách rõ từng bước.",
     stripInternalClinicTerms: false,
   };
+}
+
+interface ExtractedScenarioCue {
+  questionIndex: number;
+  domain: CompetencyDomainCode;
+  bennerLevel: number;
+  scenarioShort: string;
+  chosenShort: string;
+}
+
+const MENTOR_PREFERRED_DOMAINS: Record<PersonalMentorRoleCode, CompetencyDomainCode[]> = {
+  clinical_outpatient_auditor: ["C1", "C2"],
+  healthcare_legal_auditor: ["C2", "P2"],
+  psychometric_benner_scholar: ["C3", "P2", "C1"],
+  patient_safety_qa_auditor: ["C1", "C3"],
+  org_psych_comm_specialist: ["P1", "P3"],
+  independent_red_team: ["P3", "C3", "P2"],
+};
+
+function shortenClause(raw: string, maxChars: number): string {
+  const normalized = raw.replace(/\s+/g, " ").trim();
+  if (!normalized) return "";
+  if (normalized.length <= maxChars) return normalized.replace(/[.;:,\s]+$/, "");
+  const slice = normalized.slice(0, maxChars);
+  const lastBreak = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("; "), slice.lastIndexOf(", "), slice.lastIndexOf(" "));
+  const cut = lastBreak >= Math.floor(maxChars * 0.55) ? slice.slice(0, lastBreak) : slice;
+  return `${cut.replace(/[.;:,\s]+$/, "")}...`;
+}
+
+function extractBehaviorCuesForMentors(params: {
+  questions?: CompetencyQuestion[];
+  responses?: CompetencyResponse[];
+  stripInternalClinicTerms: boolean;
+  redactPositions: Array<string | null | undefined>;
+}): {
+  strongestByOrder: ExtractedScenarioCue[];
+  growthByOrder: ExtractedScenarioCue[];
+} {
+  const { questions, responses, stripInternalClinicTerms, redactPositions } = params;
+  if (!questions?.length || !responses?.length) {
+    return { strongestByOrder: [], growthByOrder: [] };
+  }
+
+  const latestByIndex = new Map<number, CompetencyResponse>();
+  for (const r of responses) {
+    if (typeof r.questionIndex === "number") {
+      latestByIndex.set(r.questionIndex, r);
+    }
+  }
+
+  const cues: ExtractedScenarioCue[] = [];
+  for (const [qIdx, resp] of latestByIndex.entries()) {
+    const q = questions[qIdx];
+    if (!q || !q.scenario) continue;
+    const chosenOpt =
+      q.options.find((o) => o.id === resp.selectedOptionId) ||
+      q.options.find((o) => o.bennerLevel === resp.bennerLevel);
+
+    const scenarioClean = sanitizeMentorTextForNurse(q.scenario, {
+      stripInternalClinicTerms,
+      redactPositions,
+    });
+    const chosenClean = sanitizeMentorTextForNurse(chosenOpt?.text || "", {
+      stripInternalClinicTerms,
+      redactPositions,
+    });
+    if (!scenarioClean) continue;
+
+    cues.push({
+      questionIndex: qIdx,
+      domain: q.domainCode,
+      bennerLevel: Number.isFinite(resp.bennerLevel) ? resp.bennerLevel : 3,
+      scenarioShort: shortenClause(scenarioClean, 96),
+      chosenShort: shortenClause(chosenClean, 96),
+    });
+  }
+
+  const strongestByOrder = [...cues]
+    .filter((c) => c.bennerLevel >= 4)
+    .sort((a, b) => b.bennerLevel - a.bennerLevel);
+  const growthByOrder = [...cues]
+    .filter((c) => c.bennerLevel <= 3)
+    .sort((a, b) => a.bennerLevel - b.bennerLevel);
+
+  return { strongestByOrder, growthByOrder };
+}
+
+function pickUniqueCue(
+  pool: ExtractedScenarioCue[],
+  preferredDomains: CompetencyDomainCode[],
+  usedIndexes: Set<number>,
+): ExtractedScenarioCue | null {
+  const byPreferred = pool.find(
+    (c) => preferredDomains.includes(c.domain) && !usedIndexes.has(c.questionIndex),
+  );
+  if (byPreferred) {
+    usedIndexes.add(byPreferred.questionIndex);
+    return byPreferred;
+  }
+  const anyUnused = pool.find((c) => !usedIndexes.has(c.questionIndex));
+  if (anyUnused) {
+    usedIndexes.add(anyUnused.questionIndex);
+    return anyUnused;
+  }
+  return null;
+}
+
+function isGenericPlaceholderText(raw: string): boolean {
+  const s = raw.trim().toLowerCase();
+  if (s.length < 22) return true;
+  return /^(không đáng kể|chưa ghi nhận thêm|không có|chưa có dữ liệu|tiếp tục phát huy|cần trau dồi thêm|cần cố gắng thêm|chưa phát hiện|bình thường|ổn định)\.?$/i.test(
+    s,
+  );
 }
 
 function buildEarlyMentorOpinion(params: {
@@ -425,13 +616,14 @@ function buildEarlyMentorOpinion(params: {
   strongestDomain: CompetencyDomainCode;
   focusDomain: CompetencyDomainCode;
   mostImproved: CompetencyDomainCode | null;
+  mostDeclined: CompetencyDomainCode | null;
   coveredDomains: CompetencyDomainCode[];
   missingDomains: CompetencyDomainCode[];
   answeredCount: number;
   totalQuestions: number;
   isDraft: boolean;
-  projectEndGoal: string;
-  projectPhaseFocus: string;
+  strongCue: ExtractedScenarioCue | null;
+  growthCue: ExtractedScenarioCue | null;
 }): PersonalMentorOpinion {
   const {
     def,
@@ -440,13 +632,14 @@ function buildEarlyMentorOpinion(params: {
     strongestDomain,
     focusDomain,
     mostImproved,
+    mostDeclined,
     coveredDomains,
     missingDomains,
     answeredCount,
     totalQuestions,
     isDraft,
-    projectEndGoal,
-    projectPhaseFocus,
+    strongCue,
+    growthCue,
   } = params;
 
   const boundary = getPositionBoundaryContext(group, primaryPositionName);
@@ -457,68 +650,114 @@ function buildEarlyMentorOpinion(params: {
     .map((d) => COMPETENCY_DOMAINS[d].shortLabel.toLowerCase())
     .join(", ");
 
-  const safePhase = projectPhaseFocus
-    ? `trọng tâm giai đoạn hiện tại (${projectPhaseFocus})`
-    : "nhịp đồng hành phát triển năng lực định kỳ của dự án";
-  const safeEndGoal = projectEndGoal
-    ? `mục tiêu dài hạn của dự án (${projectEndGoal})`
-    : "mục tiêu xây dựng đội ngũ điều dưỡng vững chuyên môn, chủ động và nhân văn";
-
   let observation = "";
+  let selfReflection = "";
   let nextStep = "";
-  let projectLink = "";
 
   switch (def.expertId) {
     case "clinical_outpatient_auditor": {
-      observation = mostImproved
-        ? `Qua ${answeredCount}/${totalQuestions} tình huống đã chia sẻ, bạn đang thể hiện sự chủ động rõ nét hơn ở khía cạnh ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} trong nhịp làm việc thực tế.`
-        : `Từ những tình huống đầu tiên bạn chọn, có thể thấy nền tảng xử lý khá vững ở khía cạnh ${strongestLabel}.`;
+      if (strongCue) {
+        observation = `Trong tình huống "${strongCue.scenarioShort}", cách bạn chọn xử lý cho thấy phản xạ thực tế khá chắc tay: bạn chủ động đi thẳng vào khâu cần giải quyết thay vì chờ nhắc.`;
+      } else if (mostImproved) {
+        observation = `So với kỳ trước, qua ${answeredCount}/${totalQuestions} tình huống đã làm, phản xạ thực hành của bạn ở mảng ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()} đã gọn và chủ động hơn rõ.`;
+      } else {
+        observation = `Qua ${answeredCount}/${totalQuestions} tình huống vừa chọn, mảng ${strongestLabel} đang là phần bạn xử lý chắc tay và giữ nhịp ổn định nhất.`;
+      }
+
+      if (growthCue) {
+        selfReflection = `Ở tình huống "${growthCue.scenarioShort}", phương án bạn chọn có xu hướng xử lý gọn cho xong trước mắt. Hãy thử tự hỏi: nếu đặt vào giờ cao điểm thật, bước đó có để sót đầu mối kiểm tra hoặc phối hợp kế tiếp không.`;
+      } else {
+        selfReflection = boundary.practicalBlindSpot;
+      }
       nextStep = boundary.practicalActivityTip;
-      projectLink = `Mỗi tình huống thực tế bạn suy ngẫm hằng tuần đều giúp nối sát thực hành ca trực với ${safePhase}.`;
       break;
     }
+
     case "healthcare_legal_auditor": {
-      observation =
-        coveredDomains.length >= 4
-          ? "Cách bạn tiếp cận các tình huống cho thấy ý thức tôn trọng quy trình chuẩn và phối hợp đúng vai trò chuyên môn."
-          : "Những lựa chọn bước đầu của bạn phản ánh sự cẩn trọng trong chuẩn mực nghề nghiệp; khi có thêm dữ liệu ở các miền còn lại, định hướng chuyên môn sẽ càng rõ nét hơn.";
+      if (strongCue) {
+        observation = `Với tình huống "${strongCue.scenarioShort}", bạn giữ đúng vai trò điều dưỡng và biết dừng đúng chỗ cần xác nhận chuyên môn.`;
+      } else if (coveredDomains.length >= 4) {
+        observation = `Cách bạn xử lý các tình huống vừa qua cho thấy bạn nắm khá rõ phạm vi việc của mình, ít bị cuốn theo cách làm cảm tính.`;
+      } else {
+        observation = `Từ những câu đầu tiên, bạn có xu hướng chọn phương án tôn trọng quy trình thay vì tự ý bỏ bước.`;
+      }
+
+      if (growthCue) {
+        selfReflection = `Khi gặp tình huống "${growthCue.scenarioShort}", cách chọn hiện tại vẫn còn khoảng hở về xác nhận thông tin hoặc phân rõ thẩm quyền. Tự soi lại xem ngoài thực tế ca làm bạn có hay xử lý nhanh kiểu này khi người bệnh giục không.`;
+      } else {
+        selfReflection = boundary.standardBlindSpot;
+      }
       nextStep = boundary.professionalStandardTip;
-      projectLink = `Giữ vững chuẩn mực chuyên môn từ sớm là nền tảng an toàn để bạn tiến xa cùng ${safeEndGoal}.`;
       break;
     }
+
     case "psychometric_benner_scholar": {
-      observation =
-        missingDomains.length > 0
-          ? `Hiện bạn đã mở góc nhìn ở ${coveredDomains.length}/6 miền năng lực (${answeredCount}/${totalQuestions} tình huống${isDraft ? ", đang lưu nháp" : ""}). Các miền ${missingNames} còn trống nên bức tranh tư duy lâm sàng mới ở bước phác thảo ban đầu.`
-          : `Bạn đã chia sẻ đầy đủ trên cả 6 miền năng lực, tạo cơ sở tin cậy để theo dõi sự mở rộng tư duy thực hành theo thời gian.`;
-      nextStep =
-        missingDomains.length > 0
-          ? `Khi thuận tiện, hãy thử hoàn thiện thêm vài tình huống ở nhóm ${missingNames} và dành 5 phút tự hỏi "vì sao cách này an toàn hơn" để rèn tư duy dựa trên bằng chứng (EBP).`
-          : `Trong tuần tới, chọn 1 tình huống gần gũi với ${focusLabel} để tự đối chiếu kinh nghiệm cá nhân với hướng dẫn chuyên môn mới (EBP).`;
-      projectLink =
-        "Mỗi kỳ phản hồi không phải để chấm điểm, mà giúp bạn tự nhìn thấy cách lập luận nghề nghiệp của mình sâu sắc hơn qua từng tháng.";
+      if (missingDomains.length > 0) {
+        observation = `Bạn mới đi qua ${coveredDomains.length}/6 miền (${answeredCount}/${totalQuestions} tình huống${isDraft ? ", đang lưu nháp" : ""}), nên hiện chỉ thấy rõ nếp suy luận ở mảng ${strongestLabel}.`;
+        selfReflection = `Còn thiếu dữ liệu ở nhóm ${missingNames}. Khi một vài mảng bị bỏ trống, chính bạn cũng khó thấy mình đang mạnh đều hay chỉ mạnh ở những tình huống quen tay.`;
+        nextStep = `Khi tiện tay, mở thêm 2 đến 3 tình huống ở nhóm ${missingNames} và trước khi chọn hãy tự hỏi cách nào chặn được rủi ro ở bước kế tiếp.`;
+      } else {
+        observation =
+          strongestDomain !== focusDomain
+            ? `Trên đủ 6 miền đã làm, cách lập luận của bạn khá sắc ở mảng ${strongestLabel}, biết nhìn trước hệ quả của thao tác.`
+            : `Các lựa chọn của bạn phân bổ khá đều trên cả 6 miền, cho thấy tư duy xử lý không bị lệch hẳn về một mảng quen thuộc.`;
+        selfReflection =
+          strongestDomain !== focusDomain
+            ? `Độ chênh giữa mảng bạn làm vững (${strongestLabel}) và mảng ${focusLabel} cho thấy thói quen suy luận của bạn chưa bật đều ở mọi loại tình huống. Hãy để ý xem ở mảng ${focusLabel} mình hay chọn theo thói quen cũ hay có dừng lại đối chiếu lý do.`
+            : `Khi các mảng tương đối đều nhau, điểm dễ gặp là chọn theo cảm giác quen tay mà ít kiểm tra lại xem hướng dẫn mới có thay đổi gì không.`;
+        nextStep = `Tuần tới, nhặt đúng 1 tình huống thuộc mảng ${focusLabel} vừa gặp trong ca, đối chiếu nhanh cách mình làm với hướng dẫn chuyên môn hiện hành trong 10 phút.`;
+      }
       break;
     }
+
     case "patient_safety_qa_auditor": {
-      observation = `Điểm đáng ghi nhận trong các lựa chọn của bạn là tinh thần quan tâm tới trải nghiệm an toàn và sự mạch lạc khi xử lý tình huống liên quan đến ${strongestLabel}.`;
+      if (strongCue) {
+        observation = `Trong tình huống "${strongCue.scenarioShort}", bạn chú ý chặn sớm nguy cơ nhầm lẫn trước khi nó kéo sang khâu sau, đây là thói quen an toàn rất đáng giữ.`;
+      } else {
+        observation = `Ở mảng ${strongestLabel}, các lựa chọn của bạn cho thấy bạn để ý tới thứ tự kiểm tra và tính mạch lạc của thao tác.`;
+      }
+
+      if (growthCue) {
+        selfReflection = `Ngược lại, ở tình huống "${growthCue.scenarioShort}", lựa chọn hiện tại vẫn dựa khá nhiều vào việc xử lý tình thế tại chỗ mà chưa có bước kiểm tra chéo hoặc cảnh báo sớm. Đây là kiểu khe hở rất dễ lặp lại khi ca làm đông.`;
+      } else {
+        selfReflection = boundary.safetyBlindSpot;
+      }
       nextStep = boundary.safetyImprovementTip;
-      projectLink = `Tư duy phát hiện sớm rủi ro và cải tiến nhẹ nhàng mỗi tuần chính là đóng góp thiết thực nhất của bạn vào ${safeEndGoal}.`;
       break;
     }
+
     case "org_psych_comm_specialist": {
-      observation = `Cảm ơn bạn đã chia sẻ chân thật các lựa chọn của mình — đây là dấu hiệu tích cực của sự tự tin và tinh thần sẵn sàng lắng nghe chính mình trong nghề điều dưỡng.`;
+      if (strongCue) {
+        observation = `Trong tình huống "${strongCue.scenarioShort}", bạn chọn cách trao đổi bình tĩnh và rõ ý, giúp người nghe nắm được việc cần làm mà không tăng thêm căng thẳng.`;
+      } else {
+        observation = `Cách bạn phản hồi cho thấy bạn giữ được sự điềm tĩnh khi đối diện tình huống có áp lực, ít phản ứng vội vàng.`;
+      }
+
+      if (growthCue) {
+        selfReflection = `Ở tình huống "${growthCue.scenarioShort}", câu trả lời thiên về giải quyết thủ tục nhanh nên phần giải thích hoặc trấn an người đối diện còn hơi mỏng. Bạn thử tự kiểm lại xem lúc cuối buổi mệt mình có hay rút ngắn lời giải thích như vậy không.`;
+      } else {
+        selfReflection = boundary.communicationBlindSpot;
+      }
       nextStep = boundary.communicationTip;
-      projectLink =
-        "Dự án luôn đặt sự thoải mái tâm lý lên hàng đầu: giữ được niềm vui và sự bình tĩnh trong giao tiếp sẽ giúp bạn bền bỉ đường dài.";
       break;
     }
+
     case "independent_red_team": {
-      observation =
-        strongestDomain !== focusDomain
-          ? `Hành trình phát triển của bạn đang có điểm tựa tốt từ ${strongestLabel}; đồng thời còn nhiều dư địa thú vị để bồi đắp thêm ở khía cạnh ${focusLabel}.`
-          : "Bạn đang khởi đầu hành trình phát triển cá nhân rất đều tay, tạo đà thuận lợi cho các bước mở rộng tiếp theo.";
+      if (mostImproved && mostDeclined && mostImproved !== mostDeclined) {
+        observation = `So với các kỳ trước, bạn đang lên tay rõ ở mảng ${COMPETENCY_DOMAINS[mostImproved].fullLabel.toLowerCase()}, cho thấy phần bạn chủ động rèn đã bắt đầu thành phản xạ.`;
+        selfReflection = `Cùng lúc đó, mảng ${COMPETENCY_DOMAINS[mostDeclined].fullLabel.toLowerCase()} lại hơi chững nhịp hơn trước. Hãy tự nhìn xem thời gian gần đây có áp lực hay thói quen mới nào khiến bạn ít để ý mảng này hơn không.`;
+      } else if (strongestDomain !== focusDomain) {
+        observation = `Nhìn tổng thể bài làm, bạn có điểm tựa khá rõ ở mảng ${strongestLabel} và giữ được sự nhất quán khi gặp tình huống quen.`;
+        selfReflection = growthCue
+          ? `Điểm cần nhìn thẳng nằm ở mảng ${focusLabel}, thể hiện qua tình huống "${growthCue.scenarioShort}": khi gặp ca hơi lệch nhịp thường ngày, bạn có xu hướng chọn phương án an toàn thụ động thay vì chủ động mở bước phối hợp.`
+          : `Mảng ${focusLabel} đang là vùng còn mỏng nhất so với phần còn lại của chính bạn. Nhận diện rõ vùng này ngay từ bây giờ giúp bạn tập trung rèn đúng chỗ thay vì học dàn trải.`;
+      } else {
+        observation = `Các câu trả lời của bạn khá nhất quán và ít mâu thuẫn giữa các tình huống, cho thấy bạn trả lời sát với cách mình làm thật.`;
+        selfReflection = growthCue
+          ? `Ở tình huống "${growthCue.scenarioShort}", cách xử lý hiện tại mới dừng ở mức đủ an toàn tối thiểu. Nếu muốn tiến thêm một bước, hãy thử đặt mình ở vai người chủ động ngăn tình huống đó tái diễn trong ca.`
+          : `Khi nền tảng đã tương đối đều, rủi ro dễ gặp nhất là dừng lại ở vùng quen tay. Thử tự hỏi khâu nào trong tuần vừa rồi khiến bạn phải ngập ngừng lâu nhất.`;
+      }
       nextStep = boundary.careerPathTip;
-      projectLink = `Lộ trình cá nhân của bạn sẽ đồng hành cùng ${safePhase}, từng bước mở rộng từ vững chuyên môn cốt lõi sang tư duy chủ động và sẻ chia cùng tập thể.`;
       break;
     }
   }
@@ -534,14 +773,15 @@ function buildEarlyMentorOpinion(params: {
       stripInternalClinicTerms: boundary.stripInternalClinicTerms,
       redactPositions: [primaryPositionName],
     }),
+    selfReflection: sanitizeMentorTextForNurse(selfReflection, {
+      stripInternalClinicTerms: boundary.stripInternalClinicTerms,
+      redactPositions: [primaryPositionName],
+    }),
     nextStep: sanitizeMentorTextForNurse(nextStep, {
       stripInternalClinicTerms: boundary.stripInternalClinicTerms,
       redactPositions: [primaryPositionName],
     }),
-    projectLink: sanitizeMentorTextForNurse(projectLink, {
-      stripInternalClinicTerms: boundary.stripInternalClinicTerms,
-      redactPositions: [primaryPositionName],
-    }),
+    projectLink: "",
   };
 }
 
@@ -553,17 +793,28 @@ function adaptPanelOpinionToMentor(params: {
   redactPositions?: Array<string | null | undefined>;
 }): PersonalMentorOpinion {
   const { def, opinion, earlyFallback, stripInternalClinicTerms, redactPositions } = params;
-  const sanitizedStrength = sanitizeMentorTextForNurse(opinion.strength || "", {
-    stripInternalClinicTerms,
-    redactPositions,
-  });
-  const sanitizedAction = sanitizeMentorTextForNurse(opinion.nextWeekAction || "", {
-    stripInternalClinicTerms,
-    redactPositions,
-  });
+  const filterOpts = { stripInternalClinicTerms, redactPositions };
 
-  const observation =
-    sanitizedStrength.length >= 24 ? sanitizedStrength : earlyFallback.observation;
+  const sanitizedStrength = sanitizeMentorTextForNurse(opinion.strength || "", filterOpts);
+  const sanitizedEvidence = sanitizeMentorTextForNurse(opinion.observedEvidence || "", filterOpts);
+  const sanitizedGap = sanitizeMentorTextForNurse(opinion.gap || "", filterOpts);
+  const sanitizedRisk = sanitizeMentorTextForNurse(opinion.identifiedRisk || "", filterOpts);
+  const sanitizedAction = sanitizeMentorTextForNurse(opinion.nextWeekAction || "", filterOpts);
+
+  let observation = earlyFallback.observation;
+  if (sanitizedStrength.length >= 24) {
+    observation = sanitizedStrength;
+  } else if (sanitizedEvidence.length >= 28) {
+    observation = sanitizedEvidence;
+  }
+
+  let selfReflection = earlyFallback.selfReflection;
+  if (!isGenericPlaceholderText(sanitizedGap)) {
+    selfReflection = sanitizedGap;
+  } else if (!isGenericPlaceholderText(sanitizedRisk)) {
+    selfReflection = sanitizedRisk;
+  }
+
   const nextStep =
     sanitizedAction.length >= 20 ? sanitizedAction : earlyFallback.nextStep;
 
@@ -575,18 +826,19 @@ function adaptPanelOpinionToMentor(params: {
     focusAxis: def.focusAxis,
     source: "panel_ai",
     observation,
+    selfReflection,
     nextStep,
-    projectLink: earlyFallback.projectLink,
+    projectLink: "",
   };
 }
 
 /**
  * [QWEN3] Xây dựng 6 Ý kiến Mentor sớm từ 6 Chuyên gia Độc lập cho Báo cáo cá nhân (`/phat-trien`).
  * - Hoạt động ngay từ đợt đầu (chỉ cần >= 1 câu đã trả lời, kể cả bản nháp `in_progress`).
- * - Nếu đã có kết quả `IndividualExpertPanelReport` từ Hội đồng 6 Chuyên gia AI: chuyển hóa &
- *   lọc sạch tuyệt đối mọi điểm số/bậc Benner thành lời khuyên Mentor đồng hành cá nhân hóa.
- * - Nếu chưa có hoặc còn thiếu chuyên gia: bổ sung ngay nhận định Mentor sớm theo đúng vị trí,
- *   ranh giới nghiệp vụ, các miền đã trả lời/còn trống và mục tiêu lộ trình dự án.
+ * - Nạp trực tiếp bằng chứng tình huống từ `questions` + `responses` và tận dụng đủ
+ *   `strength` + `gap`/`identifiedRisk` + `nextWeekAction` từ Hội đồng 6 Chuyên gia AI
+ *   để người khảo sát nhận diện rõ điểm vững tay và điểm cần soi lại ở bản thân (chuẩn authentic-voice-writer).
+ * - Lọc sạch tuyệt đối điểm số, bậc Benner, mã hồ sơ ẩn danh và tên vị trí cụ thể.
  */
 export function buildSixExpertMentorGuidance(params: {
   staffName: string;
@@ -606,6 +858,8 @@ export function buildSixExpertMentorGuidance(params: {
     phaseFocus?: string;
   } | null;
   panelEvaluation?: IndividualExpertPanelReport | null;
+  questions?: CompetencyQuestion[];
+  responses?: CompetencyResponse[];
 }): SixExpertMentorGuidance {
   const {
     staffName,
@@ -618,8 +872,9 @@ export function buildSixExpertMentorGuidance(params: {
     answeredCount,
     totalQuestions,
     isDraft = false,
-    projectDirection,
     panelEvaluation,
+    questions,
+    responses,
   } = params;
 
   const group: PositionGroupKey = resolveGroupKey(primaryPositionName, primaryGroup);
@@ -636,12 +891,17 @@ export function buildSixExpertMentorGuidance(params: {
   )[0];
 
   let mostImproved: CompetencyDomainCode | null = null;
+  let mostDeclined: CompetencyDomainCode | null = null;
   if (prevRadar && coveredDomains.length > 0) {
     const diffs = coveredDomains
       .map((c) => ({ code: c, diff: currentRadar[c] - prevRadar[c] }))
       .sort((a, b) => b.diff - a.diff);
     if (diffs[0] && diffs[0].diff > 0.15) {
       mostImproved = diffs[0].code;
+    }
+    const lowest = diffs[diffs.length - 1];
+    if (lowest && lowest.diff < -0.15) {
+      mostDeclined = lowest.code;
     }
   }
 
@@ -654,17 +914,21 @@ export function buildSixExpertMentorGuidance(params: {
     }
   }
 
-  const projectEndGoal = sanitizeMentorTextForNurse(
-    projectDirection?.endGoal || "",
-    { stripInternalClinicTerms },
-  );
-  const projectPhaseFocus = sanitizeMentorTextForNurse(
-    projectDirection?.phaseFocus || "",
-    { stripInternalClinicTerms },
-  );
+  const { strongestByOrder, growthByOrder } = extractBehaviorCuesForMentors({
+    questions,
+    responses,
+    stripInternalClinicTerms,
+    redactPositions: [primaryPositionName],
+  });
+  const usedStrongIndexes = new Set<number>();
+  const usedGrowthIndexes = new Set<number>();
 
   let panelUsedCount = 0;
   const mentors: PersonalMentorOpinion[] = SIX_MENTOR_DEFINITIONS.map((def) => {
+    const preferred = MENTOR_PREFERRED_DOMAINS[def.expertId];
+    const strongCue = pickUniqueCue(strongestByOrder, preferred, usedStrongIndexes);
+    const growthCue = pickUniqueCue(growthByOrder, preferred, usedGrowthIndexes);
+
     const earlyFallback = buildEarlyMentorOpinion({
       def,
       staffName,
@@ -673,17 +937,18 @@ export function buildSixExpertMentorGuidance(params: {
       strongestDomain,
       focusDomain,
       mostImproved,
+      mostDeclined,
       coveredDomains,
       missingDomains,
       answeredCount,
       totalQuestions: safeTotal,
       isDraft,
-      projectEndGoal,
-      projectPhaseFocus,
+      strongCue,
+      growthCue,
     });
 
     const matchedOpinion = opinionByExpert.get(def.expertId);
-    if (matchedOpinion && (matchedOpinion.strength || matchedOpinion.nextWeekAction)) {
+    if (matchedOpinion && (matchedOpinion.strength || matchedOpinion.gap || matchedOpinion.nextWeekAction)) {
       panelUsedCount += 1;
       return adaptPanelOpinionToMentor({
         def,
@@ -700,8 +965,8 @@ export function buildSixExpertMentorGuidance(params: {
   const mode = panelUsedCount > 0 ? "panel_enriched" : "early_roadmap";
   const introNote =
     mode === "panel_enriched"
-      ? `6 Chuyên gia đồng hành cùng dự án đã gửi góc nhìn Mentor riêng dành cho ${staffName} — tập trung gợi ý phát triển tư duy, hoạt động thực hành và lộ trình nghề nghiệp (không chấm điểm, không xếp hạng).`
-      : `Dựa trên ${answeredCount}/${safeTotal} tình huống bạn vừa chia sẻ, 6 Chuyên gia đồng hành đã gửi sớm những gợi ý Mentor đầu tiên cho hành trình phát triển của ${staffName} — hoàn toàn mang tính khích lệ và định hướng thực tế.`;
+      ? `6 Mentor đã đọc bài làm của ${staffName} để chỉ ra thói quen đang làm chắc tay, một điểm nên tự soi lại và một việc nhỏ có thể thử ngay trong tuần. Nội dung chỉ giúp bạn tự nhìn lại mình, không chấm điểm hay xếp hạng.`
+      : `Từ ${answeredCount}/${safeTotal} tình huống ${staffName} vừa chọn, 6 Mentor gửi trước góc nhìn về điểm bạn đang xử lý gọn tay và chỗ nên để ý thêm. Nội dung chỉ để bạn tự đối chiếu với thực tế ca làm, không chấm điểm.`;
 
   return {
     mode,
