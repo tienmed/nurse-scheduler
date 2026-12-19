@@ -39,7 +39,10 @@ import {
   buildCollectiveImpactBridge,
   buildCompanionJourneySummary,
   buildImmediateContributionSummary,
+  buildPersonalGapMirror,
+  buildPersonalProgressTimeline,
   buildPracticalTakeaways,
+  buildScenarioReflections,
   buildWeeklyMissionBrief,
   resolveParticipantAudienceTone,
   type ParticipantValuePayload,
@@ -867,6 +870,62 @@ export async function GET(request: Request) {
           weakDomains: currentWeakDomains,
         });
 
+        const personalGapMirror = activeReportForTakeaways
+          ? buildPersonalGapMirror({
+              audienceTone,
+              currentRadar: activeReportForTakeaways.radar,
+              prevRadar: activeReportForTakeaways.prevRadar,
+              coveredDomains: activeReportForTakeaways.coveredDomains,
+              missingDomains: activeReportForTakeaways.missingDomains,
+              positionsToRedact,
+            })
+          : null;
+
+        const activeWeekSurvey = activeReportForTakeaways
+          ? store.surveys.find(
+              (s) =>
+                s.staffId === currentParticipant.id &&
+                s.weekKey === activeReportForTakeaways.weekKey,
+            ) || (survey?.weekKey === activeReportForTakeaways.weekKey ? survey : null)
+          : null;
+
+        const scenarioReflections =
+          activeWeekSurvey && activeResponsesForTakeaways.length > 0
+            ? buildScenarioReflections({
+                audienceTone,
+                questions: activeWeekSurvey.questions,
+                responses: activeResponsesForTakeaways,
+                priorityGapDomains: personalGapMirror?.priorityGapDomains || currentWeakDomains,
+                positionsToRedact,
+              })
+            : [];
+
+        const progressTimelineEntries = historySummaries.map((sm) => {
+          const wkResps = allStaffResponses.filter((r) => r.weekKey === sm.weekKey);
+          const wkMissing =
+            wkResps.length > 0
+              ? computeRadarCoverageFromResponses(wkResps, sm.prevRadar).missingDomains
+              : [];
+          return {
+            weekKey: sm.weekKey,
+            radar: sm.radar,
+            missingDomains: wkMissing,
+          };
+        });
+        if (
+          personalReport &&
+          !progressTimelineEntries.some((entry) => entry.weekKey === personalReport.weekKey)
+        ) {
+          progressTimelineEntries.push({
+            weekKey: personalReport.weekKey,
+            radar: personalReport.radar,
+            missingDomains: personalReport.missingDomains,
+          });
+        }
+        const progressJourney = buildPersonalProgressTimeline({
+          summariesChronological: progressTimelineEntries,
+        });
+
         return {
           audienceTone,
           weeklyMission,
@@ -874,6 +933,9 @@ export async function GET(request: Request) {
           immediateContribution,
           collectiveImpact,
           companionJourney,
+          personalGapMirror,
+          scenarioReflections,
+          progressJourney,
         };
       })(),
     });
@@ -1369,6 +1431,40 @@ export async function POST(request: Request) {
         weakDomains,
       });
 
+      const submitPositionsToRedact = [
+        profile.primaryPositionName,
+        ...profile.adjacentPositionNames,
+        ...survey.questions.map((q) => q.positionName),
+      ];
+      const submitPersonalGapMirror = buildPersonalGapMirror({
+        audienceTone: submitAudienceTone,
+        currentRadar,
+        prevRadar: medianRef.medianRadar,
+        coveredDomains: coverage.coveredDomains,
+        missingDomains: coverage.missingDomains,
+        positionsToRedact: submitPositionsToRedact,
+      });
+      const submitScenarioReflections = buildScenarioReflections({
+        audienceTone: submitAudienceTone,
+        questions: survey.questions,
+        responses: finalResponses,
+        priorityGapDomains: submitPersonalGapMirror?.priorityGapDomains || weakDomains,
+        positionsToRedact: submitPositionsToRedact,
+      });
+      const submitProgressTimeline = buildPersonalProgressTimeline({
+        summariesChronological: [
+          ...prevSummaries.map((sm) => ({
+            weekKey: sm.weekKey,
+            radar: sm.radar,
+          })),
+          {
+            weekKey: summary.weekKey,
+            radar: summary.radar,
+            missingDomains: coverage.missingDomains,
+          },
+        ],
+      });
+
       return NextResponse.json({
         ok: true,
         trialNotRecorded: isTrialMode,
@@ -1387,6 +1483,9 @@ export async function POST(request: Request) {
           practicalTakeaways: submitPracticalTakeaways,
           immediateContribution: submitImmediateContribution,
           companionJourney: submitCompanionJourney,
+          personalGapMirror: submitPersonalGapMirror,
+          scenarioReflections: submitScenarioReflections,
+          progressJourney: submitProgressTimeline,
         },
       });
     }

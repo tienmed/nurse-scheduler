@@ -41,10 +41,10 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
             <HeartPulse className="h-7 w-7" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-xl font-bold text-slate-900">Dự án Phát triển Năng lực</h1>
+            <h1 className="text-xl font-bold text-slate-900">Góc Phát triển Nghề nghiệp</h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Xem lộ trình triển khai cá nhân, đánh giá cá nhân, Biểu đồ Radar và tham gia khảo sát
-              cuối tuần.
+              Soi gương tay nghề, theo dõi tiến bộ qua từng tuần và nhận gợi ý xử lý thực tế cho
+              công việc của riêng bạn.
             </p>
           </div>
 
@@ -132,7 +132,7 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
                 Phát triển Năng lực
               </h1>
               <p className="text-[11px] text-slate-500">
-                Khung 5 bậc Benner • Biểu đồ Radar 6 trục
+                Soi gương nghề nghiệp &amp; Tiến bộ mỗi tuần
               </p>
             </div>
           </div>

@@ -20,7 +20,10 @@ import {
   CollectiveImpactCard,
   CompanionJourneyCard,
   ImmediateContributionCard,
+  PersonalGapMirrorCard,
+  PersonalProgressTimelineCard,
   PracticalTakeawaysCard,
+  ScenarioReflectionsCard,
   WeeklyMissionCard,
 } from "@/components/competency/participant-value-cards";
 import { AcronymText } from "@/components/ui/acronym-text";
@@ -349,6 +352,18 @@ export function MobileSurveyRunner({
                     companionJourney:
                       json.participantValuePatch.companionJourney ??
                       prev.participantValue?.companionJourney,
+                    personalGapMirror:
+                      json.participantValuePatch.personalGapMirror ??
+                      prev.participantValue?.personalGapMirror ??
+                      null,
+                    scenarioReflections:
+                      json.participantValuePatch.scenarioReflections ??
+                      prev.participantValue?.scenarioReflections ??
+                      [],
+                    progressJourney:
+                      json.participantValuePatch.progressJourney ??
+                      prev.participantValue?.progressJourney ??
+                      null,
                   }
                 : prev.participantValue,
             }
@@ -959,6 +974,7 @@ export function MobileSurveyRunner({
                 ? `Mặt bằng chung các tuần (${activeReport.referenceWeeksCount} kỳ)`
                 : "Mặt bằng chung các tuần"
             }
+            focusDomains={participantValue?.personalGapMirror?.priorityGapDomains || []}
             missingDomains={activeReport.missingDomains}
             mode="nurse"
           />
@@ -1028,6 +1044,21 @@ export function MobileSurveyRunner({
             tạo ngay bản đồ Radar và báo cáo cá nhân theo những gì bạn đã chia sẻ.
           </p>
         </div>
+      )}
+
+      {/* [QWEN3] Điểm vững & Điểm nên bồi đắp ưu tiên (soi gương gap trực tiếp cho cá nhân) */}
+      {participantValue?.personalGapMirror && (
+        <PersonalGapMirrorCard mirror={participantValue.personalGapMirror} />
+      )}
+
+      {/* [QWEN3] Nhìn lại 2–3 tình huống đắt giá kỳ này (góc nhìn mở rộng từ chính bài vừa làm) */}
+      {participantValue?.scenarioReflections && participantValue.scenarioReflections.length > 0 && (
+        <ScenarioReflectionsCard reflections={participantValue.scenarioReflections} />
+      )}
+
+      {/* [QWEN3] Đường tiến bộ định tính qua từng tuần tham gia */}
+      {participantValue?.progressJourney && (
+        <PersonalProgressTimelineCard timeline={participantValue.progressJourney} />
       )}
 
       {/* [QWEN3] Hành trình đồng hành nhẹ nhàng + Hẹn gặp bạn cuối tuần tới */}

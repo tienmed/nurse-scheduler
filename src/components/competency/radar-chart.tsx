@@ -9,6 +9,7 @@ interface CompetencyRadarChartProps {
   previousLabel?: string;
   mode: "nurse" | "manager";
   weakDomains?: CompetencyDomainCode[];
+  focusDomains?: CompetencyDomainCode[];
   missingDomains?: CompetencyDomainCode[];
   size?: number;
   className?: string;
@@ -66,6 +67,7 @@ export function CompetencyRadarChart({
   previousLabel,
   mode,
   weakDomains = [],
+  focusDomains = [],
   missingDomains = [],
   size = 310,
   className = "",
@@ -78,6 +80,7 @@ export function CompetencyRadarChart({
   const cy = viewHeight / 2;
   const maxRadius = size * 0.42;
   const weakSet = new Set(weakDomains);
+  const focusSet = new Set(focusDomains);
   const missingSet = new Set(missingDomains);
 
   const currentPoints = buildPolygonPoints(current, cx, cy, maxRadius);
@@ -112,7 +115,9 @@ export function CompetencyRadarChart({
         {/* Các trục nối từ tâm */}
         {AXES.map((axis, idx) => {
           const end = polarToCartesian(cx, cy, maxRadius, idx, AXES.length);
-          const isWeak = mode === "manager" && weakSet.has(axis.code);
+          const isHighlighted =
+            (mode === "manager" && weakSet.has(axis.code)) ||
+            (mode === "nurse" && focusSet.has(axis.code) && !missingSet.has(axis.code));
           return (
             <line
               key={axis.code}
@@ -120,9 +125,9 @@ export function CompetencyRadarChart({
               y1={cy}
               x2={end.x}
               y2={end.y}
-              stroke={isWeak ? "rgba(245, 158, 11, 0.65)" : "rgba(148, 163, 184, 0.4)"}
-              strokeWidth={isWeak ? 1.5 : 1}
-              strokeDasharray={isWeak ? "3 3" : undefined}
+              stroke={isHighlighted ? "rgba(245, 158, 11, 0.65)" : "rgba(148, 163, 184, 0.4)"}
+              strokeWidth={isHighlighted ? 1.5 : 1}
+              strokeDasharray={isHighlighted ? "3 3" : undefined}
             />
           );
         })}
@@ -171,15 +176,18 @@ export function CompetencyRadarChart({
           const clamped = Math.max(0.5, Math.min(MAX_LEVEL, Number.isFinite(raw) ? raw : 1));
           const r = (clamped / MAX_LEVEL) * maxRadius;
           const p = polarToCartesian(cx, cy, r, idx, AXES.length);
-          const isWeak = mode === "manager" && weakSet.has(axis.code);
           const isMissing = missingSet.has(axis.code);
+          const isHighlighted =
+            !isMissing &&
+            ((mode === "manager" && weakSet.has(axis.code)) ||
+              (mode === "nurse" && focusSet.has(axis.code)));
           return (
             <circle
               key={`dot-${axis.code}`}
               cx={p.x}
               cy={p.y}
-              r={4.2}
-              fill={isMissing ? "#ffffff" : isWeak ? "#f59e0b" : "#0d9488"}
+              r={isHighlighted ? 4.8 : 4.2}
+              fill={isMissing ? "#ffffff" : isHighlighted ? "#f59e0b" : "#0d9488"}
               stroke={isMissing ? "#94a3b8" : "#ffffff"}
               strokeWidth={1.8}
               strokeDasharray={isMissing ? "2 1.5" : undefined}
@@ -190,8 +198,10 @@ export function CompetencyRadarChart({
         {/* Nhãn 6 trục */}
         {AXES.map((axis, idx) => {
           const labelPos = polarToCartesian(cx, cy, maxRadius + 24, idx, AXES.length);
-          const isWeak = mode === "manager" && weakSet.has(axis.code);
           const isMissing = missingSet.has(axis.code);
+          const isWeak = mode === "manager" && weakSet.has(axis.code);
+          const isNurseFocus = mode === "nurse" && focusSet.has(axis.code) && !isMissing;
+          const isHighlighted = isWeak || isNurseFocus;
           const val = Number(current[axis.code] ?? 0);
 
           let textAnchor: "start" | "middle" | "end" = "middle";
@@ -209,7 +219,7 @@ export function CompetencyRadarChart({
                 textAnchor={textAnchor}
                 fontSize="11.5"
                 fontWeight="600"
-                fill={isMissing ? "#64748b" : isWeak ? "#b45309" : "#0f172a"}
+                fill={isMissing ? "#64748b" : isHighlighted ? "#b45309" : "#0f172a"}
                 fontFamily="var(--font-be-vietnam-pro), sans-serif"
               >
                 {axis.label}
@@ -233,10 +243,11 @@ export function CompetencyRadarChart({
                   y={labelPos.y + dyOffset + 12}
                   textAnchor={textAnchor}
                   fontSize="9.5"
-                  fill={isMissing ? "#94a3b8" : "#64748b"}
+                  fontWeight={isNurseFocus ? "600" : "400"}
+                  fill={isMissing ? "#94a3b8" : isNurseFocus ? "#d97706" : "#64748b"}
                   fontFamily="var(--font-be-vietnam-pro), sans-serif"
                 >
-                  {isMissing ? "Chưa đủ dữ liệu" : axis.subLabel}
+                  {isMissing ? "Chưa đủ dữ liệu" : isNurseFocus ? "Nên bồi đắp" : axis.subLabel}
                 </text>
               )}
             </g>
@@ -266,6 +277,12 @@ export function CompetencyRadarChart({
           <span className="inline-flex items-center gap-1.5 text-amber-700">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
             Miền đang thúc đẩy
+          </span>
+        )}
+        {mode === "nurse" && focusDomains.some((d) => !missingSet.has(d)) && (
+          <span className="inline-flex items-center gap-1.5 text-amber-700">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+            Điểm nên bồi đắp thêm
           </span>
         )}
       </div>

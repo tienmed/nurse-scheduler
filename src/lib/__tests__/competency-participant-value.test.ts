@@ -5,12 +5,19 @@ import {
   buildCollectiveImpactBridge,
   buildCompanionJourneySummary,
   buildImmediateContributionSummary,
+  buildPersonalGapMirror,
+  buildPersonalProgressTimeline,
   buildPracticalTakeaways,
+  buildScenarioReflections,
   buildWeeklyMissionBrief,
   resolveParticipantAudienceTone,
   sanitizeNurseFacingCopy,
 } from "@/lib/competency-participant-value";
-import type { CompetencyRadarScores, WeeklyTeamEvaluationReport } from "@/lib/types";
+import type {
+  CompetencyQuestion,
+  CompetencyRadarScores,
+  WeeklyTeamEvaluationReport,
+} from "@/lib/types";
 
 const SAMPLE_RADAR: CompetencyRadarScores = {
   C1: 3.4,
@@ -202,5 +209,113 @@ describe("competency-participant-value", () => {
     expect(journey.milestones[1].reached).toBe(true);
     expect(journey.milestones[2].reached).toBe(false);
     expect(journey.nextWeekInvitation).toContain("Hẹn gặp bạn cuối tuần tới");
+  });
+
+  it("dựng PersonalGapMirror chỉ rõ điểm vững, 1-2 khoảng trống ưu tiên & lợi ích cá nhân mà không lộ điểm số hay tên vị trí", () => {
+    const mirror = buildPersonalGapMirror({
+      audienceTone: "internal",
+      currentRadar: SAMPLE_RADAR,
+      prevRadar: { C1: 3.1, C2: 2.9, C3: 3.0, P1: 3.6, P2: 2.8, P3: 3.1 },
+      coveredDomains: ["C1", "C2", "C3", "P1", "P2", "P3"],
+      missingDomains: [],
+      positionsToRedact: ["Phòng khám Nội", "Phòng Siêu âm"],
+    });
+
+    expect(mirror).not.toBeNull();
+    expect(mirror?.strengths.map((s) => s.domainCode)).toEqual(["P1", "C1"]);
+    expect(mirror?.priorityGapDomains).toEqual(["P2", "C2"]);
+    expect(mirror?.priorityGaps).toHaveLength(2);
+    expect(mirror?.priorityGaps[0].personalBenefit.length).toBeGreaterThan(20);
+    expect(mirror?.priorityGaps[0].nextWeekAction.length).toBeGreaterThan(20);
+
+    const joined = [
+      mirror?.summaryLine,
+      ...(mirror?.strengths.map((s) => s.strengthSignal) || []),
+      ...(mirror?.priorityGaps.flatMap((g) => [g.gapSignal, g.personalBenefit, g.nextWeekAction]) ||
+        []),
+    ].join(" ");
+    expect(joined).not.toMatch(/benner|bậc\s*[1-5]|điểm\s*\d|\d\.\d/i);
+    expect(joined).not.toContain("Phòng khám Nội");
+  });
+
+  it("dựng ScenarioReflections rút 2-3 tình huống có khoảng mở rộng nhất, không lộ bennerLevel và bỏ qua câu chưa trả lời", () => {
+    const makeQuestion = (
+      index: number,
+      domainCode: CompetencyQuestion["domainCode"],
+      scenario: string,
+    ): CompetencyQuestion => ({
+      id: `q-${domainCode}`,
+      index,
+      domainCode,
+      positionScope: "primary",
+      positionName: "Phòng khám Nội",
+      scenario,
+      prompt: "Bạn xử lý thế nào?",
+      sourceRef: "Thực hành ngoại trú",
+      options: [
+        { id: "a", text: "Chờ người bệnh hỏi lại rồi mới giải thích ngắn gọn.", bennerLevel: 2 },
+        { id: "b", text: "Giải thích quy trình khi người bệnh bước vào phòng.", bennerLevel: 3 },
+        {
+          id: "c",
+          text: "Chủ động cập nhật tiến độ chờ sớm, dặn rõ giấy tờ cần mang và hẹn khung giờ ước lượng.",
+          bennerLevel: 5,
+        },
+      ],
+    });
+
+    const questions: CompetencyQuestion[] = [
+      makeQuestion(0, "P2", "Khách cần chuyển từ Phòng khám Nội sang khu siêu âm vào giờ đông."),
+      makeQuestion(1, "C1", "Người bệnh chờ lấy kết quả lâu bắt đầu sốt ruột tại khu chờ."),
+      makeQuestion(2, "P1", "Hồ sơ chỉ định có mục cần kiểm tra lại trước khi thực hiện."),
+    ];
+
+    const reflections = buildScenarioReflections({
+      audienceTone: "internal",
+      questions,
+      responses: [
+        { questionIndex: 0, selectedOptionId: "a", bennerLevel: 2 },
+        { questionIndex: 1, selectedOptionId: "b", bennerLevel: 3 },
+        // Câu 2 đã chọn mức sâu nhất → không bị đẩy vào danh sách nhìn lại
+        { questionIndex: 2, selectedOptionId: "c", bennerLevel: 5 },
+      ],
+      priorityGapDomains: ["P2"],
+      positionsToRedact: ["Phòng khám Nội"],
+    });
+
+    expect(reflections).toHaveLength(2);
+    expect(reflections[0].domainCode).toBe("P2");
+    expect(reflections[0].scenarioSnippet).not.toContain("Phòng khám Nội");
+    expect(reflections[0].broaderAngle).toContain("Chủ động cập nhật tiến độ");
+    expect(reflections.map((r) => `${r.yourApproach} ${r.broaderAngle} ${r.whyItHelpsYou}`).join(" "))
+      .not.toMatch(/benner|bậc\s*[1-5]|điểm\s*\d/i);
+  });
+
+  it("dựng PersonalProgressTimeline định tính qua nhiều tuần với chuỗi chấm và xu hướng rõ ràng", () => {
+    const timeline = buildPersonalProgressTimeline({
+      summariesChronological: [
+        {
+          weekKey: "2026-12-07",
+          radar: { C1: 2.7, C2: 2.6, C3: 3.0, P1: 3.4, P2: 2.5, P3: 3.1 },
+        },
+        {
+          weekKey: "2026-12-14",
+          radar: { C1: 3.3, C2: 2.7, C3: 3.1, P1: 3.7, P2: 2.6, P3: 3.2 },
+        },
+      ],
+    });
+
+    expect(timeline).not.toBeNull();
+    expect(timeline?.weeksTrackedCount).toBe(2);
+    expect(timeline?.firstWeekLabel).toBe("07/12");
+    expect(timeline?.latestWeekLabel).toBe("14/12");
+    expect(timeline?.mostExpandedDomainLabel).toContain("Giao tiếp");
+    expect(timeline?.headlineChange).toContain("Qua 2 kỳ");
+    expect(timeline?.headlineChange).not.toMatch(/benner|bậc\s*[1-5]|điểm\s*\d|\d\.\d/i);
+
+    const c1Row = timeline?.domains.find((d) => d.domainCode === "C1");
+    expect(c1Row?.trend).toBe("up");
+    expect(c1Row?.weekDots).toHaveLength(2);
+    expect(c1Row?.weekDots[0].level).toBe("needs_focus");
+    expect(c1Row?.weekDots[1].level).toBe("growing");
   });
 });
