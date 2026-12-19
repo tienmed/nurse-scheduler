@@ -63,7 +63,7 @@ function makeWeekResponses(
 
 describe("competency-monthly-roadmap", () => {
   it("gom đủ 4 đợt trong tháng, phân đúng 3 nhóm chiến lược và sinh kế hoạch 4 đợt tháng sau", () => {
-    const weeks = ["2026-04-06", "2026-04-13", "2026-04-20", "2026-04-27"];
+    const weeks = ["2026-03-30", "2026-04-06", "2026-04-13", "2026-04-20"];
 
     const surveys: CompetencySurvey[] = [];
     const responses: CompetencyResponse[] = [];
@@ -144,13 +144,13 @@ describe("competency-monthly-roadmap", () => {
     expect(found.recommendedNextTier).toBeLessThanOrEqual(2);
     expect(found.weakDomains.length).toBeGreaterThan(0);
 
-    // Kiểm tra kế hoạch 4 đợt tháng tiếp theo (Tháng 05/2026: các Thứ Hai 04/05, 11/05, 18/05, 25/05)
+    // Kiểm tra kế hoạch 4 đợt tháng tiếp theo (Tháng 05/2026 theo Thứ 7 mở cổng: 02/05, 09/05, 16/05, 23/05)
     expect(roadmap.nextMonthPlan).toHaveLength(4);
     expect(roadmap.nextMonthPlan.map((p) => p.weekKey)).toEqual([
+      "2026-04-27",
       "2026-05-04",
       "2026-05-11",
       "2026-05-18",
-      "2026-05-25",
     ]);
   });
 

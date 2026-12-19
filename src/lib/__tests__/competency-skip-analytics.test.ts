@@ -177,9 +177,9 @@ describe("competency-skip-analytics", () => {
     expect(text).toContain("Chưa từng gặp");
   });
 
-  it("vòng đời tuần sau: chặn lặp selective + excludedBank, nhưng cho phép tái dùng drop_off", () => {
+  it("vòng đời tuần sau: chặn lặp tuyệt đối mọi câu đã xuất hiện trên cùng nhân sự (gồm cả drop_off) và excludedBank", () => {
     const sv = makeSurvey("sv-prev", "st-1", "2026-12-07", 6);
-    // Trả lời 1, 2, 4 -> câu 3 là selective (chặn lặp), câu 5 & 6 là drop_off (cho phép tái dùng)
+    // Trả lời 1, 2, 4 -> mọi câu trong bộ đề trước (kể cả selective câu 3 và drop_off câu 5 & 6) đều bị chặn lặp trên chính nhân sự này
     const responses = [1, 2, 4].map((i) => makeResponse(sv, i));
     const prev = getStaffPreviousScenarios([sv], "st-1", "2026-12-14", {
       responses,
@@ -196,8 +196,8 @@ describe("competency-skip-analytics", () => {
     expect(prev).toContain(sv.questions[0].scenario); // câu 1 đã trả lời
     expect(prev).toContain(sv.questions[2].scenario); // câu 3 selective
     expect(prev).toContain("Tình huống đã bị Chủ dự án loại khỏi ngân hàng");
-    expect(prev).not.toContain(sv.questions[4].scenario); // câu 5 drop_off -> tái dùng được
-    expect(prev).not.toContain(sv.questions[5].scenario); // câu 6 drop_off -> tái dùng được
+    expect(prev).toContain(sv.questions[4].scenario); // câu 5 drop_off -> vẫn chặn lặp trên cùng nhân sự
+    expect(prev).toContain(sv.questions[5].scenario); // câu 6 drop_off -> vẫn chặn lặp trên cùng nhân sự
   });
 
   it("computeAdaptivePlan ưu tiên miền thiếu phủ tuần trước mà vẫn đủ 6 miền", () => {

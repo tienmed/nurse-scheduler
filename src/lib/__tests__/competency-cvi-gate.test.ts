@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { clearCviAuditCache } from "@/lib/cvi-audit-cache";
 import {
   auditAndReplenishExistingSurvey,
   evaluateQuestionsWith6ExpertCvi,
@@ -251,14 +253,21 @@ describe("6-Expert Independent I-CVI Gate (Zero-Project-Influence)", () => {
     const profile = createSampleProfile();
     const plan = computeAdaptivePlan([], 24);
 
-    // Giả lập cụm AI nội viện mất kết nối / không phản hồi
+    // Giả lập cụm AI nội viện mất kết nối / không phản hồi và cô lập khỏi ngân hàng CVI bền vững trên đĩa
+    clearCviAuditCache();
+    const existsSpy = vi.spyOn(fs, "existsSync").mockReturnValue(false);
     const offlineTransport = createFakeLocalTier1Transport(() => null);
 
-    const generated = await generatePersonalizedSurveyQuestions(profile, plan, "2026-12-07", [], {
-      previousScenarios: [],
-      transport: offlineTransport,
-      skipActivityLog: true,
-    });
+    let generated: Awaited<ReturnType<typeof generatePersonalizedSurveyQuestions>>;
+    try {
+      generated = await generatePersonalizedSurveyQuestions(profile, plan, "2026-12-07", [], {
+        previousScenarios: [],
+        transport: offlineTransport,
+        skipActivityLog: true,
+      });
+    } finally {
+      existsSpy.mockRestore();
+    }
 
     expect(generated.questions.length).toBe(25);
     expect(generated.recommendedStatus).toBe("pending_cvi");
