@@ -90,9 +90,9 @@ const TASKS = {
     },
   },
   "survey-saturday-invite": {
-    title: "Email mời làm khảo sát cuối tuần (07:00 Thứ Bảy)",
+    title: "Email mời làm khảo sát cuối tuần (07:00 Thứ Bảy — 100% Local, giãn cách 10s/email)",
     script: "scripts/email-survey-saturday-invite.mjs",
-    useAlias: false,
+    useAlias: true,
     args: [],
     extraEnv: {},
   },

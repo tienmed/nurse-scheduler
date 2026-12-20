@@ -34,7 +34,7 @@ function escapeEmailHtml(value: unknown): string {
     .replaceAll("'", "&#39;");
 }
 
-function getSmtpTransporter() {
+function getSmtpTransporter(options?: { pool?: boolean }) {
   const smtpUser = process.env.SMTP_USER_NV;
   const smtpPass = process.env.SMTP_PASS_NV;
   const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
@@ -50,6 +50,13 @@ function getSmtpTransporter() {
     port: smtpPort,
     secure: smtpPort === 465,
     family: 4,
+    ...(options?.pool
+      ? {
+          pool: true,
+          maxConnections: 1,
+          maxMessages: 100,
+        }
+      : {}),
     connectionTimeout: 15000,
     greetingTimeout: 10000,
     socketTimeout: 30000,
@@ -58,6 +65,23 @@ function getSmtpTransporter() {
       pass: smtpPass,
     },
   } as any);
+}
+
+function stripHtmlToPlainText(html: string): string {
+  return String(html || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&bull;", "•")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /**
@@ -1903,6 +1927,8 @@ export interface SendWeekendSurveyInviteOptions {
   recipients?: string[];
   personalizedRecipients?: WeekendSurveyRecipient[];
   isTest?: boolean;
+  /** Khoảng cách giữa 2 email liên tiếp (ms). Mặc định 10000ms (10 giây) để tránh bị bộ lọc spam Google Workspace. */
+  delayMs?: number;
 }
 
 /**
@@ -1920,7 +1946,7 @@ export function buildWeekendSurveyEmailContent(params: {
   priorStatus?: "completed" | "in_progress" | "none";
   participatedLastWeek?: boolean;
   isTest?: boolean;
-}): { subject: string; html: string } {
+}): { subject: string; html: string; text: string } {
   const {
     weekKey,
     programWeekNumber = 1,
@@ -2032,7 +2058,33 @@ export function buildWeekendSurveyEmailContent(params: {
 </body>
 </html>`;
 
-  return { subject: copy.subject, html };
+  // Cá nhân hóa nhẹ tiêu đề theo tên người nhận để tránh 25 thư có Subject trùng 100% (dễ kích hoạt lọc spam nội bộ)
+  const cleanRecipientName = recipientName?.trim();
+  const personalizedSubject = cleanRecipientName
+    ? copy.subject.includes(`(${weekKey})`)
+      ? copy.subject.replace(`(${weekKey})`, `– ${cleanRecipientName} (${weekKey})`)
+      : `${copy.subject} – ${cleanRecipientName}`
+    : copy.subject;
+
+  const plainGreeting = cleanRecipientName ? `Chào ${cleanRecipientName},` : "Chào bạn,";
+  const text = [
+    `${copy.eyebrow} — ${copy.headerTitle} (${copy.badgeText})`,
+    "",
+    plainGreeting,
+    stripHtmlToPlainText(copy.introHtml),
+    "",
+    stripHtmlToPlainText(copy.bodyHtml),
+    "",
+    `${copy.highlightTitle}:`,
+    ...copy.highlights.map((item) => `- ${stripHtmlToPlainText(item)}`),
+    "",
+    `${copy.ctaText}: ${surveyUrl}`,
+    copy.footerHint,
+    "",
+    "Phòng Kế hoạch Nghiệp vụ – Đào tạo – Điều dưỡng • NurseFlow System",
+  ].join("\n");
+
+  return { subject: personalizedSubject, html, text };
 }
 
 /**
@@ -2049,10 +2101,15 @@ export async function sendWeekendSurveyInviteEmail(
   errors: string[];
   sentEmails: string[];
 }> {
-  const transporter = getSmtpTransporter();
-  const smtpUser = process.env.SMTP_USER_NV;
   const personalized = options.personalizedRecipients ?? [];
   const legacyRecipients = options.recipients ?? [];
+  const usePool = personalized.length > 1;
+  const transporter = getSmtpTransporter({ pool: usePool });
+  const smtpUser = process.env.SMTP_USER_NV;
+  const delayMs =
+    typeof options.delayMs === "number" && Number.isFinite(options.delayMs) && options.delayMs >= 0
+      ? options.delayMs
+      : 10_000;
 
   if (!transporter || !smtpUser) {
     const msg = "Thiếu cấu hình SMTP_USER_NV hoặc SMTP_PASS_NV trên Vercel.";
@@ -2076,6 +2133,7 @@ export async function sendWeekendSurveyInviteEmail(
     });
 
     if (validList.length === 0) {
+      if (usePool) transporter.close();
       return {
         success: false,
         sentCount: 0,
@@ -2089,13 +2147,14 @@ export async function sendWeekendSurveyInviteEmail(
     let failedCount = 0;
     const errors: string[] = [];
     const sentEmails: string[] = [];
-    const CONCURRENCY = 5;
 
-    for (let i = 0; i < validList.length; i += CONCURRENCY) {
-      const chunk = validList.slice(i, i + CONCURRENCY);
-      const results = await Promise.allSettled(
-        chunk.map(async (recipient) => {
-          const { subject, html } = buildWeekendSurveyEmailContent({
+    try {
+      // Gửi tuần tự 1 kết nối SMTP (pool: true) và giãn nhịp delayMs (mặc định 10s) để không bị lọc spam
+      for (let i = 0; i < validList.length; i += 1) {
+        const recipient = validList[i];
+        const targetEmail = recipient.email.trim().toLowerCase();
+        try {
+          const { subject, html, text } = buildWeekendSurveyEmailContent({
             weekKey: options.weekKey,
             programWeekNumber: options.programWeekNumber,
             recipientName: recipient.name,
@@ -2107,30 +2166,43 @@ export async function sendWeekendSurveyInviteEmail(
             participatedLastWeek: recipient.participatedLastWeek,
             isTest: options.isTest,
           });
-          await transporter.sendMail({
-            from: `"NurseFlow Phát Triển Năng Lực" <${smtpUser}>`,
-            to: recipient.email.trim().toLowerCase(),
+          const info = await transporter.sendMail({
+            from: `"Phòng KHNV - NurseFlow" <${smtpUser}>`,
+            replyTo: smtpUser,
+            to: targetEmail,
             subject,
+            text,
             html,
           });
-        }),
-      );
-
-      results.forEach((res, idx) => {
-        if (res.status === "fulfilled") {
+          if (Array.isArray(info.rejected) && info.rejected.length > 0) {
+            throw new Error(`SMTP từ chối người nhận: ${info.rejected.join(", ")}`);
+          }
           sentCount += 1;
-          sentEmails.push(chunk[idx].email.trim().toLowerCase());
-        } else {
+          sentEmails.push(targetEmail);
+          console.log(
+            `✅ [EmailService] (${i + 1}/${validList.length}) Đã gửi tới ${targetEmail} | messageId=${info.messageId} | response=${info.response}`,
+          );
+        } catch (err) {
           failedCount += 1;
-          const errMsg =
-            res.reason instanceof Error ? res.reason.message : "Lỗi gửi email không xác định";
-          errors.push(`${chunk[idx].email}: ${errMsg}`);
+          const errMsg = err instanceof Error ? err.message : "Lỗi gửi email không xác định";
+          errors.push(`${targetEmail}: ${errMsg}`);
+          console.error(
+            `❌ [EmailService] (${i + 1}/${validList.length}) Lỗi gửi tới ${targetEmail}: ${errMsg}`,
+          );
         }
-      });
+
+        if (i < validList.length - 1 && delayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+        }
+      }
+    } finally {
+      if (usePool) {
+        transporter.close();
+      }
     }
 
     console.log(
-      `✅ [EmailService] Hoàn tất gửi lời mời cá nhân hóa tuần ${options.weekKey}: ${sentCount} thành công, ${failedCount} thất bại.`,
+      `✅ [EmailService] Hoàn tất gửi lời mời cá nhân hóa tuần ${options.weekKey}: ${sentCount} thành công, ${failedCount} thất bại (delay=${delayMs}ms).`,
     );
 
     return {

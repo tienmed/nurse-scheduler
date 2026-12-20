@@ -458,6 +458,8 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
         programWeekNumber,
         personalizedRecipients: recipientsToSend,
         isTest: false,
+        // Vercel Serverless bị giới hạn maxDuration=60s; cron local dùng script trực tiếp với delayMs=10000ms
+        delayMs: recipientsToSend.length > 4 ? 1500 : 10_000,
       });
 
       // Chỉ lưu nhật ký cho những địa chỉ gửi thành công để tránh gửi trùng lần sau
