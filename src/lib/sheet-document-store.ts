@@ -59,6 +59,7 @@ const MARKER_SURVEY_ID_PREFIXES = [
   "bank-excluded-scenarios",
   "project-journal-",
   "relax-garden-",
+  "osce-registry-",
   CVI_AUDIT_MARKER_PREFIX,
 ] as const;
 

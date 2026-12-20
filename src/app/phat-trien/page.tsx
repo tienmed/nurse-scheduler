@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { Compass, HeartHandshake, HeartPulse, ShieldCheck, Sprout } from "lucide-react";
+import { ClipboardCheck, Compass, HeartHandshake, HeartPulse, ShieldCheck, Sprout } from "lucide-react";
 import { signIn } from "@/auth";
 import { resolveRequestActor } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import { buildOwnerPreviewParticipantList } from "@/lib/competency-owner-preview";
+import { canActorAccessOsceTab, loadOsceRegistry } from "@/lib/osce-store";
 import {
   CompetencyOtpLogoutButton,
   EmailOtpLoginCard,
 } from "@/components/competency/email-otp-login-card";
 import { MobileSurveyRunner } from "@/components/competency/mobile-survey-runner";
 import { ManagerCompetencyDashboard } from "@/components/competency/manager-competency-dashboard";
+import { OscePracticalPanel } from "@/components/competency/osce-practical-panel";
 import { OwnerParticipantViewBar } from "@/components/competency/owner-participant-view-bar";
 import { RelaxGardenPanel } from "@/components/competency/relax-garden-panel";
 import { WeeklyTeamReportView } from "@/components/competency/weekly-team-report-view";
@@ -82,15 +84,19 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
   const isExternalOnly = actor.capabilities.isExternalOnly;
   const isManager = actor.capabilities.isManager;
   const isProjectOwner = actor.capabilities.isProjectOwner;
+  const osceRegistry = await loadOsceRegistry();
+  const canSeeOsceTab = canActorAccessOsceTab(actor, osceRegistry);
 
   const activeView =
     view === "quan-ly" && isManager
       ? "quan-ly"
-      : view === "giai-lao" || tab === "giai-lao"
-        ? "giai-lao"
-        : view === "tap-the" || tab === "tap-the"
-          ? "tap-the"
-          : "ca-nhan";
+      : (view === "osce" || tab === "osce") && canSeeOsceTab
+        ? "osce"
+        : view === "giai-lao" || tab === "giai-lao"
+          ? "giai-lao"
+          : view === "tap-the" || tab === "tap-the"
+            ? "tap-the"
+            : "ca-nhan";
 
   const previewParticipants =
     isProjectOwner && appData ? buildOwnerPreviewParticipantList(appData) : [];
@@ -108,13 +114,16 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
     isProjectOwner && effectivePreviewStaffId && (sim === "1" || sim === "true"),
   );
 
-  const buildTabHref = (targetTab: "ca-nhan" | "tap-the" | "giai-lao") => {
+  const buildTabHref = (targetTab: "ca-nhan" | "tap-the" | "giai-lao" | "osce") => {
     const params = new URLSearchParams();
     if (targetTab === "tap-the") params.set("tab", "tap-the");
     if (targetTab === "giai-lao") params.set("tab", "giai-lao");
+    if (targetTab === "osce") params.set("tab", "osce");
     if (tokenPayload && t) params.set("t", t);
-    if (isProjectOwner && effectivePreviewStaffId) params.set("as", effectivePreviewStaffId);
-    if (simulateOpen) params.set("sim", "1");
+    if (targetTab !== "osce" && isProjectOwner && effectivePreviewStaffId) {
+      params.set("as", effectivePreviewStaffId);
+    }
+    if (targetTab !== "osce" && simulateOpen) params.set("sim", "1");
     const qs = params.toString();
     return qs ? `/phat-trien?${qs}` : "/phat-trien";
   };
@@ -200,6 +209,19 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
             <Sprout className="h-3.5 w-3.5" />
             Góc Giải Lao
           </Link>
+          {canSeeOsceTab && (
+            <Link
+              href={buildTabHref("osce")}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                activeView === "osce"
+                  ? "bg-teal-600 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              OSCE Thực tế
+            </Link>
+          )}
           {isManager && (
             <Link
               href="/phat-trien?view=quan-ly"
@@ -215,7 +237,10 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
           )}
         </div>
 
-        {isProjectOwner && activeView !== "quan-ly" && previewParticipants.length > 0 && (
+        {isProjectOwner &&
+          activeView !== "quan-ly" &&
+          activeView !== "osce" &&
+          previewParticipants.length > 0 && (
           <OwnerParticipantViewBar
             participants={previewParticipants}
             selectedStaffId={effectivePreviewStaffId}
@@ -228,6 +253,8 @@ export default async function CompetencyDevelopmentPage({ searchParams }: PagePr
 
         {activeView === "quan-ly" ? (
           <ManagerCompetencyDashboard isProjectOwner={isProjectOwner} />
+        ) : activeView === "osce" && canSeeOsceTab ? (
+          <OscePracticalPanel accessToken={tokenPayload ? t : undefined} />
         ) : activeView === "giai-lao" ? (
           <RelaxGardenPanel
             accessToken={tokenPayload ? t : undefined}
