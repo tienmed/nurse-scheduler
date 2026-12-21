@@ -498,7 +498,7 @@ export async function sendLeaveApprovalRequestEmail(
 
             <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0 12px 0;" />
             <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.5;">
-              Sau khi duyệt, dữ liệu sẽ được ghi nhận chính thức vào Google Sheets và tự động gửi email thông báo xác thực tới Điều dưỡng ${staff.name} (BCC tới ĐD Nghĩa và Quản lý tienmed), đồng thời hướng dẫn điều dưỡng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không thực hiện bảng giấy).
+              Sau khi duyệt, dữ liệu sẽ được ghi nhận chính thức vào Google Sheets và tự động gửi email thông báo xác thực riêng tới Điều dưỡng ${staff.name}, đồng thời hướng dẫn điều dưỡng lên hệ thống E-Office PNT làm phiếu nghỉ theo quy định (không thực hiện bảng giấy).
             </p>
           </td>
         </tr>
@@ -547,8 +547,8 @@ export interface SendApprovedNotificationEmailParams {
 }
 
 /**
- * [QWEN3] Gửi email thông báo đơn đã duyệt tới người xin nghỉ phép
- * Đồng thời BCC tới ĐD Nghĩa (nghiadn.pk@pnt.edu.vn)
+ * [QWEN3] Gửi email thông báo đơn đã duyệt riêng tới người xin nghỉ phép
+ * Không gửi/BCC tới Quản lý (Tiến) hay ĐD Nghĩa
  * Thiết kế chuẩn Mobile Card Layout: Co giãn 100% tự nhiên trên mọi kích thước màn hình
  */
 export async function sendLeaveApprovedNotificationEmail(
@@ -563,7 +563,13 @@ export async function sendLeaveApprovedNotificationEmail(
     return { success: false, error: errorMsg };
   }
 
-  const { staff, leaveItems, approvedAt, upcoming7DaysLeaves, skipBcc = false, isAutoApprovedStudy = false, isAutoApproved = false, substitutionPlan } = params;
+  const { staff, leaveItems, approvedAt, upcoming7DaysLeaves, isAutoApprovedStudy = false, isAutoApproved = false } = params;
+  const recipientEmail = (staff.email || "").trim();
+  if (!recipientEmail) {
+    const errorMsg = "Nhân sự chưa có địa chỉ email để gửi xác nhận phê duyệt.";
+    console.warn(`[EmailService] ${errorMsg}`);
+    return { success: false, error: errorMsg };
+  }
   const approvedTimeStr = approvedAt || format(new Date(), "HH:mm dd/MM/yyyy");
   const baseUrl = getBaseUrl();
   const calendarUrl = `${baseUrl}/dang-ky-phep?tab=calendar`;
@@ -627,13 +633,9 @@ export async function sendLeaveApprovedNotificationEmail(
     })
     .join("");
 
-  const substitutionPlanHtml = substitutionPlan
-    ? renderSubstitutionPlanHtml(substitutionPlan, baseUrl)
-    : "";
-
   const upcoming7DaysTableHtml = renderUpcoming7DaysTableHtml(upcoming7DaysLeaves, baseUrl);
 
-  const buildHtmlContent = (planHtml: string = "") => `
+  const htmlContent = `
     <!DOCTYPE html>
     <html lang="vi">
     <head>
@@ -679,9 +681,6 @@ export async function sendLeaveApprovedNotificationEmail(
             <!-- Danh sách ca đã duyệt dạng Thẻ Card Mobile -->
             ${leaveCardsHtml}
 
-            <!-- Khối kế hoạch gợi ý thay thế vị trí (nếu có cho Ban Quản lý) -->
-            ${planHtml}
-
             <!-- LƯU Ý THỦ TỤC QUAN TRỌNG: LÀM PHIẾU TRÊN E-OFFICE PNT (KHÔNG DÙNG BẢNG GIẤY) -->
             <div style="background-color:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:10px;padding:14px 16px;margin:18px 0 16px 0;">
               <p style="margin:0 0 6px 0;font-weight:bold;color:#1e40af;font-size:13px;">
@@ -713,9 +712,7 @@ export async function sendLeaveApprovedNotificationEmail(
 
             <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0 12px 0;" />
             <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.5;">
-              ${skipBcc
-                ? "Email này được gửi tự động từ hệ thống NurseFlow riêng tới cá nhân người đăng ký để xác nhận lịch nghỉ thành công."
-                : `Email này được gửi tự động từ hệ thống NurseFlow tới người gửi phiếu và được đồng gửi (BCC) tới ĐD Nghĩa (${NOTIFY_BCC_EMAIL}) và Quản lý tienmed (${ADMIN_APPROVER_EMAIL}) để theo dõi và đối soát.`}
+              Email này được gửi tự động từ hệ thống NurseFlow riêng tới cá nhân người đăng ký để xác nhận lịch nghỉ thành công.
             </p>
           </td>
         </tr>
@@ -724,50 +721,13 @@ export async function sendLeaveApprovedNotificationEmail(
     </html>
   `;
 
-  const htmlContent = buildHtmlContent("");
-
   try {
     const mailOptions: nodemailer.SendMailOptions = {
       from: `"NurseFlow Hệ Thống" <${smtpUser}>`,
-      to: staff.email,
+      to: recipientEmail,
       subject,
       html: htmlContent,
     };
-
-    if (!skipBcc) {
-      const staffEmail = (staff.email || "").trim().toLowerCase();
-      const bccRecipients = Array.from(
-        new Set(
-          [NOTIFY_BCC_EMAIL, ADMIN_APPROVER_EMAIL].filter(
-            (email) => email.toLowerCase() !== staffEmail
-          )
-        )
-      );
-
-      // Nếu có kế hoạch gợi ý thay thế vị trí trong tuần, gửi riêng bản có gợi ý cho ĐD Nghĩa & Quản lý
-      if (substitutionPlanHtml && bccRecipients.length > 0) {
-        const adminSubject = `[ĐIỀU PHỐI PHÉP ĐỘT XUẤT] Gợi ý thay thế ca nghỉ của ĐD ${staff.name} (${staff.code})`;
-        const adminHtmlContent = buildHtmlContent(substitutionPlanHtml);
-
-        // Gửi cho nhân sự trước
-        if (staff.email) {
-          await transporter.sendMail(mailOptions);
-        }
-
-        // Gửi riêng cho Ban Quản lý (ĐD Nghĩa & Tiến) bản có gợi ý thay thế
-        const adminMailOptions: nodemailer.SendMailOptions = {
-          from: `"NurseFlow Hệ Thống" <${smtpUser}>`,
-          to: bccRecipients,
-          subject: adminSubject,
-          html: adminHtmlContent,
-        };
-        const info = await transporter.sendMail(adminMailOptions);
-        console.log("✅ [EmailService] Gửi email điều phối phép đột xuất thành công:", info.messageId);
-        return { success: true, messageId: info.messageId };
-      } else if (bccRecipients.length > 0) {
-        mailOptions.bcc = bccRecipients;
-      }
-    }
 
     const info = await transporter.sendMail(mailOptions);
 
