@@ -182,8 +182,10 @@ export async function POST(request: NextRequest) {
       await markProjectConsentsInvitedBatch(batch);
     };
 
+    const EMAIL_SEND_INTERVAL_MS = 10_000;
     try {
-      for (const item of targets) {
+      for (let idx = 0; idx < targets.length; idx++) {
+        const item = targets[idx];
         const verifyUrl = `${baseUrl}/xac-nhan-tham-gia?token=${item.token}`;
         const res = await sendProjectConsentInvitationEmail({
           to: item.email,
@@ -199,6 +201,9 @@ export async function POST(request: NextRequest) {
           }
         } else {
           errors.push(`${item.email}: ${res.error || "Lỗi không xác định"}`);
+        }
+        if (idx < targets.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, EMAIL_SEND_INTERVAL_MS));
         }
       }
     } finally {

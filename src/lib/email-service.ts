@@ -1065,6 +1065,7 @@ export interface SendMagazineIssueOptions {
   recipients: string[];
   isTest?: boolean;
   customNote?: string;
+  delayMs?: number;
 }
 
 /**
@@ -1076,6 +1077,7 @@ export async function sendMagazineIssueEmail({
   recipients,
   isTest = false,
   customNote,
+  delayMs = 10_000,
 }: SendMagazineIssueOptions): Promise<{
   success: boolean;
   sentCount: number;
@@ -1127,9 +1129,10 @@ export async function sendMagazineIssueEmail({
   let failedCount = 0;
   const errors: string[] = [];
 
-  // Gửi email: Nếu là test (1-2 người) thì gửi trực tiếp, nếu là phát hành hàng loạt thì gửi bcc hoặc theo batch
+  // Gửi email: Nếu là test (1-2 người) thì gửi trực tiếp, nếu là phát hành hàng loạt thì gửi bcc hoặc theo batch (giãn cách 10s chống spam)
   if (isTest) {
-    for (const email of validRecipients) {
+    for (let idx = 0; idx < validRecipients.length; idx++) {
+      const email = validRecipients[idx];
       try {
         await transporter.sendMail({
           from: `"NurseFlow Bản Tin Điều Dưỡng" <${smtpUser}>`,
@@ -1142,9 +1145,12 @@ export async function sendMagazineIssueEmail({
         failedCount++;
         errors.push(`Gửi tới ${email} thất bại: ${err?.message || "Lỗi không xác định"}`);
       }
+      if (idx < validRecipients.length - 1 && delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
     }
   } else {
-    // Phát hành hàng loạt: gửi từng nhóm tối đa 20 người nhận để tối ưu đường truyền
+    // Phát hành hàng loạt: gửi từng nhóm tối đa 20 người nhận, giãn cách 10s giữa các batch để tránh spam
     const BATCH_SIZE = 20;
     for (let i = 0; i < validRecipients.length; i += BATCH_SIZE) {
       const batch = validRecipients.slice(i, i + BATCH_SIZE);
@@ -1160,6 +1166,9 @@ export async function sendMagazineIssueEmail({
       } catch (err: any) {
         failedCount += batch.length;
         errors.push(`Batch ${i / BATCH_SIZE + 1} (${batch.join(", ")}) thất bại: ${err?.message || "Lỗi không xác định"}`);
+      }
+      if (i + BATCH_SIZE < validRecipients.length && delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
     }
   }
@@ -2310,6 +2319,9 @@ export async function sendWeekendSurveyInviteEmail(
       failedCount += batch.length;
       const errMsg = err instanceof Error ? err.message : "Lỗi gửi email không xác định";
       errors.push(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: ${errMsg}`);
+    }
+    if (i + BATCH_SIZE < validRecipients.length && delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 

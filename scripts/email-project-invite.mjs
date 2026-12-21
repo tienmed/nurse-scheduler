@@ -297,8 +297,9 @@ async function main() {
       console.error(`❌ [${i + 1}/${targetsToSend.length}] Gửi tới ${t.email} thất bại:`, sendErr?.message || sendErr);
     }
 
+    // Giãn cách 10s giữa các email để tránh bị đánh dấu spam / giới hạn tốc độ SMTP
     if (i < targetsToSend.length - 1) {
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise((r) => setTimeout(r, 10_000));
     }
   }
 

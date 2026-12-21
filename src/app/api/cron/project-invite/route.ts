@@ -17,6 +17,7 @@ const PROJECT_INVITE_TARGET_YEAR = 2026;
 const DEFAULT_DEADLINE_TEXT = "07/12/2026";
 const SAFE_EXECUTION_BUDGET_MS = 45_000;
 const INVITED_FLUSH_BATCH_SIZE = 10;
+const EMAIL_SEND_INTERVAL_MS = 10_000;
 
 function resolvePublicBaseUrl(req: NextRequest): string {
   const configured = (
@@ -195,7 +196,8 @@ async function handleProjectInviteCron(req: NextRequest) {
     };
 
     try {
-      for (const item of targets) {
+      for (let idx = 0; idx < targets.length; idx++) {
+        const item = targets[idx];
         if (Date.now() - startedAt >= SAFE_EXECUTION_BUDGET_MS) {
           pausedDueToTimeBudget = true;
           break;
@@ -217,6 +219,14 @@ async function handleProjectInviteCron(req: NextRequest) {
           }
         } else {
           errors.push(`${item.email}: ${res.error || "Lỗi gửi email"}`);
+        }
+
+        if (idx < targets.length - 1) {
+          if (Date.now() - startedAt + EMAIL_SEND_INTERVAL_MS >= SAFE_EXECUTION_BUDGET_MS) {
+            pausedDueToTimeBudget = true;
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, EMAIL_SEND_INTERVAL_MS));
         }
       }
     } finally {

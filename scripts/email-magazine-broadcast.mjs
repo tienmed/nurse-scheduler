@@ -247,9 +247,9 @@ async function main() {
       console.error(`   ✗ [${i + 1}/${nurses.length}] ${errMsg}`);
     }
 
-    // Delay 300ms giữa các email để đảm bảo an toàn tốc độ SMTP
+    // Giãn cách 10s giữa các email để tránh bị đánh dấu spam / giới hạn tốc độ SMTP
     if (i < nurses.length - 1) {
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise((r) => setTimeout(r, 10_000));
     }
   }
 
