@@ -91,8 +91,8 @@ export default async function LeavePortalPage({ searchParams }: PageProps) {
   }
 
   // 2. KIỂM TRA EMAIL TRONG DANH SÁCH NHÂN SỰ CHÍNH THỨC
-  // [QWEN3] Bỏ qua bộ lọc horizon khi vào tab stats để tính toán chính xác dữ liệu cả năm
-  const data = await getAppData({ ignoreHorizon: activeTab === "stats" });
+  // [QWEN3] Bỏ qua bộ lọc horizon khi vào tab stats hoặc calendar (để tra cứu được mọi ngày cụ thể)
+  const data = await getAppData({ ignoreHorizon: activeTab === "stats" || activeTab === "calendar" });
   let currentStaff = data.staff.find(
     (s) => s.email.toLowerCase() === (user?.email || "").toLowerCase() && s.active !== false,
   );

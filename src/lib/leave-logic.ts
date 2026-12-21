@@ -289,3 +289,99 @@ export function isEffectiveApprovedLeave(leave: { date: string; status?: string;
   return false;
 }
 
+export interface MemberLeaveDayGroup {
+  date: string;
+  displayLeaves: LeaveRecord[];
+  rawLeavesForOverload: LeaveRecord[];
+  uniqueStaffCount: number;
+}
+
+export const MEMBER_LEAVE_HORIZON_OPTIONS = [7, 14, 30, 60] as const;
+
+/**
+ * [QWEN3] Lọc và gom nhóm lịch nghỉ đã duyệt của các thành viên theo khoảng ngày tới (horizonDays)
+ * hoặc theo một ngày cụ thể (selectedDate dạng YYYY-MM-DD).
+ * - Khử trùng lặp theo khóa staffId|date|shift.
+ * - Gom ca S (morning) + C (afternoon) cùng nhân sự trong cùng ngày thành 1 thẻ CN (full-day).
+ */
+export function filterAndGroupMemberLeaves(
+  allLeaves: LeaveRecord[],
+  options: {
+    todayIso?: string;
+    horizonDays?: number;
+    selectedDate?: string;
+  } = {},
+): MemberLeaveDayGroup[] {
+  const todayIso = options.todayIso || getVietnamTodayDateString();
+  const horizonDays = options.horizonDays ?? 14;
+  const selectedDate = (options.selectedDate || "").trim();
+  const hasSelectedDate = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate);
+
+  const seenMemberLeaves = new Set<string>();
+  const approvedLeaves = allLeaves
+    .filter((l) => {
+      if (!l.staffId || !l.date || !/^\d{4}-\d{2}-\d{2}$/.test(l.date)) return false;
+      const isApproved = l.status === "approved" || !l.status;
+      if (!isApproved) return false;
+
+      if (hasSelectedDate) {
+        if (l.date !== selectedDate) return false;
+      } else {
+        const diffDays = getDaysInAdvance(l.date, todayIso);
+        if (diffDays < 0 || diffDays > horizonDays) return false;
+      }
+
+      const dedupeKey = `${l.staffId}|${l.date}|${l.shift}`;
+      if (seenMemberLeaves.has(dedupeKey)) return false;
+      seenMemberLeaves.add(dedupeKey);
+      return true;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const groupedByDate = new Map<string, LeaveRecord[]>();
+  for (const leave of approvedLeaves) {
+    const list = groupedByDate.get(leave.date) ?? [];
+    list.push(leave);
+    groupedByDate.set(leave.date, list);
+  }
+
+  const results: MemberLeaveDayGroup[] = [];
+  groupedByDate.forEach((leaves, dateStr) => {
+    const staffLeavesMap = new Map<string, LeaveRecord[]>();
+    for (const l of leaves) {
+      const existing = staffLeavesMap.get(l.staffId) ?? [];
+      existing.push(l);
+      staffLeavesMap.set(l.staffId, existing);
+    }
+
+    const displayLeaves: LeaveRecord[] = [];
+    staffLeavesMap.forEach((staffLeaves) => {
+      const hasMorning = staffLeaves.some((l) => l.shift === "morning");
+      const hasAfternoon = staffLeaves.some((l) => l.shift === "afternoon");
+      const fullDayRecord = staffLeaves.find((l) => l.shift === "full-day");
+
+      if (fullDayRecord) {
+        displayLeaves.push(fullDayRecord);
+      } else if (hasMorning && hasAfternoon) {
+        const primary = staffLeaves.find((l) => l.shift === "morning") || staffLeaves[0];
+        displayLeaves.push({
+          ...primary,
+          id: `${primary.staffId}-${dateStr}-merged-cn`,
+          shift: "full-day",
+        });
+      } else {
+        staffLeaves.forEach((l) => displayLeaves.push(l));
+      }
+    });
+
+    results.push({
+      date: dateStr,
+      displayLeaves,
+      rawLeavesForOverload: leaves,
+      uniqueStaffCount: staffLeavesMap.size,
+    });
+  });
+
+  return results;
+}
+

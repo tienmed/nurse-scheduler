@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { format, parseISO, startOfToday, isSameDay, addDays, isWithinInterval } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
 import {
   CalendarDays,
@@ -17,9 +17,17 @@ import {
   Palmtree,
   FileQuestion,
   AlertTriangle,
+  Search,
+  X,
 } from "lucide-react";
 import type { LeaveReason, LeaveRecord, LeaveShift, StaffMember } from "@/lib/types";
-import { isQuotaExemptStaff } from "@/lib/leave-logic";
+import {
+  MEMBER_LEAVE_HORIZON_OPTIONS,
+  filterAndGroupMemberLeaves,
+  getVietnamTodayDateString,
+  isQuotaExemptStaff,
+} from "@/lib/leave-logic";
+import { VnDatePicker } from "@/components/ui/vn-date-picker";
 
 interface PortalLeaveCalendarProps {
   currentStaff: StaffMember;
@@ -143,83 +151,31 @@ export function PortalLeaveCalendar({
   allStaff,
   allLeaves,
 }: PortalLeaveCalendarProps) {
-  const today = startOfToday();
+  const todayIso = getVietnamTodayDateString();
   const [horizonDays, setHorizonDays] = useState<number>(14);
+  const [selectedDate, setSelectedDate] = useState<string>("");
 
   // 1. Phiếu của nhân sự đang đăng nhập (sắp xếp theo ngày)
   const myLeaves = allLeaves
     .filter((l) => l.staffId === currentStaff.id)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // 2. Lịch các thành viên: chỉ lấy các ca ĐÃ DUYỆT (approved hoặc cũ) trong khoảng thời gian horizonDays
-  // [QWEN3] Khử trùng lặp theo cặp nhân sự + ngày + ca (staffId + date + shift) để bảo vệ toàn vẹn hiển thị
-  const horizonEnd = addDays(today, horizonDays);
-  const seenMemberLeaves = new Set<string>();
-  const approvedMemberLeaves = allLeaves
-    .filter((l) => {
-      try {
-        if (!l.staffId || !l.date) return false;
-        const d = parseISO(l.date);
-        const isApproved = l.status === "approved" || !l.status;
-        const inWindow = isWithinInterval(d, { start: today, end: horizonEnd });
-        if (!isApproved || !inWindow) return false;
-
-        const dedupeKey = `${l.staffId}|${l.date}|${l.shift}`;
-        if (seenMemberLeaves.has(dedupeKey)) return false;
-        seenMemberLeaves.add(dedupeKey);
-        return true;
-      } catch {
-        return false;
-      }
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  // [QWEN3] Nhóm theo ngày và gom ca: Nếu cùng 1 nhân sự đăng ký cả ca S (morning) và C (afternoon) trong cùng ngày -> gom thành 1 thẻ CN (full-day)
-  const groupedByDate = new Map<string, LeaveRecord[]>();
-  approvedMemberLeaves.forEach((leave) => {
-    const list = groupedByDate.get(leave.date) ?? [];
-    list.push(leave);
-    groupedByDate.set(leave.date, list);
+  // 2. [QWEN3] Lịch các thành viên: lọc theo ngày cụ thể (nếu chọn) hoặc theo biên độ horizonDays (7/14/30/60 ngày tới)
+  const hasSelectedDate = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate);
+  const displayGroups = filterAndGroupMemberLeaves(allLeaves, {
+    todayIso,
+    horizonDays,
+    selectedDate: hasSelectedDate ? selectedDate : undefined,
   });
 
-  // Chuyển đổi danh sách hiển thị theo ngày sau khi gom ca
-  const displayGroupedByDate = new Map<string, { displayLeaves: LeaveRecord[]; rawLeavesForOverload: LeaveRecord[]; uniqueStaffCount: number }>();
-  groupedByDate.forEach((leaves, dateStr) => {
-    // 1. Phân nhóm theo staffId trong ngày
-    const staffLeavesMap = new Map<string, LeaveRecord[]>();
-    leaves.forEach((l) => {
-      const existing = staffLeavesMap.get(l.staffId) ?? [];
-      existing.push(l);
-      staffLeavesMap.set(l.staffId, existing);
-    });
-
-    const displayLeaves: LeaveRecord[] = [];
-    staffLeavesMap.forEach((staffLeaves) => {
-      const hasMorning = staffLeaves.some((l) => l.shift === "morning");
-      const hasAfternoon = staffLeaves.some((l) => l.shift === "afternoon");
-      const fullDayRecord = staffLeaves.find((l) => l.shift === "full-day");
-
-      if (fullDayRecord) {
-        displayLeaves.push(fullDayRecord);
-      } else if (hasMorning && hasAfternoon) {
-        // Cùng 1 người đăng ký cả S và C -> Gom lại thành 1 thẻ CN (full-day)
-        const primary = staffLeaves.find((l) => l.shift === "morning") || staffLeaves[0];
-        displayLeaves.push({
-          ...primary,
-          id: `${primary.staffId}-${dateStr}-merged-cn`,
-          shift: "full-day",
-        });
-      } else {
-        staffLeaves.forEach((l) => displayLeaves.push(l));
-      }
-    });
-
-    displayGroupedByDate.set(dateStr, {
-      displayLeaves,
-      rawLeavesForOverload: leaves,
-      uniqueStaffCount: staffLeavesMap.size,
-    });
-  });
+  const selectedDateFormatted = (() => {
+    if (!hasSelectedDate) return "";
+    try {
+      return format(parseISO(selectedDate), "EEEE, dd/MM/yyyy", { locale: vi });
+    } catch {
+      return selectedDate;
+    }
+  })();
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -384,43 +340,72 @@ export function PortalLeaveCalendar({
             </p>
           </div>
 
-          {/* Chọn biên độ thời gian (Mobile Full Width Grid / Desktop Inline Flex) */}
-          <div className="w-full sm:w-auto grid grid-cols-3 rounded-xl sm:rounded-2xl bg-slate-100 p-1 text-xs font-bold sm:inline-flex">
-            <button
-              type="button"
-              onClick={() => setHorizonDays(7)}
-              className={`rounded-lg sm:rounded-xl px-2 sm:px-4 py-2 transition text-center ${
-                horizonDays === 7 ? "bg-white text-teal-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              7 ngày tới
-            </button>
-            <button
-              type="button"
-              onClick={() => setHorizonDays(14)}
-              className={`rounded-lg sm:rounded-xl px-2 sm:px-4 py-2 transition text-center ${
-                horizonDays === 14 ? "bg-white text-teal-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              14 ngày tới
-            </button>
-            <button
-              type="button"
-              onClick={() => setHorizonDays(30)}
-              className={`rounded-lg sm:rounded-xl px-2 sm:px-4 py-2 transition text-center ${
-                horizonDays === 30 ? "bg-white text-teal-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              30 ngày tới
-            </button>
+          {/* Chọn biên độ thời gian (7 / 14 / 30 / 60 ngày tới) */}
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex gap-1 rounded-xl sm:rounded-2xl bg-slate-100 p-1 text-xs font-bold">
+            {MEMBER_LEAVE_HORIZON_OPTIONS.map((days) => {
+              const isActive = !hasSelectedDate && horizonDays === days;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDate("");
+                    setHorizonDays(days);
+                  }}
+                  className={`rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 py-2 transition text-center whitespace-nowrap ${
+                    isActive ? "bg-white text-teal-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {days} ngày tới
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {displayGroupedByDate.size > 0 ? (
+        {/* [QWEN3] Thanh tra cứu nhanh theo ngày cụ thể (chuẩn dd/mm/yyyy & lịch T2..CN) */}
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <Search className="h-4 w-4 text-teal-600 shrink-0" />
+            <span>Tra cứu ngày cụ thể:</span>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+            <div className="w-full sm:w-52">
+              <VnDatePicker
+                value={selectedDate}
+                onChange={(iso) => setSelectedDate(iso)}
+                placeholder="Chọn ngày (dd/mm/yyyy)"
+                ariaLabel="Chọn ngày cụ thể để xem lịch nghỉ phép"
+              />
+            </div>
+            {hasSelectedDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate("")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shrink-0"
+              >
+                <X className="h-3.5 w-3.5" />
+                Xem {horizonDays} ngày tới
+              </button>
+            )}
+          </div>
+        </div>
+
+        {hasSelectedDate && displayGroups.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs font-semibold text-teal-900">
+            <CalendarDays className="h-4 w-4 text-teal-600 shrink-0" />
+            <span className="capitalize">{selectedDateFormatted}</span>
+            <span className="text-teal-700">
+              — Có <strong>{displayGroups[0].uniqueStaffCount}</strong> thành viên đăng ký nghỉ đã duyệt.
+            </span>
+          </div>
+        )}
+
+        {displayGroups.length > 0 ? (
           <div className="grid gap-3.5 sm:gap-4 lg:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {[...displayGroupedByDate.entries()].map(([dateStr, { displayLeaves, rawLeavesForOverload, uniqueStaffCount }]) => {
+            {displayGroups.map(({ date: dateStr, displayLeaves, rawLeavesForOverload, uniqueStaffCount }) => {
               const dateObj = parseISO(dateStr);
-              const isDayToday = isSameDay(dateObj, today);
+              const isDayToday = dateStr === todayIso;
               const dayLabel = format(dateObj, "EEEE", { locale: vi });
               const dateLabel = format(dateObj, "dd/MM/yyyy");
               const overloadInfo = checkDayOverload(rawLeavesForOverload, allStaff);
@@ -538,6 +523,18 @@ export function PortalLeaveCalendar({
                 </div>
               );
             })}
+          </div>
+        ) : hasSelectedDate ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 py-8 sm:py-10 px-4 text-center space-y-2">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <p className="text-xs sm:text-sm font-bold text-slate-800">
+              Không có lịch nghỉ phép nào vào <span className="capitalize text-teal-800">{selectedDateFormatted}</span>.
+            </p>
+            <p className="text-[11px] sm:text-xs text-slate-500">
+              Chưa ghi nhận phiếu nghỉ đã duyệt của thành viên nào trong ngày này.
+            </p>
           </div>
         ) : (
           <div className="py-12 sm:py-16 text-center text-xs sm:text-sm text-slate-400">
