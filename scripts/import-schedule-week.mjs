@@ -1,69 +1,6 @@
-import { google } from "googleapis";
-import { randomUUID } from "node:crypto";
-
-const sheetId = process.env.GOOGLE_SHEET_ID;
-const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-const key = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.replace(/\\n/g, "\n");
-
-if (!sheetId || !email || !key) {
-  console.error("Thiếu biến môi trường Google Sheets.");
-  process.exit(1);
-}
-
-const auth = new google.auth.JWT({
-  email,
-  key,
-  scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-});
-
-const sheets = google.sheets({ version: "v4", auth });
+import { POS, STAFF, runImportScheduleWeek } from "./lib/import-schedule-week-runner.mjs";
 
 const weekStart = "2026-11-16";
-
-// Nhân sự
-const STAFF = {
-  NHIEN: "staff-dd6-gmail-com",
-  CHUYEN: "staff-dd8-gmail-com",
-  LIEN: "staff-1774712183681",
-  DIEP: "staff-dd7-gmail-com",
-  THUY: "staff-1774712128869",
-  NHAN: "staff-1774718907633",
-  THAO: "staff-1774711054183",
-  HANH: "staff-dd2-gmail-com",
-  THINH: "staff-1774712084428",
-  NGA: "staff-dd4-gmail-com",
-  VINH: "staff-dd5-gmail-com",
-  HOA: "staff-dd3-gmail-com",
-  PHUC_ANH: "staff-1774922284323",
-  LYNA: "staff-1774924267325",
-};
-
-// Vị trí
-const POS = {
-  DA_LIEU: "position-phong-kham-da-lieu",
-  CSD: "position-phong-cham-soc-da",
-  MAT: "position-phong-kham-mat",
-  TMH: "position-phong-kham-tmh",
-  TL_TT: "position-phong-kham-ttk",
-  NOI_TIM_MACH: "position-noi-tim-mach",
-  YHCT: "position-yhct",
-  THANH_TRUNG: "position-thanh-trung",
-  SIEU_AM: "position-phong-sieu-am",
-  CAP_CUU: "position-phong-cap-cuu",
-  CXK: "position-phong-kham-ctch",
-  NOI_1: "position-phong-kham-noi-1",
-  NGOAI: "position-phong-kham-ngoai",
-  SAN: "position-phong-kham-phu-san",
-  NOI_2: "position-phong-kham-noi-2",
-  ECG: "position-phong-o-ecg",
-  BSGD: "position-phong-kham-bsgd",
-  NOI_TK: "position-noi-than-kinh",
-  DO_SINH_HIEU: "position-o-sinh-hieu",
-  CHUYEN_GIA: "position-phong-kham-chuyen-gia",
-  DU_MD: "pos-1775185718350-um0fc",
-  TIEP_NHAN: "position-tiep-nhan",
-  HO_SO_KSK: "position-nhap-lieu-ksk",
-};
 
 // Định nghĩa dữ liệu lịch phân công từ ảnh
 const assignmentsDef = [
@@ -294,128 +231,13 @@ const assignmentsDef = [
   { date: "2026-11-20", shift: "afternoon", pos: POS.HO_SO_KSK, staff: STAFF.THINH },
 ];
 
-async function run() {
-  console.log(`Bắt đầu nạp ${assignmentsDef.length} ca trực cho tuần ${weekStart}...`);
+// Danh sách nghỉ ốm của Lyna cho T5 (19/11) và T6 (20/11)
+const leavesDef = [
+  { staffId: STAFF.LYNA, date: "2026-11-19", shift: "full-day", reason: "om", note: "[Theo lịch tuần]" },
+  { staffId: STAFF.LYNA, date: "2026-11-20", shift: "full-day", reason: "om", note: "[Theo lịch tuần]" },
+];
 
-  // 1. Kiểm tra và dọn dẹp các dòng cũ của tuần 2026-11-16 (nếu có)
-  const getRes = await sheets.spreadsheets.values.get({
-    spreadsheetId: sheetId,
-    range: "weekly_schedule!A:J",
-  });
-
-  const existingRows = getRes.data.values || [];
-  const keepRows = [];
-  const headers = existingRows[0] || [
-    "id",
-    "weekStart",
-    "date",
-    "shift",
-    "positionId",
-    "staffId",
-    "slotIndex",
-    "source",
-    "status",
-    "note",
-  ];
-
-  keepRows.push(headers);
-
-  let removedCount = 0;
-  for (let i = 1; i < existingRows.length; i++) {
-    const row = existingRows[i];
-    if (row[1] === weekStart) {
-      removedCount++;
-    } else {
-      keepRows.push(row);
-    }
-  }
-
-  if (removedCount > 0) {
-    console.log(`Đã tìm thấy và dọn dẹp ${removedCount} dòng cũ của tuần ${weekStart}.`);
-  }
-
-  // 2. Chuyển đổi assignmentsDef thành hàng dữ liệu
-  const newRows = assignmentsDef.map((a) => [
-    `weekly-${Date.now()}-${randomUUID().slice(0, 5)}`,
-    weekStart,
-    a.date,
-    a.shift,
-    a.pos,
-    a.staff,
-    String(a.slotIndex ?? 0),
-    "manual",
-    "published",
-    "",
-  ]);
-
-  const finalRows = [...keepRows, ...newRows];
-
-  // 3. Ghi lại dữ liệu bảng weekly_schedule
-  await sheets.spreadsheets.values.clear({
-    spreadsheetId: sheetId,
-    range: "weekly_schedule!A:Z",
-  });
-
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: sheetId,
-    range: `weekly_schedule!A1:J${finalRows.length}`,
-    valueInputOption: "RAW",
-    requestBody: {
-      values: finalRows,
-    },
-  });
-
-  console.log(`✅ Đã nạp thành công ${newRows.length} ca trực vào bảng weekly_schedule!`);
-
-  // 4. Bổ sung đơn nghỉ ốm của Lyna cho T5 (19/11) và T6 (20/11) nếu chưa có
-  const lrRes = await sheets.spreadsheets.values.get({
-    spreadsheetId: sheetId,
-    range: "leave_requests!A:H",
-  });
-  const lrRows = lrRes.data.values || [];
-  const hasLynaT5 = lrRows.some((r) => r[1] === STAFF.LYNA && r[2] === "2026-11-19");
-  const hasLynaT6 = lrRows.some((r) => r[1] === STAFF.LYNA && r[2] === "2026-11-20");
-
-  const newLeaves = [];
-  if (!hasLynaT5) {
-    newLeaves.push([
-      `leave-${Date.now()}-${randomUUID().slice(0, 5)}`,
-      STAFF.LYNA,
-      "2026-11-19",
-      "full-day",
-      "om",
-      "[Theo lịch tuần]",
-      "approved",
-      randomUUID(),
-    ]);
-  }
-  if (!hasLynaT6) {
-    newLeaves.push([
-      `leave-${Date.now() + 1}-${randomUUID().slice(0, 5)}`,
-      STAFF.LYNA,
-      "2026-11-20",
-      "full-day",
-      "om",
-      "[Theo lịch tuần]",
-      "approved",
-      randomUUID(),
-    ]);
-  }
-
-  if (newLeaves.length > 0) {
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: sheetId,
-      range: "leave_requests!A:H",
-      valueInputOption: "RAW",
-      requestBody: {
-        values: newLeaves,
-      },
-    });
-    console.log(`✅ Đã đồng bộ thêm ${newLeaves.length} ngày nghỉ ốm của Lyna (19/11 & 20/11) vào leave_requests.`);
-  }
-}
-
-run().catch((err) => {
-  console.error("Lỗi khi nạp lịch:", err);
+runImportScheduleWeek({ weekStart, assignmentsDef, leavesDef, defaultNote: "" }).catch((err) => {
+  console.error("❌ Lỗi khi nạp lịch:", err);
   process.exit(1);
 });
