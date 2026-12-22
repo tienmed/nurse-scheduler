@@ -12,19 +12,19 @@ export interface CompetencyAccessTokenPayload {
   exp: number; // Unix timestamp (seconds)
 }
 
-function getSigningSecret(): string {
+export function resolveCompetencySigningSecret(devFallback: string, purposeLabel: string): string {
   const secret =
     process.env.AUTH_SECRET?.trim() ||
     process.env.CRON_SECRET?.trim() ||
     process.env.NEXTAUTH_SECRET?.trim();
   if (secret) return secret;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("Thiếu AUTH_SECRET / CRON_SECRET / NEXTAUTH_SECRET để ký token khảo sát trong production.");
+    throw new Error(`Thiếu AUTH_SECRET / CRON_SECRET / NEXTAUTH_SECRET để ký ${purposeLabel} trong production.`);
   }
-  return "nurseflow-competency-link-fallback-secret";
+  return devFallback;
 }
 
-function toBase64Url(input: string | Buffer): string {
+export function toBase64Url(input: string | Buffer): string {
   return Buffer.from(input)
     .toString("base64")
     .replace(/\+/g, "-")
@@ -32,17 +32,26 @@ function toBase64Url(input: string | Buffer): string {
     .replace(/=+$/g, "");
 }
 
-function fromBase64Url(input: string): string {
+export function fromBase64Url(input: string): string {
   const padded = input.replace(/-/g, "+").replace(/_/g, "/");
   const mod = padded.length % 4;
   const fixed = mod === 0 ? padded : padded + "=".repeat(4 - mod);
   return Buffer.from(fixed, "base64").toString("utf8");
 }
 
+export function safeEqualString(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
 function signSegment(encodedPayload: string): string {
-  return toBase64Url(
-    createHmac("sha256", getSigningSecret()).update(encodedPayload).digest(),
+  const secret = resolveCompetencySigningSecret(
+    "nurseflow-competency-link-fallback-secret",
+    "token khảo sát",
   );
+  return toBase64Url(createHmac("sha256", secret).update(encodedPayload).digest());
 }
 
 /**
@@ -79,9 +88,7 @@ export function verifyCompetencyAccessToken(
   if (!encoded || !providedSig) return null;
 
   const expectedSig = signSegment(encoded);
-  const bufA = Buffer.from(providedSig, "utf8");
-  const bufB = Buffer.from(expectedSig, "utf8");
-  if (bufA.length !== bufB.length || !timingSafeEqual(bufA, bufB)) {
+  if (!safeEqualString(providedSig, expectedSig)) {
     return null;
   }
 

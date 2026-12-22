@@ -1,4 +1,10 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import {
+  fromBase64Url,
+  resolveCompetencySigningSecret,
+  safeEqualString,
+  toBase64Url,
+} from "@/lib/competency-token";
 import type { AppData } from "@/lib/types";
 
 function splitCsvEmails(value: string | undefined): string[] {
@@ -47,30 +53,7 @@ export interface ProjectParticipantMatch {
 }
 
 function getOtpSigningSecret(): string {
-  const secret =
-    process.env.AUTH_SECRET?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    process.env.NEXTAUTH_SECRET?.trim();
-  if (secret) return secret;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Thiếu AUTH_SECRET / CRON_SECRET / NEXTAUTH_SECRET để ký OTP trong production.");
-  }
-  return "nurseflow-competency-otp-fallback-secret";
-}
-
-function toBase64Url(input: string | Buffer): string {
-  return Buffer.from(input)
-    .toString("base64")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/g, "");
-}
-
-function fromBase64Url(input: string): string {
-  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
-  const mod = padded.length % 4;
-  const fixed = mod === 0 ? padded : padded + "=".repeat(4 - mod);
-  return Buffer.from(fixed, "base64").toString("utf8");
+  return resolveCompetencySigningSecret("nurseflow-competency-otp-fallback-secret", "OTP");
 }
 
 function signSegment(purpose: string, encodedPayload: string): string {
@@ -85,13 +68,6 @@ function hashOtpCode(email: string, otpCode: string, nonce: string): string {
   return createHash("sha256")
     .update(`${getOtpSigningSecret()}:${email.trim().toLowerCase()}:${nonce}:${otpCode.trim()}`)
     .digest("hex");
-}
-
-function safeEqualString(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
 }
 
 /**

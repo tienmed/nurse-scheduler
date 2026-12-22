@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCronAuthErrorResponse, verifyCronRequest } from "@/lib/cron-auth";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { isWeekendSurveyWindowOpen } from "@/lib/competency-framework";
 import {
   buildInviteBreakdown,
@@ -30,13 +30,6 @@ import { isAssignableNursingStaff } from "@/lib/schedule";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
 /**
  * [QWEN3] Khóa tạm trong bộ nhớ nhằm chặn double-click hoặc 2 request song song gửi trùng
  * cho cùng một nhân sự trong cùng tuần trước khi Google Sheets kịp lưu nhật ký.
@@ -60,13 +53,8 @@ async function handleSurveySaturdayInviteCron(req: NextRequest) {
   const auth = verifyCronRequest(req);
   if (!auth.authorized) {
     // [QWEN3] Cho phép Quản lý đã đăng nhập kích hoạt gửi trực tiếp từ Dashboard /phat-trien?view=quan-ly
-    const { authEnabled, user } = await getUserContext({ required: false });
-    const isManager =
-      !authEnabled ||
-      user?.role === "admin" ||
-      user?.role === "coordinator" ||
-      PRIVILEGED_EMAILS.has((user?.email || "").toLowerCase());
-    if (!isManager) {
+    const { allowed } = await checkCompetencyManagerAccess();
+    if (!allowed) {
       return createCronAuthErrorResponse(auth);
     }
   }
