@@ -1,5 +1,15 @@
 # NurseFlow Versioning
 
+## Cập nhật Bảo mật & Tối ưu DRY (22/12/2026)
+### Củng Cố Bảo Mật Toàn Bộ 50 API Routes & Tối Ưu DRY Kiến Trúc [QWEN3]
+- **Khóa xác thực & cách ly Ngoài PK trên toàn bộ 50 API Routes (`4b61515`, `894c081`):**
+  - Khóa các endpoint ghi dữ liệu công khai, chặn fallback secret trên Production và đồng bộ kiểm tra quyền quản lý (`checkCompetencyManagerAccess` / `verifyCronRequest`) xuyên suốt toàn bộ API routes.
+  - Siết xác thực và cách ly tuyệt đối dữ liệu nội bộ khỏi nhóm Điều dưỡng Ngoài PK trên 11 API routes còn sót; bổ sung header `Authorization: Bearer ${CRON_SECRET}` cho các script gọi nội bộ (`scripts/auto-generate-week.mjs`, `scripts/email-leaves.mjs`, `scripts/notify-leaves.mjs`).
+- **Tối ưu DRY & chuẩn hóa mã nguồn (`08d9c40`, `f25faa1`, `1943bd0`):**
+  - Gom helper ký/xác thực HMAC, thống nhất kiểm tra quyền cron (`src/lib/cron-auth.ts`) và tách tệp rule dưới trần 24 KB.
+  - Gom helper duyệt/hủy phép, loại bỏ boilerplate Google Sheets trên 3 store và hợp nhất 5 script nạp lịch tuần về 1 runner chung.
+  - Tái sử dụng `DEFAULT_COMPETENCY_MANAGER_EMAILS` từ `src/lib/actor-resolver.ts` trong `smart-adjust-trigger-button.tsx` thay cho danh sách email cứng riêng lẻ.
+
 ## v1.12.14 (19/12/2026, 20:48:00)
 ### Nâng Cấp Nhận Xét Thực Chiến 6 Mentor (`/phat-trien`) Chuẩn `authentic-voice-writer` & Sắp Xếp Danh Sách Hoàn Tất Theo Thời Gian Mới Nhất [QWEN3]
 - **Nhận xét 6 Mentor đi sát thực tế ca làm & GAP cá nhân (`src/lib/competency-mentor-guidance.ts`, `src/lib/competency-ai.ts`, `src/app/api/competency/survey/route.ts`, `src/components/competency/personal-mentor-panel.tsx`, `tests/unit/competency-mentor-guidance.test.ts`):**

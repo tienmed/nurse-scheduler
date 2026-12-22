@@ -1,5 +1,13 @@
 import { startOfWeek, format, addDays } from "date-fns";
 
+if (!process.env.CRON_SECRET) {
+  try {
+    process.loadEnvFile?.(".env.local");
+  } catch {
+    // Bỏ qua nếu không có .env.local
+  }
+}
+
 async function main() {
   console.log("--- Bắt đầu tiến trình tự động sinh lịch tuần ---");
 
@@ -15,7 +23,10 @@ async function main() {
   console.log(`Đang gọi API sinh lịch cho tuần: ${weekStart}...`);
 
   try {
-    const res = await fetch(`http://localhost:3000/api/schedule/generate?week=${weekStart}`);
+    const headers = process.env.CRON_SECRET
+      ? { Authorization: `Bearer ${process.env.CRON_SECRET}` }
+      : undefined;
+    const res = await fetch(`http://localhost:3000/api/schedule/generate?week=${weekStart}`, { headers });
     const data = await res.json();
     
     if (data.success) {

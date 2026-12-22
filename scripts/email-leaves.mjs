@@ -76,7 +76,10 @@ async function main() {
   // Gọi API tự động chốt lịch nếu tuần mới chưa có dữ liệu
   try {
     console.log("Đang gọi API tự động sinh lịch...");
-    await fetch("http://localhost:3000/api/schedule/generate");
+    const headers = process.env.CRON_SECRET
+      ? { Authorization: `Bearer ${process.env.CRON_SECRET}` }
+      : undefined;
+    await fetch("http://localhost:3000/api/schedule/generate", { headers });
   } catch (e) {
     console.error("Lỗi gọi API sinh lịch:", e);
   }

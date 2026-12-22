@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { SmartExportAdjustModal } from "@/components/room-assignment/smart-export-adjust-modal";
+import { DEFAULT_COMPETENCY_MANAGER_EMAILS } from "@/lib/actor-resolver";
 import type { WeeklyAssignment } from "@/lib/types";
 
 interface SmartAdjustTriggerButtonProps {
@@ -11,13 +12,6 @@ interface SmartAdjustTriggerButtonProps {
   currentAssignments?: WeeklyAssignment[];
   className?: string;
 }
-
-const PRIVILEGED_EMAILS = [
-  "tienmed@gmail.com",
-  "nghiadn.pk@pnt.edu.vn",
-  "bstien@pnt.edu.vn",
-  "admin@nurseflow.local",
-];
 
 export function SmartAdjustTriggerButton({
   userEmail,
@@ -32,7 +26,7 @@ export function SmartAdjustTriggerButton({
 
   // Chỉ hiển thị đối với tienmed, Nghĩa hoặc admin / coordinator
   const isAuthorized =
-    PRIVILEGED_EMAILS.includes(email) || role === "admin" || role === "coordinator";
+    DEFAULT_COMPETENCY_MANAGER_EMAILS.includes(email) || role === "admin" || role === "coordinator";
 
   if (!isAuthorized) {
     return null; // Không hiển thị với nhân sự thông thường
