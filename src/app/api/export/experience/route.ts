@@ -3,9 +3,17 @@ import ExcelJS from "exceljs";
 import { getAppData } from "@/lib/repository";
 import { calculatePositionExperienceStats } from "@/lib/schedule";
 import { getMonthKey } from "@/lib/date";
+import { getUserContext, isExternalOnlyEmail } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   try {
+    const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+    if (authEnabled && !user) {
+      return NextResponse.json({ error: "Vui lòng đăng nhập để xuất báo cáo." }, { status: 401 });
+    }
+    if (authEnabled && user && (await isExternalOnlyEmail(user.email))) {
+      return NextResponse.json({ error: "Không có quyền xuất dữ liệu nội bộ." }, { status: 403 });
+    }
     const searchParams = request.nextUrl.searchParams;
     const month = searchParams.get("month");
     const scope = searchParams.get("scope") || "all"; // "month" hoặc "all"

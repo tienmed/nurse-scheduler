@@ -1,11 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { generateWeekIfEmpty } from "@/lib/repository";
 import { getWeekStart } from "@/lib/date";
 import { revalidatePath } from "next/cache";
+import { verifyCronRequest } from "@/lib/cron-auth";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
+    const cronAuth = verifyCronRequest(req);
+    if (!cronAuth.authorized) {
+        const { allowed } = await checkCompetencyManagerAccess();
+        if (!allowed) {
+            return NextResponse.json(
+                { success: false, error: "Chỉ quản trị viên, điều phối viên hoặc cron hợp lệ mới được sinh lịch tuần." },
+                { status: 403 },
+            );
+        }
+    }
+
     try {
         const url = new URL(req.url);
         const forceWeek = url.searchParams.get("week");

@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import { readAppDataFromSheets } from "@/lib/google-sheets";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 
 export async function GET() {
   try {
+    const { allowed } = await checkCompetencyManagerAccess();
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: "Chỉ quản trị viên hoặc điều phối viên mới được xem danh sách người nhận." },
+        { status: 403 },
+      );
+    }
+
     const appData = await readAppDataFromSheets();
     const staffList = appData.staff || [];
     const externalList = appData.externalSubscribers || [];

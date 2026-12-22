@@ -1,8 +1,9 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { addDays, format, parseISO } from "date-fns";
 import { getWeekStartFromInput } from "@/lib/date";
 import { getAppData } from "@/lib/repository";
+import { getUserContext, isExternalOnlyEmail } from "@/lib/session";
 import {
   buildPreviewFromRecentWeek,
   getActiveScheduleRules,
@@ -11,6 +12,14 @@ import {
 } from "@/lib/schedule";
 
 export async function GET(request: NextRequest) {
+  const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+  if (authEnabled && !user) {
+    return NextResponse.json({ error: "Vui lòng đăng nhập để xuất báo cáo." }, { status: 401 });
+  }
+  if (authEnabled && user && (await isExternalOnlyEmail(user.email))) {
+    return NextResponse.json({ error: "Không có quyền xuất dữ liệu nội bộ." }, { status: 403 });
+  }
+
   const week = request.nextUrl.searchParams.get("week");
   const weekStart = getWeekStartFromInput(week);
   const data = await getAppData();

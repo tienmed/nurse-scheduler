@@ -1,8 +1,9 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { addDays, format, parseISO } from "date-fns";
 import { getWeekStartFromInput } from "@/lib/date";
 import { getAppData } from "@/lib/repository";
+import { getUserContext, isExternalOnlyEmail } from "@/lib/session";
 import {
   buildPreviewFromRecentWeek,
   getActiveScheduleRules,
@@ -343,8 +344,22 @@ async function generateExcelBuffer(
   return await workbook.xlsx.writeBuffer();
 }
 
+async function requireInternalExportAccess(): Promise<NextResponse | null> {
+  const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+  if (authEnabled && !user) {
+    return NextResponse.json({ error: "Vui lòng đăng nhập để xuất báo cáo." }, { status: 401 });
+  }
+  if (authEnabled && user && (await isExternalOnlyEmail(user.email))) {
+    return NextResponse.json({ error: "Không có quyền xuất dữ liệu nội bộ." }, { status: 403 });
+  }
+  return null;
+}
+
 // [GET] Xuất Excel theo lịch lưu trong hệ thống
 export async function GET(request: NextRequest) {
+  const denied = await requireInternalExportAccess();
+  if (denied) return denied;
+
   const week = request.nextUrl.searchParams.get("week");
   const orderParam = request.nextUrl.searchParams.get("order");
   const requestedOrder = orderParam ? decodeURIComponent(orderParam).split(",").filter(Boolean) : [];
@@ -378,6 +393,9 @@ export async function GET(request: NextRequest) {
 // [POST] Xuất Excel theo dữ liệu phân công tùy chỉnh vừa điều chỉnh xong (chưa cần lưu DB)
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireInternalExportAccess();
+    if (denied) return denied;
+
     const body = await request.json();
     const weekStart = getWeekStartFromInput(body.weekStart);
     const requestedOrder: string[] = Array.isArray(body.order) ? body.order : [];

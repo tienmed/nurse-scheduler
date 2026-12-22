@@ -1,10 +1,23 @@
 import { NextResponse } from 'next/server';
 import { optimizeMonthlyScheduleWithAI, validateWeeklyScheduleWithAI, getPersonalAISummary, getMonthlyExecutiveSummaryWithAI } from '@/lib/ai-bridge';
+import { canEdit, getUserContext, isExternalOnlyEmail } from '@/lib/session';
 
 export async function POST(request: Request) {
     try {
+        const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+        if (authEnabled && !user) {
+            return NextResponse.json({ error: 'Vui lòng đăng nhập để sử dụng Trợ lý AI.' }, { status: 401 });
+        }
+        if (authEnabled && user && (await isExternalOnlyEmail(user.email))) {
+            return NextResponse.json({ error: 'Bạn không có quyền truy cập chức năng nội bộ.' }, { status: 403 });
+        }
+
         const body = await request.json();
         const { action, data } = body;
+
+        if (authEnabled && user && action !== 'notify' && !canEdit(user.role)) {
+            return NextResponse.json({ error: 'Chỉ quản trị viên hoặc điều phối viên mới có quyền thực hiện thao tác này.' }, { status: 403 });
+        }
 
         let result;
         switch (action) {

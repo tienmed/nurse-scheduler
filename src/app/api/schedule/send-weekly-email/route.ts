@@ -1,17 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyCronRequest } from "@/lib/cron-auth";
 import { sendWeeklyScheduleEmail } from "@/lib/email-service";
 import { getUserContext, canEdit } from "@/lib/session";
 
+async function isAuthorizedToSendWeeklyEmail(req: NextRequest): Promise<boolean> {
+  if (verifyCronRequest(req).authorized) return true;
+  const secret = req.headers.get("x-secret-key");
+  if (secret && process.env.AUTH_SECRET && secret === process.env.AUTH_SECRET) return true;
+  const { authEnabled, user } = await getUserContext({ required: false, allowExternalOnly: true });
+  if (!authEnabled) return true;
+  return Boolean(user && canEdit(user.role));
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const { authEnabled, user } = await getUserContext({ required: false });
-    const secret = req.headers.get("x-secret-key");
-    const isAuthorizedBySecret = secret && secret === process.env.AUTH_SECRET;
-
-    if (authEnabled && !isAuthorizedBySecret) {
-      if (!user || !canEdit(user.role)) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
+    if (!(await isAuthorizedToSendWeeklyEmail(req))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json().catch(() => ({}));
@@ -34,6 +38,10 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    if (!(await isAuthorizedToSendWeeklyEmail(req))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const weekStart = searchParams.get("week") || undefined;
     const result = await sendWeeklyScheduleEmail({ weekStart });

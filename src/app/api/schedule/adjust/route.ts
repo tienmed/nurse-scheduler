@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseISO, format, addDays } from "date-fns";
 import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { isPastShift, getWeekStart, getNextWeekStart } from "@/lib/date";
 import { fetchEffectivePositionRulesForWeek } from "@/lib/clinic-schedule-api";
 import {
@@ -12,14 +12,6 @@ import {
 } from "@/lib/schedule";
 import { aiService } from "@/lib/ai-service";
 import type { WeeklyAssignment, StaffMember, Position, ShiftType } from "@/lib/types";
-
-// [QWEN3] Danh sách email đặc quyền theo yêu cầu của hệ thống
-const PRIVILEGED_EMAILS = [
-  "tienmed@gmail.com",
-  "nghiadn.pk@pnt.edu.vn",
-  "bstien@pnt.edu.vn",
-  "admin@nurseflow.local",
-];
 
 export interface DiffChangeItem {
   id: string;
@@ -62,18 +54,13 @@ function getStaffShortName(fullName: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Kiểm tra xác thực & Phân quyền đặc quyền
-    const { user } = await getUserContext();
-    const userEmail = (user?.email || "").toLowerCase();
-    const isAuthorized =
-      PRIVILEGED_EMAILS.includes(userEmail) ||
-      user?.role === "admin" ||
-      user?.role === "coordinator";
+    // 1. Kiểm tra xác thực & Phân quyền đặc quyền (dùng chung COMPETENCY_MANAGER_EMAILS từ session/actor-resolver)
+    const { allowed, user } = await checkCompetencyManagerAccess();
 
-    if (!isAuthorized) {
+    if (!allowed) {
       return NextResponse.json(
         { success: false, error: "Bạn không có quyền thực hiện chức năng điều chỉnh lịch nâng cao." },
-        { status: 403 },
+        { status: user ? 403 : 401 },
       );
     }
 

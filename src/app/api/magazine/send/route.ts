@@ -2,10 +2,19 @@ import { NextResponse } from "next/server";
 import { getMagazineIssueById, saveMagazineIssue } from "@/lib/magazine-data";
 import { sendMagazineIssueEmail } from "@/lib/email-service";
 import { readAppDataFromSheets } from "@/lib/google-sheets";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import type { SendMagazinePayload } from "@/lib/magazine-types";
 
 export async function POST(request: Request) {
   try {
+    const { allowed } = await checkCompetencyManagerAccess();
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: "Chỉ quản trị viên hoặc điều phối viên mới được gửi bản tin." },
+        { status: 403 },
+      );
+    }
+
     const payload = (await request.json()) as SendMagazinePayload;
 
     if (!payload || !payload.issueId) {
