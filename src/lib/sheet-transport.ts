@@ -169,9 +169,14 @@ export interface GoogleSheetsTransportConfig {
   retryOptions?: RetryOptions;
 }
 
-export function createGoogleSheetsTransport(
-  config?: GoogleSheetsTransportConfig,
-): SheetTransportAdapter | null {
+export interface GoogleSheetsClient {
+  sheets: ReturnType<typeof google.sheets>;
+  spreadsheetId: string;
+}
+
+export function createGoogleSheetsClient(
+  config?: Pick<GoogleSheetsTransportConfig, "clientEmail" | "privateKey" | "spreadsheetId">,
+): GoogleSheetsClient | null {
   const clientEmail = (config?.clientEmail ?? process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? "").trim();
   const rawPrivateKey = config?.privateKey ?? process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "";
   const privateKey = rawPrivateKey.replace(/\\n/g, "\n").trim();
@@ -186,7 +191,63 @@ export function createGoogleSheetsTransport(
     key: privateKey,
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
-  const sheets = google.sheets({ version: "v4", auth });
+
+  return {
+    sheets: google.sheets({ version: "v4", auth }),
+    spreadsheetId,
+  };
+}
+
+export async function ensureSheetTabExists(
+  client: GoogleSheetsClient,
+  options: {
+    title: string;
+    headers: readonly string[];
+    valueInputOption?: "RAW" | "USER_ENTERED";
+    gridProperties?: { rowCount?: number; columnCount?: number };
+  },
+): Promise<boolean> {
+  const meta = await client.sheets.spreadsheets.get({
+    spreadsheetId: client.spreadsheetId,
+    fields: "sheets.properties.title",
+  });
+  const exists = (meta.data.sheets ?? []).some((s) => s.properties?.title === options.title);
+  if (exists) return false;
+
+  await client.sheets.spreadsheets.batchUpdate({
+    spreadsheetId: client.spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          addSheet: {
+            properties: {
+              title: options.title,
+              ...(options.gridProperties ? { gridProperties: options.gridProperties } : {}),
+            },
+          },
+        },
+      ],
+    },
+  });
+
+  await client.sheets.spreadsheets.values.update({
+    spreadsheetId: client.spreadsheetId,
+    range: `${options.title}!A1`,
+    valueInputOption: options.valueInputOption ?? "RAW",
+    requestBody: { values: [[...options.headers]] },
+  });
+  return true;
+}
+
+export function createGoogleSheetsTransport(
+  config?: GoogleSheetsTransportConfig,
+): SheetTransportAdapter | null {
+  const client = createGoogleSheetsClient(config);
+  if (!client) {
+    return null;
+  }
+
+  const { sheets, spreadsheetId } = client;
   const ensuredTitles = new Set<string>();
   let ensureInFlight: Promise<void> | null = null;
   const retryOpts = config?.retryOptions;

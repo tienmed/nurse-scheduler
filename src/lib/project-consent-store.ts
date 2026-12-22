@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { google } from "googleapis";
 import { SHEET_HEADERS, SHEET_NAMES } from "@/lib/constants";
+import {
+  createGoogleSheetsClient,
+  ensureSheetTabExists,
+  type GoogleSheetsClient,
+} from "@/lib/sheet-transport";
 import {
   createProjectConsentToken,
   normalizeConsentEmail,
@@ -35,65 +39,20 @@ function nowVietnamIso(): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}+07:00`;
 }
 
-function getPrivateKey(): string {
-  return (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "").replace(/\\n/g, "\n");
-}
-
-function getSheetsClient() {
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const privateKey = getPrivateKey();
-  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-
-  if (!clientEmail || !privateKey || !spreadsheetId) {
-    return null;
-  }
-
-  const auth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-
-  return {
-    sheets: google.sheets({ version: "v4", auth }),
-    spreadsheetId,
-  };
-}
-
 let ensuredTabPromise: Promise<void> | null = null;
 
-async function ensureConsentTabExists(
-  sheets: ReturnType<typeof google.sheets>,
-  spreadsheetId: string,
-) {
+async function ensureConsentTabExists(client: GoogleSheetsClient) {
   if (ensuredTabPromise) return ensuredTabPromise;
 
-  ensuredTabPromise = (async () => {
-    const tabName = SHEET_NAMES.projectConsents;
-    const headers = [...SHEET_HEADERS.projectConsents];
-    const meta = await sheets.spreadsheets.get({ spreadsheetId });
-    const existingTitles = new Set(
-      (meta.data.sheets ?? []).map((s) => s.properties?.title).filter(Boolean),
-    );
-
-    if (!existingTitles.has(tabName)) {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId,
-        requestBody: {
-          requests: [{ addSheet: { properties: { title: tabName } } }],
-        },
-      });
-      await sheets.spreadsheets.values.update({
-        spreadsheetId,
-        range: `${tabName}!A1`,
-        valueInputOption: "RAW",
-        requestBody: { values: [headers] },
-      });
-    }
-  })().catch((err) => {
-    ensuredTabPromise = null;
-    throw err;
-  });
+  ensuredTabPromise = ensureSheetTabExists(client, {
+    title: SHEET_NAMES.projectConsents,
+    headers: SHEET_HEADERS.projectConsents,
+  })
+    .then(() => undefined)
+    .catch((err) => {
+      ensuredTabPromise = null;
+      throw err;
+    });
 
   return ensuredTabPromise;
 }
@@ -188,12 +147,12 @@ function writeLocalConsents(records: ProjectConsentRecord[]) {
 }
 
 export async function listProjectConsents(): Promise<ProjectConsentRecord[]> {
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
   if (!client) {
     return readLocalConsents();
   }
 
-  await ensureConsentTabExists(client.sheets, client.spreadsheetId);
+  await ensureConsentTabExists(client);
   const tabName = SHEET_NAMES.projectConsents;
   const response = await client.sheets.spreadsheets.values.get({
     spreadsheetId: client.spreadsheetId,
@@ -221,13 +180,13 @@ async function saveAllProjectConsents(
   records: ProjectConsentRecord[],
   previousRowCount?: number,
 ): Promise<void> {
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
   if (!client) {
     writeLocalConsents(records);
     return;
   }
 
-  await ensureConsentTabExists(client.sheets, client.spreadsheetId);
+  await ensureConsentTabExists(client);
   const tabName = SHEET_NAMES.projectConsents;
   const headers = [...SHEET_HEADERS.projectConsents];
   const values = [headers, ...records.map(recordToRow)];

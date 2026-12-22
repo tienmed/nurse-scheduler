@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { format, parseISO } from "date-fns";
 import { vi } from "date-fns/locale";
-import { LEAVE_SHIFT_LABELS, SHIFT_LABELS } from "@/lib/constants";
-import { getAppData, invalidateAppDataCache, writeAppDataKeysToSheets } from "@/lib/repository";
+import { LEAVE_SHIFT_LABELS } from "@/lib/constants";
+import { getAppData } from "@/lib/repository";
+import { executeApprovedLeaveCancellation } from "@/lib/leave-approval-helpers";
 import {
-  applyApprovedLeaveCancellation,
-  applyReturnToWorkAssignments,
-  isCancelRequestRecord,
   parsePendingCancelRequests,
   verifyLeaveCancelApproveToken,
 } from "@/lib/leave-cancel-logic";
-import { getVietnamCurrentWeekStart } from "@/lib/substitution-logic";
 import { sendIntraWeekLeaveCancelApprovedEmail } from "@/lib/email-service";
 
 export const dynamic = "force-dynamic";
@@ -119,77 +115,32 @@ export async function GET(request: NextRequest) {
     const targetStaff = data.staff.find((s) => s.id === payload.staffId);
     const staffName = targetStaff?.name || payload.staffName;
 
-    const cancelResult = applyApprovedLeaveCancellation({
-      leaveRequests: data.leaveRequests,
-      leaveCancellations: data.leaveCancellations,
-      leaveId: payload.leaveId,
-      cancelType: payload.cancelType,
-      cancelledAt: new Date().toISOString(),
-      cancelTokenToRemove: tokenPayload.cancelToken,
+    const cancelExec = await executeApprovedLeaveCancellation({
+      data,
+      cancelToken: tokenPayload.cancelToken,
+      payload,
+      assignments:
+        tokenPayload.mode === "apply_suggestion" && Array.isArray(tokenPayload.assignments)
+          ? tokenPayload.assignments
+          : undefined,
     });
 
-    if (!cancelResult.ok) {
-      data.leaveRequests = data.leaveRequests.filter(
-        (l) => !(isCancelRequestRecord(l) && l.approveToken === tokenPayload.cancelToken),
-      );
-      await writeAppDataKeysToSheets(data, ["leaveRequests"]);
-      invalidateAppDataCache();
-
+    if (!cancelExec.ok) {
       return renderHtml({
         title: "Ca nghỉ đã được hủy trước đó",
-        subtitle: cancelResult.error,
+        subtitle: cancelExec.error,
         status: "warning",
       });
     }
 
-    data.leaveRequests = cancelResult.nextLeaveRequests;
-    data.leaveCancellations = cancelResult.nextLeaveCancellations;
-
-    const keysToWrite: Array<"leaveRequests" | "leaveCancellations" | "weeklySchedule"> = [
-      "leaveRequests",
-      "leaveCancellations",
-    ];
-    const assignedPositionsSummary: string[] = [];
-
-    if (
-      tokenPayload.mode === "apply_suggestion" &&
-      Array.isArray(tokenPayload.assignments) &&
-      tokenPayload.assignments.length > 0
-    ) {
-      const weekStart = getVietnamCurrentWeekStart(parseISO(payload.originalDate));
-      const posMap = new Map(data.positions.map((p) => [p.id, p]));
-      const scheduleRes = applyReturnToWorkAssignments({
-        weeklySchedule: data.weeklySchedule,
-        date: payload.originalDate,
-        weekStart,
-        staffId: payload.staffId,
-        assignments: tokenPayload.assignments,
-      });
-
-      if (scheduleRes.appliedCount > 0) {
-        data.weeklySchedule = scheduleRes.nextWeeklySchedule;
-        keysToWrite.push("weeklySchedule");
-      }
-
-      for (const a of tokenPayload.assignments) {
-        const posName = posMap.get(a.positionId)?.name || a.positionId;
-        assignedPositionsSummary.push(`Ca ${SHIFT_LABELS[a.shift]}: ${posName}`);
-      }
-    }
-
-    await writeAppDataKeysToSheets(data, keysToWrite);
-    invalidateAppDataCache();
-
-    ["/", "/schedule", "/leave", "/dang-ky-phep", "/room-assignment", "/reports"].forEach((p) => {
-      revalidatePath(p);
-    });
+    const { cancelledShift, remainingShift, assignedPositionsSummary } = cancelExec;
 
     if (targetStaff) {
       await sendIntraWeekLeaveCancelApprovedEmail({
         staff: targetStaff,
         date: payload.originalDate,
-        cancelledShift: cancelResult.cancelledShift,
-        remainingShift: cancelResult.remainingShift,
+        cancelledShift,
+        remainingShift,
         reason: payload.originalReason,
         assignedPositionsSummary,
         approvedByName: "ĐD Nghĩa",
@@ -200,7 +151,7 @@ export async function GET(request: NextRequest) {
     try {
       dateLabel = format(parseISO(payload.originalDate), "EEEE, dd/MM/yyyy", { locale: vi });
     } catch {}
-    const shiftLabel = LEAVE_SHIFT_LABELS[cancelResult.cancelledShift] || cancelResult.cancelledShift;
+    const shiftLabel = LEAVE_SHIFT_LABELS[cancelledShift] || cancelledShift;
 
     const posHtml =
       assignedPositionsSummary.length > 0

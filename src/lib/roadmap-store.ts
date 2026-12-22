@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
-import { google } from "googleapis";
 import { loadCompetencyStore } from "@/lib/competency-store";
+import { safeJsonParse } from "@/lib/sheet-document-store";
+import { createGoogleSheetsClient, ensureSheetTabExists } from "@/lib/sheet-transport";
 
 const ROADMAP_SHEET_NAMES = {
   roadmapProfiles: "roadmap_profiles",
@@ -86,41 +87,6 @@ export const GLOBAL_FORBIDDEN_KEYWORDS: string[] = [
   "đọc tín hiệu",
 ];
 
-function getPrivateKey(): string {
-  const rawKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "";
-  return rawKey.replace(/\\n/g, "\n");
-}
-
-function getSheetsClient() {
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const privateKey = getPrivateKey();
-  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-
-  if (!clientEmail || !privateKey || !spreadsheetId) {
-    return null;
-  }
-
-  const auth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-
-  return {
-    sheets: google.sheets({ version: "v4", auth }),
-    spreadsheetId,
-  };
-}
-
-function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
 function readLocalStore(): LocalRoadmapStore {
   try {
     if (!fs.existsSync(LOCAL_STORE_FILE)) {
@@ -149,28 +115,10 @@ function writeLocalStore(store: LocalRoadmapStore): void {
 }
 
 async function ensureSheetTab(tabName: string, headers: readonly string[]): Promise<boolean> {
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
   if (!client) return false;
   try {
-    const meta = await client.sheets.spreadsheets.get({
-      spreadsheetId: client.spreadsheetId,
-      fields: "sheets.properties.title",
-    });
-    const exists = (meta.data.sheets ?? []).some((s) => s.properties?.title === tabName);
-    if (!exists) {
-      await client.sheets.spreadsheets.batchUpdate({
-        spreadsheetId: client.spreadsheetId,
-        requestBody: {
-          requests: [{ addSheet: { properties: { title: tabName } } }],
-        },
-      });
-      await client.sheets.spreadsheets.values.update({
-        spreadsheetId: client.spreadsheetId,
-        range: `${tabName}!A1`,
-        valueInputOption: "RAW",
-        requestBody: { values: [[...headers]] },
-      });
-    }
+    await ensureSheetTabExists(client, { title: tabName, headers });
     return true;
   } catch (err) {
     console.warn(`⚠️ [RoadmapStore] Không thể kiểm tra/tạo tab ${tabName}:`, err);
@@ -280,7 +228,7 @@ function buildDefaultSeedProfiles(staffList: StaffMember[]): RoadmapProfile[] {
 }
 
 export async function loadRoadmapStore(): Promise<LocalRoadmapStore> {
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
   if (!client) {
     return readLocalStore();
   }
@@ -362,7 +310,7 @@ async function persistRoadmapProfiles(profiles: RoadmapProfile[]): Promise<void>
   const local = readLocalStore();
   writeLocalStore({ ...local, profiles });
 
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
   if (!client) return;
 
   const ready = await ensureSheetTab(
@@ -409,7 +357,7 @@ async function persistRoadmapEmailLogs(emailLogs: RoadmapEmailLog[]): Promise<vo
   const local = readLocalStore();
   writeLocalStore({ ...local, emailLogs });
 
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
   if (!client) return;
 
   const ready = await ensureSheetTab(

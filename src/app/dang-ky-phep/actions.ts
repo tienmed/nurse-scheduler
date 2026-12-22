@@ -23,7 +23,6 @@ import {
 } from "@/lib/email-service";
 import {
   applyApprovedLeaveCancellation,
-  applyReturnToWorkAssignments,
   buildCancelRequestRecord,
   classifyLeaveCancelScope,
   generateReturnToWorkPlan,
@@ -32,8 +31,10 @@ import {
   resolveCancelledShift,
   type CancelShiftChoice,
 } from "@/lib/leave-cancel-logic";
-import { getVietnamCurrentWeekStart } from "@/lib/substitution-logic";
-import { SHIFT_LABELS } from "@/lib/constants";
+import {
+  executeApprovedLeaveCancellation,
+  notifyApprovedLeaveSlots,
+} from "@/lib/leave-approval-helpers";
 import { ADVANCE_LEAVE_LOCK_DAYS, evaluateSlotQuota, isEffectiveApprovedLeave } from "@/lib/leave-logic";
 import { generateLeaveSubstitutionPlan } from "@/lib/substitution-logic";
 import { isStudyStaff } from "@/lib/study-staff";
@@ -444,34 +445,12 @@ export async function approveLeaveFromWebAction(params: {
     });
 
     // Gửi email thông báo đã duyệt cho nhân sự
-    if (staff?.email) {
-      const emailItems = pendingSlots.map((l) => ({
-        date: l.date,
-        shift: l.shift,
-        reason: l.reason,
-        note: l.note,
-      }));
-
-      const upcoming7DaysLeaves = getUpcoming7DaysApprovedLeaves(data.leaveRequests, data.staff);
-      const substitutionPlan = generateLeaveSubstitutionPlan({
-        slots: emailItems,
-        targetStaff: staff,
-        staff: data.staff,
-        positions: data.positions,
-        weeklySchedule: data.weeklySchedule,
-        templateSchedule: data.templateSchedule,
-        leaveRequests: data.leaveRequests,
-      });
-
-      sendLeaveApprovedNotificationEmail({
-        staff,
-        leaveItems: emailItems,
-        upcoming7DaysLeaves,
-        substitutionPlan,
-      }).catch((err) => {
-        console.error("🚨 [approveLeaveFromWebAction] Lỗi gửi email thông báo đã duyệt:", err);
-      });
-    }
+    notifyApprovedLeaveSlots({
+      data,
+      staff,
+      slots: pendingSlots,
+      logPrefix: "approveLeaveFromWebAction",
+    });
 
     return {
       success: true,
@@ -800,6 +779,49 @@ export async function requestCancelApprovedLeaveAction(params: {
   }
 }
 
+async function resolvePendingCancelRequestForManager(
+  rawCancelToken: string,
+  actionVerb: "phê duyệt" | "từ chối",
+) {
+  const { authEnabled, user } = await getUserContext({ required: false });
+  if (!isManagerUserPure(authEnabled, user)) {
+    return {
+      ok: false as const,
+      message: `Bạn không có quyền ${actionVerb} yêu cầu hủy phép.`,
+    };
+  }
+
+  const cancelToken = rawCancelToken?.trim();
+  if (!cancelToken) {
+    return { ok: false as const, message: "Thiếu mã yêu cầu hủy phép." };
+  }
+
+  const data = await getAppData();
+  const pendingReq = parsePendingCancelRequests(data.leaveRequests).find(
+    (r) => r.cancelToken === cancelToken,
+  );
+  if (!pendingReq) {
+    return {
+      ok: false as const,
+      message: "Yêu cầu hủy phép không tồn tại hoặc đã được xử lý trước đó.",
+    };
+  }
+
+  const { payload } = pendingReq;
+  const targetStaff = data.staff.find((s) => s.id === payload.staffId);
+  const staffName = targetStaff?.name || payload.staffName;
+
+  return {
+    ok: true as const,
+    user,
+    data,
+    cancelToken,
+    payload,
+    targetStaff,
+    staffName,
+  };
+}
+
 /**
  * [QWEN3] ĐD Nghĩa / Quản lý duyệt yêu cầu hủy phép trong tuần trên Web (/dang-ky-phep?tab=approvals).
  * Khi duyệt: chính thức hủy ca nghỉ, cập nhật lịch phân phòng (nếu chọn vị trí) và gửi email cho cá nhân + Tiến.
@@ -813,95 +835,31 @@ export async function approveLeaveCancellationFromWebAction(params: {
   }>;
 }): Promise<{ success: boolean; message: string }> {
   try {
-    const { authEnabled, user } = await getUserContext({ required: false });
-    if (!isManagerUserPure(authEnabled, user)) {
-      return { success: false, message: "Bạn không có quyền phê duyệt yêu cầu hủy phép." };
+    const resolved = await resolvePendingCancelRequestForManager(params.cancelToken, "phê duyệt");
+    if (!resolved.ok) {
+      return { success: false, message: resolved.message };
     }
 
-    const cancelToken = params.cancelToken?.trim();
-    if (!cancelToken) {
-      return { success: false, message: "Thiếu mã yêu cầu hủy phép." };
-    }
+    const { user, data, cancelToken, payload, targetStaff, staffName } = resolved;
 
-    const data = await getAppData();
-    const pendingReq = parsePendingCancelRequests(data.leaveRequests).find(
-      (r) => r.cancelToken === cancelToken,
-    );
-    if (!pendingReq) {
-      return {
-        success: false,
-        message: "Yêu cầu hủy phép không tồn tại hoặc đã được xử lý trước đó.",
-      };
-    }
-
-    const { payload } = pendingReq;
-    const targetStaff = data.staff.find((s) => s.id === payload.staffId);
-    const staffName = targetStaff?.name || payload.staffName;
-
-    const cancelResult = applyApprovedLeaveCancellation({
-      leaveRequests: data.leaveRequests,
-      leaveCancellations: data.leaveCancellations,
-      leaveId: payload.leaveId,
-      cancelType: payload.cancelType,
-      cancelledAt: new Date().toISOString(),
-      cancelTokenToRemove: cancelToken,
+    const cancelExec = await executeApprovedLeaveCancellation({
+      data,
+      cancelToken,
+      payload,
+      assignments: params.assignments,
     });
-
-    if (!cancelResult.ok) {
-      // Dọn marker mồ côi nếu ca nghỉ gốc đã bị xóa trước đó
-      data.leaveRequests = data.leaveRequests.filter(
-        (l) => !(isCancelRequestRecord(l) && l.approveToken === cancelToken),
-      );
-      await writeAppDataKeysToSheets(data, ["leaveRequests"]);
-      invalidateAppDataCache();
-      return { success: false, message: cancelResult.error };
+    if (!cancelExec.ok) {
+      return { success: false, message: cancelExec.error };
     }
-
-    data.leaveRequests = cancelResult.nextLeaveRequests;
-    data.leaveCancellations = cancelResult.nextLeaveCancellations;
-
-    const validAssignments = (params.assignments || []).filter((a) => a.positionId);
-    const keysToWrite: Array<"leaveRequests" | "leaveCancellations" | "weeklySchedule"> = [
-      "leaveRequests",
-      "leaveCancellations",
-    ];
-    const assignedPositionsSummary: string[] = [];
-
-    if (validAssignments.length > 0) {
-      const weekStart = getVietnamCurrentWeekStart(parseISO(payload.originalDate));
-      const posMap = new Map(data.positions.map((p) => [p.id, p]));
-      const scheduleRes = applyReturnToWorkAssignments({
-        weeklySchedule: data.weeklySchedule,
-        date: payload.originalDate,
-        weekStart,
-        staffId: payload.staffId,
-        assignments: validAssignments,
-      });
-      if (scheduleRes.appliedCount > 0) {
-        data.weeklySchedule = scheduleRes.nextWeeklySchedule;
-        keysToWrite.push("weeklySchedule");
-      }
-      for (const a of validAssignments) {
-        const posName = posMap.get(a.positionId)?.name || a.positionId;
-        assignedPositionsSummary.push(`Ca ${SHIFT_LABELS[a.shift]}: ${posName}`);
-      }
-    }
-
-    await writeAppDataKeysToSheets(data, keysToWrite);
-    invalidateAppDataCache();
-
-    ["/", "/schedule", "/leave", "/dang-ky-phep", "/room-assignment", "/reports"].forEach((p) => {
-      revalidatePath(p);
-    });
 
     if (targetStaff) {
       sendIntraWeekLeaveCancelApprovedEmail({
         staff: targetStaff,
         date: payload.originalDate,
-        cancelledShift: cancelResult.cancelledShift,
-        remainingShift: cancelResult.remainingShift,
+        cancelledShift: cancelExec.cancelledShift,
+        remainingShift: cancelExec.remainingShift,
         reason: payload.originalReason,
-        assignedPositionsSummary,
+        assignedPositionsSummary: cancelExec.assignedPositionsSummary,
         approvedByName: user?.name || "ĐD Nghĩa",
       }).catch((err) => {
         console.error("🚨 [approveLeaveCancellationFromWebAction] Lỗi gửi email:", err);
@@ -929,30 +887,12 @@ export async function rejectLeaveCancellationFromWebAction(params: {
   rejectReason?: string;
 }): Promise<{ success: boolean; message: string }> {
   try {
-    const { authEnabled, user } = await getUserContext({ required: false });
-    if (!isManagerUserPure(authEnabled, user)) {
-      return { success: false, message: "Bạn không có quyền từ chối yêu cầu hủy phép." };
+    const resolved = await resolvePendingCancelRequestForManager(params.cancelToken, "từ chối");
+    if (!resolved.ok) {
+      return { success: false, message: resolved.message };
     }
 
-    const cancelToken = params.cancelToken?.trim();
-    if (!cancelToken) {
-      return { success: false, message: "Thiếu mã yêu cầu hủy phép." };
-    }
-
-    const data = await getAppData();
-    const pendingReq = parsePendingCancelRequests(data.leaveRequests).find(
-      (r) => r.cancelToken === cancelToken,
-    );
-    if (!pendingReq) {
-      return {
-        success: false,
-        message: "Yêu cầu hủy phép không tồn tại hoặc đã được xử lý trước đó.",
-      };
-    }
-
-    const { payload } = pendingReq;
-    const targetStaff = data.staff.find((s) => s.id === payload.staffId);
-    const staffName = targetStaff?.name || payload.staffName;
+    const { data, cancelToken, payload, targetStaff, staffName } = resolved;
 
     data.leaveRequests = data.leaveRequests.filter(
       (l) => !(isCancelRequestRecord(l) && l.approveToken === cancelToken),

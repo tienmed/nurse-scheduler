@@ -5,8 +5,7 @@ import { vi } from "date-fns/locale";
 import { LEAVE_SHIFT_LABELS } from "@/lib/constants";
 import { getAppData, invalidateAppDataCache, writeAppDataKeysToSheets } from "@/lib/repository";
 import { consolidateSameDayLeaveRecords } from "@/lib/leave-lifecycle";
-import { sendLeaveApprovedNotificationEmail, getUpcoming7DaysApprovedLeaves } from "@/lib/email-service";
-import { generateLeaveSubstitutionPlan } from "@/lib/substitution-logic";
+import { notifyApprovedLeaveSlots } from "@/lib/leave-approval-helpers";
 import type { LeaveShift, LeaveRecord } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -321,35 +320,12 @@ export async function GET(request: NextRequest) {
     });
 
     // [QWEN3] Chỉ gửi email phản hồi đối với những ca MỚI ĐƯỢC DUYỆT THỰC SỰ
-    if (staff?.email && newlyApprovedSlots.length > 0) {
-      const emailItems = newlyApprovedSlots.map((l) => ({
-        date: l.date,
-        shift: l.shift,
-        reason: l.reason,
-        note: l.note,
-      }));
-
-      const upcoming7DaysLeaves = getUpcoming7DaysApprovedLeaves(data.leaveRequests, data.staff);
-
-      const substitutionPlan = generateLeaveSubstitutionPlan({
-        slots: emailItems,
-        targetStaff: staff,
-        staff: data.staff,
-        positions: data.positions,
-        weeklySchedule: data.weeklySchedule,
-        templateSchedule: data.templateSchedule,
-        leaveRequests: data.leaveRequests,
-      });
-
-      sendLeaveApprovedNotificationEmail({
-        staff,
-        leaveItems: emailItems,
-        upcoming7DaysLeaves,
-        substitutionPlan,
-      }).catch((err) => {
-        console.error("🚨 [ApproveRoute] Lỗi gửi email phản hồi sau duyệt:", err);
-      });
-    }
+    notifyApprovedLeaveSlots({
+      data,
+      staff,
+      slots: newlyApprovedSlots,
+      logPrefix: "ApproveRoute",
+    });
 
     // Render kết quả duyệt thành công
     const rowsHtml = matchingLeaves

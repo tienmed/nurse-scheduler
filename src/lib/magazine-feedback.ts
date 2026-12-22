@@ -1,38 +1,12 @@
 import fs from "fs";
 import path from "path";
-import { google } from "googleapis";
 import { SHEET_NAMES, SHEET_HEADERS } from "@/lib/constants";
+import { createGoogleSheetsClient, ensureSheetTabExists } from "@/lib/sheet-transport";
 import type { MagazineFeedback, MagazineIssueAnalytics, ArticleAnalytics } from "@/lib/magazine-types";
 import { getAllMagazineIssues } from "@/lib/magazine-data";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FEEDBACKS_FILE = path.join(DATA_DIR, "magazine-feedbacks.json");
-
-function getPrivateKey(): string {
-  const rawKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "";
-  return rawKey.replace(/\\n/g, "\n");
-}
-
-function getSheetsClient() {
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const privateKey = getPrivateKey();
-  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-
-  if (!clientEmail || !privateKey || !spreadsheetId) {
-    return null;
-  }
-
-  const auth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-
-  return {
-    sheets: google.sheets({ version: "v4", auth }),
-    spreadsheetId,
-  };
-}
 
 /**
  * Đọc toàn bộ phản hồi từ file JSON cục bộ
@@ -77,43 +51,19 @@ function saveLocalFeedback(feedback: MagazineFeedback) {
 /**
  * Đảm bảo sheet magazine_feedback đã tồn tại với dòng tiêu đề chuẩn
  */
-async function ensureFeedbackSheetExists(sheets: any, spreadsheetId: string) {
+async function ensureFeedbackSheetExists(client: NonNullable<ReturnType<typeof createGoogleSheetsClient>>) {
   try {
-    const meta = await sheets.spreadsheets.get({ spreadsheetId });
-    const sheetTitles = (meta.data.sheets || []).map((s: any) => s.properties?.title);
-
-    const targetTitle = SHEET_NAMES.magazineFeedback;
-    if (!sheetTitles.includes(targetTitle)) {
-      // Tạo sheet mới
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId,
-        requestBody: {
-          requests: [
-            {
-              addSheet: {
-                properties: {
-                  title: targetTitle,
-                  gridProperties: { rowCount: 1000, columnCount: 15 },
-                },
-              },
-            },
-          ],
-        },
-      });
-
-      // Ghi dòng headers
-      await sheets.spreadsheets.values.update({
-        spreadsheetId,
-        range: `${targetTitle}!A1`,
-        valueInputOption: "USER_ENTERED",
-        requestBody: {
-          values: [[...SHEET_HEADERS.magazineFeedback]],
-        },
-      });
-      console.log(`✅ [GoogleSheets] Đã khởi tạo tab ${targetTitle} với headers.`);
+    const created = await ensureSheetTabExists(client, {
+      title: SHEET_NAMES.magazineFeedback,
+      headers: SHEET_HEADERS.magazineFeedback,
+      valueInputOption: "USER_ENTERED",
+      gridProperties: { rowCount: 1000, columnCount: 15 },
+    });
+    if (created) {
+      console.log(`✅ [GoogleSheets] Đã khởi tạo tab ${SHEET_NAMES.magazineFeedback} với headers.`);
     }
-  } catch (err: any) {
-    console.warn("⚠️ [GoogleSheets] Không thể kiểm tra/tạo sheet feedback:", err?.message);
+  } catch (err: unknown) {
+    console.warn("⚠️ [GoogleSheets] Không thể kiểm tra/tạo sheet feedback:", err instanceof Error ? err.message : err);
   }
 }
 
@@ -129,10 +79,10 @@ export async function recordMagazineFeedback(feedback: MagazineFeedback): Promis
   // 2. Đồng bộ Google Sheets
   let syncedToSheet = false;
   try {
-    const client = getSheetsClient();
+    const client = createGoogleSheetsClient();
     if (client) {
       const { sheets, spreadsheetId } = client;
-      await ensureFeedbackSheetExists(sheets, spreadsheetId);
+      await ensureFeedbackSheetExists(client);
 
       const row = [
         feedback.id,
@@ -172,7 +122,7 @@ export async function recordMagazineFeedback(feedback: MagazineFeedback): Promis
  */
 export async function getAllMagazineFeedbacks(): Promise<MagazineFeedback[]> {
   const localList = getLocalFeedbacks();
-  const client = getSheetsClient();
+  const client = createGoogleSheetsClient();
 
   if (!client) {
     return localList;
