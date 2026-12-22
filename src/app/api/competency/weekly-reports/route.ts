@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAppData } from "@/lib/repository";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess, getUserContext } from "@/lib/session";
 import { isAssignableNursingStaff } from "@/lib/schedule";
 import { verifyCompetencyAccessToken } from "@/lib/competency-token";
 import { readCompetencySessionFromCookies } from "@/lib/competency-otp";
@@ -20,25 +20,7 @@ import {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
 const DEFAULT_OWNER_EMAILS = ["tienmed@gmail.com"];
-
-async function checkManagerAccess() {
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (!authEnabled) return { allowed: true, user };
-  if (!user) return { allowed: false, user: null };
-  const allowed =
-    user.role === "admin" ||
-    user.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has(user.email.toLowerCase());
-  return { allowed, user };
-}
 
 /**
  * [QWEN3] GET /api/competency/weekly-reports?scope=team|owner&weekKey=YYYY-MM-DD
@@ -54,7 +36,7 @@ export async function GET(req: NextRequest) {
     const suggestedWeekKey = resolveCompletedSurveyWeekKey(new Date());
 
     if (scope === "owner") {
-      const { allowed } = await checkManagerAccess();
+      const { allowed } = await checkCompetencyManagerAccess();
       if (!allowed) {
         return NextResponse.json(
           { ok: false, error: "Chỉ dành cho Chủ dự án / Quản lý." },
@@ -155,7 +137,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const { allowed } = await checkManagerAccess();
+    const { allowed } = await checkCompetencyManagerAccess();
     if (!allowed) {
       return NextResponse.json(
         { ok: false, error: "Chỉ dành cho Chủ dự án / Quản lý." },

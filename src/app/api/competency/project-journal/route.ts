@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { loadCompetencySnapshot } from "@/lib/competency-store";
 import { resolveCompletedSurveyWeekKey } from "@/lib/competency-weekly-report";
 import {
@@ -11,31 +11,13 @@ import {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
-async function checkManagerAccess() {
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (!authEnabled) return { allowed: true, user };
-  if (!user) return { allowed: false, user: null };
-  const allowed =
-    user.role === "admin" ||
-    user.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has(user.email.toLowerCase());
-  return { allowed, user };
-}
-
 /**
  * [QWEN3] GET /api/competency/project-journal?weekKey=YYYY-MM-DD
  * Chỉ đọc danh sách Nhật ký Đề án theo tuần & danh sách tuần khả dụng cho Chủ dự án.
  */
 export async function GET(req: NextRequest) {
   try {
-    const { allowed } = await checkManagerAccess();
+    const { allowed } = await checkCompetencyManagerAccess();
     if (!allowed) {
       return NextResponse.json(
         { ok: false, error: "Chỉ dành cho Chủ dự án / Quản lý." },
@@ -91,7 +73,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const { allowed, user } = await checkManagerAccess();
+    const { allowed, user } = await checkCompetencyManagerAccess();
     if (!allowed) {
       return NextResponse.json(
         { ok: false, error: "Chỉ dành cho Chủ dự án / Quản lý." },

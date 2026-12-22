@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createCompetencyAccessToken } from "@/lib/competency-token";
 import {
   COMPETENCY_SESSION_TTL_SECONDS,
   OTP_RESEND_COOLDOWN_SECONDS,
@@ -202,5 +203,43 @@ describe("competency-otp", () => {
     expect(isExternalOnlyParticipant(mockAppData, "ngoaipk@yahoo.com")).toBe(true);
     expect(isExternalOnlyParticipant(mockAppData, "noibo@pnt.edu.vn")).toBe(false);
     expect(isExternalOnlyParticipant(mockAppData, "admin@nurseflow.local")).toBe(false);
+  });
+
+  it("chặn fallback secret cứng khi NODE_ENV=production mà thiếu biến bí mật", () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevAuth = process.env.AUTH_SECRET;
+    const prevCron = process.env.CRON_SECRET;
+    const prevNextAuth = process.env.NEXTAUTH_SECRET;
+    try {
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+      delete process.env.AUTH_SECRET;
+      delete process.env.CRON_SECRET;
+      delete process.env.NEXTAUTH_SECRET;
+
+      expect(() =>
+        createOtpChallengeToken({
+          email: "test@example.com",
+          staffId: "s1",
+          staffName: "Tester",
+          isExternal: false,
+          otpCode: "123456",
+        }),
+      ).toThrow(/production/);
+
+      expect(() =>
+        createCompetencyAccessToken({
+          staffId: "s1",
+          email: "test@example.com",
+          weekKey: "2026-12-21",
+          consentGroup: "accepted",
+          mode: "official",
+        }),
+      ).toThrow(/production/);
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = prevNodeEnv;
+      if (prevAuth !== undefined) process.env.AUTH_SECRET = prevAuth;
+      if (prevCron !== undefined) process.env.CRON_SECRET = prevCron;
+      if (prevNextAuth !== undefined) process.env.NEXTAUTH_SECRET = prevNextAuth;
+    }
   });
 });

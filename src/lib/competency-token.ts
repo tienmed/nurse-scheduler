@@ -13,12 +13,15 @@ export interface CompetencyAccessTokenPayload {
 }
 
 function getSigningSecret(): string {
-  return (
+  const secret =
     process.env.AUTH_SECRET?.trim() ||
     process.env.CRON_SECRET?.trim() ||
-    process.env.NEXTAUTH_SECRET?.trim() ||
-    "nurseflow-competency-link-fallback-secret"
-  );
+    process.env.NEXTAUTH_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Thiếu AUTH_SECRET / CRON_SECRET / NEXTAUTH_SECRET để ký token khảo sát trong production.");
+  }
+  return "nurseflow-competency-link-fallback-secret";
 }
 
 function toBase64Url(input: string | Buffer): string {

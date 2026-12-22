@@ -1,4 +1,4 @@
-import { parseISO, subDays, isAfter, startOfToday } from "date-fns";
+import { parseISO, subDays, isAfter } from "date-fns";
 import { google } from "googleapis";
 import { cache as reactCache } from "react";
 import { revalidateTag } from "next/cache";
@@ -70,8 +70,14 @@ const sheetSerializers: Record<AppDataKey, (data: AppData) => SheetRow[]> = {
       note: row.note ?? "",
     })),
   weeklySchedule: (data) => {
-    // Tự động làm gọn: Chỉ lưu 180 ngày lịch sử gần nhất để tránh phình to DB (10 triệu cells)
-    const cutoff = subDays(startOfToday(), 180);
+    // Tự động làm gọn: Chỉ lưu 180 ngày lịch sử gần nhất (tính theo ngày Việt Nam UTC+7) để tránh phình to DB
+    const todayVnIso = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const cutoff = subDays(parseISO(todayVnIso), 180);
 
     return data.weeklySchedule
       .filter(item => {

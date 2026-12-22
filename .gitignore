@@ -49,3 +49,6 @@ graphify-out/
 # Graphify cache (ch?ng ngh?n OneDrive & Git index lock)
 graphify-out/cache/
 graphify-out/cache/*
+
+# Dữ liệu snapshot khảo sát năng lực cục bộ (chứa dữ liệu nội bộ, không đẩy lên Git)
+data/competency-store.json

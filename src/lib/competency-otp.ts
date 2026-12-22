@@ -47,12 +47,15 @@ export interface ProjectParticipantMatch {
 }
 
 function getOtpSigningSecret(): string {
-  return (
+  const secret =
     process.env.AUTH_SECRET?.trim() ||
     process.env.CRON_SECRET?.trim() ||
-    process.env.NEXTAUTH_SECRET?.trim() ||
-    "nurseflow-competency-otp-fallback-secret"
-  );
+    process.env.NEXTAUTH_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Thiếu AUTH_SECRET / CRON_SECRET / NEXTAUTH_SECRET để ký OTP trong production.");
+  }
+  return "nurseflow-competency-otp-fallback-secret";
 }
 
 function toBase64Url(input: string | Buffer): string {

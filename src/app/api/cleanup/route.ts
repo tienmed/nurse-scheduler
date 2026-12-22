@@ -1,9 +1,22 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { verifyCronRequest } from "@/lib/cron-auth";
 import { readAppDataFromSheets, writeAppDataToSheets } from "@/lib/google-sheets";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function POST(req: NextRequest) {
+    const cronAuth = verifyCronRequest(req);
+    if (!cronAuth.authorized) {
+        const { allowed } = await checkCompetencyManagerAccess();
+        if (!allowed) {
+            return NextResponse.json(
+                { success: false, error: "Chỉ dành cho quản trị viên hoặc tác vụ hệ thống." },
+                { status: 403 },
+            );
+        }
+    }
+
     try {
         console.log("🧹 Đang thực hiện Clean-up Data (Xoá dòng trống)...");
 
@@ -16,8 +29,9 @@ export async function GET() {
         await writeAppDataToSheets(data);
 
         return NextResponse.json({ success: true, message: "Xóa rác và nén dòng thành công!" });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error(error);
-        return NextResponse.json({ success: false, error: error.message });
+        const message = error instanceof Error ? error.message : "Lỗi dọn dữ liệu";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }

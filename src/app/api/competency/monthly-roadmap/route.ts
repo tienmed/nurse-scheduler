@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserContext } from "@/lib/session";
+import { checkCompetencyManagerAccess } from "@/lib/session";
 import { getAppData } from "@/lib/repository";
 import { loadCompetencySnapshot } from "@/lib/competency-store";
 import {
@@ -12,24 +12,6 @@ import {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const PRIVILEGED_EMAILS = new Set([
-  "tienmed@gmail.com",
-  "bstien@pnt.edu.vn",
-  "nghiadn.pk@pnt.edu.vn",
-  "admin@nurseflow.local",
-]);
-
-async function checkManagerAccess() {
-  const { authEnabled, user } = await getUserContext({ required: false });
-  if (!authEnabled) return { allowed: true, user };
-  if (!user) return { allowed: false, user: null };
-  const allowed =
-    user.role === "admin" ||
-    user.role === "coordinator" ||
-    PRIVILEGED_EMAILS.has(user.email.toLowerCase());
-  return { allowed, user };
-}
-
 /**
  * [QWEN3] GET /api/competency/monthly-roadmap?month=YYYY-MM
  * Chỉ dành cho Chủ dự án / Quản lý. Tuyệt đối không lộ cho điều dưỡng thường.
@@ -37,7 +19,7 @@ async function checkManagerAccess() {
  */
 export async function GET(req: NextRequest) {
   try {
-    const { allowed } = await checkManagerAccess();
+    const { allowed } = await checkCompetencyManagerAccess();
     if (!allowed) {
       return NextResponse.json(
         { ok: false, error: "Chỉ dành cho Chủ dự án / Quản lý." },
