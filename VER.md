@@ -1,5 +1,10 @@
 # NurseFlow Versioning
 
+## v1.12.15 (26/12/2026, 07:47:00)
+### Vận Hành Máy Chính `SERVERLAPTOP`: Nâng Cấp ShopAIKey Router `v2.5.0` & Đăng Ký Đủ 15 Tác Vụ Strict Free 0đ [QWEN3]
+- **ShopAIKey Smart Router (`127.0.0.1:8787`):** Cập nhật từ `v2.3.0` lên **`v2.5.0`** (giữ nguyên `data/` và `config.json`), xác minh trực tiếp `/health` và luồng `X-Strict-Free-Only: 1` qua `freellmapi` đạt `HTTP 200`, chi phí `0đ`.
+- **Lịch Tự Động Local (`scripts/install-all-local-tasks.ps1`, `scripts/cron-host-owner.json`):** Đồng bộ repo về `origin/main` (`815883b`), xác minh cú pháp `scripts/local-task-runner.mjs` & `scripts/pregenerate-weekend-surveys.mjs` (`SYNTAX_OK`), và đăng ký đủ **15 tác vụ `NurseFlow_*`** (`Priority = 4`) chạy từ tối Thứ Năm `18:00` (100% Strict Free 0đ).
+
 ## Cập nhật Bảo mật & Tối ưu DRY (22/12/2026)
 ### Củng Cố Bảo Mật Toàn Bộ 50 API Routes & Tối Ưu DRY Kiến Trúc [QWEN3]
 - **Khóa xác thực & cách ly Ngoài PK trên toàn bộ 50 API Routes (`4b61515`, `894c081`):**

@@ -1,5 +1,9 @@
 # Changelog — NurseScheduler
 
+## [v1.12.15] — [26/12/2026, 07:47:00] — Cập nhật ShopAIKey Router v2.5.0 & đồng bộ 15 tác vụ Strict Free 0đ trên SERVERLAPTOP
+- Cập nhật ShopAIKey Smart Router trên máy chính `SERVERLAPTOP` lên **`v2.5.0`** (`127.0.0.1:8787`), xác minh sống `/health` (`freeUpstreamAvailable: true`) và bắn thử `/v1/chat/completions` với `X-Force-Free-Upstream: 1` + `X-Strict-Free-Only: 1` trả `HTTP 200`, `upstream: freellmapi`, chi phí `0đ`.
+- Đồng bộ `HEAD` repo `NurseScheduler` về `origin/main` (`815883b`), khôi phục `.agents/rules/competency_roadmap_and_governance_rules.md`, kiểm tra cú pháp `scripts/local-task-runner.mjs` & `scripts/pregenerate-weekend-surveys.mjs` (`SYNTAX_OK`), và đăng ký lại đủ **15 tác vụ `NurseFlow_*`** (`Priority = 4`, gồm 3 nhịp tạo đề Strict Free 0đ từ tối Thứ Năm `18:00`) trong Windows Task Scheduler (`scripts/cron-host-owner.json`).
+
 ## [Unreleased]
 ### [21/12/2026, 15:08:00] — Chỉ gửi email xác nhận phê duyệt nghỉ phép riêng cho người nghỉ phép
 - Cập nhật `sendLeaveApprovedNotificationEmail` trong `src/lib/email-service.ts`, luồng gọi trong `src/app/dang-ky-phep/actions.ts` và thông báo kết quả tại `src/app/api/leave/approve/route.ts`: bỏ hoàn toàn gửi/BCC tới Quản lý Tiến (`tienmed@gmail.com`) và ĐD Nghĩa (`nghiadn.pk@pnt.edu.vn`) cho mọi email xác nhận phê duyệt nghỉ phép (cả duyệt tay lẫn tự động duyệt), chỉ gửi duy nhất tới cá nhân người nghỉ phép.
