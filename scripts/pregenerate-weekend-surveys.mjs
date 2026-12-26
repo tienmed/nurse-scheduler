@@ -1,9 +1,10 @@
 /**
- * [QWEN3] Kịch bản tự động sinh sẵn & dọn CVI 100% (đủ 6/6 chuyên gia) bộ khảo sát cuối tuần — 100% LOCAL (KHÔNG gọi HTTP lên Vercel):
- * - Khung chuẩn: 18:00 Thứ Sáu → 02:00 Thứ Bảy (mỗi 2 giờ, 5 nhịp, --concurrency=2: ưu tiên ShopAIKey Free 0đ 127.0.0.1:8787→8788, tự fallback pnt.badt.vn);
- *   nhịp vét chót 04:00 Thứ Bảy (--concurrency=2, SHOPAIKEY_LOCAL_FORCE_FREE=0 mở failover đầy đủ nếu cổng free sập cả đêm để chốt trước 07:00 T7).
- * - Tận dụng CVI Content-Hash Cache (pre-warm từ lịch sử Google Sheets) + checkpoint lưu từng nhân sự.
- * - Đã bỏ mốc gửi email nhắc duyệt 17:00 Thứ Sáu; Vercel chỉ dùng khi thao tác thủ công trên Web.
+ * [QWEN3] Kịch bản tự động sinh sẵn & dọn CVI 100% (đủ 6/6 chuyên gia) bộ khảo sát cuối tuần — 100% LOCAL & 0đ:
+ * - Khung chuẩn (Strict Free 0đ, --concurrency=1, fallback AI nội viện pnt.badt.vn):
+ *   + Đợt 1 (Thứ Năm 18:00 & 22:00): sinh nền sớm & chấm CVI 6/6.
+ *   + Đợt 2 (Thứ Sáu 12:00, 17:00, 22:00): dọn CVI & cấp bù đến đủ 25/25 câu.
+ *   + Đợt 3 (Thứ Bảy 02:00 & 05:00): vét chót 0đ trước giờ gửi email 07:00 T7.
+ * - Tận dụng CVI Content-Hash Cache + tự động nạp câu đạt 6/6 vào data/cvi-verified-question-bank.json.
  *
  * Cách chạy:
  *   node --import ./scripts/register-alias.mjs --env-file-if-exists=.env.local scripts/pregenerate-weekend-surveys.mjs [--week=YYYY-MM-DD] [--local-only] [--concurrency=1] [--force] [--dry-run] [--staff="Tên"]
@@ -69,17 +70,21 @@ async function main() {
   }
   const forceFreeRaw = (process.env.SHOPAIKEY_LOCAL_FORCE_FREE || "").trim().toLowerCase();
   const forceFreeUpstream = !["0", "false", "off"].includes(forceFreeRaw);
+  const strictFreeRaw = (process.env.SHOPAIKEY_LOCAL_STRICT_FREE || "").trim().toLowerCase();
+  const strictFreeOnly = forceFreeUpstream && !["0", "false", "off"].includes(strictFreeRaw);
   const aiMode = localOnly
     ? "local-only-pnt"
-    : forceFreeUpstream
-      ? "shopaikey-free-0d"
-      : "hybrid-shopaikey-fallback";
+    : strictFreeOnly
+      ? "shopaikey-strict-free-0d"
+      : forceFreeUpstream
+        ? "shopaikey-free-0d"
+        : "hybrid-shopaikey-fallback";
   const weekArg = args.find((a) => a.startsWith("--week="))?.slice("--week=".length).trim() || "";
   const staffFilter = (args.find((a) => a.startsWith("--staff="))?.slice("--staff=".length) || "")
     .trim()
     .toLowerCase();
   const concArg = args.find((a) => a.startsWith("--concurrency="))?.slice("--concurrency=".length);
-  const defaultConcurrency = localOnly ? 1 : 2;
+  const defaultConcurrency = 1;
   const concRaw = concArg !== undefined ? Number(concArg) : defaultConcurrency;
   const concurrency = Number.isFinite(concRaw)
     ? Math.max(1, Math.min(5, Math.floor(concRaw)))
@@ -109,12 +114,16 @@ async function main() {
       assembleWeeklySurveyForParticipant,
       listWeeklySurveyParticipants,
     },
+    {
+      saveVerifiedQuestionToBank,
+    },
   ] = await Promise.all([
     import("@/lib/repository"),
     import("@/lib/competency-framework"),
     import("@/lib/competency-store"),
     import("@/lib/competency-ai"),
     import("@/lib/competency-survey-assembler"),
+    import("@/lib/cvi-verified-bank"),
   ]);
 
   const windowInfo = isWeekendSurveyWindowOpen();
@@ -201,8 +210,19 @@ async function main() {
   }
 
   let writeChain = Promise.resolve();
-  const enqueueSaveSurvey = (survey) => {
-    const task = writeChain.then(() => saveCompetencySurvey(survey));
+  let verifiedBankAddedCount = 0;
+  const persistPassedToVerifiedBank = (primaryGroup, questions) => {
+    if (!primaryGroup || !Array.isArray(questions)) return;
+    for (const q of questions) {
+      const res = saveVerifiedQuestionToBank(primaryGroup, q, "manual_draft");
+      if (res.saved && !res.replaced) verifiedBankAddedCount += 1;
+    }
+  };
+  const enqueueSaveSurvey = (survey, primaryGroup) => {
+    const task = writeChain.then(async () => {
+      await saveCompetencySurvey(survey);
+      persistPassedToVerifiedBank(primaryGroup, survey.questions);
+    });
     writeChain = task.catch(() => {});
     return task;
   };
@@ -292,7 +312,7 @@ async function main() {
           status: reaudited.recommendedStatus,
           updatedAt: new Date().toISOString(),
         };
-        await enqueueSaveSurvey(updatedSurvey);
+        await enqueueSaveSurvey(updatedSurvey, participant.profile.primaryGroup);
         console.log(
           `  [${idx + 1}/${participants.length}] ${participant.name}: dọn CVI -> ${updatedSurvey.status} (${reaudited.cviSummary.passedCount}/${reaudited.cviSummary.totalQuestions} đạt)`,
         );
@@ -338,7 +358,7 @@ async function main() {
         return;
       }
 
-      await enqueueSaveSurvey(survey);
+      await enqueueSaveSurvey(survey, participant.profile.primaryGroup);
       for (const q of survey.questions) {
         if (Array.isArray(q.practicalLessonIds)) {
           for (const lid of q.practicalLessonIds) appliedPracticalLessonIds.add(lid);
@@ -398,6 +418,7 @@ async function main() {
         ).length,
         pendingCviCount: results.filter((r) => r.surveyStatus === "pending_cvi").length,
         errorCount: results.filter((r) => r.action === "error").length,
+        verifiedBankAddedCount,
         cviCacheStats: cacheStats,
       },
       null,

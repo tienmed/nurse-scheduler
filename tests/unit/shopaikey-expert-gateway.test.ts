@@ -257,7 +257,22 @@ describe("ShopAIKey Expert Gateway & 4-Family Independent Panel Routing", () => 
       const vercelCfg = resolveShopAIKeyRuntimeConfig();
       expect(vercelCfg.provider).toBe("shopaikey_direct");
       expect(vercelCfg.forceFreeUpstream).toBe(false);
+      expect(vercelCfg.strictFreeOnly).toBe(false);
+
+      delete process.env.VERCEL;
+      delete process.env.SHOPAIKEY_LOCAL_FORCE_FREE;
+      delete process.env.SHOPAIKEY_LOCAL_STRICT_FREE;
+      const localStrictCfg = resolveShopAIKeyRuntimeConfig();
+      expect(localStrictCfg.provider).toBe("shopaikey_router");
+      expect(localStrictCfg.forceFreeUpstream).toBe(true);
+      expect(localStrictCfg.strictFreeOnly).toBe(true);
+
+      process.env.SHOPAIKEY_LOCAL_STRICT_FREE = "0";
+      const localNonStrictCfg = resolveShopAIKeyRuntimeConfig();
+      expect(localNonStrictCfg.forceFreeUpstream).toBe(true);
+      expect(localNonStrictCfg.strictFreeOnly).toBe(false);
     } finally {
+      delete process.env.SHOPAIKEY_LOCAL_STRICT_FREE;
       if (prevVercel === undefined) delete process.env.VERCEL;
       else process.env.VERCEL = prevVercel;
       if (prevKey === undefined) delete process.env.SHOPAIKEY_API_KEY;
