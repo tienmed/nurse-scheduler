@@ -5,6 +5,10 @@
 - Đồng bộ `HEAD` repo `NurseScheduler` về `origin/main` (`815883b`), khôi phục `.agents/rules/competency_roadmap_and_governance_rules.md`, kiểm tra cú pháp `scripts/local-task-runner.mjs` & `scripts/pregenerate-weekend-surveys.mjs` (`SYNTAX_OK`), và đăng ký lại đủ **15 tác vụ `NurseFlow_*`** (`Priority = 4`, gồm 3 nhịp tạo đề Strict Free 0đ từ tối Thứ Năm `18:00`) trong Windows Task Scheduler (`scripts/cron-host-owner.json`).
 
 ## [Unreleased]
+### [27/12/2026, 12:31:23] — Cấp bù & dọn CVI 100% bảng khảo sát tuần 2026-12-21 (Strict Free 0đ)
+- Chạy `scripts/pregenerate-weekend-surveys.mjs --week=2026-12-21 --concurrency=1` ở chế độ 100% Local Strict-Free 0đ (`SHOPAIKEY_LOCAL_FORCE_FREE=1`, `SHOPAIKEY_LOCAL_STRICT_FREE=1`, fallback cụm AI nội viện `pnt.badt.vn`) để dọn CVI 6 chuyên gia & cấp bù cho 4/26 nhân sự còn `pending_cvi`: **Nguyễn Phú Thịnh** (`21→25/25`), **Nguyễn Thị Bích Thảo** (`20→25/25`), **Vũ Thanh Hiền** (`21→25/25`), **Nguyễn Thị Kiều Trang** (`24→25/25`).
+- Bổ sung `+67` câu hỏi đạt chuẩn CVI 6/6 vào kho `data/cvi-verified-question-bank.json` và xác minh độc lập trên Google Sheets: **26/26 nhân sự** đạt trạng thái sẵn sàng/đang làm/hoàn tất (`pending: 0`, `missing: 0`, `failed: 0`).
+
 ### [21/12/2026, 15:08:00] — Chỉ gửi email xác nhận phê duyệt nghỉ phép riêng cho người nghỉ phép
 - Cập nhật `sendLeaveApprovedNotificationEmail` trong `src/lib/email-service.ts`, luồng gọi trong `src/app/dang-ky-phep/actions.ts` và thông báo kết quả tại `src/app/api/leave/approve/route.ts`: bỏ hoàn toàn gửi/BCC tới Quản lý Tiến (`tienmed@gmail.com`) và ĐD Nghĩa (`nghiadn.pk@pnt.edu.vn`) cho mọi email xác nhận phê duyệt nghỉ phép (cả duyệt tay lẫn tự động duyệt), chỉ gửi duy nhất tới cá nhân người nghỉ phép.
 - Bổ sung unit test `tests/unit/leave-approved-email.test.ts`; xác minh Vitest (`38/38` PASS) và `tsc --noEmit` (`0` lỗi).
