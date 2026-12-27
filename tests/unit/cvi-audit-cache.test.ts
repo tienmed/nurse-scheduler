@@ -100,6 +100,10 @@ describe("cvi-audit-cache", () => {
     const passedQ = makeQuestion(opts, makeValidAudit());
     const failedQ = makeQuestion(["X1", "X2", "X3", "X4", "X5"], makeValidAudit({ status: "failed" }));
 
+    // Nạp trước ngân hàng bền vững (nếu có) để đo độc lập số câu mới được warm từ surveys
+    warmCviCacheFromSurveys([]);
+    const baseSize = getCviCacheStats().size;
+
     const warmed = warmCviCacheFromSurveys([
       { primaryGroup: "phong_kham", questions: [passedQ, failedQ] },
     ]);
@@ -119,7 +123,7 @@ describe("cvi-audit-cache", () => {
     expect(miss).toBeNull();
 
     const stats = getCviCacheStats();
-    expect(stats.size).toBe(1);
+    expect(stats.size).toBe(baseSize + 1);
     expect(stats.hits).toBe(2);
     expect(stats.misses).toBe(1);
   });
