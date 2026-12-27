@@ -145,7 +145,9 @@ QUY TẮC BẮT BUỘC (TUÂN THỦ 100%):
    - Nếu Phúc Anh vắng: ưu tiên Lyna (DD21) trám vào Tiếp nhận (đi cùng Ngọc Hạnh).
    - TUYỆT ĐỐI tránh xếp Lyna và Phúc Anh chung phòng Tiếp nhận.
    - Nếu Ngọc Hạnh vắng (khi Phúc Anh đi làm) hoặc thiếu nhân sự: trám bằng các điều dưỡng đã có tích lũy thời gian tại Tiếp nhận (không xếp Lyna chung với Phúc Anh).
-2. NGUYỄN PHÚ THỊNH (DD10): Rút hẳn khỏi Nhập liệu KSK; quay lại toàn thời gian khu lâm sàng gồm Phòng cấp cứu (P1.7), Đo sinh hiệu, Phòng đo ECG (P1.8), Phòng khám Nội (Nội 1/Nội 2), Phòng khám BSGĐ và Phòng khám Ngoại.
+2. HỒ SƠ KSK / NHẬP LIỆU KSK & NGUYỄN PHÚ THỊNH (DD10):
+   - KHÔNG gợi ý và KHÔNG bố trí bất kỳ điều dưỡng nào vào vị trí Hồ sơ KSK / Nhập liệu KSK (position-nhap-lieu-ksk).
+   - Nguyễn Phú Thịnh (DD10) làm toàn thời gian khu lâm sàng gồm Phòng cấp cứu (P1.7), Đo sinh hiệu, Phòng đo ECG (P1.8), Phòng khám Nội (Nội 1/Nội 2), Phòng khám BSGĐ và Phòng khám Ngoại.
 3. ĐỖ THỊ THU THỦY (DD11): Rút khỏi nhóm Tiếp nhận, chuyển sang hoạt động chuyên trách tại toàn bộ khu vực TẦNG TRỆT BÊN TRÁI (tùy tình hình mở phòng khám lâm sàng hàng ngày); chỉ hỗ trợ trám Tiếp nhận khi thiếu người dựa trên kinh nghiệm tích lũy.
 4. PHÂN CÔNG CHUYÊN TRÁCH & HỖ TRỢ KÈM THEO:
    - Lyna (DD21): Toàn thời gian tại khu Sản phụ (Phụ - Sản P1.12), Ngoại (P1.11), Nội (Nội 1/Nội 2), BSGĐ (P1.14) và Đo sinh hiệu; vẫn giữ vai trò kèm theo/hỗ trợ tại phòng Siêu âm (P1.6) khi cần; chỉ trám Tiếp nhận khi Phúc Anh vắng (tránh xếp chung Tiếp nhận với Phúc Anh).

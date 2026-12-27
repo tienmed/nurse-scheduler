@@ -281,6 +281,7 @@ function isKhnvPosition(pos: Position): boolean {
 }
 
 function isKskRecordPosition(pos: Position): boolean {
+  if (pos.id === "position-nhap-lieu-ksk") return true;
   const name = pos.name.toLowerCase();
   return name.includes("nhập liệu") || (name.includes("hồ sơ") && name.includes("ksk"));
 }
@@ -715,10 +716,11 @@ export function buildSmartWeeklyAssignments({
     const date = format(addDays(weekStartDate, rule.dayOfWeek - 1), "yyyy-MM-dd");
     if (isOffDay(date, rule.shift, holidays)) continue;
 
-    // Xác định các vị trí mở trong ca này theo ma trận Đóng/Mở vị trí (đã kết hợp lịch bác sĩ)
+    // Xác định các vị trí mở trong ca này theo ma trận Đóng/Mở vị trí (bỏ qua vị trí loại trừ và Hồ sơ KSK)
     const openPositions = positions.filter(
       (pos) =>
         !isExcludedSchedulePosition(pos) &&
+        !isKskRecordPosition(pos) &&
         !closedPositionChecker.isClosed(rule.dayOfWeek, rule.shift, pos.id),
     );
 
@@ -1436,6 +1438,10 @@ export function suggestStaffForSlot(
   const isOvertime = isOvertimeSlot(date, shift);
   const workloadMap = new Map(workload.map((w) => [w.staffId, w]));
   const targetPos = positions.find((p) => p.id === positionId);
+  // Quy tắc mới: không gợi ý nhân sự cho vị trí Hồ sơ KSK / Nhập liệu KSK
+  if (targetPos && isKskRecordPosition(targetPos)) {
+    return [];
+  }
   const staffOrder = targetPos?.staffOrder || [];
   const leaveChecker = createLeaveConflictChecker(leaveRequests);
   const expLookup = buildExperienceHoursLookup(weeklySchedule, staff, positions, date);

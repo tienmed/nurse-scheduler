@@ -102,7 +102,7 @@ const ONE_SHIFT_RULE: ScheduleRule[] = [
 ];
 
 describe("Cập nhật phân bố lịch tuần (Thịnh, Ngọc Hạnh, Lyna, Phúc Anh)", () => {
-  it("xếp Phúc Anh + Ngọc Hạnh toàn thời gian Tiếp nhận, Thịnh trực Cấp cứu & ECG, không xếp Thịnh vào KSK", () => {
+  it("xếp Phúc Anh + Ngọc Hạnh toàn thời gian Tiếp nhận, Thịnh trực Cấp cứu & ECG, không gợi ý nhân sự làm Hồ sơ KSK", () => {
     const assignments = buildSmartWeeklyAssignments({
       templateSchedule: [],
       positions: POSITIONS,
@@ -124,10 +124,22 @@ describe("Cập nhật phân bố lịch tuần (Thịnh, Ngọc Hạnh, Lyna, P
     expect(capCuu?.staffId).toBe("staff-thinh");
     expect(ecg?.staffId).toBe("staff-thinh");
 
-    const thinhKsk = assignments.find(
-      (a) => a.positionId === "position-nhap-lieu-ksk" && a.staffId === "staff-thinh",
+    const anyKskAssignment = assignments.filter(
+      (a) => a.positionId === "position-nhap-lieu-ksk",
     );
-    expect(thinhKsk).toBeUndefined();
+    expect(anyKskAssignment).toEqual([]);
+
+    const kskSlotSuggestions = suggestStaffForSlot(
+      STAFF,
+      POSITIONS,
+      "2026-12-14",
+      "morning",
+      "position-nhap-lieu-ksk",
+      [],
+      [],
+      [],
+    );
+    expect(kskSlotSuggestions).toEqual([]);
   });
 
   it("khi Phúc Anh vắng -> Lyna trám Tiếp nhận cùng Ngọc Hạnh", () => {

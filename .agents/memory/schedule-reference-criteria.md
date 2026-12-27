@@ -9,7 +9,7 @@
 
 | # | Hạng mục | Chuẩn bố trí mới từ Cấp trên (Mục tiêu trong `src/lib/schedule.ts`) | Tư duy / thói quen cũ của Nghĩa (Thực tế tuần 14/12) | Trạng thái chuyển dịch |
 | --- | --- | --- | --- | --- |
-| 1 | **Hồ sơ KSK — ĐD Thịnh** | Rút hẳn ĐD Thịnh khỏi nhập liệu/hỗ trợ hồ sơ KSK, trả về lâm sàng | Đã gỡ sạch **0/10 ca** (tuần 07/12 còn 5/5 buổi chiều) | **Đã đạt chuẩn mới** |
+| 1 | **Hồ sơ KSK (`position-nhap-lieu-ksk`)** | **Không gợi ý / không bố trí nhân sự** làm Hồ sơ KSK (cả `buildSmartWeeklyAssignments`, `suggestStaffForSlot` lẫn AI điều chỉnh lịch) | Đã gỡ sạch **0/8 ca** (3 tuần liên tiếp không xếp ai vào KSK) | **Đã đạt chuẩn mới (đã khóa trong code)** |
 | 2 | **Quân số Tiếp nhận** | Đúng **2 người/ca** (không dư 3 người khi phòng khám thiếu nhân sự) | Đúng **2 người/ca** suốt **10/10 ca** (tuần 07/12 dư 3 người ở 6 ca T3–T5) | **Đã đạt chuẩn mới** |
 | 3 | **Vai trò ĐD Lyna** | Rút khỏi Tiếp nhận sang lâm sàng (`Ngoại/Sản/Nội/BSGĐ/SH`), chỉ trám Tiếp nhận khi Phúc Anh vắng (không xếp chung Tiếp nhận với Phúc Anh) | T2 trám Tiếp nhận cả ngày thay Phúc Anh nghỉ phép; T3–T6 sang ghép cặp cùng ĐD Vĩnh ở cụm **Ngoại + Sản** | **Đã đạt chuẩn mới** |
 | 4 | **Ngọc Hạnh & Chuyền tại Tiếp nhận** | **Phúc Anh + Ngọc Hạnh** toàn thời gian Tiếp nhận (cả Sáng & Chiều) | Vẫn giữ nhịp cũ: **Chuyền** Sáng Tiếp nhận (Chiều Mắt + Nội Tim Mạch); **Ngọc Hạnh** Sáng `ECG + BSGĐ` (kiêm Cấp cứu khi cần) và chỉ Chiều mới ra Tiếp nhận | **Còn tư duy cũ (cần theo dõi)** |
@@ -37,6 +37,14 @@
 - **Tuần 14/12 – 18/12/2026:**
   - **Đạt mới (3/6):** Gỡ sạch KSK cho Thịnh; Tiếp nhận chuẩn 2 người/ca (10/10 ca); rút Lyna sang ghép cặp Ngoại + Sản (T3–T6); 0 lỗi trùng lịch nghỉ phép/ốm.
   - **Còn sức ỳ cũ (3/6):** Hạnh/Chuyền vẫn chia Sáng–Chiều Tiếp nhận & ECG/BSGĐ; Thịnh chưa nhận ECG và còn trống tải 5 buổi chiều; Hoa vẫn chạy 2 tầng ở 3 ca (`Sáng T2`, `Chiều T3`, `Chiều T4`) và Đo sinh hiệu vẫn kiêm 7/10 ca.
+- **Tuần 21/12 – 25/12/2026 (Sáng T5 Hội nghị VC-NLĐ cuối năm ở Tân Nhựt: Nghĩa, Phúc Anh, Vĩnh, Chuyền, Thiên Trang):**
+  - **Giữ vững chuẩn mới (3/6):** Gỡ sạch KSK cho Thịnh (0/10 ca); Tiếp nhận chuẩn 2 người/ca (10/10 ca); Lyna làm lâm sàng Ngoại + Sản (8/10 ca) và chỉ trám Tiếp nhận đúng 2 ca khi Phúc Anh vắng (`Chiều T3` phép, `Sáng T5` Hội nghị Tân Nhựt); 0 lỗi trùng phép & 0 lỗi trùng lịch Hội nghị sáng T5.
+  - **Tiến bộ rõ (2/6):** Hoa giảm chạy 2 tầng từ 3 ca xuống **1 ca duy nhất** (`Sáng T5`: Đo SH + D.Ứ/MD do thiếu 4 người lâm sàng); Đo sinh hiệu tăng lên **5/10 ca chuyên trách** (giảm kiêm từ 7/10 xuống 5/10); Thịnh đã gánh `Cấp cứu + ECG + BSGĐ` ở 3 ca thiếu người (`Chiều T3`, `Sáng/Chiều T5`).
+  - **Còn sức ỳ cũ (1–2/6):** Hạnh/Chuyền vẫn chia Sáng–Chiều Tiếp nhận & ECG/BSGĐ; 4 buổi sáng (`T2, T3, T4, T6`) Thịnh vẫn chỉ giữ 1 vị trí (`Nội TK` hoặc `Đo SH`) còn Hạnh gánh 3 chốt; 3 buổi chiều (`T2, T4, T6`) Thịnh vẫn chỉ giữ `Cấp cứu`.
+- **Tuần 28/12 – 31/12/2026 (Thứ 6 01/01/2027 nghỉ lễ; quân số căng kỷ lục: nghỉ 2 người T2 → 3 người T3 → 4 người T4 → 5 người T5 chỉ còn 9/14 người):**
+  - **Giữ vững chuẩn mới (2/6):** Gỡ sạch KSK cho Thịnh (`0/8 ca`); Tiếp nhận chuẩn đúng 2 người/ca (`8/8 ca`); 0 lỗi trùng lịch nghỉ phép/ốm (`0/164 ca`); san tải Lầu 2 nội bộ gọn gàng khi Chuyền nghỉ cả tuần (`Nhiên` nhận Mắt, `Điệp` nhận Nội Tim Mạch chiều).
+  - **Chuyển dịch rõ rệt (2/6):** Lần đầu tiên xếp **Phúc Anh + Ngọc Hạnh toàn thời gian Tiếp nhận cả ngày** ở T4–T5 (`Hạnh` trực Tiếp nhận `6/8 ca`); **ĐD Thịnh** giữ trục **Cấp cứu `8/8 ca` (100%)** (chấm dứt giao Cấp cứu sáng cho Hạnh), nhận thêm `ECG + BSGĐ` sáng T4–T5 và chỉ còn đúng `1/4` buổi chiều (Chiều T2) giữ 1 vị trí.
+  - **Áp lực thiếu người / điểm cần lưu ý (2/6):** Lyna có `1/6 ca` ngoại lệ trám Tiếp nhận chung với Phúc Anh (`Sáng T3` do thiếu Chuyền + Thủy và Hạnh vẫn giữ Sáng ECG+BSGĐ); chạy 2 tầng tăng lên **5 lượt người-ca** do thiếu 3–5 người (`Hoa` 4 ca: Chiều T3, Sáng/Chiều T4, Sáng T5; `Nhân` 1 ca: Sáng T5 kiêm YHCT-TT + Đo SH); Đo sinh hiệu chuyên trách `3/8 ca`, kiêm nhiệm `5/8 ca` (điểm sáng: Chiều T4–T5 ghép `Thịnh` Cấp cứu + Đo SH cùng cụm Tầng trệt).
 
 ---
 
