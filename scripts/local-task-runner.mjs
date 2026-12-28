@@ -71,7 +71,7 @@ const TASKS = {
     },
   },
   "survey-pregenerate-local": {
-    title: "Sinh sẵn & dọn CVI 100% bộ khảo sát cuối tuần (từ 18:00 T5 → T6 → T7 — 100% Strict Free 0đ)",
+    title: "Sinh nền sớm, chấm CVI 6/6 & cấp bù bộ khảo sát cuối tuần (22:00–04:00 các đêm T4, T5, T6 → sáng T7 — 100% Strict Free 0đ)",
     script: "scripts/pregenerate-weekend-surveys.mjs",
     useAlias: true,
     args: ["--concurrency=1"],

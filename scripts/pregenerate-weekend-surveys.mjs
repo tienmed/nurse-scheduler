@@ -1,9 +1,7 @@
 /**
  * [QWEN3] Kịch bản tự động sinh sẵn & dọn CVI 100% (đủ 6/6 chuyên gia) bộ khảo sát cuối tuần — 100% LOCAL & 0đ:
  * - Khung chuẩn (Strict Free 0đ, --concurrency=1, fallback AI nội viện pnt.badt.vn):
- *   + Đợt 1 (Thứ Năm 18:00 & 22:00): sinh nền sớm & chấm CVI 6/6.
- *   + Đợt 2 (Thứ Sáu 12:00, 17:00, 22:00): dọn CVI & cấp bù đến đủ 25/25 câu.
- *   + Đợt 3 (Thứ Bảy 02:00 & 05:00): vét chót 0đ trước giờ gửi email 07:00 T7.
+ *   + Chạy 3 đêm liên tiếp: Thứ Tư, Thứ Năm, Thứ Sáu khung 22:00 → 04:00 (kích hoạt 22:00, 00:00, 02:00, 04:00; kết thúc sáng Thứ Bảy trước 07:00 gửi email).
  * - Tận dụng CVI Content-Hash Cache + tự động nạp câu đạt 6/6 vào data/cvi-verified-question-bank.json.
  *
  * Cách chạy:
