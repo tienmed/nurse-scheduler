@@ -1,5 +1,10 @@
 # NurseFlow Versioning
 
+## v1.13.0 (28/12/2026, 08:34:00)
+### Tích Hợp Luật Khám Bệnh, Chữa Bệnh (`214/2026/VBHN-LQ-VPQH`) Vào Khảo Sát Năng Lực Điều Dưỡng [QWEN3]
+- **Ngân hàng tình huống SJT Luật KBCB (`src/lib/competency-luat-kbcb-bank.ts`, `src/lib/competency-fallback-bank.ts`):** Bổ sung 14 tình huống SJT 5 bậc Patricia Benner phủ 6 miền năng lực và 12 nhóm vị trí ngoại trú, trích dẫn chính xác từng điều khoản Luật Khám bệnh, chữa bệnh số `15/2023/QH15` (VBHN `214/2026/VBHN-LQ-VPQH`, xác thực `23/12/2026`), có kiểm soát mốc hiệu lực Luật Dân số `113/2025/QH15` (`01/07/2026`) và Luật `54/2026/QH16` (`01/03/2027`).
+- **Tích hợp AI sinh đề, Hội đồng 6 Chuyên gia & Kho CVI `6/6` (`src/lib/competency-ai.ts`, `src/lib/independent-expert-panel.ts`, `src/lib/cvi-verified-bank.ts`, `scripts/ingest-verified-question-bank.mjs`, `data/cvi-verified-question-bank.json`):** Bổ sung căn cứ VBHN `214/2026` cho bộ sinh đề và Chuyên gia #2 Pháp lý Y tế; thêm cờ CLI `--from-luat-kbcb` và chạy thẩm định mù CVI 6 Chuyên gia (`0đ`) nạp thành công **`11/14` câu đạt `6/6`** vào kho Verified Bank (tổng **`78` câu**).
+
 ## v1.12.15 (26/12/2026, 07:47:00)
 ### Vận Hành Máy Chính `SERVERLAPTOP`: Nâng Cấp ShopAIKey Router `v2.5.0` & Đăng Ký Đủ 15 Tác Vụ Strict Free 0đ [QWEN3]
 - **ShopAIKey Smart Router (`127.0.0.1:8787`):** Cập nhật từ `v2.3.0` lên **`v2.5.0`** (giữ nguyên `data/` và `config.json`), xác minh trực tiếp `/health` và luồng `X-Strict-Free-Only: 1` qua `freellmapi` đạt `HTTP 200`, chi phí `0đ`.

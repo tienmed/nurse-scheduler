@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27T05:31:05.012Z",
+  "updatedAt": "2026-12-28T01:33:58.279Z",
   "entries": [
     {
       "id": "vb-cap_cuu-8c166b95639b",
@@ -7611,6 +7611,1231 @@
       "auditedAt": "2026-12-27T05:20:34.582Z",
       "ingestedAt": "2026-12-27T05:31:05.012Z",
       "origin": "manual_draft"
+    },
+    {
+      "id": "vb-tiep_nhan-c3dc8274db0e",
+      "primaryGroup": "tiep_nhan",
+      "normalizedScenario": "trong ca làm việc tại khu tiếp nhận một người tự xưng là người nhà gọi điện đề nghị bạn đọc giúp kết quả khám và chẩn đoán gần nhất của người bệnh trưởng thành nhưng không có giấy ủy quyền hay xác nhận từ người bệnh",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "kbcb-kbcb-d10-privacy-records-tiep_nhan",
+        "index": 0,
+        "domainCode": "C1",
+        "positionScope": "primary",
+        "positionName": "Khu Tiếp nhận",
+        "scenario": "Trong ca làm việc tại Khu Tiếp nhận, một người tự xưng là người nhà gọi điện đề nghị bạn đọc giúp kết quả khám và chẩn đoán gần nhất của người bệnh trưởng thành, nhưng không có giấy ủy quyền hay xác nhận từ người bệnh.",
+        "prompt": "Bạn sẽ xử lý yêu cầu cung cấp thông tin này như thế nào để bảo đảm quyền bí mật riêng tư theo Luật Khám bệnh, chữa bệnh?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 10 khoản 2 & Điều 69 khoản 2, 4",
+        "targetTier": 2,
+        "options": [
+          {
+            "id": "kbcb-d10-privacy-records-opt-3",
+            "text": "Giải thích lịch sự rằng thông tin hồ sơ bệnh án được giữ bí mật theo quy định pháp luật và chỉ cung cấp khi có sự đồng ý hoặc ủy quyền hợp lệ của người bệnh.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d10-privacy-records-opt-4",
+            "text": "Giải thích nhẹ nhàng quy định bảo mật thông tin đời tư, hướng dẫn quy trình người bệnh tự tra cứu hoặc làm văn bản ủy quyền hợp lệ để được cấp tóm tắt hồ sơ.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "kbcb-d10-privacy-records-opt-1",
+            "text": "Kiểm tra họ tên và ngày sinh người bệnh trên hệ thống, nếu người gọi trả lời khớp thông tin cơ bản thì đọc nhanh kết quả chung để họ yên tâm theo dõi.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d10-privacy-records-opt-5",
+            "text": "Ứng xử chuẩn mực bảo vệ tuyệt đối bí mật hồ sơ bệnh án, hướng dẫn kênh tiếp nhận yêu cầu đúng luật và ghi nhận tình huống nhắc đồng nghiệp thống nhất quy tắc xác minh.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "kbcb-d10-privacy-records-opt-2",
+            "text": "Từ chối đọc chi tiết kết quả qua điện thoại vì khó xác minh danh tính, đồng thời nhắn người gọi bảo người bệnh trực tiếp gọi lại hoặc đến nhận kết quả sau.",
+            "bennerLevel": 2
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống mô tả đúng thực tế vận hành tại khu tiếp nhận ngoại trú, nơi điều dưỡng thường xuyên đối mặt với các cuộc gọi từ người nhà thiếu giấy tờ pháp lý. Năm phương án được thiết kế có sự phân hóa rõ ràng về mức độ tuân thủ pháp luật và kỹ năng giao tiếp, đặc biệt là phương án 3 (đọc kết quả khi khớp thông tin cơ bản) là bẫy sai lầm nghiêm trọng về bảo mật dữ liệu y tế. Câu hỏi đánh giá đúng năng lực cốt lõi của vị trí này là xử lý ranh giới quyền riêng tư và quy trình xác minh danh tính, không chứa yếu tố lý thuyết suông hay tính năng phần mềm ảo, phù hợp để kiểm định thực hành lâm sàng."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống khảo sát tình huống xử lý bảo mật thông tin hồ sơ bệnh án tại Khu Tiếp nhận qua điện thoại bám sát các quy định pháp luật y tế hiện hành về bảo vệ bí mật đời tư của người bệnh (Luật Khám bệnh, chữa bệnh số 15/2023/QH15). Năm phương án đưa ra phân hóa rõ ràng mức độ tuân thủ pháp lý y tế, từ việc từ chối đúng đắn, giải thích quy định ủy quyền hợp pháp (Phương án 1, 2, 4, 5) cho đến hành vi vi phạm nghiêm trọng lộ lọt thông tin qua điện thoại chỉ dựa vào xác minh thông tin cơ bản (Phương án 3). Do đó, câu hỏi này đạt chuẩn mực thực tiễn cao, đánh giá chính xác năng lực tuân thủ quy tắc bảo mật của nhân viên y tế tại khu vực tiếp nhận."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 3,
+              "evidence": "Tình huống phản ánh sát thực tế tại khu tiếp nhận ngoại trú về việc bảo mật thông tin người bệnh theo Luật Khám bệnh, chữa bệnh. Các phương án được thiết kế phân tầng rõ ràng từ việc từ chối đúng luật, giải thích quy định đến hướng dẫn quy trình ủy quyền hợp lệ, không xuất hiện phương án sai phạm thô thiển hoặc mẹo kỹ thuật (cueing). Tuy nhiên, một số phương án còn có độ dài chưa hoàn toàn cân bằng và diễn đạt hơi lặp ý về mặt sư phạm đo lường, nên đạt mức độ phù hợp và sử dụng tốt trong đánh giá năng lực ứng xử."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống yêu cầu đọc kết quả qua điện thoại khi không có ủy quyền là kịch bản thực tế thường gặp tại quầy tiếp nhận, liên quan trực tiếp đến quyền bí mật thông tin người bệnh theo Điều 89 Luật KBCN. Phương án 3 là phương án nhiễu tốt vì mô tả hành vi sai phổ biến (xác minh bằng tên/ngày sinh rồi đọc kết quả), giúp điều dưỡng nhận diện rủi ro rò rỉ thông tin. Tuy nhiên, phương án 4 chứa quá nhiều hành động cùng lúc (ứng xử chuẩn mực + hướng dẫn kênh + ghi nhận + nhắc đồng nghiệp) khiến nội dung không tự nhiên như một lựa chọn đơn lẻ trong tình huống cụ thể, và phương án 5 có phần mâu thuẫn logic (từ chối nhưng lại nhắn người gọi bảo người bệnh gọi lại — không rõ cơ chế liên hệ). Tình huống phù hợp thực tế nhưng chất lượng phương án chưa đạt mức chuẩn mực đời thực."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống kiểm định đúng quy định pháp luật về bảo mật thông tin y tế và quyền riêng tư của người bệnh trưởng thành tại khu tiếp nhận ngoại trú. Các phương án đưa ra các mức độ xử lý khác nhau, trong đó việc từ chối cung cấp thông tin qua điện thoại khi thiếu ủy quyền hợp lệ là bắt buộc để tuân thủ pháp luật, đồng thời cần hướng dẫn kênh tiếp nhận đúng quy trình và bảo đảm giao tiếp thấu cảm. Câu hỏi có tính thực tế lâm sàng cao, giúp rèn luyện năng lực tuân thủ pháp luật và an toàn tâm lý, bảo mật dữ liệu cho nhân viên y tế."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống SJT tại Khu Tiếp nhận yêu cầu xử lý tình huống người nhà gọi điện đòi kết quả y tế qua điện thoại mà không có ủy quyền hợp lệ. Phương án 1 đưa ra cách xử lý đúng đắn, chuyên nghiệp, giải thích rõ quy định bảo mật mà không lộ đáp án hay dùng lý thuyết hàn lâm. Các phương án còn lại có độ dài và văn phong tương đối cân đối, không phát hiện dấu hiệu lộ đáp án hay bịa đặt tính năng phần mềm."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:18:38.442Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:18:38.442Z",
+      "ingestedAt": "2026-12-28T01:18:59.396Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-tiep_nhan-c1a40e233f75",
+      "primaryGroup": "tiep_nhan",
+      "normalizedScenario": "sau lượt khám ngoại trú một người bệnh đến liên hệ tại khu tiếp nhận với thái độ băn khoăn đề nghị được xem lại bản tóm tắt hồ sơ khám và giải thích chi tiết từng khoản chi phí dịch vụ đã thanh toán",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "kbcb-kbcb-d12-cost-record-summary-tiep_nhan",
+        "index": 0,
+        "domainCode": "C1",
+        "positionScope": "primary",
+        "positionName": "Khu Tiếp nhận",
+        "scenario": "Sau lượt khám ngoại trú, một người bệnh đến liên hệ tại Khu Tiếp nhận với thái độ băn khoăn, đề nghị được xem lại bản tóm tắt hồ sơ khám và giải thích chi tiết từng khoản chi phí dịch vụ đã thanh toán.",
+        "prompt": "Bạn sẽ tiếp nhận và giải quyết đề nghị của người bệnh như thế nào theo đúng quyền được cung cấp thông tin?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 12 & Điều 69 khoản 4 điểm d",
+        "targetTier": 2,
+        "options": [
+          {
+            "id": "kbcb-d12-cost-record-summary-opt-2",
+            "text": "Tiếp nhận yêu cầu của người bệnh, hướng dẫn họ viết đơn đề nghị gửi lại quầy rồi hẹn quay lại sau vài ngày khi bộ phận hành chính hoàn tất đối chiếu hồ sơ.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "kbcb-d12-cost-record-summary-opt-5",
+            "text": "Đáp ứng đầy đủ quyền được giải thích chi phí và cung cấp tóm tắt hồ sơ đúng thủ tục, kiểm tra lại các mục dễ gây hiểu nhầm để góp ý cải thiện bảng kê rõ ràng hơn.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "kbcb-d12-cost-record-summary-opt-3",
+            "text": "Lắng nghe cầu thị, đối chiếu công khai từng khoản dịch vụ đã thu với bảng giá niêm yết và hướng dẫn người bệnh làm yêu cầu bằng văn bản để nhận tóm tắt hồ sơ.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d12-cost-record-summary-opt-4",
+            "text": "Giải thích minh bạch từng khoản chi phí bằng ngôn ngữ dễ hiểu, hỗ trợ người bệnh hoàn thiện yêu cầu văn bản cấp tóm tắt hồ sơ bệnh án và báo rõ mốc thời gian trả.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "kbcb-d12-cost-record-summary-opt-1",
+            "text": "Giải thích ngắn gọn rằng bảng kê chi phí đã in sẵn trên biên lai thu ngân, đề nghị người bệnh tự xem lại từng dòng và liên hệ bộ phận tài chính nếu còn thắc mắc.",
+            "bennerLevel": 1
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống phản ánh đúng thực tế giao tiếp và xử lý thắc mắc tài chính tại Khu Tiếp nhận ngoại trú, nơi điều dưỡng hoặc nhân viên tiếp nhận cần đối mặt với yêu cầu công khai chi phí và cung cấp hồ sơ. Các phương án đưa ra có phân hóa rõ rệt từ từ chối, đùn đẩy trách nhiệm đến hỗ trợ minh bạch và đúng quy định pháp lý. Phương án 4 thể hiện sự chuẩn mực, tôn trọng quyền của người bệnh, vừa giải thích rõ ràng vừa hướng dẫn thủ tục văn bản chính xác."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống SJT tại khu vực tiếp nhận ngoại trú đánh giá đúng quy định về quyền được cung cấp thông tin y tế và minh bạch chi phí của người bệnh theo Luật Khám bệnh, chữa bệnh số 15/2023/QH15. Các phương án đưa ra phân hóa rõ nét thái độ xử lý hành chính khô khan, né tránh trách nhiệm với hành vi chăm sóc khách hàng chuyên nghiệp, tôn trọng người bệnh và tuân thủ thủ tục pháp lý. Phương án xử lý tối ưu thể hiện sự kết hợp hài hòa giữa giải thích trực tiếp minh bạch và hướng dẫn hoàn thiện thủ tục văn bản đúng thời hạn, đảm bảo an toàn pháp lý và uy tín phòng khám ngoại trú."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống tại Khu Tiếp nhận đặt ra yêu cầu xử lý thắc mắc về chi phí và hồ sơ khám bệnh, kiểm tra 5 phương án cho thấy Phương án 4 đáp ứng xuất sắc quyền được thông tin của người bệnh theo chuẩn thực tế ngoại trú khi vừa giải thích minh bạch vừa hướng dẫn thủ tục văn bản chính xác. Phương án 1 và 3 đẩy việc giải quyết sang thời gian sau hoặc kết hợp chưa tối ưu quy trình, trong khi Phương án 5 có thái độ từ chối hỗ trợ chưa đúng chuẩn mực giao tiếp. Do đó, câu hỏi đạt chuẩn mực đời thực và phản ánh đúng năng lực giao tiếp, xử lý tình huống của điều dưỡng khu tiếp nhận."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống sát thực tế ngoại trú: người bệnh quyền được giải thích chi phí và sao chụp tóm tắt hồ sơ theo Điều 21 Luật Khám bệnh, chữa bệnh 2023. Phương án 4 tốt nhất — vừa giải thích minh bạch bằng ngôn ngữ dễ hiểu, vừa hỗ trợ hoàn thiện yêu cầu văn bản và báo mốc thời gian cụ thể, đúng tinh thần giảm phiền toái người bệnh. Phương án 1 gây phiền hà không cần thiết (hẹn vài ngày), phương án 5 đổ lỗi người bệnh tự xem biên lai — đều phản diện rõ ràng. Phương án 2 và 3 chấp nhận được nhưng thiếu yếu tố báo mốc thời gian trả kết quả, chưa tối ưu. Tình huống không liên quan trực tiếp đến 6 mục tiêu an toàn người bệnh cấp tính mà thiên về quyền công khai thông tin, nên mức giáo dục an toàn lâm sàng hạn chế."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống phản ánh đúng thực tế giao tiếp ngoại trú khi người bệnh yêu cầu minh bạch chi phí và tóm tắt hồ sơ. Phương án 4 đạt chuẩn mực cao nhất vì thể hiện thái độ thấu cảm, giải thích tài chính rõ ràng, hướng dẫn thủ tục hành chính đúng quy định và cam kết mốc thời gian cụ thể, đảm bảo quyền được cung cấp thông tin theo chuẩn giao tiếp y tế nhân văn."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Phương án 4 thể hiện sự tuân thủ tuyệt đối quyền được cung cấp thông tin của người bệnh khi vừa giải thích minh bạch các khoản chi phí bằng ngôn ngữ dễ hiểu, vừa hỗ trợ hoàn thiện thủ tục văn bản hợp lệ để nhận tóm tắt hồ sơ với mốc thời gian rõ ràng. Ngược lại, các phương án còn lại bộc lộ nhiều điểm yếu như đùn đẩy trách nhiệm qua lại, bắt người bệnh tự tra cứu thủ công hoặc bắt chờ đợi kéo dài không cần thiết mà không đảm bảo tính minh bạch tại chỗ. Cấu trúc và độ dài của 5 phương án khá cân đối, ngôn từ thực tế, không bịa đặt tính năng phần mềm hay lộ đáp án học thuộc."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:18:59.443Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:18:59.443Z",
+      "ingestedAt": "2026-12-28T01:19:10.697Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-phong_kham-924e898ec365",
+      "primaryGroup": "phong_kham",
+      "normalizedScenario": "tại phòng khám nội sau khi bác sĩ đã tư vấn rõ nguy cơ nếu không theo dõi hoặc thực hiện kỹ thuật cần thiết người bệnh trưởng thành tỉnh táo vẫn cương quyết từ chối và muốn rời khỏi phòng khám ngay",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "kbcb-kbcb-d13-refuse-treatment-written-phong_kham",
+        "index": 0,
+        "domainCode": "C1",
+        "positionScope": "primary",
+        "positionName": "Phòng khám Nội",
+        "scenario": "Tại Phòng khám Nội, sau khi bác sĩ đã tư vấn rõ nguy cơ nếu không theo dõi hoặc thực hiện kỹ thuật cần thiết, người bệnh trưởng thành tỉnh táo vẫn cương quyết từ chối và muốn rời khỏi phòng khám ngay.",
+        "prompt": "Bạn sẽ phối hợp xử lý tình huống người bệnh từ chối khám bệnh, chữa bệnh này như thế nào?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 13 khoản 1–2",
+        "targetTier": 3,
+        "options": [
+          {
+            "id": "kbcb-d13-refuse-treatment-written-opt-4",
+            "text": "Phối hợp cùng bác sĩ xác nhận người bệnh đã hiểu rõ rủi ro, hoàn thiện đầy đủ văn bản cam kết từ chối lưu hồ sơ và dặn dò dấu hiệu cảnh báo cần tái khám gấp.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "kbcb-d13-refuse-treatment-written-opt-2",
+            "text": "Cố gắng thuyết phục thêm rằng việc ra về rất nguy hiểm, nếu người bệnh vẫn kiên quyết thì báo miệng lại cho bác sĩ biết và nhắc họ sớm quay lại khi mệt.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "kbcb-d13-refuse-treatment-written-opt-1",
+            "text": "Tôn trọng quyết định của người bệnh và để họ ra về ngay để tránh tranh cãi kéo dài, sau đó ghi ngắn gọn vào sổ theo dõi là người bệnh tự ý bỏ về.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d13-refuse-treatment-written-opt-3",
+            "text": "Giữ thái độ điềm tĩnh, báo ngay bác sĩ khám để giải thích lại lần cuối và hướng dẫn người bệnh ký cam kết tự chịu trách nhiệm bằng văn bản trước khi rời đi.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d13-refuse-treatment-written-opt-5",
+            "text": "Bảo đảm trọn vẹn quyền từ chối đi kèm cam kết pháp lý bằng văn bản lưu hồ sơ, cung cấp hướng dẫn an toàn khi về nhà và thống nhất quy trình xử lý chuẩn trong ê-kíp.",
+            "bennerLevel": 5
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống bám sát thực tế pháp lý và chuyên môn tại phòng khám nội trú ngoại trú, xử lý đúng quyền tự chủ của người bệnh trưởng thành nhưng vẫn bảo vệ pháp lý cho cơ sở y tế. Phương án 5 thể hiện sự toàn diện nhất khi kết hợp bảo đảm quyền từ chối, cam kết văn bản, hướng dẫn an toàn và thống nhất quy trình ê-kíp, trong khi các phương án khác còn thiếu sót về mặt hồ sơ pháp lý hoặc quy trình phối hợp chuẩn mực. Do đó, câu hỏi đạt độ chuẩn mực đời thực và được đánh giá cao về tính an toàn người bệnh."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Câu hỏi SJT bám sát thực tế lâm sàng ngoại trú tại phòng khám nội, phản ánh đúng tình huống người bệnh trưởng thành tỉnh táo từ chối điều trị và yêu cầu rời đi. Các phương án xây dựng phân hóa rõ ràng năng lực xử lý tình huống, bảo đảm tuân thủ Luật Khám bệnh, chữa bệnh số 15/2023/QH15 về quyền từ chối khám chữa bệnh đi kèm cam kết bằng văn bản và trách nhiệm giải thích của nhân viên y tế. Phương án 5 thể hiện sự toàn diện và chuẩn mực nhất về mặt pháp lý cũng như quy trình phối hợp ê-kíp."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi tình huống SJT tại Phòng khám Nội phản ánh chính xác quy trình xử lý pháp lý và an toàn khi người bệnh trưởng thành tỉnh táo từ chối điều trị. Các phương án được thiết kế chặt chẽ, không có hiện tượng gợi ý đáp án hay lệch độ dài thô thiển, trong đó Phương án 5 thể hiện sự chuẩn mực cao nhất về mặt phối hợp liên chuyên khoa và bảo vệ pháp lý cho cơ sở y tế lẫn người bệnh. Do đó, câu hỏi đạt chất lượng chuẩn mực đời thực và đáp ứng đầy đủ tiêu chí đo lường giáo dục y khoa ngoại trú."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống sát thực tế ngoại trú Nội — người bệnh trưởng thành tỉnh táo từ chối sau khi đã được tư vấn, điều dưỡng phải xử lý đúng quy trình pháp lý (bảo đảm quyền tự quyết nhưng phải có văn bản cam kết từ chối lưu hồ sơ, dặn dò dấu hiệu nguy hiểm tái khám gấp). Phương án 1 và 4 đều đúng cốt lõi nhưng thiếu yếu tố thống nhất quy trình nội bộ và hướng dẫn an toàn cụ thể khi về nhà; phương án 5 bao quát đầy đủ nhất (quyền từ chối + văn bản pháp lý + hướng dẫn an toàn + thống nhất quy trình ê-kíp) mang tính giáo dục cao và chuẩn mực thực hành. Tuy nhiên, câu hỏi chưa tích hợp bối cảnh cụ thể của phòng khám Nội (ví dụ loại bệnh lý cấp tính nào, mức độ nguy hiểm ra về) nên tính phân biệt giữa các phương án hơi mờ; phương án 2 và 3 rõ ràng là sai nhưng khoảng cách giữa phương án 1, 4 và 5 không đủ sắc để đo năng lực nhận diện rủi ro ở mức xuất sắc."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống SJT tại Phòng khám Nội phản ánh chính xác tình huống thực tế lâm sàng ngoại trú khi người bệnh trưởng thành tỉnh táo từ chối điều trị. Phương án 5 đạt chuẩn mực cao nhất vì bảo đảm trọn vẹn quyền tự chủ của người bệnh, hoàn thiện cam kết pháp lý bằng văn bản lưu hồ sơ, cung cấp hướng dẫn an toàn tại nhà và đồng bộ quy trình chuẩn trong ê-kíp theo đúng quy định pháp luật y tế."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống SJT tại Phòng khám Nội kiểm tra quy trình xử lý khi người bệnh tỉnh táo từ chối điều trị. Phương án 5 thể hiện sự toàn diện và chuẩn mực nhất khi kết hợp bảo đảm quyền tự quyết của người bệnh, hoàn thiện đầy đủ hồ sơ pháp lý văn bản, cung cấp hướng dẫn an toàn và thống nhất quy trình làm việc trong ê-kíp. Các phương án còn lại (như phương án 2, 3) bỏ sót các bước ghi nhận pháp lý quan trọng hoặc xử lý chưa đủ chặt chẽ, trong khi phương án 1 và 4 diễn đạt trùng lặp, tản mác hoặc chưa nêu bật được tính hệ thống của ê-kíp điều dưỡng-bác sĩ. Cấu trúc 5 phương án có độ dài cân đối, ngôn ngữ rõ ràng, không dùng thuật ngữ lý thuyết hàn lâm hay bịa đặt công nghệ, bám sát thực tế hành nghề khám chữa bệnh ngoại trú."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:19:10.731Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:19:10.731Z",
+      "ingestedAt": "2026-12-28T01:19:19.328Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-tiep_nhan-b24afd0c20a4",
+      "primaryGroup": "tiep_nhan",
+      "normalizedScenario": "một học sinh dưới 18 tuổi đến khám tại khu tiếp nhận cùng một người lớn tự nhận là hàng xóm đi cùng bác sĩ dự kiến chỉ định một kỹ thuật có xâm lấn nhẹ cần xác nhận đồng ý trước khi thực hiện",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "kbcb-kbcb-d15-minor-representative-tiep_nhan",
+        "index": 0,
+        "domainCode": "P1",
+        "positionScope": "primary",
+        "positionName": "Khu Tiếp nhận",
+        "scenario": "Một học sinh dưới 18 tuổi đến khám tại Khu Tiếp nhận cùng một người lớn tự nhận là hàng xóm đi cùng; bác sĩ dự kiến chỉ định một kỹ thuật có xâm lấn nhẹ cần xác nhận đồng ý trước khi thực hiện.",
+        "prompt": "Bạn sẽ rà soát tư cách người đại diện của người bệnh như thế nào trước khi tiến hành bước tiếp theo?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 8 & Điều 15",
+        "targetTier": 3,
+        "options": [
+          {
+            "id": "kbcb-d15-minor-representative-opt-1",
+            "text": "Mời người hàng xóm đi cùng ký xác nhận thay vào phiếu đồng ý thủ thuật để kịp thực hiện sớm cho cháu nhỏ, đồng thời ghi lại số điện thoại của họ vào hồ sơ.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d15-minor-representative-opt-3",
+            "text": "Giải thích nhẹ nhàng quy định về người đại diện hợp pháp cho người chưa thành niên, tạm hoãn kỹ thuật chưa cấp cứu và báo bác sĩ để liên hệ cha mẹ hoặc người giám hộ.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d15-minor-representative-opt-2",
+            "text": "Tạm dừng làm thủ thuật và đề nghị người đi cùng tự gọi điện hỏi ý kiến cha mẹ cháu bé, nếu cha mẹ đồng ý qua điện thoại thì tiếp tục tiến hành theo lịch.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "kbcb-d15-minor-representative-opt-4",
+            "text": "Kiểm tra giấy tờ xác định người đại diện hợp pháp theo đúng luật, phối hợp bác sĩ trao đổi với cha mẹ hoặc người giám hộ trước khi thực hiện và lưu xác nhận đầy đủ.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "kbcb-d15-minor-representative-opt-5",
+            "text": "Tuân thủ chặt chẽ quy định về người đại diện hợp pháp cho nhóm yếu thế, bảo đảm an toàn chờ đợi cho trẻ và đề xuất quy trình sàng lọc tư cách đại diện ngay từ khâu đầu.",
+            "bennerLevel": 5
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống kiểm định tại Khu Tiếp nhận phản ánh chính xác tình huống pháp lý và an toàn thực tế khi tiếp nhận người bệnh chưa thành niên không có cha mẹ đi cùng. Phương án 4 là lựa chọn chuẩn mực khi tuân thủ đúng quy định pháp luật về người đại diện hợp pháp và bảo đảm an toàn cho nhóm yếu thế. Các phương án còn lại (1, 2, 3, 5) có rủi ro pháp lý cao hoặc chưa tối ưu quy trình xử lý thực tế tại phòng khám ngoại trú. Do đó, câu hỏi đạt chất lượng chuẩn mực đời thực và rất hữu ích cho công tác đào tạo, kiểm định năng lực điều dưỡng ngoại trú."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống kiểm định đúng vướng mắc thực tế tại khu tiếp nhận liên quan đến người bệnh chưa thành niên và người đại diện theo pháp luật, tuân thủ Luật Khám bệnh, chữa bệnh số 15/2023/QH15 và quy định về đồng ý thực hiện thủ thuật xâm lấn. Phương án (4) phản ánh đúng chuẩn mực pháp lý y tế khi yêu cầu kiểm tra giấy tờ người đại diện hợp pháp và liên hệ cha mẹ/người giám hộ, trong khi các phương án khác vi phạm quy chế pháp lý hoặc xử lý lỏng lẻo. Do đó, câu hỏi đạt mức độ chuẩn mực đời thực và an toàn cao."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Bối cảnh tại Khu Tiếp nhận đặt ra tình huống pháp lý đối với người bệnh dưới 18 tuổi cần thực hiện thủ thuật xâm lấn nhẹ. Phương án 4 đạt chuẩn mực đời thực và pháp lý khi yêu cầu kiểm tra giấy tờ người đại diện hợp pháp, phối hợp bác sĩ liên hệ cha mẹ hoặc người giám hộ trước khi thực hiện và lưu hồ sơ đầy đủ. Các phương án còn lại bộc lộ rủi ro pháp lý và an toàn nghiêm trọng (như cho người hàng xóm ký thay, chấp nhận ủy quyền miệng qua điện thoại hoặc chỉ dừng lại ở mức mô tả lý thuyết). Do đó, câu hỏi này phản ánh chính xác tình huống lâm sàng ngoại trú và đạt mức điểm cao nhất."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 4,
+              "evidence": "Tình huống sát thực tế ngoại trú: người đi cùng tự nhận hàng xóm nhưng chưa xác minh quan hệ pháp lý với trẻ dưới 18 tuổi — đây là rủi ro phổ biến tại quầy tiếp nhận. Phương án 1 (cho hàng xóm ký thay) là bẫy điển hình vi phạm Luật Khám bệnh, chữa bệnh và Luật Trẻ em về quyền đồng ý của người đại diện hợp pháp. Phương án 2, 3, 4, 5 đều hướng đến đúng quy trình nhưng phương án 4 rõ ràng nhất: kiểm tra giấy tờ pháp lý, phối hợp bác sĩ liên hệ cha mẹ/người giám hộ, lưu xác nhận đầy đủ — đúng trình tự vận hành thực tế. Phương án 5 mang tính quy trình tổng quát hơn, hơi thiên về lý thuyết cải tiến. Tình huống có tính giáo dục cao về an toàn người bệnh nhóm yếu thế và consent hợp lệ."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Câu hỏi tình huống SJT xây dựng rất sát thực tế lâm sàng ngoại trú và quy định pháp lý về người đại diện hợp pháp cho người dưới 18 tuổi. Phương án (4) thể hiện sự chuẩn mực, tuân thủ đúng quy định pháp luật và bảo đảm an toàn pháp lý cũng như quyền lợi cho người bệnh chưa thành niên. Các phương án nhiễu phản ánh chính xác các lỗi thường gặp trong thực tế vận hành như cho người không đủ thẩm quyền ký thay hoặc xử lý qua điện thoại thiếu chặt chẽ. Do đó, đây là câu hỏi đạt chuẩn mực đời thực và có giá trị giáo dục cao cho nhân sự y tế."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Phương án 4 thể hiện sự chuẩn mực khi xử lý đúng quy định pháp lý về người đại diện hợp pháp cho người chưa thành niên, phối hợp chặt chẽ với bác sĩ để liên hệ cha mẹ hoặc người giám hộ trước khi thực hiện kỹ thuật có xâm lấn nhẹ. Các phương án khác hoặc vi phạm quy định pháp lý khi để người không có thẩm quyền ký thay (Phương án 1, 3), hoặc dùng ngôn ngữ lý thuyết chung chung chưa gắn liền với hành động sàng lọc thực tế tại khu tiếp nhận (Phương án 5). Độ dài và văn phong giữa các phương án tương đối cân đối, không có dấu hiệu lộ đáp án."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:19:19.374Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:19:19.374Z",
+      "ingestedAt": "2026-12-28T01:19:26.860Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-sieu_am-138fababe921",
+      "primaryGroup": "sieu_am",
+      "normalizedScenario": "trong buổi siêu âm thai định kỳ tại phòng siêu âm sau khi bác sĩ đã kết thúc phần chuyên môn người nhà thai phụ kéo riêng bạn lại nài nỉ tiết lộ giới tính thai nhi và bóng gió gia đình muốn cân nhắc giữ thai theo giới tính",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "kbcb-kbcb-d34-fetal-sex-prohibition-sieu_am",
+        "index": 0,
+        "domainCode": "P1",
+        "positionScope": "primary",
+        "positionName": "Phòng Siêu âm",
+        "scenario": "Trong buổi siêu âm thai định kỳ tại Phòng Siêu âm, sau khi bác sĩ đã kết thúc phần chuyên môn, người nhà thai phụ kéo riêng bạn lại nài nỉ tiết lộ giới tính thai nhi và bóng gió gia đình muốn cân nhắc giữ thai theo giới tính.",
+        "prompt": "Bạn sẽ ứng xử ra sao trước yêu cầu này theo quy định hiện hành của Luật Khám bệnh, chữa bệnh?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 34 khoản 1 điểm d (Luật Dân số 113/2025/QH15, hiệu lực 01/07/2026)",
+        "targetTier": 2,
+        "options": [
+          {
+            "id": "kbcb-d34-fetal-sex-prohibition-opt-2",
+            "text": "Từ chối khéo rằng phòng khám không cho phép điều dưỡng trả lời thông tin này và khuyên người nhà nếu muốn biết thì tự trao đổi riêng lại với bác sĩ siêu âm.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "kbcb-d34-fetal-sex-prohibition-opt-3",
+            "text": "Từ chối rõ ràng nhưng tôn trọng, giải thích rằng pháp luật nghiêm cấm hành vi thông báo, tiết lộ giới tính thai nhi để phá thai và người vi phạm sẽ bị đình chỉ hành nghề.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d34-fetal-sex-prohibition-opt-5",
+            "text": "Kiên quyết giữ vững chuẩn mực pháp lý và đạo đức nghề nghiệp với thái độ thấu cảm, bảo vệ tâm lý thai phụ và phối hợp ê-kíp ghi nhận hỗ trợ tư vấn tiền sản an toàn.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "kbcb-d34-fetal-sex-prohibition-opt-1",
+            "text": "Nói tránh rằng mình không nhìn rõ màn hình siêu âm để họ khỏi gặng hỏi thêm, rồi hướng dẫn thai phụ ra ngoài nhận phiếu kết quả như thường lệ.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d34-fetal-sex-prohibition-opt-4",
+            "text": "Giữ thái độ điềm tĩnh, giải thích rõ quy định pháp luật và đạo đức nghề nghiệp, đồng thời chuyển trọng tâm tư vấn sang sức khỏe thai nhi và báo bác sĩ nắm tình huống.",
+            "bennerLevel": 4
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống kiểm định tại Phòng Siêu âm đặt ra vấn đề pháp lý và y đức nhạy cảm liên quan đến việc tiết lộ giới tính thai nhi và nguy cơ lựa chọn giới tính. Các phương án đưa ra có sự phân hóa rõ rệt: Phương án 5 thể hiện sự chuẩn mực khi vừa từ chối kiên quyết theo đúng quy định pháp luật và đạo đức nghề nghiệp, vừa chuyển hướng tư vấn sang sức khỏe thai nhi và phối hợp với bác sĩ để xử lý tình huống an toàn. Đây là câu hỏi SJT có chất lượng rất cao, bám sát thực tế lâm sàng ngoại trú và ranh giới nhiệm vụ của điều dưỡng. Do đó, câu hỏi đạt chuẩn mực đời thực và được chấm điểm tối đa."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống bám sát thực tế ngoại trú tại Phòng Siêu âm, liên quan trực tiếp đến quy định pháp luật về nghiêm cấm lựa chọn giới tính thai nhi theo Luật Dân số và quy chế hành nghề y tế. Các phương án xây dựng phản ứng đa dạng từ né tránh đến giải thích sai lệch hoặc xử trí chuẩn mực; trong đó phương án xử trí đúng đắn đòi hỏi sự kiên quyết, đúng pháp luật, bảo mật và kết hợp tư vấn y tế an toàn. Do đó, câu hỏi đạt chuẩn mực cao về đạo đức nghề nghiệp và pháp lý y tế ngoại trú."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống tại phòng siêu âm phản ánh chính xác tình huống nhạy cảm trong thực tế khám chữa bệnh ngoại trú, liên quan đến yêu cầu tiết lộ giới tính thai nhi có dấu hiệu chọn lọc giới tính. Phương án 5 là lựa chọn chuẩn mực khi vừa giữ vững quy định pháp luật cấm tiết lộ giới tính thai nhi, vừa thể hiện thái độ điềm tĩnh, chuyển hướng sự quan tâm sang sức khỏe thai nhi và báo cáo bác sĩ để xử lý an toàn. Các phương án khác đều có điểm yếu như đùn đẩy trách nhiệm cho bác sĩ, né tránh không đúng mực hoặc bỏ ngỏ nguy cơ mất an toàn tâm lý và pháp lý. Do đó, câu hỏi đạt chất lượng chuẩn mực đời thực và được chấm 4 điểm."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 4,
+              "evidence": "Tình huống phản ánh đúng thực tế ngoại trú tại phòng siêu âm sản khoa — yêu cầu tiết lộ giới tính thai nhi từ người nhà là vấn đề pháp lý có thật theo Luật Khám bệnh, chữa bệnh 2023 (Điều 21 cấm chọn giới tính thai nhi). Năm phương án phân hóa tốt: PP1 đổ lỗi quy định nội bộ, PP2 giải thích pháp lý kèm hậu quả nhưng thiếu phối hợp ê-kíp, PP3 toàn diện nhất (pháp lý + đạo đức + thấu cảm + ghi nhận hỗ trợ), PP4 tránh né gây rủi ro giao tiếp, PP5 điềm tĩnh nhưng chưa nhấn mạnh bảo vệ tâm lý thai phụ. Tình huống sát đời thực, tính giáo dục cao về an toàn người bệnh và chống chọn lọc giới tính."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống tại phòng siêu âm phản ánh đúng thực tế áp lực xã hội và rủi ro pháp lý liên quan đến việc tiết lộ giới tính thai nhi, đòi hỏi điều dưỡng phải tuân thủ nghiêm ngặt Luật Khám bệnh, chữa bệnh và các quy định cấm lựa chọn giới tính thai nhi. Phương án 5 thể hiện sự chuyên nghiệp cao nhất khi kết hợp giữ vững nguyên tắc pháp lý, thái độ thấu cảm, bảo vệ an toàn tâm lý cho thai phụ và kết nối kịp thời với ê-kíp điều trị. Các phương án khác như đẩy trách nhiệm cho bác sĩ (1), đe dọa hành chính thô ráp (2), hoặc né tránh né tránh quanh co (4) đều thiếu tính chuẩn mực trong giao tiếp và xử lý tình huống lâm sàng ngoại trú. Do đó, câu hỏi và bộ phương án đạt chuẩn mực thực tế lâm sàng cao."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Phương án 3 dùng ngôn ngữ lý thuyết chung chung không rõ hành động thực tế, phương án 4 mang tính trốn tránh trách nhiệm, phương án 1 đùn đẩy trách nhiệm sang bác sĩ, phương án 2 thô cứng dễ gây xung đột. Phương án 5 thể hiện sự chuyên nghiệp, kiên quyết từ chối đúng pháp luật đồng thời chuyển hướng tập trung sang chăm sóc sức khỏe và báo cáo kịp thời cho bác sĩ xử lý. Cỡ mẫu phương án tương đương nhưng Phương án 5 đạt chuẩn mực ứng xử thực tế tốt nhất."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:19:26.881Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:19:26.881Z",
+      "ingestedAt": "2026-12-28T01:19:33.782Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-phong_kham-5744137619a5",
+      "primaryGroup": "phong_kham",
+      "normalizedScenario": "cuối buổi sáng tại phòng khám nội bạn phát hiện một chỉ số theo dõi mình vừa ghi tay vào phiếu khám ngoại trú bị nhầm chữ số so với kết quả đo thực tế trên thiết bị trong khi hồ sơ giấy đang lưu giữ",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "kbcb-kbcb-d07-record-integrity-phong_kham",
+        "index": 0,
+        "domainCode": "P1",
+        "positionScope": "primary",
+        "positionName": "Phòng khám Nội",
+        "scenario": "Cuối buổi sáng tại Phòng khám Nội, bạn phát hiện một chỉ số theo dõi mình vừa ghi tay vào phiếu khám ngoại trú bị nhầm chữ số so với kết quả đo thực tế trên thiết bị, trong khi hồ sơ giấy đang lưu giữ.",
+        "prompt": "Bạn sẽ xử lý sai sót ghi chép hồ sơ này như thế nào để bảo đảm tính trung thực, hợp pháp và an toàn cho người bệnh?",
+        "sourceRef": "Quy chế hồ sơ bệnh án và quy định an toàn người bệnh ngoại trú",
+        "options": [
+          {
+            "id": "ai-q1-opt-5",
+            "text": "Đính chính minh bạch đúng quy chế pháp lý, phối hợp bác sĩ đánh giá lại tác động lâm sàng và tự rút kinh nghiệm để cẩn trọng hơn.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "ai-q1-opt-4",
+            "text": "Thực hiện gạch sửa minh bạch đúng quy chế hồ sơ, đồng thời báo ngay cho bác sĩ khám kiểm tra lại nếu chỉ số có ảnh hưởng lâm sàng.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "ai-q1-opt-2",
+            "text": "Rút tờ phiếu khám cũ bỏ đi và nhanh chóng chép lại nguyên một tờ phiếu mới có chỉ số chuẩn xác để tránh bị kiểm tra nhắc nhở.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "ai-q1-opt-1",
+            "text": "Dùng bút xóa phủ kín chữ số ghi nhầm rồi viết đè lại giá trị đúng cho sạch sẽ, sau đó tự cập nhật số liệu lên phần mềm phòng khám.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "ai-q1-opt-3",
+            "text": "Gạch một đường thẳng ngang qua chữ số nhầm để nội dung cũ vẫn đọc được, viết số đúng bên cạnh, ký tên, ghi rõ thời gian sửa.",
+            "bennerLevel": 3
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "redTeamResolution": "rewritten_cleared",
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống đưa ra bài toán xử lý sai sót ghi chép hồ sơ giấy tại Phòng khám Nội. Phương án (5) thể hiện đúng quy định pháp lý về quản lý hồ sơ bệnh án và tài liệu y tế (gạch một đường ngang để vẫn đọc được nội dung cũ, viết số đúng bên cạnh, ký tên và ghi rõ thời gian sửa), đảm bảo tính minh bạch và tránh gian lận hồ sơ. Các phương án khác vi phạm nguyên tắc pháp lý y tế như hủy hồ sơ, dùng bút xóa hoặc thiếu quy chuẩn chỉnh sửa rõ ràng. Do đó, câu hỏi và phương án bám sát thực tế lâm sàng, có tính giáo dục cao và tuân thủ pháp chế hành nghề điều dưỡng."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống SJT mô tả tình huống điều dưỡng ghi nhầm chữ số thủ công trên phiếu khám ngoại trú, và 5 phương án đưa ra các cách xử lý sai sót hồ sơ khác nhau. Phương án 5 phản ánh chính xác quy chế pháp lý về việc sửa đổi hồ sơ bệnh án giấy (gạch một đường thẳng để vẫn đọc được nội dung cũ, viết số đúng bên cạnh, ký tên và ghi thời gian sửa), trong khi các phương án khác vi phạm nguyên tắc tính trung thực và pháp lý của hồ sơ y tế. Do đó, câu hỏi này đạt chuẩn mực thực tế lâm sàng, giúp rèn luyện tuân thủ quy chế chuyên môn ngoại trú."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống kiểm định năng lực xử lý sai sót ghi chép hồ sơ ngoại trú tại Phòng khám Nội. Phương án 5 phản ánh chuẩn mực pháp lý y tế và quy chế hồ sơ bệnh án (gạch một đường ngang để giữ nguyên tính đọc được, ký tên và ghi thời gian sửa). Các phương án khác vi phạm nghiêm trọng nguyên tắc quản lý hồ sơ pháp lý: phương án 3 tiêu hủy tài liệu gốc, phương án 4 dùng bút xóa che giấu vết tích chỉnh sửa. Câu hỏi thiết kế rõ ràng, không có bẫy kỹ thuật hay thiên vị, phân tầng đáp án đúng thực tế lâm sàng ngoại trú."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống ghi nhầm chữ số trên phiếu giấy tại Phòng khám Nội là thực tế thường gặp trong vận hành ngoại trú, phù hợp thực tiễn. Phương án 2 (gạch sửa minh bạch, báo BS kiểm tra lại nếu ảnh hưởng lâm sàng) đúng quy chế hồ sơ y tế và đảm bảo an toàn người bệnh; phương án 5 (gạch một đường giữ nội dung cũ, viết số đúng, ký tên, ghi thời gian) cũng đúng kỹ thuật sửa hồ sơ nhưng thiếu bước báo BS đánh giá lại tác động lâm sàng — đây là lỗ hổng an toàn quan trọng. Phương án 3 (xóa phiếu, chép lại) và phương án 4 (dùng bút xóa) vi phạm quy chế hồ sơ y tế. Tuy nhiên, mô tả bối cảnh đề cập 'hồ sơ giấy đang lưu giữ' trong khi đơn vị đã vận hành HIS/HMEDIC, tạo mâu thuẫn nhỏ về môi trường thực tế; ngoài ra tình huống chưa nêu rõ mức độ sai số (chỉ số nào, chênh lệch bao nhiêu) khiến việc đánh giá tác động lâm sàng trở nên chung chung."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống mô tả một sai sót ghi chép hồ sơ giấy tại Phòng khám Nội, và các phương án đưa ra các cách xử lý khác nhau về mặt pháp lý và an toàn hồ sơ. Phương án 5 là lựa chọn chuẩn mực và đúng quy chế pháp lý về sửa đổi hồ sơ y tế (gạch một đường ngang để vẫn đọc được nội dung cũ, viết số đúng, ký tên và ghi thời gian). Các phương án khác vi phạm quy chế hồ sơ (như bỏ phiếu, dùng bút xóa) hoặc chưa tối ưu quy trình phối hợp, qua đó giúp bảo đảm tính minh bạch và an toàn pháp lý cho người bệnh."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Phương án 5 thể hiện sự tuân thủ nghiêm ngặt quy chế ghi chép hồ sơ y tế hợp pháp khi thực hiện gạch một đường thẳng ngang qua chữ số nhầm để vẫn đọc được nội dung cũ, viết giá trị đúng bên cạnh, ký tên và ghi rõ thời gian sửa. Các phương án khác vi phạm nguyên tắc pháp lý hồ sơ bệnh án (như dùng bút xóa, vứt bỏ tờ phiếu hoặc không quy định rõ cách ký xác nhận thời gian). Độ dài và văn phong các phương án tương đối cân đối, không có dấu hiệu lộ đáp án hay dùng thuật ngữ lý thuyết quản lý rườm rà, bám sát thực tế hành nghề hằng ngày của điều dưỡng."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:20:36.761Z",
+          "redTeamResolvedAt": "2026-12-28T01:20:44.981Z",
+          "rewriteCount": 2,
+          "rewrittenFromNotes": "[Chuyên gia Lõi - Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner (2/4)]: Tình huống đề cập việc ghi nhầm chỉ số khám ngoại trú giữa hồ sơ giấy và điện tử, đòi hỏi cách xử lý đúng quy chế pháp lý. Phương án 4 mô tả thao tác đính chính hồ sơ giấy sai quy định chung, trong khi Phương án 5 (hoặc Phương án 1) thể hiện tính tuân thủ pháp lý hồ sơ bệnh án và an toàn người bệnh. Do câu hỏi chưa chỉ rõ phương án tối ưu duy nhất trong các lựa chọn có nội dung tương đồng về mặt pháp lý, cấu trúc các phương án còn dài ngắn khác nhau và có thể gây nhiễu cho người làm bài. Do đó, câu hỏi này đạt mức 2 (cần chỉnh sửa thêm về độ cân bằng và độ rõ ràng của phương án). | [Góp ý thêm - Kiểm định viên Thực hành Điều dưỡng Ngoại trú (3/4)]: Tình huống SJT mô tả thực tế xử lý sai sót ghi chép hồ sơ tại phòng khám nội trú, với 5 phương án đưa ra các cách giải quyết khác nhau. Phương án 4 và 5 đề xuất cách đính chính đúng quy định pháp lý hồ sơ (gạch một đường ngang để đọc được nội dung cũ, viết lại số đúng, ký tên, ghi thời gian và đồng bộ hệ thống) nhưng phương án 1 đảm bảo vừa tuân thủ quy chế hồ sơ vừa kết hợp báo cáo bác sĩ kiểm tra tác động lâm sàng. Câu hỏi có tính thực tế lâm sàng cao, phân biệt rõ các thao tác sai phạm nghiêm trọng (dùng bút xóa, vứt bỏ hồ sơ) với quy chuẩn pháp lý y tế, giúp rèn luyện năng lực an toàn người bệnh và tuân thủ pháp chế hành nghề. | [Góp ý thêm - Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI) (3/4)]: Tình huống ghi nhầm chỉ số trên phiếu khám ngoại trú là thực tế phổ biến tại phòng khám Nội, phản ánh đúng rủi ro sai sót con người trong giờ cao điểm. Phương án 4 mô tả đúng kỹ thuật gạch sửa theo quy chế hồ sơ bệnh án (giữ nguyên nội dung cũ đọc được, ghi giá trị đúng bên cạnh, ký tên, ghi thời điểm sửa) — đây là chuẩn pháp lý bắt buộc. Phương án 1 và 5 cũng đúng tinh thần nhưng thiếu chi tiết kỹ thuật gạch sửa cụ thể. Phương án 2 (bút xóa) và 3 (vứt phiếu cũ) là phương án nhiễu tốt, phản ánh sai lầm thường gặp. Tuy nhiên, tình huống ",
+          "manualReviewRequired": false
+        },
+        "targetTier": 2
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:20:36.761Z",
+      "ingestedAt": "2026-12-28T01:20:44.982Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-khnv-a284b1773b7c",
+      "primaryGroup": "khnv",
+      "normalizedScenario": "tại phòng kế hoạch nghiệp vụ khnv khi rà soát nhân sự chuẩn bị xếp lịch tháng tới bạn phát hiện một nhân sự chuyên môn mới ký hợp đồng thỉnh giảng đang đăng ký hành nghề trùng khung giờ với một cơ sở khác và sắp đến hạn cập nhật kiến thức y khoa liên tục",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "kbcb-kbcb-d22-d36-practice-registration-khnv-khnv",
+        "index": 0,
+        "domainCode": "P1",
+        "positionScope": "primary",
+        "positionName": "Phòng Kế hoạch Nghiệp vụ (KHNV)",
+        "scenario": "Tại Phòng Kế hoạch Nghiệp vụ (KHNV), khi rà soát nhân sự chuẩn bị xếp lịch tháng tới, bạn phát hiện một nhân sự chuyên môn mới ký hợp đồng thỉnh giảng đang đăng ký hành nghề trùng khung giờ với một cơ sở khác và sắp đến hạn cập nhật kiến thức y khoa liên tục.",
+        "prompt": "Bạn sẽ tham mưu và xử lý hồ sơ đăng ký hành nghề, cập nhật kiến thức y khoa liên tục này như thế nào?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 22, Điều 36 khoản 1 & Điều 38",
+        "targetTier": 3,
+        "options": [
+          {
+            "id": "kbcb-d22-d36-practice-registration-khnv-opt-5",
+            "text": "Xử lý triệt để tuân thủ nguyên tắc không trùng giờ đăng ký hành nghề và nghĩa vụ CME, đồng thời chuẩn hóa bảng kiểm tra chéo hồ sơ pháp lý trước mọi quyết định xếp lịch.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "kbcb-d22-d36-practice-registration-khnv-opt-1",
+            "text": "Tạm xếp lịch làm việc cho nhân sự trước để đáp ứng nhu cầu khám bệnh, đồng thời nhắc họ tự sắp xếp lại thời gian với cơ sở kia và bổ sung chứng nhận sau.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d22-d36-practice-registration-khnv-opt-2",
+            "text": "Ghi chú tình trạng trùng lịch vào bảng theo dõi nội bộ của phòng và chờ đến đợt rà soát nhân sự định kỳ cuối quý mới tổng hợp báo cáo lãnh đạo xử lý.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "kbcb-d22-d36-practice-registration-khnv-opt-4",
+            "text": "Tham mưu Ban Giám đốc tạm ngưng phân công khung giờ trùng, thực hiện đăng ký thay đổi người hành nghề đúng thời hạn và thiết lập nhắc lộ trình cập nhật kiến thức y khoa liên tục.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "kbcb-d22-d36-practice-registration-khnv-opt-3",
+            "text": "Chưa bố trí lịch hành nghề trong khung giờ bị trùng, yêu cầu điều chỉnh thống nhất thời gian không trùng lặp, lập văn bản đăng ký hành nghề bổ sung và nhắc hoàn tất CME.",
+            "bennerLevel": 3
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống phản ánh đúng thực tế quản lý hồ sơ pháp lý, kiểm tra đăng ký hành nghề và theo dõi nghĩa vụ CME của Phòng Kế hoạch Nghiệp vụ theo phân công vận hành. Hệ thống 5 phương án phân hóa rõ nét giữa hành vi tuân thủ pháp luật y tế (không phân công lịch trùng, tham mưu điều chỉnh người hành nghề và theo dõi CME) với các nguy cơ sai phạm quy chế thường gặp như trì hoãn báo cáo hoặc cố tình xếp lịch khi chưa hợp lệ. Tình huống có giá trị thực tiễn cao, giúp đánh giá năng lực quản trị rủi ro pháp lý hành nghề ngoại trú."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống SJT mô tả nghiệp vụ quản lý nhân sự y tế tại Phòng Kế hoạch Nghiệp vụ, bám sát các quy định pháp luật về đăng ký hành nghề và cập nhật kiến thức y khoa liên tục (CME) theo Luật Khám bệnh, chữa bệnh. Các phương án đưa ra phân biệt rõ giữa cách giải quyết tuân thủ pháp lý chặt chẽ (tham mưu Ban Giám đốc xử lý đúng hạn, không bố trí trùng giờ, chuẩn hóa CME) và các hành vi lỏng lẻo, né tránh hoặc vi phạm quy chế hành nghề. Phương án xử lý đúng chuẩn mực pháp lý y tế giúp phòng khám vận hành an toàn, minh bạch và tuân thủ tuyệt đối quy định pháp lý."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống thuộc Phòng Kế hoạch Nghiệp vụ (KHNV) đặt ra vấn đề pháp lý hành nghề và quản lý nhân sự y khoa sát thực tế phòng khám. Phương án 4 thể hiện sự chuẩn mực khi tham mưu đúng cấp quản lý (Ban Giám đốc), xử lý triệt để việc trùng giờ hành nghề, tuân thủ quy định pháp luật và thiết lập hệ thống nhắc nhở cập nhật kiến thức y khoa liên tục (CME). Các phương án còn lại chưa tối ưu bằng do thiếu tính chủ động tham mưu cấp chiến lược hoặc có nguy cơ dung túng vi phạm hành chính y tế. Do đó, câu hỏi này đạt mức độ chuẩn mực rất cao trong công tác quản lý vận hành y khoa ngoại trú."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 4,
+              "evidence": "Tình huống đúng thực tế quản lý hành nghề tại KHNV: rà soát xếp lịch tháng phát hiện trùng khung đăng ký hành nghề và thiếu CME — sát với quy định Nghị định 109/2016 về hành nghề y tư nhân. Phương án 1 và 5 gần đúng nhưng thiếu bước tham mưu cấp trên; phương án 2 (tạm xếp trước) vi phạm pháp lý rõ ràng; phương án 3 chờ cuối quý là đổ lỗi hệ thống. Phương án 4 tốt nhất: tham mưu BG tạm ngưng, đăng ký lại đúng hạn, thiết lập nhắc lộ trình CME — vừa tuân thủ pháp lý vừa chủ động phòng ngừa rủi ro. Tình huống sát thực tế vận hành phòng khám ngoại trú, tính giáo dục cao về an toàn người bệnh (nhân sự trùng giờ dễ gây quá tải, sai sót), 5 phương án phân hóa rõ ràng."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống đưa ra bài toán quản lý nhân sự chuyên môn tại Phòng Kế hoạch Nghiệp vụ đối với vấn đề trùng giờ hành nghề và thời hạn cập nhật kiến thức y khoa liên tục (CME). Phương án 4 là lựa chọn chuẩn mực đời thực, thể hiện rõ vai trò tham mưu đúng chức năng cho Ban Giám đốc, vừa đảm bảo tính pháp lý tuân thủ quy định hành nghề y tế, vừa xây dựng giải pháp hệ thống (thiết lập nhắc lộ trình CME) thay vì chỉ xử lý tình huống đơn lẻ. Các phương án khác hoặc mang tính thỏa hiệp rủi ro pháp lý (phương án 2, 3), hoặc xử lý chưa trọn vẹn quy trình phối hợp hành chính (phương án 1, 5)."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 3,
+              "evidence": "Dữ liệu tình huống yêu cầu Phòng KHNV xử lý nhân sự thỉnh giảng trùng giờ hành nghề và sắp đến hạn cập nhật kiến thức y khoa liên tục (CME). Phương án 4 và 5 đưa ra giải pháp toàn diện, tuân thủ đúng quy định pháp luật về hành nghề khám chữa bệnh và quản lý nhân sự y tế mà không tạo độ trễ hay rủi ro pháp lý. Tuy nhiên, các phương án đều đảm bảo độ dài cân đối, không lộ đáp án bằng từ khóa rườm rà hay thuật ngữ lý thuyết sáo rỗng."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:20:44.997Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:20:44.997Z",
+      "ingestedAt": "2026-12-28T01:21:00.739Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-cap_cuu-27502b5a8a92",
+      "primaryGroup": "cap_cuu",
+      "normalizedScenario": "tại phòng cấp cứu một người bệnh mới bước vào đột ngột vã mồ hôi lạnh khó thở và choáng váng nặng nhưng chưa kịp đăng ký thông tin hành chính hay đóng tạm ứng dịch vụ",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "kbcb-kbcb-d61-emergency-priority-cap_cuu",
+        "index": 0,
+        "domainCode": "P1",
+        "positionScope": "primary",
+        "positionName": "Phòng Cấp cứu",
+        "scenario": "Tại Phòng Cấp cứu, một người bệnh mới bước vào đột ngột vã mồ hôi lạnh, khó thở và choáng váng nặng nhưng chưa kịp đăng ký thông tin hành chính hay đóng tạm ứng dịch vụ.",
+        "prompt": "Bạn sẽ hành động như thế nào để tuân thủ nguyên tắc cấp cứu trong Luật Khám bệnh, chữa bệnh?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 7 khoản 2 & Điều 61",
+        "targetTier": 2,
+        "options": [
+          {
+            "id": "kbcb-d61-emergency-priority-opt-5",
+            "text": "Bảo đảm nguyên tắc không trì hoãn cấp cứu vì thủ tục hay chi phí, điều phối nhịp nhàng sơ cứu với bác sĩ và bàn giao thông tin súc tích khi cần chuyển tuyến.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "kbcb-d61-emergency-priority-opt-1",
+            "text": "Nhờ người đi cùng chạy nhanh ra quầy tiếp nhận làm phiếu ưu tiên và xuất mã hồ sơ trước để bác sĩ có hồ sơ trên máy ngay khi vào khám.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d61-emergency-priority-opt-4",
+            "text": "Khởi động xử trí cấp cứu lập tức theo quy trình, theo dõi sát mạch, huyết áp, SpO2 phối hợp bác sĩ và phân công đồng nghiệp hỗ trợ hoàn thiện thủ tục hành chính song song.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "kbcb-d61-emergency-priority-opt-3",
+            "text": "Tiếp nhận ưu tiên cấp cứu ngay không chờ thủ tục hành chính, đặt người bệnh tư thế an toàn, đánh giá dấu hiệu sinh tồn tức thì và báo động bác sĩ cấp cứu hỗ trợ.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d61-emergency-priority-opt-2",
+            "text": "Đỡ người bệnh ngồi nghỉ tại ghế chờ, lấy nước ấm cho uống rồi gọi điện hỏi quầy tiếp nhận xem có thể mở mã khám khẩn cho trường hợp này hay không.",
+            "bennerLevel": 2
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống đưa ra ca bệnh cờ đỏ tại phòng cấp cứu nhưng phương án số 3 thể hiện sự chuyên nghiệp và toàn diện nhất khi vừa khởi động ngay lập tức xử trí cấp cứu theo quy trình chuyên môn, theo dõi sát sinh hiệu phối hợp cùng bác sĩ, vừa phân công đồng nghiệp hoàn thiện thủ tục hành chính song song mà không làm trì hoãn thời gian vàng của người bệnh. Các phương án khác hoặc xử lý chưa đủ bước song song hành chính, hoặc có hành vi chậm trễ không đúng quy định cấp cứu tối khẩn. Do đó, câu hỏi và tập phương án đạt chuẩn mực thực tế lâm sàng ngoại trú."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống lâm sàng đặt ra tại phòng cấp cứu phản ánh chính xác thực tế vận hành và tuân thủ đúng nguyên tắc không trì hoãn cấp cứu vì lý do hành chính hay chi phí theo quy định tại Luật Khám bệnh, chữa bệnh số 15/2023/QH15. Các phương án phân loại rõ ràng giữa hành vi chuẩn mực (tiếp nhận ngay, đặt tư thế an toàn, đo sinh hiệu và báo bác sĩ khẩn cấp) với các sai sót lâm sàng nghiêm trọng như yêu cầu thủ tục trước hoặc cho uống nước chờ đợi. Câu hỏi đạt độ rõ ràng, sát thực tế ngoại viện và bảo đảm an toàn người bệnh tuyệt đối."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống phản ánh chính xác tình huống tối khẩn tại phòng cấp cứu ngoại trú với các dấu hiệu cờ đỏ nguy hiểm (vã mồ hôi lạnh, khó thở, choáng váng nặng). Phương án 4 mô tả hành động chuẩn mực nhất theo Luật Khám bệnh, chữa bệnh khi ưu tiên tuyệt đối việc tiếp nhận cấp cứu không chậm trễ, xử trí bảo đảm an toàn và huy động nhân lực hỗ trợ đúng quy định chuyên môn. Các phương án còn lại hoặc bỏ sót hành động xử trí lâm sàng ngay lập tức, hoặc bị vướng vào thủ tục hành chính, do đó phương án 4 đạt chất lượng xuất sắc, phản ánh đúng thực tế vận hành an toàn người bệnh."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống mô tả dấu hiệu lâm sàng cấp cứu (vã mồ hôi, khó thở, choáng) tại Phòng Cấp cứu, phù hợp thực tế vận hành. Phương án 4 là chuẩn mực nhất vì ưu tiên đánh giá sinh tồn và an toàn người bệnh trước thủ tục hành chính, tuân thủ nguyên tắc 'cấp cứu trước, thủ tục sau' của Luật Khám bệnh, chữa bệnh. Các phương án còn lại có điểm yếu: Phương án 1 chung chung; Phương án 2 và 5 gây trì hoãn xử trí do chờ thủ tục; Phương án 3 tốt nhưng thiếu tính khẩn cấp tuyệt đối so với Phương án 4 trong giai đoạn đầu tiếp nhận. Câu hỏi rõ ràng, phương án phân biệt được mức độ ưu tiên an toàn."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống lâm sàng đặt ra tại Phòng Cấp cứu phản ánh chính xác thực tế người bệnh có dấu hiệu nguy kịch (vã mồ hôi, khó thở, choáng váng) khi chưa hoàn thành thủ tục hành chính. Các phương án xử trí được xây dựng rõ ràng, có sự phân hóa minh bạch giữa nguyên tắc ưu tiên cấp cứu hàng đầu (Phương án 3, 4) với các hành vi gây trì hoãn do rào cản thủ tục (Phương án 2, 5). Câu hỏi đáp ứng hoàn hảo yêu cầu an toàn người bệnh, tuân thủ Luật Khám bệnh, chữa bệnh và phân loại năng lực ứng xử thực tế của điều dưỡng cấp cứu."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống đặt ra tình huống cấp cứu lâm sàng sát thực tế với các dấu hiệu cờ đỏ rõ ràng (khó thở, vã mồ hôi, choáng váng nặng). Cả 5 phương án được chuẩn hóa độ dài rất đồng đều (từ 33 đến 36 từ), không vi phạm lỗi lệch độ dài hay dẫn dắt bằng từ khóa lý thuyết. Nội dung câu hỏi kiểm tra tốt năng lực phân loại, xử trí ưu tiên tính mạng người bệnh trước thủ tục hành chính đúng quy định pháp luật và an toàn người bệnh."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:24:35.266Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:24:35.266Z",
+      "ingestedAt": "2026-12-28T01:25:33.457Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-phong_kham-65684902fdb5",
+      "primaryGroup": "phong_kham",
+      "normalizedScenario": "trong khung giờ đông khách tại phòng khám nội một người bệnh ho nhiều tháo khẩu trang khi trao đổi và thân nhân đi cùng đặt túi đồ cá nhân lên bề mặt khu vực chuẩn bị dụng cụ sạch",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "kbcb-kbcb-d74-infection-control-advice-phong_kham",
+        "index": 0,
+        "domainCode": "P2",
+        "positionScope": "primary",
+        "positionName": "Phòng khám Nội",
+        "scenario": "Trong khung giờ đông khách tại Phòng khám Nội, một người bệnh ho nhiều, tháo khẩu trang khi trao đổi và thân nhân đi cùng đặt túi đồ cá nhân lên bề mặt khu vực chuẩn bị dụng cụ sạch.",
+        "prompt": "Bạn sẽ thực hiện trách nhiệm kiểm soát nhiễm khuẩn và tư vấn cho người bệnh, thân nhân như thế nào?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (VBHN 214/2026/VBHN-LQ-VPQH) — Điều 74 khoản 1–2; TT 16/2018/TT-BYT",
+        "targetTier": 2,
+        "options": [
+          {
+            "id": "kbcb-d74-infection-control-advice-opt-1",
+            "text": "Nhanh chóng hoàn tất lượt khám để người bệnh rời phòng sớm, sau khi họ ra ngoài mới lau khử khuẩn lại bề mặt bàn dụng cụ và rửa tay sát khuẩn.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "kbcb-d74-infection-control-advice-opt-3",
+            "text": "Lịch sự cung cấp khẩu trang sạch, hướng dẫn người nhà đặt đồ đúng vị trí quy định, khử khuẩn ngay bề mặt bị chạm và thực hiện vệ sinh tay chuẩn trước khi chăm sóc.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "kbcb-d74-infection-control-advice-opt-5",
+            "text": "Kết hợp thực hành phòng ngừa chuẩn nghiêm ngặt với tư vấn kiểm soát nhiễm khuẩn dễ hiểu cho người bệnh và thân nhân, đồng thời đề xuất dán nhãn phân tách rõ vùng sạch trong phòng.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "kbcb-d74-infection-control-advice-opt-2",
+            "text": "Nhắc ngắn gọn người nhà cất túi đồ xuống ghế và đề nghị người bệnh đeo lại khẩu trang để giữ vệ sinh chung cho phòng khám trong lúc chờ bác sĩ.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "kbcb-d74-infection-control-advice-opt-4",
+            "text": "Giải thích nhẹ nhàng lợi ích phòng lây nhiễm chéo cho chính người bệnh và gia đình, xử lý vô khuẩn bề mặt tức thì và kiểm tra lại nguồn cung dung dịch sát khuẩn trong phòng.",
+            "bennerLevel": 4
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 0.83,
+          "passed": true,
+          "approvedExperts": 5,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Câu hỏi mô tả tình huống thực tế tại phòng khám nội, bệnh nhân ho nhiều, tháo khẩu trang và thân nhân đặt túi lên bề mặt chuẩn bị dụng cụ – một tình huống thường gặp trong môi trường ngoại trú. Yêu cầu kiểm soát nhiễm khuẩn và tư vấn phù hợp với quy trình phòng ngừa lây nhiễm, đồng thời không đề cập đến nguy cơ lâm sàng phức tạp. Các phương án đề xuất đều liên quan đến khử khuẩn, hướng dẫn sử dụng khẩu trang và giữ vệ sinh, phản ánh thực tiễn và tính giáo dục an toàn người bệnh. Vì vậy, câu hỏi đạt chuẩn thực tế lâm sàng và rõ ràng."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "gemma4",
+              "score": 4,
+              "evidence": "Phương án (2) là lựa chọn tối ưu nhất vì nó tuân thủ ngay lập tức nguyên tắc 'Phòng ngừa chuẩn' theo Luật Khám bệnh, chữa bệnh và hướng dẫn kiểm soát nhiễm khuẩn: cung cấp PPE (khẩu trang) để bảo vệ người bệnh và nhân viên, xử lý ngay nguồn lây (túi đồ bẩn) và thực hiện vệ sinh tay trước khi tiếp xúc. Các phương án khác đều có điểm trừ: (1) vi phạm nghiêm trọng quy trình vệ sinh tay và để dụng cụ tiếp xúc với mầm bệnh; (4) và (5) chưa xử lý kịp thời nguồn lây nhiễm (túi đồ) trước khi tư vấn; (3) tuy tốt nhưng việc 'dán nhãn' trong giờ đông khách gây rối loạn luồng người và không giải quyết được nguy cơ lây nhiễm tức thì. Phương án (2) cân bằng giữa an toàn người bệnh, tuân thủ quy trình và thái độ chuyên nghiệp."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 3,
+              "evidence": "Tình huống mô tả bệnh nhân ho, tháo khẩu trang và đặt túi lên bề mặt chuẩn bị dụng cụ là thực tế trong phòng khám nội trú, phản ánh nguy cơ lây nhiễm chéo. Các phương án 2,3,5 đều khuyến nghị khử khuẩn ngay, hướng dẫn đặt đồ đúng vị trí và tư vấn bảo vệ, phù hợp với quy trình phòng ngừa. Phương án 1 vi phạm nguyên tắc vệ sinh ngay lập tức và 4 chỉ nhắc nhở ngắn gọn, thiếu chi tiết. Do đó câu hỏi có độ sát thực tế cao nhưng các lựa chọn không hoàn toàn cân bằng, nên chấm 3."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống mô tả đúng thực tế ngoại trú phòng khám Nội: người bệnh tháo khẩu trang khi ho nhiều và thân nhân đặt túi lên bề mặt sạch — đây là hai nguy cơ lây nhiễm chéo phổ biến tại quầy chuẩn bị dụng cụ. Phương án 2 thể hiện đúng trình tự ưu tiên (cung cấp khẩu trang, hướng dẫn thân nhân, khử khuẩn ngay, vệ sinh tay) nhưng thiếu yếu tố giáo dục truyền thông cho người bệnh về lợi ích phòng lây nhiễm. Phương án 3 đề xuất dán nhãn phân tách vùng sạch là hành vi cải tiến chất lượng hợp lý nhưng vượt phạm vi trách nhiệm điều dưỡng lâm sàng trực tiếp trong ca đang chờ. Phương án 5 kết hợp giải thích lợi ích, xử lý vô khuẩn tức thì và kiểm tra nguồn sát khuẩn — bao quát cả phản ứng lâm sàng lẫn quản lý vật tư, sát thực tế vận hành phòng khám Nội. Tình huống không bịa tính năng phần mềm, 5 phương án phân hóa rõ mức độ từ đổ lỗi đến chuẩn mực."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 2,
+              "evidence": "Tình huống mô tả hành vi vi phạm kiểm soát nhiễm khuẩn cơ bản (tháo khẩu trang, đặt đồ cá nhân lên bề mặt sạch) rất sát thực tế lâm sàng ngoại trú, giúp đánh giá kỹ năng giao tiếp nhân văn và tuân thủ quy trình phòng ngừa chuẩn. Các phương án 2 và 5 thể hiện sự cân bằng tốt giữa xử lý kỹ thuật (khử khuẩn, vệ sinh tay) và tư vấn thấu cảm, tránh gây áp lực lên người bệnh. Tuy nhiên, phương án 3 đề xuất 'dán nhãn phân tách vùng sạch' là hành động quản lý vật lý không thuộc thẩm quyền tức thời của điều dưỡng trong ca trực, mang tính bịa đặt chức năng vận hành, làm giảm tính thực thi của câu hỏi. Do có phương án gây nhiễu không phù hợp thực tế vận hành, câu hỏi chưa đạt chuẩn mực hoàn hảo."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi mô tả tình huống thực tế tại Phòng khám Nội với hai rủi ro rõ ràng: người bệnh ho không đeo khẩu trang và thân nhân đặt túi đồ lên bề mặt dụng cụ sạch. Năm phương án đều tập trung vào hành động kiểm soát nhiễm khuẩn và giao tiếp, không bịa đặt tính năng phần mềm hay viện dẫn mô hình lý thuyết trừu tượng. Độ dài các phương án tương đối cân bằng, văn phong tự nhiên, không có dấu hiệu dẫn dắt lộ liễu hay thiên kiến xã hội. Phương án 2 và 5 nổi bật nhờ hành động cụ thể, đúng chuẩn thực hành phòng ngừa và tư vấn ngắn gọn, phù hợp với bối cảnh khung giờ đông đúc."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:30:20.426Z"
+        }
+      },
+      "iCvi": 0.83,
+      "auditedAt": "2026-12-28T01:30:20.426Z",
+      "ingestedAt": "2026-12-28T01:31:26.274Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-sieu_am-d4186c2bc1c8",
+      "primaryGroup": "sieu_am",
+      "normalizedScenario": "khi kiểm tra phòng máy vào đầu tuần tại phòng siêu âm bạn phát hiện tem kiểm định hiệu chuẩn dán trên máy siêu âm chính sẽ hết hạn trong 3 ngày tới đồng thời nhật ký bảo dưỡng định kỳ của tháng trước vẫn chưa được ghi nhận đầy đủ",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "kbcb-kbcb-d113-medical-device-lifecycle-sieu_am",
+        "index": 0,
+        "domainCode": "P3",
+        "positionScope": "primary",
+        "positionName": "Phòng Siêu âm",
+        "scenario": "Khi kiểm tra phòng máy vào đầu tuần tại Phòng Siêu âm, bạn phát hiện tem kiểm định hiệu chuẩn dán trên máy siêu âm chính sẽ hết hạn trong 3 ngày tới, đồng thời nhật ký bảo dưỡng định kỳ của tháng trước vẫn chưa được ghi nhận đầy đủ.",
+        "prompt": "Trước tình huống này, hành động nào của bạn thể hiện đúng vai trò quản lý an toàn thiết bị và phối hợp chuyên môn hiệu quả?",
+        "sourceRef": "Quy trình vận hành và kiểm soát an toàn thiết bị y tế tại khu vực cận lâm sàng ngoại trú",
+        "options": [
+          {
+            "id": "ai-q1-opt-2",
+            "text": "Ghi lại thời hạn của máy vào sổ bàn giao để đồng nghiệp ca sau theo dõi, chờ nhân viên phòng vật tư đi kiểm tra định kỳ thì nhờ họ dán tem mới.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "ai-q1-opt-1",
+            "text": "Thấy máy hoạt động bình thường nên tiếp tục sử dụng để tránh dồn ứ người bệnh, dự định đợi đến cuối tháng mới báo phòng vật tư và cập nhật nhật ký sau.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "ai-q1-opt-3",
+            "text": "Báo cáo ngay cho điều dưỡng trưởng để làm việc với phòng vật tư thực hiện hiệu chuẩn trước khi hết hạn, đồng thời hoàn thiện đầy đủ nhật ký bảo dưỡng thiếu sót.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "ai-q1-opt-5",
+            "text": "Phối hợp hiệu chuẩn sớm, cùng điều dưỡng trưởng thống nhất bảng theo dõi thủ công hạn dùng thiết bị tại phòng khám và chia sẻ kinh nghiệm giao tiếp an toàn trong giao ban.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "ai-q1-opt-4",
+            "text": "Chủ động báo bác sĩ trực phòng siêu âm để thống nhất phương án dự phòng thiết bị, giải thích nhẹ nhàng tránh gây lo lắng cho người bệnh nếu phải điều phối phòng khám.",
+            "bennerLevel": 4
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "redTeamResolution": "rewritten_cleared",
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 3,
+              "evidence": "Tình huống giả định rất sát với thực tế vận hành phòng siêu âm ngoại trú khi đề cập đến việc quản lý tem hiệu chuẩn máy và nhật ký bảo dưỡng trang thiết bị y tế. Tuy nhiên, các phương án (4) và (5) còn hơi rườm rà và lồng ghép nhiều hoạt động hành chính, chia sẻ kinh nghiệm chưa thực sự cấp thiết so với việc xử lý trực tiếp lỗi vận hành. Dù vậy, câu hỏi vẫn đáp ứng tốt yêu cầu đánh giá năng lực chủ động phòng ngừa sự cố thiết bị và phối hợp liên phòng ban của điều dưỡng, đạt chuẩn vận hành lâm sàng thực tế."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống rất sát với thực tế quản lý chất lượng và an toàn thiết bị y tế tại phòng siêu âm ngoại trú theo quy định pháp luật hiện hành. Các phương án phân hóa rõ nét từ mức độ thụ động, trì hoãn gây rủi ro pháp lý (Phương án 1, 2) cho đến mức độ chủ động báo cáo xử lý triệt để và dự phòng lâm sàng hiệu quả (Phương án 3, 4, 5). Đây là câu hỏi chuẩn mực, giúp đánh giá tốt năng lực tuân thủ quy trình vận hành và phối hợp liên chuyên khoa bảo đảm an toàn người bệnh."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi mô tả tình huống thực tế trong phòng siêu âm: tem hiệu chuẩn hết hạn 3 ngày, nhật ký bảo dưỡng chưa đầy đủ – đây là vấn đề thường gặp trong quản lý thiết bị y tế. Câu hỏi yêu cầu chọn hành động phù hợp với vai trò quản lý an toàn thiết bị và phối hợp chuyên môn, phản ánh đúng quy trình nội bộ (báo cáo ngay, thực hiện hiệu chuẩn trước khi hết hạn, hoàn thiện nhật ký). Các phương án được thiết kế rõ ràng, có tính khả thi và phân biệt lẫn nhau, tránh nhị nguyên hoặc “đánh giá thô” (ví dụ: tiếp tục sử dụng máy). Câu hỏi không chứa thông tin sai lệch, không gây nhầm lẫn, và tập trung vào quyết định an toàn bệnh nhân. Vì vậy, câu hỏi đạt tiêu chuẩn thực tiễn, giáo dục và an toàn người bệnh."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 4,
+              "evidence": "Tình huống phát hiện tem hiệu chuẩn máy siêu âm sắp hết hạn và nhật ký bảo dưỡng thiếu sót là thực tế phổ biến tại phòng siêu âm ngoại trú, gắn trực tiếp với kiểm soát chất lượng thiết bị y tế và an toàn người bệnh (kết quả siêu âm sai lệch có thể dẫn đến chẩn đoán nhầm). Phương án 3 (báo cáo ngay điều dưỡng trưởng để hiệu chuẩn trước khi hết hạn, đồng thời hoàn thiện nhật ký) là hành động đúng quy trình quản lý chất lượng thiết bị, ưu tiên an toàn hơn tiến độ khám bệnh. Phương án 4 bổ sung công cụ theo dõi thủ công và giao ban chia sẻ kinh nghiệm — phù hợp thực tế nhưng thiên về cải tiến liên tục hơn là hành động cấp thiết. Phương án 1 thụ động chờ đợi, phương án 2 vi phạm rõ ràng (tiếp tục dùng máy hết hiệu chuẩn), phương án 5 chỉ tập trung truyền thông người bệnh mà bỏ qua yêu cầu hiệu chuẩn. Câu hỏi sát thực tế lâm sàng, phân biệt rõ mức độ đúng/sai giữa các phương án, tính giáo dục cao về quản lý an toàn thiết bị."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 3,
+              "evidence": "Tình huống mô tả rủi ro thực tế khi tem hiệu chuẩn sắp hết hạn và nhật ký bảo dưỡng thiếu sót, đòi hỏi hành động chủ động tuân thủ quy định an toàn thiết bị y tế. Phương án 3 là chính xác nhất vì thể hiện trách nhiệm báo cáo cấp trên và hoàn thiện hồ sơ trước khi vi phạm, trong khi phương án 2 vi phạm nghiêm trọng nguyên tắc an toàn. Tuy nhiên, câu hỏi thiếu bối cảnh cụ thể về quy trình nội bộ của phòng khám (ví dụ: ai có thẩm quyền dừng máy) và phương án 4, 5 có yếu tố lan man không tập trung vào xử lý sự cố thiết bị, làm giảm tính rõ ràng của lựa chọn tối ưu."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi và 5 phương án đều có độ dài tương đương, không chứa từ khóa hay cấu trúc ngữ pháp dẫn dắt (ví dụ “điều dưỡng trưởng” chỉ xuất hiện trong 2 phương án, nhưng không làm cho một phương án nổi bật). Các lựa chọn phản ánh thực tế công việc phòng siêu âm, không đề cập tới phần mềm giả, mô hình lý thuyết hay quy trình không tồn tại. Không có dấu hiệu lộ đáp án trong câu hỏi hay các phương án, vì vậy tính công bằng đo lường được duy trì. Độ dài, phong cách, nội dung đều phù hợp với hành động hàng ngày của nhân viên y tế."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:32:09.798Z",
+          "redTeamResolvedAt": "2026-12-28T01:32:41.144Z",
+          "rewriteCount": 1,
+          "rewrittenFromNotes": "[Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa (2/4)]: Tình huống mô tả thiết bị siêu âm sắp hết hạn kiểm định và thiếu nhật ký bảo dưỡng là thực tế vận hành phổ biến, tuy nhiên câu hỏi yêu cầu xử lý 'theo quy định hiện hành' nhưng các phương án lại thiên về kỹ thuật quản lý thiết bị (hiệu chuẩn, dự phòng) thay vì tập trung vào an toàn tâm lý, giao tiếp nhân văn hay bảo mật dữ liệu người bệnh. Phương án 5 là tốt nhất về mặt kỹ thuật nhưng thiếu yếu tố cốt lõi của chuyên ngành Tâm lý Tổ chức & Giao tiếp Y khoa như đánh giá rủi ro tâm lý cho nhân viên khi phát hiện sai sót hoặc cách truyền thông an toàn với người bệnh. Do đó, câu hỏi chưa đạt chuẩn trọng tâm kiểm định của chuyên gia độc lập. | [Cảnh báo Red-Team #6]: Phương án 2 chứa cụm từ 'đề xuất lịch nhắc tự động' có nguy cơ gây hiểu nhầm về năng lực phần mềm hiện có tại phòng khám (HIS/HMEDIC) nếu chưa được xác nhận kỹ thuật, tạo ra bẫy dẫn dắt người trả lời chọn phương án nghe 'hiện đại' nhất thay vì đúng quy trình vật lý. Cần chỉnh sửa Phương án 2 thành hành động thủ công rõ ràng như 'liệt kê danh sách thiết bị sắp hết hạn gửi bộ phận kỹ thuật' để đảm bảo tính thực tế và công bằng đo lường.",
+          "manualReviewRequired": false
+        },
+        "targetTier": 3
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:32:09.798Z",
+      "ingestedAt": "2026-12-28T01:32:41.145Z",
+      "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-dieu_duong_tong_quat-5ad0214010b1",
+      "primaryGroup": "dieu_duong_tong_quat",
+      "normalizedScenario": "trong một buổi chia sẻ cộng đồng về chăm sóc sức khỏe bạn gặp một người lớn tuổi có hoàn cảnh khó khăn tỏ ra rụt rè ngại đặt câu hỏi vì sợ làm phiền nhân viên y tế và lo bị đánh giá khi không hiểu rõ bệnh tình của mình",
+      "isStrategic": false,
+      "targetTier": 1,
+      "question": {
+        "id": "kbcb-kbcb-d10-d44-humanistic-ethics-dieu_duong_tong_quat",
+        "index": 0,
+        "domainCode": "C1",
+        "positionScope": "primary",
+        "positionName": "Điều dưỡng Tổng quát (Ngoài PK)",
+        "scenario": "Trong một buổi chia sẻ cộng đồng về chăm sóc sức khỏe, bạn gặp một người lớn tuổi có hoàn cảnh khó khăn tỏ ra rụt rè, ngại đặt câu hỏi vì sợ làm phiền nhân viên y tế và lo bị đánh giá khi không hiểu rõ bệnh tình của mình.",
+        "prompt": "Từ nền tảng đào tạo điều dưỡng và tinh thần tôn trọng quyền người bệnh, bạn sẽ đồng hành cùng họ như thế nào?",
+        "sourceRef": "Thông tư 07/2014/TT-BYT quy định về Quy tắc ứng xử của công chức, viên chức, người lao động làm việc tại các cơ sở y tế; giá trị cốt lõi về sự thấu cảm trong điều dưỡng cộng đồng.",
+        "options": [
+          {
+            "id": "ai-q1-opt-3",
+            "text": "Chủ động trò chuyện thân thiện, dùng từ ngữ dân dã giải thích các thắc mắc cơ bản, khuyến khích bác tự tin trao đổi khi đi khám bệnh.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "ai-q1-opt-1",
+            "text": "Đưa tờ rơi chăm sóc sức khỏe, khuyên bác mang sổ khám bệnh đến cơ sở y tế gần nhất để bác sĩ trực tiếp khám và tư vấn chi tiết hơn.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "ai-q1-opt-4",
+            "text": "Lắng nghe chân thành, giải thích cặn kẽ bệnh trạng bằng lời nói dễ hiểu và chủ động giúp bác viết lại những câu hỏi quan trọng vào giấy để mang theo.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "ai-q1-opt-2",
+            "text": "Hỏi thăm nhanh về bệnh tình, giải thích ngắn gọn vài ý chính dễ nhớ rồi động viên bác yên tâm theo dõi sức khỏe và giữ tinh thần thoải mái.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "ai-q1-opt-5",
+            "text": "Trò chuyện thấu cảm để giải tỏa lo âu, hướng dẫn bác tự theo dõi triệu chứng đơn giản, viết sẵn sổ tay câu hỏi và cung cấp kênh y tế hỗ trợ miễn phí.",
+            "bennerLevel": 5
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "redTeamResolution": "rewritten_cleared",
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống mô tả người cao tuổi rụt rè, sợ bị đánh giá, đòi hỏi kỹ năng giao tiếp và đồng cảm sâu sắc. Phương án 5 là tối ưu vì kết hợp giải tỏa lo âu, trao quyền tự chủ (tự theo dõi) và cung cấp kênh hỗ trợ cụ thể, thể hiện tư duy điều dưỡng toàn diện. Các phương án còn lại hoặc thiếu chiều sâu (1, 4), hoặc chuyển trách nhiệm sang bác sĩ mà không hỗ trợ đủ (2), hoặc thiếu tính chủ động trong việc giúp bệnh nhân ghi nhớ (3). Câu hỏi đánh giá tốt năng lực thích ứng và chuyên môn nền tảng."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 3,
+              "evidence": "Câu hỏi đánh giá tốt năng lực giao tiếp, thấu cảm và tư duy đạo đức nghề nghiệp của điều dưỡng trong bối cảnh cộng đồng, phù hợp với tiêu chí năng lực thích ứng. Tuy nhiên, phương án (3) và (5) có rủi ro vượt phạm vi hành nghề khi yêu cầu điều dưỡng 'giải thích cặn kẽ bệnh trạng' hoặc 'hướng dẫn theo dõi triệu chứng' mà không có dữ liệu lâm sàng cụ thể, dễ dẫn đến chẩn đoán sai hoặc gây nhầm lẫn cho người bệnh. Để đạt chuẩn mực, cần loại bỏ các hành vi can thiệp chuyên môn sâu và tập trung vào kỹ năng hỗ trợ tâm lý, định hướng dịch vụ y tế và trao quyền cho người bệnh tự quản lý sức khỏe dựa trên thông tin đã được cung cấp chính thống."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống giả định rất thực tế, đánh giá tốt năng lực thấu cảm và giao tiếp của điều dưỡng cộng đồng khi tiếp cận người bệnh yếu thế. Các phương án nhiễu có sự phân hóa rõ rệt về mức độ can thiệp theo khung Benner: Phương án 5 thể hiện năng lực chuyên gia qua việc kết hợp hỗ trợ tâm lý, hướng dẫn tự theo dõi và kết nối nguồn lực; trong khi Phương án 2 và 4 chỉ dừng ở mức hỗ trợ cơ bản hoặc chuyển tuyến. Câu hỏi không bị lỗi dẫn dụ và rất phù hợp để đánh giá tư duy điều dưỡng tổng quát ngoài phòng khám."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống xây dựng thực tế, phản ánh đúng rào cản tâm lý xã hội của người bệnh lớn tuổi khó khăn khi tiếp cận y tế — phù hợp với thông điệp vận động truyền thông sức khỏe cộng đồng. Phương án 3 (lắng nghe chân thành, giải thích cặn kẽ, giúp viết câu hỏi mang theo) thể hiện đúng kỹ năng giao tiếp điều dưỡng và tôn trọng quyền người bệnh; phương án 5 (trò chuyện thấu cảm kết hợp cung cấp kênh hỗ trợ miễn phí) cho thấy khả năng kết nối nguồn lực cộng đồng tốt hơn cả. Tuy nhiên, bối cảnh là buổi chia sẻ cộng đồng chứ không phải phòng khám nên việc 'giải thích cặn kẽ bệnh trạng' ở phương án 3 hơi vượt phạm vi vai trò điều dưỡng cộng đồng (chưa có chẩn đoán), và phương án 5 cũng tương tự. Nhìn chung câu hỏi đánh giá được tư duy tôn trọng người bệnh, kỹ năng thấu cảm và khả năng thích ứng chuyển đổi vai trò — đạt chuẩn nhưng chưa thực sự xuất sắc vì vài phương án lẫn lộn giữa vai trò tư vấn cộng đồng và vai trò khám chữa bệnh."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống giả định rất nhân văn, bám sát năng lực giao tiếp thấu cảm và hỗ trợ tâm lý cho đối tượng yếu thế trong cộng đồng của điều dưỡng tổng quát. Các phương án phân loại rõ rệt từ mức độ hỗ trợ cơ bản đến giải pháp toàn diện tại Phương án 5, thể hiện đầy đủ quy trình từ xoa dịu lo âu, giáo dục sức khỏe chủ động, đến cung cấp kênh hỗ trợ miễn phí. Đây là câu hỏi xuất sắc để đánh giá năng lực thích ứng và đạo đức nghề nghiệp của nhân sự y tế ngoài môi trường lâm sàng."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi và các phương án xử lý tập trung rất tốt vào tư duy điều dưỡng cộng đồng, sự đồng cảm và kỹ năng hỗ trợ người bệnh có hoàn cảnh khó khăn. Cả 5 phương án đều có độ dài tương đồng cao (từ 26 đến 30 từ), không bị chênh lệch cấu trúc và mô tả các hành động thực tế, không lồng ghép lý thuyết suông hay công nghệ ảo. Điều này giúp đánh giá chính xác năng lực giao tiếp và đạo đức nghề nghiệp của điều dưỡng ngoài phòng khám."
+            }
+          ],
+          "auditedAt": "2026-12-28T01:33:22.539Z",
+          "redTeamResolvedAt": "2026-12-28T01:33:58.279Z",
+          "rewriteCount": 1,
+          "rewrittenFromNotes": "[Cảnh báo Red-Team #6]: Phương án 3 đang viết theo văn phong lý thuyết và sáo rỗng, thiếu hành động thực tế so với Phương án 1 và 2. Đề xuất tinh chỉnh Phương án 3 tập trung vào hành động kết nối cụ thể, tránh dùng các cụm từ mang tính khẩu hiệu như 'thể hiện trọn vẹn sự tôn trọng và thấu cảm'. | [Góp ý thêm - Kiểm định viên Thực hành Điều dưỡng Ngoại trú (3/4)]: Tình huống rất thiết thực đối với điều dưỡng ngoài phòng khám khi hoạt động tại cộng đồng, giúp đánh giá tốt năng lực giao tiếp và đạo đức nghề nghiệp. Tuy nhiên, các phương án từ Phương án 1 đến Phương án 3 đều rất tích cực và có phần trùng lặp về mặt ý tưởng hỗ trợ tâm lý, làm giảm độ phân hóa rõ rệt giữa các mức độ năng lực xử lý. Do đó, câu hỏi đạt chuẩn sử dụng tốt nhưng cần tinh chỉnh lại các phương án trả lời để tăng tính thực tế. | [Góp ý thêm - Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề (3/4)]: Tình huống phản ánh sát thực tế giao tiếp y khoa và y đức theo Thông tư 07/2014/TT-BYT khi tiếp cận đối tượng yếu thế ngoài cộng đồng. Tuy nhiên, các phương án nhiễu (1), (2), (3) còn mang tính chất mô tả chung chung hoặc đều là hành vi tích cực, chưa tạo ra ranh giới rõ ràng về tính ưu việt của hành động cụ thể để phân loại năng lực thí sinh một cách định lượng. Dù vậy, câu hỏi vẫn đáp ứng tốt yêu cầu đánh giá tư duy điều dưỡng tổng quát và tinh thần tôn trọng người bệnh.",
+          "manualReviewRequired": false
+        },
+        "targetTier": 1
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T01:33:22.539Z",
+      "ingestedAt": "2026-12-28T01:33:58.279Z",
+      "origin": "luat_kbcb_bank"
     }
   ]
 }

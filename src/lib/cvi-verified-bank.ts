@@ -48,7 +48,7 @@ export {
   pickCrossPotentialVerifiedQuestions,
 };
 
-export type VerifiedBankOrigin = "idea" | "ebp_bank" | "magazine" | "manual_draft";
+export type VerifiedBankOrigin = "idea" | "ebp_bank" | "luat_kbcb_bank" | "magazine" | "manual_draft";
 
 export interface VerifiedBankEntry {
   id: string;

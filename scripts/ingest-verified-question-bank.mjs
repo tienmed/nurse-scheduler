@@ -94,6 +94,7 @@ async function main() {
   const showStats = args.includes("--stats");
   const ideaText = getArgValue(args, "idea");
   const fromEbp = args.includes("--from-ebp");
+  const fromLuatKbcb = args.includes("--from-luat-kbcb");
   const fromFile = getArgValue(args, "from-file");
   const groupArg = getArgValue(args, "group");
   const domainArg = getArgValue(args, "domain");
@@ -113,17 +114,19 @@ async function main() {
     },
     { normalizeCviText },
     { EBP_MENTOR_COMPETENCY_TEMPLATES },
+    { LUAT_KBCB_2026_COMPETENCY_TEMPLATES },
     { hydrateText },
     { COMPETENCY_DOMAIN_CODES, shuffleOptionsDeterministic },
   ] = await Promise.all([
     import("@/lib/cvi-verified-bank"),
     import("@/lib/cvi-audit-cache"),
     import("@/lib/competency-ebp-bank"),
+    import("@/lib/competency-luat-kbcb-bank"),
     import("@/lib/competency-fallback-bank"),
     import("@/lib/competency-framework"),
   ]);
 
-  if (showStats && !ideaText && !fromEbp && !fromFile) {
+  if (showStats && !ideaText && !fromEbp && !fromLuatKbcb && !fromFile) {
     printStats(getVerifiedBankStats());
     return;
   }
@@ -162,19 +165,25 @@ async function main() {
     return;
   }
 
-  if (fromEbp) {
+  if (fromEbp || fromLuatKbcb) {
     const bank = readVerifiedQuestionBank();
     const existingKeys = new Set(
       bank.entries.map((e) => `${e.primaryGroup}::${e.normalizedScenario}`),
     );
     const targetGroupFilter = groupArg && isValidPositionGroupKey(groupArg) ? groupArg : null;
+    const sourceTemplates = fromLuatKbcb
+      ? LUAT_KBCB_2026_COMPETENCY_TEMPLATES
+      : EBP_MENTOR_COMPETENCY_TEMPLATES;
+    const tag = fromLuatKbcb ? "LUAT_KBCB" : "EBP";
+    const idPrefix = fromLuatKbcb ? "kbcb" : "ebp";
+    const originKind = fromLuatKbcb ? "luat_kbcb_bank" : "ebp_bank";
 
     let processed = 0;
     let ingested = 0;
     let skipped = 0;
     let rejected = 0;
 
-    for (const tpl of EBP_MENTOR_COMPETENCY_TEMPLATES) {
+    for (const tpl of sourceTemplates) {
       if (processed >= limit) break;
       const groups = Array.isArray(tpl.onlyGroups) && tpl.onlyGroups.length > 0
         ? tpl.onlyGroups
@@ -208,7 +217,7 @@ async function main() {
         bennerLevel: lvl,
       }));
       const draftQuestion = {
-        id: `ebp-${tpl.key}-${selectedGroup}`,
+        id: `${idPrefix}-${tpl.key}-${selectedGroup}`,
         index: 0,
         domainCode: tpl.domainCode,
         positionScope: tpl.defaultScope,
@@ -221,13 +230,13 @@ async function main() {
       };
 
       console.log(
-        `[VerifiedBank][EBP ${processed}/${limit}] Kiểm định ${tpl.key} (${selectedGroup}, Tier=${draftQuestion.targetTier})...`,
+        `[VerifiedBank][${tag} ${processed}/${limit}] Kiểm định ${tpl.key} (${selectedGroup}, Tier=${draftQuestion.targetTier})...`,
       );
       const res = await verifyAndIngestQuestion({
         primaryGroup: selectedGroup,
         draftQuestion,
         targetTier: draftQuestion.targetTier,
-        origin: "ebp_bank",
+        origin: originKind,
       });
       if (res.ingested) {
         ingested += 1;
@@ -240,7 +249,7 @@ async function main() {
     }
 
     console.log(
-      `\n[VerifiedBank][EBP] Hoàn tất: nạp=${ingested}, loại=${rejected}, bỏ qua (đã có)=${skipped}.`,
+      `\n[VerifiedBank][${tag}] Hoàn tất: nạp=${ingested}, loại=${rejected}, bỏ qua (đã có)=${skipped}.`,
     );
     printStats(getVerifiedBankStats());
     return;
@@ -297,6 +306,7 @@ async function main() {
   console.log("  --stats                                       Xem thống kê ngân hàng CVI 6/6");
   console.log('  --idea "..." --group=<nhóm> [--domain=C1] [--tier=1..4] [--source="..."]');
   console.log("  --from-ebp [--limit=5] [--group=<nhóm>] [--tier=1..4]");
+  console.log("  --from-luat-kbcb [--limit=14] [--group=<nhóm>] [--tier=1..4]");
   console.log("  --from-file=<path.json> [--limit=20]");
 }
 
