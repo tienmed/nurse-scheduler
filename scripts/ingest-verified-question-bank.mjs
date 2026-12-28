@@ -95,6 +95,7 @@ async function main() {
   const ideaText = getArgValue(args, "idea");
   const fromEbp = args.includes("--from-ebp");
   const fromLuatKbcb = args.includes("--from-luat-kbcb");
+  const fromLuatBhxh = args.includes("--from-luat-bhxh");
   const fromFile = getArgValue(args, "from-file");
   const groupArg = getArgValue(args, "group");
   const domainArg = getArgValue(args, "domain");
@@ -115,6 +116,7 @@ async function main() {
     { normalizeCviText },
     { EBP_MENTOR_COMPETENCY_TEMPLATES },
     { LUAT_KBCB_2026_COMPETENCY_TEMPLATES },
+    { LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES },
     { hydrateText },
     { COMPETENCY_DOMAIN_CODES, shuffleOptionsDeterministic },
   ] = await Promise.all([
@@ -122,11 +124,12 @@ async function main() {
     import("@/lib/cvi-audit-cache"),
     import("@/lib/competency-ebp-bank"),
     import("@/lib/competency-luat-kbcb-bank"),
+    import("@/lib/competency-luat-bhxh-bhyt-bank"),
     import("@/lib/competency-fallback-bank"),
     import("@/lib/competency-framework"),
   ]);
 
-  if (showStats && !ideaText && !fromEbp && !fromLuatKbcb && !fromFile) {
+  if (showStats && !ideaText && !fromEbp && !fromLuatKbcb && !fromLuatBhxh && !fromFile) {
     printStats(getVerifiedBankStats());
     return;
   }
@@ -165,18 +168,24 @@ async function main() {
     return;
   }
 
-  if (fromEbp || fromLuatKbcb) {
+  if (fromEbp || fromLuatKbcb || fromLuatBhxh) {
     const bank = readVerifiedQuestionBank();
     const existingKeys = new Set(
       bank.entries.map((e) => `${e.primaryGroup}::${e.normalizedScenario}`),
     );
     const targetGroupFilter = groupArg && isValidPositionGroupKey(groupArg) ? groupArg : null;
-    const sourceTemplates = fromLuatKbcb
-      ? LUAT_KBCB_2026_COMPETENCY_TEMPLATES
-      : EBP_MENTOR_COMPETENCY_TEMPLATES;
-    const tag = fromLuatKbcb ? "LUAT_KBCB" : "EBP";
-    const idPrefix = fromLuatKbcb ? "kbcb" : "ebp";
-    const originKind = fromLuatKbcb ? "luat_kbcb_bank" : "ebp_bank";
+    const sourceTemplates = fromLuatBhxh
+      ? LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES
+      : fromLuatKbcb
+        ? LUAT_KBCB_2026_COMPETENCY_TEMPLATES
+        : EBP_MENTOR_COMPETENCY_TEMPLATES;
+    const tag = fromLuatBhxh ? "LUAT_BHXH" : fromLuatKbcb ? "LUAT_KBCB" : "EBP";
+    const idPrefix = fromLuatBhxh ? "bhxh" : fromLuatKbcb ? "kbcb" : "ebp";
+    const originKind = fromLuatBhxh
+      ? "luat_bhxh_bank"
+      : fromLuatKbcb
+        ? "luat_kbcb_bank"
+        : "ebp_bank";
 
     let processed = 0;
     let ingested = 0;
@@ -307,6 +316,7 @@ async function main() {
   console.log('  --idea "..." --group=<nhóm> [--domain=C1] [--tier=1..4] [--source="..."]');
   console.log("  --from-ebp [--limit=5] [--group=<nhóm>] [--tier=1..4]");
   console.log("  --from-luat-kbcb [--limit=14] [--group=<nhóm>] [--tier=1..4]");
+  console.log("  --from-luat-bhxh [--limit=12] [--group=<nhóm>] [--tier=1..4]");
   console.log("  --from-file=<path.json> [--limit=20]");
 }
 

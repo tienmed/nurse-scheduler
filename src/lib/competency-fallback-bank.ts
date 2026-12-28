@@ -24,6 +24,7 @@ import { ICN_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-icn-bank";
 import { TT46_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-tt46-bank";
 import { KH2009_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-kh2009-bank";
 import { LUAT_KBCB_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-luat-kbcb-bank";
+import { LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-luat-bhxh-bhyt-bank";
 import { CLINIC_PRACTICE_COMPETENCY_TEMPLATES } from "@/lib/competency-clinic-practice-bank";
 import { EBP_MENTOR_COMPETENCY_TEMPLATES } from "@/lib/competency-ebp-bank";
 
@@ -2425,6 +2426,7 @@ export function buildFallbackQuestions(
     ...TT46_2026_COMPETENCY_TEMPLATES,
     ...KH2009_2026_COMPETENCY_TEMPLATES,
     ...LUAT_KBCB_2026_COMPETENCY_TEMPLATES,
+    ...LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES,
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
     ...EBP_MENTOR_COMPETENCY_TEMPLATES,
   ];
@@ -2825,6 +2827,7 @@ export function buildCrossPositionBorrowCandidates(
     ...TT46_2026_COMPETENCY_TEMPLATES,
     ...KH2009_2026_COMPETENCY_TEMPLATES,
     ...LUAT_KBCB_2026_COMPETENCY_TEMPLATES,
+    ...LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES,
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
     ...EBP_MENTOR_COMPETENCY_TEMPLATES,
   ];

@@ -1,5 +1,10 @@
 # NurseFlow Versioning
 
+## v1.14.0 (28/12/2026, 10:10:00)
+### Tích Hợp Luật BHXH Mảng BHYT/Y Tế (`19/VBHN-VPQH`) Vào Khảo Sát Năng Lực Điều Dưỡng [QWEN3]
+- **Ngân hàng tình huống SJT Luật BHXH mảng BHYT/Y tế (`src/lib/competency-luat-bhxh-bhyt-bank.ts`, `src/lib/competency-fallback-bank.ts`):** Bổ sung `12` tình huống SJT 5 bậc Patricia Benner (`29–34` từ/phương án, loại trừ hoàn toàn Ngoài PK `dieu_duong_tong_quat` & `san_phu`) bám sát **Luật BHXH số `41/2024/QH15` (VBHN `19/VBHN-VPQH`, xác thực `12/02/2026`)**, gồm kiểm tra hợp đồng KCB BHYT, chứng từ nghỉ việc hưởng BHXH/ốm đau/thai sản, bệnh nặng, Hội đồng GĐYK và phơi nhiễm HIV nghề nghiệp.
+- **Tích hợp AI sinh đề, Hội đồng 6 Chuyên gia & Kho CVI `6/6` (`src/lib/competency-ai.ts`, `src/lib/independent-expert-panel.ts`, `src/lib/cvi-verified-bank.ts`, `scripts/ingest-verified-question-bank.mjs`, `data/cvi-verified-question-bank.json`):** Cập nhật căn cứ `19/VBHN-VPQH` vào khối `bhytFocusBlock` và Chuyên gia `#2`; thêm cờ CLI `--from-luat-bhxh` và chấm mù CVI 6 Chuyên gia (`0đ`) nạp thành công **`7/12` câu đạt `6/6`** vào kho Verified Bank (tổng **`85` câu**).
+
 ## v1.13.0 (28/12/2026, 08:34:00)
 ### Tích Hợp Luật Khám Bệnh, Chữa Bệnh (`214/2026/VBHN-LQ-VPQH`) Vào Khảo Sát Năng Lực Điều Dưỡng [QWEN3]
 - **Ngân hàng tình huống SJT Luật KBCB (`src/lib/competency-luat-kbcb-bank.ts`, `src/lib/competency-fallback-bank.ts`):** Bổ sung 14 tình huống SJT 5 bậc Patricia Benner phủ 6 miền năng lực và 12 nhóm vị trí ngoại trú, trích dẫn chính xác từng điều khoản Luật Khám bệnh, chữa bệnh số `15/2023/QH15` (VBHN `214/2026/VBHN-LQ-VPQH`, xác thực `23/12/2026`), có kiểm soát mốc hiệu lực Luật Dân số `113/2025/QH15` (`01/07/2026`) và Luật `54/2026/QH16` (`01/03/2027`).

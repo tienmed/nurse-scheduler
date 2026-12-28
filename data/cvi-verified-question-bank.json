@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T01:33:58.279Z",
+  "updatedAt": "2026-12-28T03:09:52.063Z",
   "entries": [
     {
       "id": "vb-cap_cuu-8c166b95639b",
@@ -8836,6 +8836,789 @@
       "auditedAt": "2026-12-28T01:33:22.539Z",
       "ingestedAt": "2026-12-28T01:33:58.279Z",
       "origin": "luat_kbcb_bank"
+    },
+    {
+      "id": "vb-khnv-ecb450ac1a00",
+      "primaryGroup": "khnv",
+      "normalizedScenario": "tại phòng kế hoạch nghiệp vụ khnv bạn tiếp nhận thông báo đoàn cơ quan bảo hiểm xã hội sẽ đến kiểm tra việc thực hiện hợp đồng khám bệnh chữa bệnh bảo hiểm y tế theo quy định mới và nhận thấy một số hồ sơ ngoại trú còn thiếu đồng bộ thời điểm ghi nhận kỹ thuật",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "bhxh-bhxh-d16-d17-bhyt-contract-check-khnv",
+        "index": 0,
+        "domainCode": "P2",
+        "positionScope": "primary",
+        "positionName": "Phòng Kế hoạch Nghiệp vụ (KHNV)",
+        "scenario": "Tại Phòng Kế hoạch Nghiệp vụ (KHNV), bạn tiếp nhận thông báo đoàn cơ quan bảo hiểm xã hội sẽ đến kiểm tra việc thực hiện hợp đồng khám bệnh, chữa bệnh bảo hiểm y tế theo quy định mới và nhận thấy một số hồ sơ ngoại trú còn thiếu đồng bộ thời điểm ghi nhận kỹ thuật.",
+        "prompt": "Bạn sẽ chuẩn bị hồ sơ và phối hợp làm việc với đoàn kiểm tra hợp đồng khám bệnh, chữa bệnh bảo hiểm y tế như thế nào?",
+        "sourceRef": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH) — Điều 16 khoản 1 & Điều 17 khoản 5 (Luật Thanh tra 84/2025/QH15, hiệu lực 01/07/2025)",
+        "targetTier": 3,
+        "options": [
+          {
+            "id": "bhxh-d16-d17-bhyt-contract-check-opt-4",
+            "text": "Phân loại điểm chưa đồng bộ giữa dữ liệu điện tử và sổ sách, trao đổi trước cùng các phòng để chuẩn hóa giải trình theo quy định kiểm tra mới.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "bhxh-d16-d17-bhyt-contract-check-opt-1",
+            "text": "Tập hợp sẵn bảng kê chi phí ngoại trú trên phần mềm để xuất trình khi đoàn đến, các hồ sơ thiếu đồng bộ chờ đoàn hỏi cụ thể mới bổ sung.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "bhxh-d16-d17-bhyt-contract-check-opt-2",
+            "text": "Rà soát nhanh nhóm hồ sơ nổi bật trong quý gần nhất để chuẩn bị trước, đồng thời nhắn các phòng tự kiểm tra ghi chép trước ngày làm việc.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "bhxh-d16-d17-bhyt-contract-check-opt-5",
+            "text": "Chủ trì đối chiếu hồ sơ theo hợp đồng bảo hiểm y tế, lập phương án khắc phục nguyên nhân gốc cùng các bộ phận và xây dựng bảng kiểm nội bộ.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "bhxh-d16-d17-bhyt-contract-check-opt-3",
+            "text": "Đối chiếu các nhóm hồ sơ sai lệch theo phạm vi kiểm tra hợp đồng bảo hiểm y tế, tổng hợp nguyên nhân rõ ràng và báo lãnh đạo phân công.",
+            "bennerLevel": 3
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 3,
+              "evidence": "Tình huống phản ánh sát thực tế nghiệp vụ của Phòng Kế hoạch Nghiệp vụ trong việc quản lý hồ sơ bệnh án và chuẩn bị làm việc với đoàn kiểm tra bảo hiểm xã hội. Các phương án đưa ra mô tả đúng các cấp độ xử lý hành chính từ thụ động đến chủ động rà soát và sửa đổi quy trình hệ thống. Tuy nhiên, các lựa chọn cần làm nổi bật rõ nét hơn ranh giới trách nhiệm của điều dưỡng viên làm nhiệm vụ hành chính y tế tại phòng này."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 3,
+              "evidence": "Tình huống đặt ra đúng trọng tâm pháp lý về quản lý hợp đồng BHYT và trách nhiệm của bộ phận KHNV trong việc đảm bảo tính đồng bộ hồ sơ, phù hợp với quy định tại Luật BHYT và các thông tư hướng dẫn. Phương án 4 thể hiện tư duy quản lý chất lượng chủ động, tập trung vào khắc phục nguyên nhân gốc và xây dựng công cụ kiểm soát (bảng kiểm), vượt trội hơn các phương án bị động hoặc chỉ xử lý bề mặt. Tuy nhiên, câu hỏi thiếu đi yếu tố an toàn người bệnh trực tiếp (như xử lý sự cố y khoa hay phản vệ) nên chỉ đạt mức phù hợp cho kỹ năng hành chính - pháp lý, chưa phải là tình huống lâm sàng chuẩn mực nhất."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 3,
+              "evidence": "Tình huống phản ánh sát thực tế nghiệp vụ hành chính của phòng Kế hoạch nghiệp vụ khi chuẩn bị hồ sơ kiểm tra bảo hiểm y tế. Tuy nhiên, các phương án lựa chọn chưa thể hiện rõ rệt ranh giới phân bậc năng lực xử lý tình huống theo khung Benner, các hành động như đối chiếu, lập phương án ở phương án 4 và phân loại ở phương án 1 có sự chồng chéo dễ gây nhiễu. Dù vậy, câu hỏi vẫn đạt chuẩn chuyên môn nghiệp vụ quản lý để sử dụng."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống kiểm tra BHYT về lỗi không đồng bộ thời điểm ghi nhận kỹ thuật rất sát với thực tế quản lý chất lượng và pháp lý tại phòng khám ngoại trú. Các phương án phân hóa rõ ràng năng lực xử lý của nhân viên phòng Kế hoạch Nghiệp vụ, từ thụ động chờ đợi ở Phương án 2 đến chủ động rà soát, tìm nguyên nhân gốc rễ và thiết lập bảng kiểm phòng ngừa hệ thống ở Phương án 4. Câu hỏi có tính thực tiễn cao, giúp giáo dục văn hóa an toàn và cải tiến chất lượng liên tục."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống phản ánh rất sát thực tế công việc của Phòng Kế hoạch Nghiệp vụ khi đối diện với đợt thanh kiểm tra của Bảo hiểm xã hội về đồng bộ dữ liệu hồ sơ ngoại trú. Các phương án lựa chọn được xây dựng hợp lý, phân hóa rõ rệt từ mức độ đối phó thụ động (Phương án 2) cho đến tư duy quản trị chất lượng hệ thống, chủ động rà soát và lập phương án khắc phục nguyên nhân gốc rễ (Phương án 4). Câu hỏi đạt chất lượng chuẩn mực, giúp đánh giá chính xác năng lực quản lý nghiệp vụ và phòng ngừa rủi ro pháp lý của nhân sự."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống giả định rất sát với nhiệm vụ thực tế của Phòng Kế hoạch Nghiệp vụ khi chuẩn bị đối phó với các đợt kiểm tra bảo hiểm y tế. Năm phương án lựa chọn có độ dài cực kỳ đồng đều (từ 29 đến 32 từ), sử dụng văn phong công vụ tự nhiên và không hề lạm dụng các thuật ngữ lý thuyết giáo điều hay công nghệ ảo để dẫn dắt đáp án. Câu hỏi này đo lường rất tốt năng lực chủ động rà soát rủi ro pháp lý và giải quyết tận gốc vấn đề của nhân viên nghiệp vụ."
+            }
+          ],
+          "auditedAt": "2026-12-28T02:48:39.140Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T02:48:39.140Z",
+      "ingestedAt": "2026-12-28T02:49:05.949Z",
+      "origin": "luat_bhxh_bank"
+    },
+    {
+      "id": "vb-phong_kham-b6bf06ca013f",
+      "primaryGroup": "phong_kham",
+      "normalizedScenario": "tại phòng khám nội tổ bảo hiểm y tế và kế hoạch nghiệp vụ gửi thông báo có một số ca ngoại trú bị cơ quan bảo hiểm xã hội cảnh báo nguy cơ từ chối chi trả do thiếu ghi nhận khớp thời điểm thực hiện dịch vụ kỹ thuật",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "bhxh-bhxh-d17-bhyt-rejection-coordination-phong_kham",
+        "index": 0,
+        "domainCode": "C2",
+        "positionScope": "primary",
+        "positionName": "Phòng khám Nội",
+        "scenario": "Tại Phòng khám Nội, tổ bảo hiểm y tế và Kế hoạch Nghiệp vụ gửi thông báo có một số ca ngoại trú bị cơ quan bảo hiểm xã hội cảnh báo nguy cơ từ chối chi trả do thiếu ghi nhận khớp thời điểm thực hiện dịch vụ kỹ thuật.",
+        "prompt": "Bạn sẽ phối hợp rà soát và xử lý thông báo cảnh báo nguy cơ từ chối thanh toán bảo hiểm y tế này như thế nào?",
+        "sourceRef": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH) — Điều 17 khoản 4, khoản 5; QĐ 130/QĐ-BYT",
+        "targetTier": 2,
+        "options": [
+          {
+            "id": "bhxh-d17-bhyt-rejection-coordination-opt-2",
+            "text": "Kiểm tra sơ bộ các ca thuộc phiên làm việc của mình xem thiếu thông tin nào không, rồi nhắn lại ngắn gọn cho tổ bảo hiểm y tế.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "bhxh-d17-bhyt-rejection-coordination-opt-5",
+            "text": "Đối chiếu minh bạch từng hồ sơ bị cảnh báo cùng tổ bảo hiểm y tế, thống nhất bước kiểm tra chéo tại phòng để ngăn tái diễn sai sót.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "bhxh-d17-bhyt-rejection-coordination-opt-3",
+            "text": "Đối chiếu sổ theo dõi, phần mềm và thời điểm thực hiện kỹ thuật từng ca bị cảnh báo, gửi thông tin khách quan kịp thời cho tổ bảo hiểm.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "bhxh-d17-bhyt-rejection-coordination-opt-4",
+            "text": "Phối hợp bác sĩ và tổ bảo hiểm y tế xác minh nguyên nhân lệch thời điểm, hoàn thiện giải trình đúng thực tế và điều chỉnh thao tác ghi nhận.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "bhxh-d17-bhyt-rejection-coordination-opt-1",
+            "text": "Ghi nhận thông báo từ tổ bảo hiểm y tế để lưu ý cho các ca sắp tới, còn hồ sơ kỳ trước để bộ phận kế toán tự xử lý.",
+            "bennerLevel": 1
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống phản ánh đúng thực tế vận hành tại phòng khám ngoại trú khi xử lý sai lệch thời gian thực hiện kỹ thuật trên hệ thống dẫn đến nguy cơ xuất toán bảo hiểm y tế. Các phương án phân hóa rõ ràng từ đối phó hời hợt (Phương án 1, 5) đến phối hợp chủ động giải quyết tận gốc nguyên nhân cùng bác sĩ và tổ bảo hiểm (Phương án 4). Câu hỏi đạt độ rõ ràng và có tính giáo dục rất cao về quy trình nghiệp vụ hành chính lâm sàng của điều dưỡng phòng khám."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống rất sát thực tế vận hành ngoại trú tại Việt Nam, đặc biệt liên quan đến việc khớp nối dữ liệu XML theo Quyết định 130/QĐ-BYT về thời điểm thực hiện dịch vụ kỹ thuật để tránh xuất toán BHYT. Các phương án thể hiện rõ rệt các mức độ tuân thủ, phối hợp liên chuyên khoa giữa điều dưỡng, bác sĩ và tổ BHYT/Kế hoạch nghiệp vụ nhằm giải trình minh bạch và chuẩn hóa quy trình ghi nhận trên hệ thống HIS. Nội dung câu hỏi có tính thực chiến cao, giúp nâng cao nhận thức của nhân viên y tế về tính pháp lý của hồ sơ bệnh án."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống phản ánh sát thực tế vận hành ngoại trú liên quan đến rủi ro từ chối thanh toán bảo hiểm y tế do lệch thời điểm ghi nhận kỹ thuật. Các phương án được thiết kế rất cân bằng về độ dài, tránh được lỗi mớm ý và phân cấp rõ rệt từ hành vi thụ động, đối phó đến phối hợp đa chuyên khoa để cải tiến quy trình. Điều này giúp đo lường tốt năng lực giải quyết vấn đề của điều dưỡng theo khung Benner."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống phản ánh đúng thực tế vận hành phòng khám Nội ngoại trú khi cơ quan BHXH cảnh báo thiếu ghi nhận khớp thời điểm dịch vụ kỹ thuật — vấn đề thường gặp trong quản lý chất lượng và thanh toán BHYT. Năm phương án phân hóa tốt tư duy xử lý: phương án 5 là đổ lỗi/chây mặc (loại ngay), phương án 1 hời hợt chỉ nhắn tin ngắn gọn, phương án 2 và 3 thể hiện phối hợp đối chiếu minh bạch nhưng thiếu bước điều chỉnh quy trình ngăn tái diễn, phương án 4 bao quát đầy đủ nhất từ xác minh nguyên nhân với bác sĩ, giải trình đúng thực tế đến điều chỉnh thao tác ghi nhận — đúng tinh thần quản lý chất lượng liên tục và an toàn hồ sơ người bệnh. Tình huống sát thực tế đời thường nhưng chưa gắn trực tiếp với rủi ro an toàn người bệnh cấp tính nên chưa đạt mức chuẩn mực cao nhất."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống rất sát thực tế vận hành tại phòng khám ngoại trú khi giải quyết cảnh báo từ chối thanh toán bảo hiểm y tế do lệch mốc thời gian. Các phương án lựa chọn được xây dựng rõ ràng, phản ánh đúng các mức độ phản ứng từ thụ động (Phương án 5) đến phối hợp liên chuyên khoa chủ động để giải trình trung thực và điều chỉnh thao tác chuẩn xác (Phương án 4). Câu hỏi đạt chất lượng cao, giúp đánh giá tốt năng lực phối hợp và tuân thủ quy chế nghiệp vụ của điều dưỡng."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi tình huống có tính thực tế rất cao, bám sát vấn đề xuất toán bảo hiểm y tế do lệch thời điểm ghi nhận dịch vụ kỹ thuật trên phần mềm HIS. Các phương án nhiễu được thiết kế rất tốt với độ dài đồng đều (từ 103 đến 124 ký tự), tránh được lỗi dẫn dắt bằng kỹ thuật viết hay lạm dụng các mô hình lý thuyết hàn lâm. Hành động trong từng phương án phản ánh đúng các cấp độ ứng xử thực tế của nhân viên y tế tại phòng khám."
+            }
+          ],
+          "auditedAt": "2026-12-28T02:49:05.968Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T02:49:05.968Z",
+      "ingestedAt": "2026-12-28T02:49:27.070Z",
+      "origin": "luat_bhxh_bank"
+    },
+    {
+      "id": "vb-khnv-d3f3296b6eba",
+      "primaryGroup": "khnv",
+      "normalizedScenario": "tại phòng kế hoạch nghiệp vụ khnv khi tổng hợp số liệu đối chiếu định kỳ 06 tháng về tình hình thực hiện chính sách khám bệnh chữa bệnh bảo hiểm y tế với cơ quan bảo hiểm xã hội bạn nhận thấy tỷ lệ hồ sơ phải điều chỉnh chứng từ tăng nhẹ ở vài phòng",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "bhxh-bhxh-d18-bhyt-6month-reporting-khnv",
+        "index": 0,
+        "domainCode": "P3",
+        "positionScope": "primary",
+        "positionName": "Phòng Kế hoạch Nghiệp vụ (KHNV)",
+        "scenario": "Tại Phòng Kế hoạch Nghiệp vụ (KHNV), khi tổng hợp số liệu đối chiếu định kỳ 06 tháng về tình hình thực hiện chính sách khám bệnh, chữa bệnh bảo hiểm y tế với cơ quan bảo hiểm xã hội, bạn nhận thấy tỷ lệ hồ sơ phải điều chỉnh chứng từ tăng nhẹ ở vài phòng.",
+        "prompt": "Bạn sẽ phân tích dữ liệu và tham mưu cải tiến quy trình phối hợp bảo hiểm y tế định kỳ như thế nào?",
+        "sourceRef": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH) — Điều 18 khoản 12 điểm b & Điều 17 khoản 5",
+        "targetTier": 3,
+        "options": [
+          {
+            "id": "bhxh-d18-bhyt-6month-reporting-opt-3",
+            "text": "Phân nhóm các lỗi chứng từ phổ biến trong 06 tháng qua, trình bày rõ xu hướng gửi Ban Giám đốc và đề xuất nhắc lại quy định liên quan.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "bhxh-d18-bhyt-6month-reporting-opt-2",
+            "text": "Tổng hợp số liệu báo cáo đúng hạn và gửi danh sách hồ sơ bị điều chỉnh về từng phòng tương ứng để các bộ phận tự rút kinh nghiệm.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "bhxh-d18-bhyt-6month-reporting-opt-5",
+            "text": "Phân tích nguyên nhân gốc phục vụ đối chiếu 06 tháng, tham mưu chuẩn hóa cảnh báo sớm trên phần mềm và thiết lập phản hồi hai chiều liên phòng.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "bhxh-d18-bhyt-6month-reporting-opt-1",
+            "text": "Hoàn thiện bảng số liệu tổng hợp đúng hạn đối chiếu định kỳ 06 tháng theo mẫu, đồng thời lưu danh sách hồ sơ điều chỉnh vào thư mục chung.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "bhxh-d18-bhyt-6month-reporting-opt-4",
+            "text": "Đối chiếu dữ liệu lỗi theo từng khâu từ tiếp nhận đến hoàn tất hồ sơ, phối hợp các phòng thống nhất giải pháp sửa lỗi và theo dõi hằng tháng.",
+            "bennerLevel": 4
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 0.83,
+          "passed": true,
+          "approvedExperts": 5,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống phản ánh rất chính xác nhiệm vụ thực tế của phòng Kế hoạch Nghiệp vụ trong việc đối soát dữ liệu bảo hiểm y tế và điều phối liên phòng ban tại cơ sở ngoại trú. Các phương án nhiễu được thiết kế khéo léo, phân cấp rõ ràng từ mức độ thụ động lưu trữ tài liệu (Phương án 4) đến chủ động phân tích nguyên nhân gốc và tham mưu cải tiến hệ thống cảnh báo trên phần mềm HIS (Phương án 3). Câu hỏi có tính thực tế lâm sàng cao, giúp đánh giá tốt năng lực tư duy hệ thống của nhân viên nghiệp vụ."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 3,
+              "evidence": "Tình huống mô tả công việc thực tế của phòng Kế hoạch Nghiệp vụ (KHNV) trong việc đối chiếu hồ sơ BHYT theo quy định TT 46/2026 và QĐ 130/BHYT, phù hợp với phạm vi hành nghề không can thiệp lâm sàng. Năm phương án đều đề xuất các bước hành động, tuy có một số chồng chéo (phương án 1 và 5) và một số thiếu phân tích sâu (phương án 2, 4), nhưng chúng cho phép đánh giá khả năng phân tích nguyên nhân, đề xuất cải tiến hệ thống và phối hợp liên phòng, đáp ứng mục tiêu giáo dục SJT. Do đó câu hỏi đạt chuẩn nhưng chưa tối ưu hoàn toàn, xếp mức 3."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống thực tế và bám sát vai trò quản lý gián tiếp của phòng Kế hoạch Nghiệp vụ. Năm phương án trả lời được thiết kế có độ dài đồng đều, tránh lỗi gợi ý trực tiếp và phân tầng xuất sắc theo khung năng lực Patricia Benner, từ xử lý hành chính đơn thuần ở Phương án 4 đến cải tiến hệ thống số hóa ở Phương án 3. Câu hỏi này không chỉ đo lường được tư duy quản lý chất lượng ngoại trú mà còn thúc đẩy phối hợp liên phòng ban hiệu quả."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 2,
+              "evidence": "Tình huống tổng hợp số liệu BHYT tại KHNV phản ánh đúng thực tế vận hành hành chính y tế ngoại trú, nhưng bản chất công việc là quản lý chứng từ bảo hiểm而非 trực tiếp liên quan đến an toàn người bệnh hay kiểm soát nhiễm khuẩn, nên tính giáo dục IPSG/JCI hạn chế. Phương án 3 (phân tích nguyên nhân gốc, tham mưu cảnh báo sớm trên phần mềm HIS, phản hồi hai chiều) thể hiện tư duy cải tiến quy trình tốt nhất; phương án 5 (đối chiếu theo từng khâu, phối hợp phòng, theo dõi hằng tháng) cũng thực tiễn. Tuy nhiên, câu hỏi nặng thiên về thủ tục giấy tờ BHYT hơn là rủi ro lâm sàng, và các phương án chưa phản ánh bất kỳ mối liên hệ nào giữa chất lượng chứng từ với an toàn người bệnh hoặc sai sót chuyên môn ảnh hưởng đến người bệnh, làm giảm giá trị giáo dục trong khung SJT y khoa."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 3,
+              "evidence": "Trong tình huống KHNV phát hiện tỷ lệ hồ sơ cần điều chỉnh tăng nhẹ, các phương án (3) và (5) đề xuất phân tích nguyên nhân gốc, thiết lập cảnh báo sớm trên phần mềm và theo dõi hằng tháng, phù hợp với nguyên tắc cải tiến quy trình và quy định QĐ 1613/BYT‑QĐ về quản lý hồ sơ. Các phương án (1), (2), (4) chỉ dừng ở việc báo cáo hoặc lưu trữ mà không có bước phân tích sâu hay phản hồi hai chiều, do đó chưa đáp ứng đầy đủ yêu cầu an toàn dữ liệu và cải tiến liên tục. Câu hỏi mô tả rõ bối cảnh, các lựa chọn có tính thực tiễn và không chứa ngôn ngữ phán xét, đáp ứng tiêu chuẩn SJT ngoại trú. Vì câu hỏi đáp ứng tiêu chuẩn nhưng chưa đạt mức tối ưu hoàn hảo, nên được chấm 3."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gemma4",
+              "score": 3,
+              "evidence": "Các phương án (1), (2), (3), (4) đều thiếu tính chủ động và chỉ dừng ở mức độ ghi chép hoặc báo cáo thụ động, chưa giải quyết được gốc rễ vấn đề về quy trình phối hợp. Đặc biệt, phương án (4) chỉ tập trung vào hoàn thiện số liệu mà không có hành động can thiệp để ngăn ngừa lỗi tái diễn. Trong khi đó, phương án (5) là duy nhất đề xuất được quy trình phân tích nguyên nhân gốc, có sự phối hợp đa phòng ban để thống nhất giải pháp và theo dõi liên tục, đây là cách tiếp cận đúng đắn nhất cho vai trò tổng hợp và cải tiến quy trình."
+            }
+          ],
+          "auditedAt": "2026-12-28T02:49:27.090Z"
+        }
+      },
+      "iCvi": 0.83,
+      "auditedAt": "2026-12-28T02:49:27.090Z",
+      "ingestedAt": "2026-12-28T02:50:32.211Z",
+      "origin": "luat_bhxh_bank"
+    },
+    {
+      "id": "vb-phong_kham-3636683ce5f2",
+      "primaryGroup": "phong_kham",
+      "normalizedScenario": "tại phòng khám nội một người bệnh đang điều trị bệnh thuộc danh mục chữa trị dài ngày lo lắng rằng việc sử dụng thuốc có hoạt chất tiền chất theo đơn bác sĩ kê sẽ ảnh hưởng đến quyền hưởng chế độ ốm đau và bảo hiểm y tế khi nghỉ việc dài ngày người bệnh yêu cầu điều dưỡng giải đáp ngay tại bàn khám",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "bhxh-bhxh-d42-d43-longterm-disease-precursor-phong_kham",
+        "index": 0,
+        "domainCode": "P1",
+        "positionScope": "primary",
+        "positionName": "Phòng khám Nội",
+        "scenario": "Tại Phòng khám Nội, một người bệnh đang điều trị bệnh thuộc danh mục chữa trị dài ngày lo lắng rằng việc sử dụng thuốc có hoạt chất tiền chất theo đơn bác sĩ kê sẽ ảnh hưởng đến quyền hưởng chế độ ốm đau và bảo hiểm y tế khi nghỉ việc dài ngày. Người bệnh yêu cầu điều dưỡng giải đáp ngay tại bàn khám.",
+        "prompt": "Bạn sẽ xử lý mối lo ngại của người bệnh như thế nào để đảm bảo đúng phạm vi hành nghề và hỗ trợ hiệu quả?",
+        "sourceRef": "Luật Khám bệnh, chữa bệnh; Quy định về phạm vi hành nghề điều dưỡng; Quy trình phối hợp liên khoa tại phòng khám ngoại trú.",
+        "options": [
+          {
+            "id": "ai-q1-opt-4",
+            "text": "Lắng nghe lo lắng, trấn an người bệnh, sau đó gọi điện nội bộ mời bác sĩ điều trị hoặc nhân viên kế hoạch nghiệp vụ đến tư vấn trực tiếp.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "ai-q1-opt-1",
+            "text": "Nói với người bệnh rằng đây là vấn đề thuộc về cơ quan bảo hiểm xã hội, đề nghị họ tự liên hệ trực tiếp để được giải đáp chi tiết.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "ai-q1-opt-2",
+            "text": "Trấn an người bệnh rằng thuốc kê đơn đều hợp lệ, nhắc họ giữ lại đơn thuốc và vỏ hộp để làm căn cứ khi cần thiết.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "ai-q1-opt-3",
+            "text": "Giải thích ngắn gọn rằng thuốc dùng theo chỉ định y khoa không ảnh hưởng quyền lợi, sau đó hướng dẫn người bệnh gặp bác sĩ điều trị.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "ai-q1-opt-5",
+            "text": "Trấn an người bệnh, ghi nhận vấn đề để trao đổi với bác sĩ và bộ phận kế hoạch nghiệp vụ, đồng thời hướng dẫn người bệnh chờ gặp chuyên trách.",
+            "bennerLevel": 5
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống đặt ra vấn đề pháp lý về bảo hiểm y tế và chế độ ốm đau liên quan đến thuốc tiền chất, vượt quá phạm vi chuyên môn lâm sàng của điều dưỡng. Phương án 1 và 5 thể hiện đúng nguyên tắc phối hợp liên chuyên khoa (IPE) bằng cách chuyển tuyến cho bác sĩ hoặc bộ phận Kế hoạch Nghiệp vụ (KHNV) - đơn vị phụ trách hồ sơ và quy chế theo mô tả mặt bằng, đảm bảo an toàn pháp lý. Các phương án còn lại có rủi ro tư vấn sai lệch hoặc từ chối hỗ trợ. Câu hỏi rõ ràng, sát thực tế vận hành ngoại trú và đánh giá đúng ranh giới nhiệm vụ."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 3,
+              "evidence": "Tình huống phản ánh sát thực tế vướng mắc pháp lý y tế của người bệnh về chế độ bảo hiểm xã hội khi dùng thuốc dài ngày. Tuy nhiên, các phương án lựa chọn chưa có sự phân hóa rõ rệt về mặt hành vi ứng xử của điều dưỡng; việc gọi ngay nhân viên Kế hoạch Nghiệp vụ đến bàn khám tại Phương án 1 là thiếu thực tế với vận hành phòng khám. Dù vậy, câu hỏi vẫn đạt yêu cầu giáo dục về giới hạn phạm vi hành nghề của điều dưỡng đối với các tư vấn chuyên sâu về pháp lý bảo hiểm."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 3,
+              "evidence": "Tình huống câu hỏi đặt ra vấn đề thực tế về ranh giới hành nghề của điều dưỡng khi người bệnh hỏi về chế độ bảo hiểm và thuốc tiền chất. Tuy nhiên, các phương án phân tán như Phương án 1 (mời nhân viên kế hoạch nghiệp vụ đến bàn khám ngay) thiếu tính khả thi trong vận hành thực tế tại phòng khám ngoại trú bận rộn. Mặc dù vậy, các phương án còn lại vẫn phân loại tốt năng lực giải quyết vấn đề và kỹ năng giao tiếp phối hợp liên chuyên khoa của điều dưỡng."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống mô tả bệnh nhân ngoại trú lo ngại về ảnh hưởng của thuốc kê đơn tới quyền lợi ốm đau và BHYT, phù hợp với thực tiễn giao tiếp bệnh nhân và yêu cầu phạm vi hành nghề của điều dưỡng. Năm phương án đều rõ ràng, không chứa yếu tố phần mềm ảo hay quy trình không tồn tại; chúng phản ánh các hành động chuẩn: lắng nghe, ghi nhận, hướng tới bác sĩ hoặc bộ phận kế hoạch nghiệp vụ, và cung cấp thông tin ngắn gọn. Do câu hỏi phản ánh đúng bối cảnh lâm sàng, giáo dục an toàn người bệnh và các lựa chọn đáp ứng tiêu chuẩn IPSG/JCI, nên được đánh giá là rất phù hợp."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Tình huống giả định rất sát với thực tế vận hành tại phòng khám ngoại trú khi người bệnh thắc mắc về chế độ bảo hiểm y tế và quy chế đối với thuốc chứa tiền chất. Các phương án phân loại rõ rệt năng lực ứng xử của điều dưỡng: tránh tự ý giải thích sai chuyên môn hoặc đùn đẩy trách nhiệm, đồng thời phối hợp đúng vai trò với phòng Kế hoạch Nghiệp vụ theo đúng mô tả phân khu vật lý. Câu hỏi đạt chất lượng chuẩn mực, giúp đánh giá tốt giới hạn phạm vi hành nghề và kỹ năng giao tiếp."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi tình huống có tính thực tế cao, phản ánh đúng lo ngại thường gặp của người bệnh ngoại trú về quyền lợi bảo hiểm xã hội khi sử dụng thuốc đặc thù. Độ dài của cả 5 phương án rất đồng đều (dao động từ 23 đến 28 từ), không xảy ra hiện tượng chênh lệch kích thước hay sử dụng từ khóa mang tính dẫn dắt lộ liễu. Các lựa chọn xử trí phân hóa tốt từ thụ động đến quá ôm đồm, giúp đánh giá chính xác năng lực thực tế của điều dưỡng mà không bị lạm dụng các mô hình lý thuyết suông hay tính năng phần mềm ảo."
+            }
+          ],
+          "auditedAt": "2026-12-28T02:51:58.341Z",
+          "rewriteCount": 1,
+          "rewrittenFromNotes": "[Chuyên gia Lõi - Kiểm định viên Thực hành Điều dưỡng Ngoại trú (2/4)]: Tình huống đề cập đến việc giải thích chính sách bảo hiểm xã hội phức tạp về chế độ ốm đau và hoạt chất tiền chất, vốn vượt quá ranh giới chuyên môn và nhiệm vụ thực tế của điều dưỡng phòng khám Nội. Các phương án trả lời mang tính lý thuyết hành chính cao, chưa phản ánh đúng luồng vận hành thực tế là điều dưỡng cần kết nối người bệnh với phòng Kế hoạch nghiệp vụ hoặc Bác sĩ điều trị để tư vấn chuyên sâu. Do đó, câu hỏi này chưa đạt chuẩn thực tế lâm sàng ngoại trú và cần được chỉnh sửa lại cho phù hợp. | [Chuyên gia Lõi - Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề (1/4)]: Câu hỏi này vi phạm nghiêm trọng nguyên tắc 'evidence-first' và ranh giới hành nghề vì đề cập đến vấn đề pháp lý (quyền lợi BHXH) và kiến thức chuyên môn sâu (hoạt chất tiền chất) mà điều dưỡng viên không được phép tư vấn hoặc giải đáp chi tiết. Phương án (5) là duy nhất đúng về mặt chuyên môn (tư vấn đúng ranh giới, chuyển tiếp cho bác sĩ), nhưng các phương án còn lại (đặc biệt là (4)) có nguy cơ cao gây hiểu lầm pháp lý cho người bệnh. Câu hỏi này buộc điều dưỡng viên phải tư vấn về quy định BHXH và giải thích về hoạt chất thuốc, vượt quá thẩm quyền hành nghề được quy định tại Luật Khám bệnh, chữa bệnh và các quy định về bảo hiểm y tế. Do đó, câu hỏi không phù hợp để đánh giá năng lực thực tế của điều dưỡng viên trong việc xử lý tình huống lâm sàng mà không vi phạm pháp lý. | [Chuyên gia Lõi - Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner (2/4)]: Tình huống đưa ra kịch bản thực tế nhưng các phương án lựa chọn mắc lỗi kỹ thuật nghiêm trọng: Phương án 5 sử dụng các cụm từ mang tính đánh giá lý thuyết như 'Giải đáp chuẩn xác', 'đúng ranh giới' thay vì mô tả hành vi trực tiếp, gây ra lỗi gợi ý đáp án lộ liễu. Ngoài ra, nội dung tư vấn chuyên sâu về luật bảo hiểm xã hội đối với thuốc chứa tiền chất là quá phức tạp và vượt quá phạm vi chuyên môn lâm sàng thực tế của một điều dưỡng phòng khám Nội.",
+          "manualReviewRequired": false
+        },
+        "targetTier": 3
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T02:51:58.341Z",
+      "ingestedAt": "2026-12-28T02:52:30.476Z",
+      "origin": "luat_bhxh_bank"
+    },
+    {
+      "id": "vb-tiep_nhan-abc734fd2662",
+      "primaryGroup": "tiep_nhan",
+      "normalizedScenario": "tại quầy tiếp nhận một người bệnh đến đăng ký tái khám sau khi xuất viện từ bệnh viện tuyến trên người bệnh xuất trình giấy ra viện có ghi rõ chỉ định nghỉ điều trị ngoại trú 10 ngày kể từ ngày ra viện tuy nhiên người bệnh vẫn kiên quyết yêu cầu nhân viên tiếp nhận phải ghi chú để bác sĩ cấp thêm giấy chứng nhận nghỉ việc hưởng bảo hiểm xã hội cho trùng 10 ngày đó vì bộ phận nhân sự công ty yêu cầu mẫu này mới giải quyết chế độ",
+      "isStrategic": false,
+      "targetTier": 2,
+      "question": {
+        "id": "bhxh-bhxh-d47-outpatient-after-inpatient-tiep_nhan",
+        "index": 0,
+        "domainCode": "C1",
+        "positionScope": "primary",
+        "positionName": "Khu Tiếp nhận",
+        "scenario": "Tại quầy Tiếp nhận, một người bệnh đến đăng ký tái khám sau khi xuất viện từ bệnh viện tuyến trên. Người bệnh xuất trình Giấy ra viện có ghi rõ chỉ định: 'Nghỉ điều trị ngoại trú 10 ngày kể từ ngày ra viện'. Tuy nhiên, người bệnh vẫn kiên quyết yêu cầu nhân viên tiếp nhận phải ghi chú để bác sĩ cấp thêm Giấy chứng nhận nghỉ việc hưởng bảo hiểm xã hội cho trùng 10 ngày đó vì bộ phận nhân sự công ty yêu cầu mẫu này mới giải quyết chế độ.",
+        "prompt": "Trong vai trò nhân viên tiếp nhận, bạn xử lý yêu cầu cấp trùng chứng từ này như thế nào để vừa đúng quy định vừa giúp người bệnh an tâm?",
+        "sourceRef": "Thông tư 56/2017/TT-BYT và Thông tư 18/2022/TT-BYT sửa đổi bổ sung quy định chi tiết thi hành Luật Bảo hiểm xã hội; Quy trình tiếp đón và kiểm soát chứng từ khám chữa bệnh ngoại trú",
+        "options": [
+          {
+            "id": "ai-q1-opt-4",
+            "text": "Giải thích quy định thanh toán của Giấy ra viện, hướng dẫn người bệnh nộp bản sao chứng từ cho công ty và báo bác sĩ chỉ cấp tiếp nếu hết hạn vẫn cần nghỉ.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "ai-q1-opt-2",
+            "text": "Giải thích sơ lược việc không cấp trùng, rồi đăng ký lượt khám và hướng dẫn người bệnh vào phòng khám để bác sĩ xem xét Giấy ra viện quyết định thêm.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "ai-q1-opt-5",
+            "text": "Tư vấn thấu đáo giá trị pháp lý của Giấy ra viện, hỗ trợ kết nối nhân sự công ty nếu cần giải tỏa vướng mắc và chia sẻ tình huống trong buổi họp nhóm.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "ai-q1-opt-3",
+            "text": "Giải thích rõ Giấy ra viện có chỉ định nghỉ đã đủ điều kiện thanh toán chế độ bảo hiểm, đăng ký khám bệnh theo nhu cầu và không tạo chỉ định cấp trùng.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "ai-q1-opt-1",
+            "text": "Từ chối cấp và yêu cầu người bệnh tự liên hệ lại bệnh viện đã điều trị hoặc nhân sự công ty, tránh giải thích sâu vì sợ sai quy định bảo hiểm.",
+            "bennerLevel": 1
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 0.83,
+          "passed": true,
+          "approvedExperts": 5,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "redTeamResolution": "rewritten_cleared",
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 3,
+              "evidence": "Trong tình huống quầy Tiếp nhận, bệnh nhân yêu cầu cấp trùng Giấy ra viện để công ty giải quyết bảo hiểm, yêu cầu này thuộc phạm vi quy định pháp lý và quy trình hành chính chứ không phải nhiệm vụ lâm sàng của nhân viên tiếp nhận. Các phương án (1‑5) đều mô tả cách phản hồi, nhưng phương án 3 đề xuất chia sẻ tình huống trong họp nhóm và hỗ trợ kết nối nhân sự công ty không phù hợp với vai trò tiếp nhận; phương án 5 từ chối mà không giải thích gây mất an tâm; phương án 2 và 4 lặp lại nội dung; chỉ phương án 1 phản ánh đúng quy trình hướng bệnh nhân nộp bản sao và chỉ cấp thêm khi thực sự cần. Do có một số lựa chọn không thực tiễn, câu hỏi đạt chuẩn nhưng chưa tối ưu, cho điểm 3."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "claude-haiku-5-5",
+              "score": 4,
+              "evidence": "Tình huống mô tả đúng thực tế vận hành tại quầy tiếp nhận khi xử lý chứng từ nghỉ hưởng bảo hiểm xã hội, bám sát quy định về giá trị pháp lý của Giấy ra viện và trách nhiệm của nhân viên tiếp nhận trong việc không tự ý cấp trùng chỉ định y khoa. Các phương án được thiết kế có sự phân hóa rõ ràng giữa hành vi tuân thủ quy trình (phương án 1, 4) và hành vi thiếu sót hoặc vượt thẩm quyền (phương án 5 từ chối cứng nhắc, phương án 2 để bác sĩ quyết định thay vì hướng dẫn đúng quy định). Câu hỏi kiểm tra tốt kỹ năng giao tiếp, giải thích quy định bảo hiểm và định tuyến người bệnh, phù hợp với tiêu chuẩn chất lượng cơ bản của phòng khám ngoại trú."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống mô tả một bệnh nhân tại quầy Tiếp nhận yêu cầu cấp trùng Giấy ra viện để công ty xử lý bảo hiểm, một yêu cầu thường gặp trong môi trường ngoại trú và liên quan đến quy định hành chính y tế. Năm phương án đều có độ dài tương đương, không chứa gợi ý (cueing) và phản ánh các cách xử lý thực tiễn: (1) giải thích quy định, hướng dẫn nộp bản sao; (2) chuyển bệnh nhân sang bác sĩ; (3) tư vấn pháp lý vượt phạm vi; (4) giải thích đủ và không tạo chỉ định; (5) từ chối mà không giải thích. Câu hỏi đáp ứng tiêu chí thực tế lâm sàng, giáo dục và an toàn bệnh nhân, vì vậy được chấm mức 4 – chuẩn mực đời thực."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 2,
+              "evidence": "Tình huống mô tả đúng thực tế hành chính tại quầy tiếp nhận, tuy nhiên phương án 3 chứa yếu tố bịa đặt khi đề xuất 'hỗ trợ kết nối nhân sự công ty', vượt quá thẩm quyền và chức năng của nhân viên y tế, đồng thời phương án 2 để bác sĩ quyết định việc cấp trùng chứng từ là sai quy trình vì đây là vấn đề pháp lý/hành chính, không phải chỉ định y khoa. Các phương án còn lại chưa làm rõ ranh giới trách nhiệm giữa việc đăng ký khám và cấp giấy tờ, dẫn đến tính giáo dục về quy trình pháp lý chưa đủ sắc nét."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống phản ánh chân thực xung đột hành chính thường gặp tại quầy Tiếp nhận liên quan đến việc cấp trùng chứng từ bảo hiểm xã hội theo quy định của Thông tư 18/2022/TT-BYT sửa đổi Thông tư 56/2017/TT-BYT. Năm phương án phản ánh tốt các thái độ giao tiếp từ chối đẩy việc ở Phương án 5, can thiệp quá mức ở Phương án 3, đến tư vấn giải thích thấu cảm và tuân thủ đúng quy chế chuyên môn ở Phương án 4. Câu hỏi đạt chuẩn mực cao về tâm lý tiếp xúc, giao tiếp AIDET và an toàn pháp lý cho nhân viên y tế."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Các phương án đều có độ dài tương đương (khoảng 25–30 từ) và không chứa từ ngữ dẫn dắt (ví dụ “đúng” hoặc “không” ngay trước lựa chọn). Nội dung phản ánh thực tế quy trình tiếp nhận, hướng dẫn bệnh nhân nộp bản sao và thông báo cho bác sĩ khi cần, phù hợp với quy định nội bộ về Giấy ra viện và bảo hiểm xã hội. Không có dấu hiệu “groupthink” hoặc “halo effect”; mỗi lựa chọn trình bày một hành động khả thi, không lộ đáp án rõ ràng. Do đó, câu hỏi được đánh giá là công bằng và thực tế."
+            }
+          ],
+          "auditedAt": "2026-12-28T02:54:45.026Z",
+          "redTeamResolvedAt": "2026-12-28T02:55:25.880Z",
+          "rewriteCount": 2,
+          "rewrittenFromNotes": "[Cảnh báo Red-Team #6]: Phương án 1 và 3 có xu hướng tích cực hơn so với Phương án 2, nhưng mức độ chênh lệch chưa đủ lớn để tạo đồng thuận giả. Tuy nhiên, cần lưu ý rằng trong thực tế, việc 'phối hợp bác sĩ chỉ cấp giấy nghỉ nối tiếp' (Phương án 1) là hành động đúng quy trình, trong khi Phương án 2 (chỉ chuyển cho bác sĩ) thiếu tính chủ động của nhân viên tiếp nhận. Đề xuất tinh chỉnh nhẹ cách diễn đạt của Phương án 2 để tránh gây hiểu lầm là nhân viên tiếp nhận hoàn toàn thụ động, giúp cân bằng mức độ 'đúng đắn' giữa các lựa chọn tốt và trung bình. | [Góp ý thêm - Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner (3/4)]: Tình huống mô tả đúng quy trình tiếp nhận bệnh nhân ra viện và yêu cầu giấy chứng nhận nghỉ việc, phù hợp với quy chuẩn nội bộ về giấy ra viện đã đủ giá trị pháp lý. Năm phương án đều có độ dài tương đương, không chứa thông tin phần mềm ảo hay yếu tố cueing rõ ràng, và mỗi phương án đề xuất hành động thực tế khác nhau, cho phép người đánh giá cân nhắc giữa tuân thủ quy định và hài lòng bệnh nhân. Tuy nhiên không có một đáp án duy nhất không thể tranh cãi, nên câu hỏi đạt chuẩn mức trung bình. | [Góp ý thêm - Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI) (3/4)]: Tình huống mô tả đúng thực tế ngoại trú: người bệnh tái khám mang Giấy ra viện yêu cầu cấp trùng giấy nghỉ hưởng BHXH — đây là mâu thuẫn thường gặp tại quầy tiếp nhận. Phương án 1 và 4 phản ánh đúng quy định pháp luật (không cấp trùng thời gian đã có chỉ định), tuy nhiên phương án 2 đẩy hết trách nhiệm sang bác sĩ mà không hướng dẫn gì thêm, phương án 3 dùng 'sổ giao ban' — công cụ không phổ biến tại quầy tiếp nhận phòng khám mà chủ yếu ở khu nội trú, và phương án 5 từ chối máy móc gây bất hợp tác. Năm phương án phân hóa tốt giữa xử lý đúng quy định, đùn đẩy, quá tải thủ tục và từ chối cực đoan, nhưng thiếu phương án phản ánh tình huống công ty đòi hỏi chứng từ bất hợp lý cần kênh phản hồi riêng biệt. Tình huống sát thực tế, tính giáo dục về quy định bảo hiểm xã hội khá rõ r",
+          "manualReviewRequired": false
+        },
+        "targetTier": 2
+      },
+      "iCvi": 0.83,
+      "auditedAt": "2026-12-28T02:54:45.026Z",
+      "ingestedAt": "2026-12-28T02:55:25.880Z",
+      "origin": "luat_bhxh_bank"
+    },
+    {
+      "id": "vb-khnv-3ff486161a29",
+      "primaryGroup": "khnv",
+      "normalizedScenario": "tại phòng kế hoạch nghiệp vụ một bệnh nhân đang điều trị bệnh nặng thuộc nhóm được hưởng bảo hiểm xã hội một lần như ung thư xơ gan mất bù lao nặng bại liệt hoặc aids đến yêu cầu cấp bản tóm tắt hồ sơ bệnh án bệnh nhân mệt mỏi và không rõ giấy tờ cần mang theo",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "bhxh-bhxh-d70-d102-d106-severe-illness-summary-khnv",
+        "index": 0,
+        "domainCode": "C1",
+        "positionScope": "primary",
+        "positionName": "Phòng Kế hoạch Nghiệp vụ (KHNV)",
+        "scenario": "Tại Phòng Kế hoạch Nghiệp vụ, một bệnh nhân đang điều trị bệnh nặng thuộc nhóm được hưởng bảo hiểm xã hội một lần (như ung thư, xơ gan mất bù, lao nặng, bại liệt hoặc AIDS) đến yêu cầu cấp Bản tóm tắt hồ sơ bệnh án. Bệnh nhân mệt mỏi và không rõ giấy tờ cần mang theo.",
+        "prompt": "Bạn sẽ tiếp nhận, hỗ trợ và hoàn thiện thủ tục cấp Bản tóm tắt hồ sơ bệnh án cho bệnh nhân như thế nào?",
+        "sourceRef": "Tập san Điều dưỡng NurseFlow & Quy chuẩn Bộ Y tế",
+        "options": [
+          {
+            "id": "ai-q1-opt-2",
+            "text": "Kiểm tra mã bệnh nhân trên HIS, thông báo cần mang CMND và sổ khám cũ để sao chép, hướng dẫn họ đến khu vực photocopy.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "ai-q1-opt-3",
+            "text": "Mời bệnh nhân ngồi ở khu vực yên tĩnh, hỗ trợ điền mẫu, giải thích quy trình bảo mật và thời gian dự kiến nhận bản tóm tắt.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "ai-q1-opt-1",
+            "text": "Cung cấp mẫu đơn trích sao hồ sơ cho bệnh nhân, yêu cầu họ tự điền thông tin và nộp lại khi đã hoàn thành, không hỗ trợ thêm.",
+            "bennerLevel": 1
+          },
+          {
+            "id": "ai-q1-opt-5",
+            "text": "Kiểm tra thông tin, liên hệ bác sĩ chuyên khoa xác nhận chẩn đoán, đề xuất luồng ưu tiên, ghi nhận cải tiến quy trình và báo cáo Ban Giám đốc.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "ai-q1-opt-4",
+            "text": "Xác nhận tình trạng yếu sức, ưu tiên xử lý hồ sơ, phối hợp với điều dưỡng để chuẩn bị giấy tờ và thông báo kết quả sớm cho bệnh nhân.",
+            "bennerLevel": 4
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "redTeamResolution": "rewritten_cleared",
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Câu hỏi mô tả tình huống thực tế tại Phòng Kế hoạch Nghiệp vụ: bệnh nhân nặng, yêu cầu bản tóm tắt hồ sơ, cần xác minh giấy tờ, hỗ trợ thủ tục. Các phương án phản ánh các bước thực tiễn (kiểm tra mã, hướng dẫn, hỗ trợ điền mẫu, liên hệ bác sĩ, ưu tiên xử lý), không chứa yếu tố giả tưởng hay quá trình lâm sàng phức tạp. Câu hỏi rõ ràng, tập trung vào quy trình vận hành, phù hợp với vai trò KHNV và không đề cập đến nguy cơ lâm sàng. Do đó đạt chuẩn thực tế và giáo dục, nên chấm 4."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Trong trường hợp bệnh nhân mệt mỏi, không rõ giấy tờ, phương án (2) chỉ mời yên tĩnh và hỗ trợ điền mẫu, giải thích bảo mật – đáp ứng an toàn và quyền lợi bệnh nhân, nhưng chưa nêu rõ ưu tiên xử lý nhanh cho bệnh án nghiêm trọng. Phương án (5) xác nhận tình trạng yếu sức, ưu tiên xử lý, phối hợp với điều dưỡng chuẩn bị giấy tờ và thông báo sớm, đáp ứng đầy đủ yêu cầu an toàn, quyền lợi và quy trình cấp bản tóm tắt nhanh cho bệnh nhân có bệnh nặng, phù hợp với tiêu chuẩn hỗ trợ bệnh nhân và quy định pháp lý y tế."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Câu hỏi mô tả tình huống thực tế: bệnh nhân nặng, yêu cầu bản tóm tắt hồ sơ, KHNV chỉ điều phối hồ sơ, không thực hiện thủ thuật lâm sàng. Điều này phản ánh đúng chức năng của phòng Kế hoạch Nghiệp vụ trong hệ thống HIS, HMEDIC, và quy trình bảo mật hồ sơ. Câu hỏi yêu cầu ứng viên chọn hành động phù hợp, khuyến khích tư duy quản lý hồ sơ và giao tiếp với bệnh nhân. Do đó, câu hỏi đạt chuẩn thực tiễn và giáo dục."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống đặt đúng vị trí KHNV (không thực hiện lâm sàng trực tiếp nhưng xử lý hồ sơ/yêu cầu hành chính), bệnh nhân nặng mệt mỏi cần thủ tục tóm tắt hồ sơ bệnh án — sát thực tế vận hành. Phương án 5 (xác nhận tình trạng yếu sức, ưu tiên xử lý, phối hợp điều dưỡng, thông báo sớm) thể hiện nhận diện rủi ro và hỗ trợ đúng vai trò KHNV; phương án 2 (mời ngồi yên tĩnh, hỗ trợ điền mẫu, giải thích bảo mật và thời gian) cũng hợp lý. Tuy nhiên, tình huống thiếu chiều sâu về căn cứ pháp lý (Nghị định 10/2022 về quyền truy cập hồ sơ bệnh án, thời hạn cấp bản tóm tắt theo quy định) và không có phương án nào phản ánh rủi ro tiềm ẩn như từ chối cấp sai đối tượng hoặc để bệnh nhân mệt mỏi chờ đợi quá lâu dẫn đến biến cố sức khỏe. Các phương án 1, 3, 4 có distractor rõ ràng nhưng phương án 4 (báo cáo Ban Giám đốc, ghi nhận cải tiến) hơi xa thực tế tác vụ hằng ngày của KHNV. Nhìn chung câu hỏi đạt chuẩn nhưng chưa đạt mức chuẩn mực đời thực vì thiếu yếu tố pháp lý và thời hạn cụ thể."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống đúng thực tế hành chính y tế tại KHNV khi bệnh nhân nặng (ung thư, lao nặng…) xin bản tóm tắt hồ sơ bệnh án hưởng BHXH một lần. Phương án 2 (mời ngồi yên tĩnh, hỗ trợ điền mẫu, giải thích bảo mật và thời gian) thể hiện giao tiếp thấu cảm và an toàn tâm lý tốt nhất cho bệnh nhân mệt mỏi. Phương án 5 (xác nhận yếu sức, ưu tiên, phối hợp điều dưỡng) cũng hợp lý nhưng mô tả 'phối hợp điều dưỡng' tại phòng hành chính KHNV hơi phi thực tế vì KHNV không có điều dưỡng lâm sàng trực tiếp theo mô tả mặt bằng. Một số phương án còn thiếu bước kiểm tra giấy tờ pháp lý cụ thể (thẻ BHYT, giấy chỉ định của bác sĩ) và phương án 4 mang tính lý thuyết hóa quá mức (ghi nhận cải tiến, báo cáo BGĐ) không sát quy trình thực tế xin trích sao hồ sơ."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gemma4",
+              "score": 4,
+              "evidence": "Phương án 1 và 3 bị loại do thiếu sự đồng cảm và hỗ trợ cụ thể cho bệnh nhân yếu sức, trái với nguyên tắc an toàn người bệnh khi họ không rõ giấy tờ. Phương án 4 sai lệch hoàn toàn vì đưa ra các hành động (liên hệ bác sĩ, báo cáo cải tiến) không nằm trong phạm vi công việc hành chính của nhân viên KHNV. Phương án 2 và 5 đều thể hiện sự hỗ trợ tích cực, tuy nhiên Phương án 5 vượt trội hơn bằng cách xác nhận ngay lập tức tình trạng yếu sức của bệnh nhân và phối hợp với nhân viên y tế (điều dưỡng) để chuẩn bị giấy tờ, đảm bảo an toàn và tốc độ xử lý phù hợp với quy trình chăm sóc người bệnh đặc biệt."
+            }
+          ],
+          "auditedAt": "2026-12-28T03:03:36.062Z",
+          "redTeamResolvedAt": "2026-12-28T03:04:53.862Z",
+          "rewriteCount": 1,
+          "rewrittenFromNotes": "[Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI) (2/4)]: Tình huống đặt ra mâu thuẫn nghiêm trọng về tính thực tế vận hành: Phòng Kế hoạch Nghiệp vụ (KHNV) theo mô tả chỉ làm công tác tổng hợp, điều phối và hồ sơ, không trực tiếp thực hiện thủ thuật lâm sàng hay tiếp nhận y khoa tại quầy. Việc yêu cầu nhân viên KHNV xử lý ca bệnh nặng, mệt mỏi và hỗ trợ y tế (như phương án 2, 4) là sai chức năng, tạo rủi ro pháp lý và vượt quá thẩm quyền. Các phương án còn lại (1, 3, 5) tập trung vào thủ tục hành chính nhưng thiếu tính nhân văn và không phản ánh đúng quy trình phối hợp liên khoa (IPE) hay sự hỗ trợ của điều dưỡng trong luồng người bệnh. Câu hỏi không đánh giá được năng lực an toàn người bệnh hay kiểm soát nhiễm khuẩn, mà chỉ kiểm tra kiến thức hành chính khô khan, không phù hợp với tiêu chuẩn chất lượng lâm sàng ngoại trú. | [Cảnh báo Red-Team #6]: Phương án 3 mắc lỗi dẫn dắt hành vi thiếu phù hợp khi bắt người bệnh mệt mỏi phải tự đi photo giấy tờ bên ngoài, điều này trái với nguyên tắc hỗ trợ tối đa cho nhóm đối tượng yếu thế và có thể bị coi là rào cản hành chính không cần thiết. Cần chỉnh sửa Phương án 3 để phản ánh đúng thực tế hỗ trợ tại quầy hoặc loại bỏ yếu tố gây bất lợi cho người bệnh để đảm bảo tính công bằng trong đo lường thái độ phục vụ.",
+          "manualReviewRequired": false
+        },
+        "targetTier": 3
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T03:03:36.062Z",
+      "ingestedAt": "2026-12-28T03:04:53.862Z",
+      "origin": "luat_bhxh_bank"
+    },
+    {
+      "id": "vb-cap_cuu-b8409f66b733",
+      "primaryGroup": "cap_cuu",
+      "normalizedScenario": "trong ca làm việc tại phòng cấp cứu một đồng nghiệp không may bị phơi nhiễm máu hoặc dịch cơ thể nghi nhiễm hiv khi đang thực hiện nhiệm vụ nhưng lại lo lắng muốn giấu kín không lập biên bản tai nạn rủi ro nghề nghiệp vì ngại ảnh hưởng công việc",
+      "isStrategic": false,
+      "targetTier": 3,
+      "question": {
+        "id": "bhxh-bhxh-d64-occupational-hiv-exposure-cap_cuu",
+        "index": 0,
+        "domainCode": "P2",
+        "positionScope": "primary",
+        "positionName": "Phòng Cấp cứu",
+        "scenario": "Trong ca làm việc tại Phòng Cấp cứu, một đồng nghiệp không may bị phơi nhiễm máu hoặc dịch cơ thể nghi nhiễm HIV khi đang thực hiện nhiệm vụ nhưng lại lo lắng muốn giấu kín, không lập biên bản tai nạn rủi ro nghề nghiệp vì ngại ảnh hưởng công việc.",
+        "prompt": "Bạn sẽ hỗ trợ đồng nghiệp xử trí phơi nhiễm và bảo vệ quyền lợi pháp lý theo Luật Bảo hiểm xã hội như thế nào?",
+        "sourceRef": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH) — Điều 64 khoản 1 điểm d, khoản 2 điểm c; TT 16/2018/TT-BYT",
+        "targetTier": 3,
+        "options": [
+          {
+            "id": "bhxh-d64-occupational-hiv-exposure-opt-2",
+            "text": "Khuyên đồng nghiệp sơ cứu tại chỗ và theo dõi sức khỏe vài tuần tới, nếu sau này có kết quả bất thường mới báo lãnh đạo lập biên bản bổ sung.",
+            "bennerLevel": 2
+          },
+          {
+            "id": "bhxh-d64-occupational-hiv-exposure-opt-4",
+            "text": "Đồng hành sơ cứu và đánh giá nguy cơ trong giờ vàng, hỗ trợ báo cáo bảo mật đúng quy định để lập biên bản rủi ro nghề nghiệp bảo đảm chế độ.",
+            "bennerLevel": 4
+          },
+          {
+            "id": "bhxh-d64-occupational-hiv-exposure-opt-3",
+            "text": "Hỗ trợ xử trí phơi nhiễm theo quy trình kiểm soát nhiễm khuẩn, giải thích lập biên bản tai nạn rủi ro nghề nghiệp giúp bảo vệ quyền lợi bảo hiểm xã hội.",
+            "bennerLevel": 3
+          },
+          {
+            "id": "bhxh-d64-occupational-hiv-exposure-opt-5",
+            "text": "Hỗ trợ sơ cứu, tiếp cận dự phòng sau phơi nhiễm và hoàn thiện biên bản tai nạn rủi ro nghề nghiệp đúng luật, giữ kín thông tin bảo vệ quyền lợi đồng nghiệp.",
+            "bennerLevel": 5
+          },
+          {
+            "id": "bhxh-d64-occupational-hiv-exposure-opt-1",
+            "text": "Tôn trọng mong muốn giữ kín của đồng nghiệp, chỉ hỗ trợ rửa sát khuẩn vết thương tại chỗ rồi nhắc tự đi xét nghiệm bên ngoài để tránh gây lo lắng.",
+            "bennerLevel": 1
+          }
+        ],
+        "cviAudit": {
+          "iCvi": 1,
+          "passed": true,
+          "approvedExperts": 6,
+          "totalResponded": 6,
+          "coreAllApproved": true,
+          "status": "passed",
+          "redTeamSeverity": "none",
+          "redTeamBlocked": false,
+          "expertScores": [
+            {
+              "expertId": "clinical_outpatient_auditor",
+              "expertName": "Kiểm định viên Thực hành Điều dưỡng Ngoại trú",
+              "isCore": true,
+              "modelUsed": "gemini-3.1-flash-lite",
+              "score": 4,
+              "evidence": "Tình huống đặt tại Phòng Cấp cứu, đồng nghiệp bị phơi nhiễm máu hoặc dịch cơ thể nghi nhiễm HIV và muốn giấu kín; các phương án đều xoay quanh sơ cứu, đánh giá nguy cơ, dự phòng sau phơi nhiễm và lập biên bản tai nạn lao động. Phương án 4 nêu rõ hỗ trợ sơ cứu, tiếp cận dự phòng sau phơi nhiễm, hoàn thiện biên bản tai nạn rủi ro nghề nghiệp đúng luật và giữ kín thông tin, sát chuẩn xử trí phơi nhiễm HIV và bảo vệ quyền lợi bảo hiểm xã hội; các phương án 1 và 5 trì hoãn hoặc bỏ qua báo cáo, còn phương án 2 và 3 chưa đầy đủ về dự phòng sau phơi nhiễm. Vì vậy câu hỏi có tính thực tế, an toàn người bệnh và phân biệt rõ phương án đúng/sai."
+            },
+            {
+              "expertId": "healthcare_legal_auditor",
+              "expertName": "Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Trong trường hợp đồng nghiệp bị phơi nhiễm máu hoặc dịch HIV, Luật Bảo hiểm xã hội và Thông tư 46/2026/TT‑BYT quy định phải thực hiện sơ cứu ngay, cung cấp profilaxis và lập biên bản rủi ro nghề nghiệp bảo mật để bảo vệ quyền lợi bảo hiểm xã hội; tùy chọn (4) đáp ứng đầy đủ các yêu cầu này bằng cách hỗ trợ sơ cứu, tiếp cận dự phòng và hoàn thiện biên bản đúng quy chuẩn HD‑KSK‑SH02, trong khi giữ kín thông tin, nên được chấm điểm 4."
+            },
+            {
+              "expertId": "psychometric_benner_scholar",
+              "expertName": "Chuyên gia Đo lường Giáo dục Y khoa & Khung Patricia Benner",
+              "isCore": true,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống phản ánh phơi nhiễm nghề nghiệp tại Phòng Cấp cứu, các phương án đều xoay quanh sơ cứu, đánh giá nguy cơ, dự phòng sau phơi nhiễm, báo cáo tai nạn rủi ro nghề nghiệp và bảo mật. Phương án 4 là đầy đủ nhất vì kết hợp sơ cứu, tiếp cận dự phòng sau phơi nhiễm, hoàn thiện biên bản đúng luật và giữ kín thông tin; các phương án còn lại thiếu một hoặc nhiều bước quan trọng. Độ dài các phương án tương đối cân bằng, không có dấu hiệu gợi ý đáp án, phù hợp chuẩn thực hành an toàn nghề nghiệp."
+            },
+            {
+              "expertId": "patient_safety_qa_auditor",
+              "expertName": "Kiểm định viên QLCL & An toàn Người bệnh (IPSG/JCI)",
+              "isCore": false,
+              "modelUsed": "qwen3",
+              "score": 3,
+              "evidence": "Tình huống phơi nhiễm HIV cho nhân viên y tế là thực tế phổ biến tại mọi đơn vị khám chữa bệnh, bao gồm Phòng Cấp cứu, và liên quan trực tiếp đến quy trình kiểm soát nhiễm khuẩn, an toàn người lao động và quyền lợi bảo hiểm xã hội. Phương án 2 và 4 đều nhấn mạnh giờ vàng dự phòng sau phơi nhiễm (PEP trong 72 giờ), lập biên bản rủi ro nghề nghiệp đúng quy định và giữ kín thông tin — phản ánh đúng thực hành lâm sàng và pháp lý hiện hành. Phương án 1 (chờ theo dõi rồi mới báo cáo) và phương án 5 (đẩy đi xét nghiệm bên ngoài) đều sai nghiêm trọng về mặt an toàn người bệnh nghề nghiệp. Tuy nhiên, câu hỏi tập trung chủ yếu vào khía cạnh pháp lý-bảo hiểm mà chưa tích hợp đầy đủ yếu tố an toàn người bệnh rộng hơn (như cách cô lập nguồn lây, đánh giá lại sau exposures lặp lại), nên chưa đạt mức chuẩn mực đời thực tối ưu."
+            },
+            {
+              "expertId": "org_psych_comm_specialist",
+              "expertName": "Chuyên gia Tâm lý Tổ chức & Giao tiếp Y khoa",
+              "isCore": false,
+              "modelUsed": "gpt-5-nano",
+              "score": 4,
+              "evidence": "Trong trường hợp đồng nghiệp bị phơi nhiễm máu hoặc dịch cơ thể nghi nhiễm HIV, việc hỗ trợ sơ cứu ngay lập tức, cung cấp profilaxis (PEP) và hoàn thiện biên bản tai nạn rủi ro nghề nghiệp đúng quy định của Luật Bảo hiểm xã hội, đồng thời bảo vệ thông tin cá nhân để không gây thiệt hại cho quyền lợi của đồng nghiệp, là cách đáp ứng an toàn người bệnh và pháp lý tối ưu."
+            },
+            {
+              "expertId": "independent_red_team",
+              "expertName": "Chuyên gia Phản biện Độc lập (Devil's Advocate / Red-Team)",
+              "isCore": false,
+              "modelUsed": "gpt-4.1-mini",
+              "score": 4,
+              "evidence": "Tình huống đặt trong Phòng Cấp cứu, các phương án đều xoay quanh sơ cứu, đánh giá nguy cơ, dự phòng sau phơi nhiễm, lập biên bản tai nạn rủi ro nghề nghiệp và bảo mật thông tin. Không xuất hiện tên mô hình lý thuyết, thông tư hay tính năng phần mềm không có thật; độ dài năm phương án tương đối cân bằng, không chênh lệch quá lớn. Nội dung sát thực tế xử trí phơi nhiễm HIV và bảo vệ quyền lợi bảo hiểm xã hội, không có dấu hiệu dẫn dắt lộ liễu. Vì vậy câu hỏi đạt chuẩn đo lường."
+            }
+          ],
+          "auditedAt": "2026-12-28T03:09:04.649Z"
+        }
+      },
+      "iCvi": 1,
+      "auditedAt": "2026-12-28T03:09:04.649Z",
+      "ingestedAt": "2026-12-28T03:09:52.063Z",
+      "origin": "luat_bhxh_bank"
     }
   ]
 }

@@ -2068,7 +2068,7 @@ export async function generatePersonalizedSurveyQuestions(
       : "";
   const bhytFocusBlock =
     !isExternalNonInternal && profile.bhytFocus
-      ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT theo góc nhìn chuyên môn (QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới các vị trí "${focusScopeLabel}").`
+      ? `\n- MẢNG TRỌNG TÂM BHYT (CHUYÊN MÔN ĐIỀU DƯỠNG & LIÊN KẾT PHỐI HỢP PHÒNG NGỪA/XỬ LÝ XUẤT TOÁN) -> BẮT BUỘC lồng ghép 1–2 tình huống thực chiến về kiểm soát điều kiện/chứng từ BHYT & hồ sơ y tế hưởng BHXH theo góc nhìn chuyên môn (Luật Bảo hiểm xã hội số 41/2024/QH15 — VBHN 19/VBHN-VPQH về kiểm tra thực hiện hợp đồng KCB BHYT, chứng từ ốm đau/thai sản/GĐYK, bệnh nặng/HIV nghề nghiệp; QĐ 130/QĐ-BYT, TT 32/2023, NĐ 96/2023, TT 18/2022) và liên kết phối hợp với tổ BHYT/KHNV khi có cảnh báo xuất toán hoặc ghi nhận sai sót liên quan đến điều dưỡng (phù hợp đúng ranh giới các vị trí "${focusScopeLabel}").`
       : "";
   const staffBennerRef = profile.currentBennerLevel ?? profile.anchorBennerLevel ?? 2.5;
   const hasMultiOrDeepFocus =
