@@ -169,6 +169,26 @@ export const FOREIGN_ACRONYM_GLOSSARY: AcronymEntry[] = [
     meaningVi: "Phương pháp quản lý không gian làm việc gọn gàng, sạch đẹp: Sàng lọc – Sắp xếp – Sạch sẽ – Săn sóc – Sẵn sàng",
   },
   {
+    term: "NANDA-I",
+    fullEn: "NANDA International Nursing Diagnoses",
+    meaningVi: "Hệ thống phân loại Chẩn đoán điều dưỡng quốc tế (gọi tên đáp ứng của người bệnh trước vấn đề sức khỏe để điều dưỡng lập kế hoạch chăm sóc)",
+  },
+  {
+    term: "NOC",
+    fullEn: "Nursing Outcomes Classification",
+    meaningVi: "Hệ thống Phân loại Kết quả Điều dưỡng (đo lường tiến triển của người bệnh theo thang điểm Likert 5 mức trước và sau chăm sóc)",
+  },
+  {
+    term: "NIC",
+    fullEn: "Nursing Interventions Classification",
+    meaningVi: "Hệ thống Phân loại Can thiệp Điều dưỡng (chuẩn hóa các hành động và biện pháp chăm sóc do điều dưỡng thực hiện)",
+  },
+  {
+    term: "NNN",
+    fullEn: "NANDA-I, NOC, and NIC Linkages",
+    meaningVi: "Bộ ba ngôn ngữ điều dưỡng chuẩn hóa quốc tế liên kết Chẩn đoán (NANDA-I) – Kết quả (NOC) – Can thiệp (NIC)",
+  },
+  {
     term: "AI",
     fullEn: "Artificial Intelligence",
     meaningVi: "Trí tuệ nhân tạo hỗ trợ gợi ý, tổng hợp thông tin (không thay thế quyết định chuyên môn của nhân viên y tế)",
