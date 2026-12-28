@@ -120,7 +120,7 @@ const DEFAULT_PROJECT_DIRECTION: ProjectOwnerDirection = {
   endGoal:
     "Xây dựng đội ngũ điều dưỡng ngoại trú vững chuyên môn, thành thạo đào tạo chéo đa vị trí, hình thành mảng Chăm sóc khách hàng (CSKH) chuyên nghiệp do điều dưỡng thực hiện, đạt chuẩn chất lượng SYT TP.HCM v2.0 và sẵn sàng mở rộng mô hình Bệnh viện.",
   phaseFocus:
-    "Phát triển mảng CSKH trước & trong khám (đón tiếp chủ động, nhận diện khách ưu tiên/lo âu, điều phối giảm chờ đợi, cập nhật minh bạch), đánh giá hiệu quả định hướng đa vị trí trước khi chuyên sâu, tuân thủ an toàn người bệnh & KSNK (TT 16/2018, TT 20/2021) và nâng chuẩn hồ sơ BHYT/BHXH/KSK (TT 25/2026).",
+    "Giai đoạn Pilot Quý I/2027 (Tuần 5–8): Bám sát chuẩn chất lượng phòng khám theo Thông tư 46/2026/TT-BYT (hiệu lực 01/01/2027), an toàn thuốc & phản vệ, KSNK & quản lý chất thải (TT 16/2018, TT 20/2021), ghi chép hồ sơ kỹ thuật thời gian thực, phát triển mảng CSKH trước & trong khám (đón tiếp chủ động, nhận diện khách ưu tiên/lo âu, điều phối giảm chờ đợi, cập nhật minh bạch), nâng chuẩn BHYT/BHXH/KSK (TT 25/2026) và đánh giá song song định hướng kép (thích ứng đa vị trí & chuyên sâu bền vững).\nTrọng tâm từ Tuần 5: Thể hiện năng lực chuyên môn cụ thể tại vị trí được phân công để xác định năng lực hoạt động độc lập và xử lý tình huống chủ động.",
 };
 
 export interface CompetencySnapshot {
