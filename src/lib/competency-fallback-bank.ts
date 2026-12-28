@@ -27,6 +27,7 @@ import { LUAT_KBCB_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-luat-kbcb-
 import { LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-luat-bhxh-bhyt-bank";
 import { CLINIC_PRACTICE_COMPETENCY_TEMPLATES } from "@/lib/competency-clinic-practice-bank";
 import { EBP_MENTOR_COMPETENCY_TEMPLATES } from "@/lib/competency-ebp-bank";
+import { QD4036_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-qd4036-bank";
 
 export interface FallbackScenarioTemplate {
   key: string;
@@ -2429,6 +2430,7 @@ export function buildFallbackQuestions(
     ...LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES,
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
     ...EBP_MENTOR_COMPETENCY_TEMPLATES,
+    ...QD4036_2026_COMPETENCY_TEMPLATES,
   ];
 
   for (const tpl of combinedTemplates) {
@@ -2830,6 +2832,7 @@ export function buildCrossPositionBorrowCandidates(
     ...LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES,
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
     ...EBP_MENTOR_COMPETENCY_TEMPLATES,
+    ...QD4036_2026_COMPETENCY_TEMPLATES,
   ];
   const borrowGroups = SAFE_BORROW_GROUPS[profile.primaryGroup] || [];
   const preferredDomainSet = new Set(preferredDomains || []);

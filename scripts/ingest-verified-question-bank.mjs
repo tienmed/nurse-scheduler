@@ -6,6 +6,7 @@
  *   node --import ./scripts/register-alias.mjs scripts/ingest-verified-question-bank.mjs --stats
  *   node --import ./scripts/register-alias.mjs scripts/ingest-verified-question-bank.mjs --idea "Tình huống..." --group=phong_kham [--domain=C1] [--tier=2] [--source="..."]
  *   node --import ./scripts/register-alias.mjs scripts/ingest-verified-question-bank.mjs --from-ebp [--limit=5] [--group=phong_kham] [--tier=2]
+ *   node --import ./scripts/register-alias.mjs scripts/ingest-verified-question-bank.mjs --from-qd4036 [--limit=30] [--group=phong_kham]
  *   node --import ./scripts/register-alias.mjs scripts/ingest-verified-question-bank.mjs --from-file=path/to/ideas.json
  */
 delete process.env.VERCEL;
@@ -96,6 +97,7 @@ async function main() {
   const fromEbp = args.includes("--from-ebp");
   const fromLuatKbcb = args.includes("--from-luat-kbcb");
   const fromLuatBhxh = args.includes("--from-luat-bhxh");
+  const fromQd4036 = args.includes("--from-qd4036");
   const fromFile = getArgValue(args, "from-file");
   const groupArg = getArgValue(args, "group");
   const domainArg = getArgValue(args, "domain");
@@ -117,6 +119,7 @@ async function main() {
     { EBP_MENTOR_COMPETENCY_TEMPLATES },
     { LUAT_KBCB_2026_COMPETENCY_TEMPLATES },
     { LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES },
+    { QD4036_2026_COMPETENCY_TEMPLATES },
     { hydrateText },
     { COMPETENCY_DOMAIN_CODES, shuffleOptionsDeterministic },
   ] = await Promise.all([
@@ -125,11 +128,12 @@ async function main() {
     import("@/lib/competency-ebp-bank"),
     import("@/lib/competency-luat-kbcb-bank"),
     import("@/lib/competency-luat-bhxh-bhyt-bank"),
+    import("@/lib/competency-qd4036-bank"),
     import("@/lib/competency-fallback-bank"),
     import("@/lib/competency-framework"),
   ]);
 
-  if (showStats && !ideaText && !fromEbp && !fromLuatKbcb && !fromLuatBhxh && !fromFile) {
+  if (showStats && !ideaText && !fromEbp && !fromLuatKbcb && !fromLuatBhxh && !fromQd4036 && !fromFile) {
     printStats(getVerifiedBankStats());
     return;
   }
@@ -168,24 +172,40 @@ async function main() {
     return;
   }
 
-  if (fromEbp || fromLuatKbcb || fromLuatBhxh) {
+  if (fromEbp || fromLuatKbcb || fromLuatBhxh || fromQd4036) {
     const bank = readVerifiedQuestionBank();
     const existingKeys = new Set(
       bank.entries.map((e) => `${e.primaryGroup}::${e.normalizedScenario}`),
     );
     const targetGroupFilter = groupArg && isValidPositionGroupKey(groupArg) ? groupArg : null;
-    const sourceTemplates = fromLuatBhxh
-      ? LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES
-      : fromLuatKbcb
-        ? LUAT_KBCB_2026_COMPETENCY_TEMPLATES
-        : EBP_MENTOR_COMPETENCY_TEMPLATES;
-    const tag = fromLuatBhxh ? "LUAT_BHXH" : fromLuatKbcb ? "LUAT_KBCB" : "EBP";
-    const idPrefix = fromLuatBhxh ? "bhxh" : fromLuatKbcb ? "kbcb" : "ebp";
-    const originKind = fromLuatBhxh
-      ? "luat_bhxh_bank"
-      : fromLuatKbcb
-        ? "luat_kbcb_bank"
-        : "ebp_bank";
+    const sourceTemplates = fromQd4036
+      ? QD4036_2026_COMPETENCY_TEMPLATES
+      : fromLuatBhxh
+        ? LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES
+        : fromLuatKbcb
+          ? LUAT_KBCB_2026_COMPETENCY_TEMPLATES
+          : EBP_MENTOR_COMPETENCY_TEMPLATES;
+    const tag = fromQd4036
+      ? "QD4036"
+      : fromLuatBhxh
+        ? "LUAT_BHXH"
+        : fromLuatKbcb
+          ? "LUAT_KBCB"
+          : "EBP";
+    const idPrefix = fromQd4036
+      ? "qd4036"
+      : fromLuatBhxh
+        ? "bhxh"
+        : fromLuatKbcb
+          ? "kbcb"
+          : "ebp";
+    const originKind = fromQd4036
+      ? "qd4036_bank"
+      : fromLuatBhxh
+        ? "luat_bhxh_bank"
+        : fromLuatKbcb
+          ? "luat_kbcb_bank"
+          : "ebp_bank";
 
     let processed = 0;
     let ingested = 0;
@@ -199,61 +219,65 @@ async function main() {
         : ALL_POSITION_GROUP_KEYS.filter(
             (g) => !(tpl.excludeGroups || []).includes(g),
           );
-      const selectedGroup = targetGroupFilter
+      const selectedGroups = targetGroupFilter
         ? groups.includes(targetGroupFilter)
-          ? targetGroupFilter
-          : null
-        : groups[0] || null;
-      if (!selectedGroup) continue;
+          ? [targetGroupFilter]
+          : []
+        : fromQd4036
+          ? groups
+          : groups.slice(0, 1);
 
-      const profile = buildSyntheticProfileForGroup(
-        selectedGroup,
-        undefined,
-        tierArg ?? tpl.targetTier,
-      );
-      const scenario = hydrateText(tpl.scenario, profile, "Phòng khám lân cận");
-      const prompt = hydrateText(tpl.prompt, profile, "Phòng khám lân cận");
-      const normKey = `${selectedGroup}::${normalizeCviText(scenario)}`;
-      if (existingKeys.has(normKey)) {
-        skipped += 1;
-        continue;
-      }
+      for (const selectedGroup of selectedGroups) {
+        if (processed >= limit) break;
+        const profile = buildSyntheticProfileForGroup(
+          selectedGroup,
+          undefined,
+          tierArg ?? tpl.targetTier,
+        );
+        const scenario = hydrateText(tpl.scenario, profile, "Phòng khám lân cận");
+        const prompt = hydrateText(tpl.prompt, profile, "Phòng khám lân cận");
+        const normKey = `${selectedGroup}::${normalizeCviText(scenario)}`;
+        if (existingKeys.has(normKey)) {
+          skipped += 1;
+          continue;
+        }
 
-      processed += 1;
-      const rawOptions = [1, 2, 3, 4, 5].map((lvl) => ({
-        id: `${tpl.key}-opt-${lvl}`,
-        text: hydrateText(tpl.levels[lvl], profile, "Phòng khám lân cận"),
-        bennerLevel: lvl,
-      }));
-      const draftQuestion = {
-        id: `${idPrefix}-${tpl.key}-${selectedGroup}`,
-        index: 0,
-        domainCode: tpl.domainCode,
-        positionScope: tpl.defaultScope,
-        positionName: profile.primaryPositionName,
-        scenario,
-        prompt,
-        sourceRef: tpl.sourceRef,
-        targetTier: tierArg ?? tpl.targetTier ?? 2,
-        options: shuffleOptionsDeterministic(rawOptions, `${tpl.key}:${selectedGroup}`),
-      };
+        processed += 1;
+        const rawOptions = [1, 2, 3, 4, 5].map((lvl) => ({
+          id: `${tpl.key}-opt-${lvl}`,
+          text: hydrateText(tpl.levels[lvl], profile, "Phòng khám lân cận"),
+          bennerLevel: lvl,
+        }));
+        const draftQuestion = {
+          id: `${idPrefix}-${tpl.key}-${selectedGroup}`,
+          index: 0,
+          domainCode: tpl.domainCode,
+          positionScope: tpl.defaultScope,
+          positionName: profile.primaryPositionName,
+          scenario,
+          prompt,
+          sourceRef: tpl.sourceRef,
+          targetTier: tierArg ?? tpl.targetTier ?? 2,
+          options: shuffleOptionsDeterministic(rawOptions, `${tpl.key}:${selectedGroup}`),
+        };
 
-      console.log(
-        `[VerifiedBank][${tag} ${processed}/${limit}] Kiểm định ${tpl.key} (${selectedGroup}, Tier=${draftQuestion.targetTier})...`,
-      );
-      const res = await verifyAndIngestQuestion({
-        primaryGroup: selectedGroup,
-        draftQuestion,
-        targetTier: draftQuestion.targetTier,
-        origin: originKind,
-      });
-      if (res.ingested) {
-        ingested += 1;
-        existingKeys.add(normKey);
-        console.log(`  ✅ ĐẠT CVI 6/6 (I-CVI=${res.entry?.iCvi}, lượt=${res.attempts})`);
-      } else {
-        rejected += 1;
-        console.log(`  ❌ LOẠI (${res.attempts} lượt): ${res.reason}`);
+        console.log(
+          `[VerifiedBank][${tag} ${processed}/${limit}] Kiểm định ${tpl.key} (${selectedGroup}, Tier=${draftQuestion.targetTier})...`,
+        );
+        const res = await verifyAndIngestQuestion({
+          primaryGroup: selectedGroup,
+          draftQuestion,
+          targetTier: draftQuestion.targetTier,
+          origin: originKind,
+        });
+        if (res.ingested) {
+          ingested += 1;
+          existingKeys.add(normKey);
+          console.log(`  ✅ ĐẠT CVI 6/6 (I-CVI=${res.entry?.iCvi}, lượt=${res.attempts})`);
+        } else {
+          rejected += 1;
+          console.log(`  ❌ LOẠI (${res.attempts} lượt): ${res.reason}`);
+        }
       }
     }
 

@@ -53,6 +53,7 @@ export type VerifiedBankOrigin =
   | "ebp_bank"
   | "luat_kbcb_bank"
   | "luat_bhxh_bank"
+  | "qd4036_bank"
   | "magazine"
   | "manual_draft";
 

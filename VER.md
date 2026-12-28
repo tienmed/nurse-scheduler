@@ -1,5 +1,11 @@
 # NurseFlow Versioning
 
+## v1.15.0 (28/12/2026, 16:03:00)
+### Áp Dụng Thí Điểm QĐ 4036/QĐ-BYT (25/12/2026) Vào Khảo Sát Năng Lực 4 Tuần (28/12/2026–18/01/2027) [QWEN3]
+- **Ngân hàng 26 tình huống thực chiến ngoại trú (`src/lib/competency-qd4036-bank.ts`):** Phủ đủ **12/12 nhóm vị trí** (tôn trọng tuyệt đối ranh giới KHNV, Tiếp nhận và nhóm Ngoài PK), chia 4 chặng tuần: (1) Nhận định & An toàn trước, (2) Chuyển đổi Nguy cơ `NC` ↔ Vấn đề hiện tại `HT`, (3) Phân tích chuyên biệt không rập khuôn tên bệnh, (4) Ranh giới chuyên môn `[ĐT]` & Tăng cường sức khỏe `TC`. Không hỏi lý thuyết hay nêu mã `DD001–DD178` trong thân câu hỏi/phương án (chỉ ghi dẫn chiếu thí điểm ở `sourceRef`).
+- **Ưu tiên 2–3 câu/người/tuần & Cổng chống lý thuyết (`src/lib/competency-ai.ts`, `src/lib/cvi-audit-cache.ts`, `src/lib/competency-fallback-bank.ts`, `src/lib/competency-store.ts`):** Rút ưu tiên câu QĐ 4036 từ kho CVI 6/6 (qua `sourceRefPattern`) và bổ sung ứng viên chấm mù 6 chuyên gia CVI đúng định mức `QD4036_WEEKLY_QUOTA = 3`, tự động tắt sau tuần `2027-01-18`; chặn mã `DD\d{3}` trong `THEORETICAL_CITING_REGEX`.
+- **CLI nạp nhanh & Kiểm thử (`scripts/ingest-verified-question-bank.mjs`, `src/lib/__tests__/competency-qd4036.test.ts`):** Bổ sung `--from-qd4036` và 4 unit tests xác minh 0 vi phạm lý thuyết/ảo, đủ 12/12 nhóm, chống lặp xuyên tuần và lọc `sourceRefPattern`.
+
 ## v1.14.0 (28/12/2026, 10:10:00)
 ### Tích Hợp Luật BHXH Mảng BHYT/Y Tế (`19/VBHN-VPQH`) Vào Khảo Sát Năng Lực Điều Dưỡng [QWEN3]
 - **Ngân hàng tình huống SJT Luật BHXH mảng BHYT/Y tế (`src/lib/competency-luat-bhxh-bhyt-bank.ts`, `src/lib/competency-fallback-bank.ts`):** Bổ sung `12` tình huống SJT 5 bậc Patricia Benner (`29–34` từ/phương án, loại trừ hoàn toàn Ngoài PK `dieu_duong_tong_quat` & `san_phu`) bám sát **Luật BHXH số `41/2024/QH15` (VBHN `19/VBHN-VPQH`, xác thực `12/02/2026`)**, gồm kiểm tra hợp đồng KCB BHYT, chứng từ nghỉ việc hưởng BHXH/ốm đau/thai sản, bệnh nặng, Hội đồng GĐYK và phơi nhiễm HIV nghề nghiệp.

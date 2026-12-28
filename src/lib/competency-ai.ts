@@ -55,6 +55,13 @@ import {
   annotateQuestionsWithPracticalLessons,
   selectActivePracticalLessonsForParticipant,
 } from "@/lib/competency-practical-lessons";
+import {
+  buildQd4036PromptBlock,
+  buildQd4036QuestionsForStaff,
+  isQd4036CampaignWeek,
+  QD4036_SOURCE_REF_REGEX,
+  QD4036_WEEKLY_QUOTA,
+} from "@/lib/competency-qd4036-bank";
 import { appendExpertPanelActivityLog } from "@/lib/competency-store";
 import {
   CAREER_TRACK_CODES,
@@ -1116,7 +1123,7 @@ export const SJT_CRAFTING_BEST_PRACTICES = [
 ].join("\n");
 
 const THEORETICAL_CITING_REGEX =
-  /\b(AIDET|SBAR|Teach-Back|HEART|PDCA|TeamSTEPPS|IPSG|SYT\s*v?2\.0|SYT-08|TT\s*\d+\/\d+|QĐ\s*\d+|NĐ\s*\d+|Benner)\b/i;
+  /\b(AIDET|SBAR|Teach-Back|HEART|PDCA|TeamSTEPPS|IPSG|SYT\s*v?2\.0|SYT-08|TT\s*\d+\/\d+|QĐ\s*\d+|NĐ\s*\d+|Benner|DD\d{3})\b/i;
 
 const FICTIONAL_FEATURE_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   {
@@ -2109,24 +2116,29 @@ export async function generatePersonalizedSurveyQuestions(
           .join(", ")}`
       : "";
 
+  const qd4036CampaignActive = isQd4036CampaignWeek(weekKey);
+  const qd4036Block = qd4036CampaignActive
+    ? buildQd4036PromptBlock(weekKey, profile.primaryGroup)
+    : "";
+
   const userPrompt = isExternalGeneral
     ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
 - Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`
     : isExternalSanPhu
       ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGOẠI TRÚ ĐIỀU DƯỠNG SẢN - PHỤ KHOA / NỮ HỘ SINH bằng tiếng Việt cho nữ hộ sinh có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa:
 - Chuyên môn chính: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`
       : strictDynamicPlan.length > 0
         ? `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng theo lộ trình đa vị trí khảo sát:
 - Tập vị trí khảo sát hiện tại: ${strictSelectedNames} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`
         : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí trực gần đây: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}${recentPositionsBlock}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${antiRepeatBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -2206,6 +2218,34 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
           weekKey,
         })
       : [];
+  const qd4036Quota = qd4036CampaignActive
+    ? Math.min(
+        QD4036_WEEKLY_QUOTA,
+        Math.max(0, plan.totalQuestions - reusedCrossQuestions.length),
+      )
+    : 0;
+  const reusedQd4036Questions =
+    qd4036Quota > 0 && !isExternalGeneralMgmt
+      ? pickVerifiedReusableQuestions({
+          primaryGroup: profile.primaryGroup,
+          neededDomains: orderedNeededDomains,
+          excludeScenarios: [
+            ...previousScenarios,
+            ...reusedCrossQuestions.map((q) => q.scenario),
+          ],
+          limit: qd4036Quota,
+          staffId: profile.staffId,
+          weekKey,
+          isStrategic: false,
+          primaryPositionName: profile.primaryPositionName,
+          targetTier: staffTargetTier,
+          sourceRefPattern: QD4036_SOURCE_REF_REGEX,
+        })
+      : [];
+  const qd4036StillNeeded = Math.max(
+    0,
+    qd4036Quota - reusedQd4036Questions.length,
+  );
   const reusedPrimaryBase = isExternalGeneralMgmt
     ? []
     : pickVerifiedReusableQuestions({
@@ -2214,15 +2254,26 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
         excludeScenarios: [
           ...previousScenarios,
           ...reusedCrossQuestions.map((q) => q.scenario),
+          ...reusedQd4036Questions.map((q) => q.scenario),
         ],
-        limit: Math.max(0, plan.totalQuestions - reusedCrossQuestions.length),
+        limit: Math.max(
+          0,
+          plan.totalQuestions -
+            reusedCrossQuestions.length -
+            reusedQd4036Questions.length -
+            qd4036StillNeeded,
+        ),
         staffId: profile.staffId,
         weekKey,
         isStrategic: false,
         primaryPositionName: profile.primaryPositionName,
         targetTier: staffTargetTier,
       });
-  const reusedBaseQuestions = [...reusedPrimaryBase, ...reusedCrossQuestions];
+  const reusedBaseQuestions = [
+    ...reusedQd4036Questions,
+    ...reusedPrimaryBase,
+    ...reusedCrossQuestions,
+  ];
   const expectedStrategicKind = getWeeklyStrategicQuestionKind(weekKey);
   const reusedStrategic = isExternalGeneralMgmt
     ? null
@@ -2311,6 +2362,18 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   };
 
   const round1BaseCandidates: CompetencyQuestion[] = [];
+  if (qd4036StillNeeded > 0) {
+    const qd4036Candidates = buildQd4036QuestionsForStaff(
+      profile,
+      weekKey,
+      [
+        ...previousScenarios,
+        ...reusedBaseQuestions.map((q) => q.scenario),
+      ],
+      qd4036StillNeeded + 1,
+    );
+    dedupePush(qd4036Candidates, round1BaseCandidates);
+  }
   if (remainingBaseNeeded > 0) {
     dedupePush([...rawAi1, ...rawAi2, ...rawAi3], round1BaseCandidates);
   }

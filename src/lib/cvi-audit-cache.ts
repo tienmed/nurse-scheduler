@@ -263,6 +263,7 @@ export function pickVerifiedReusableQuestions(params: {
   isStrategic?: boolean;
   primaryPositionName?: string;
   targetTier?: CompetencyTier;
+  sourceRefPattern?: RegExp;
 }): CompetencyQuestion[] {
   const limit = Math.max(0, Math.floor(params.limit || 0));
   if (limit === 0 || verifiedQuestionPool.size === 0) return [];
@@ -290,6 +291,12 @@ export function pickVerifiedReusableQuestions(params: {
     if (!groupSet.has(entry.primaryGroup)) continue;
     if (entry.isStrategic !== wantStrategic) continue;
     if (excludedSet.has(entry.normalizedScenario)) continue;
+    if (
+      params.sourceRefPattern &&
+      !params.sourceRefPattern.test(String(entry.question.sourceRef || ""))
+    ) {
+      continue;
+    }
     if (!isCacheablePassedCviAudit(entry.question.cviAudit)) continue;
     candidates.push(entry);
   }
