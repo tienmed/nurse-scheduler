@@ -6,6 +6,15 @@
 
 ## 📌 Danh Mục Bài Học Cốt Lõi (P0)
 
+### [P0-OPS-34] Tách Nhóm Vị Trí Thứ 13 `thanh_trung` & Tích Hợp Chuẩn QĐ 4079/QĐ-BYT (28/12/2026) Kèm Tập San Kiểm Chứng
+- **Ngày ghi nhận:** 2026-12-30
+- **Quy tắc bắt buộc:**
+  1. Phân loại đúng `thanh_trung` trong `classifyPositionGroup()` (không để rơi mặc định về `phong_kham`), đồng bộ đủ `13/13` nhóm vị trí trên mọi `Record<PositionGroupKey, ...>` (`>= 24` tình huống duy nhất/nhóm).
+  2. Tích hợp thường trực QĐ 4079/QĐ-BYT (`competency-qd4079-bank.ts` + `thanh_trung.json` = 50 tình huống, 0% vi phạm `detectTheoreticalOrFictionalOptionFlags`, không chồng chéo chiến dịch thí điểm QĐ 4036/QĐ-BYT 4 tuần) phủ đủ 5 khu vực trọng yếu (ống nghe/băng quấn HA, Siêu âm, Da liễu–Thẩm mỹ, Nội soi TMH, RHM & Thanh trùng/KHNV) và đồng bộ Hội đồng 6 CG (#2, #4).
+  3. Mọi bài pháp lý mới đưa vào Tập san Điều dưỡng (Số 3 — `01/01/2027`) bắt buộc đồng bộ `magazine-issues-2026-2027.ts` ↔ `data/magazine-issues.json` và qua kiểm chứng độc lập `/preferences` (`docs/references/qd4079-2026/`).
+
+---
+
 ### [P0-OPS-33] Chống Timeout & Blocking Truy Vấn HIS VTYT Giờ Cao Điểm 16:30 (`READ UNCOMMITTED`, Gộp Cache & Retry 3 Lần)
 - **Ngày ghi nhận:** 2026-12-18
 - **Bối cảnh & Nguyên nhân gốc rễ:**
