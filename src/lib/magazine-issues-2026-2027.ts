@@ -301,7 +301,7 @@ export const PLANNED_ISSUES_02_TO_07: MagazineIssue[] = [
     publishDate: "2027-01-01",
     editorInChief: "Ban Điều hành Điều dưỡng Ngoại trú NurseFlow",
     summary:
-      "Số đầu năm 2027 ra mắt đúng ngày Thông tư 46/2026/TT-BYT chính thức có hiệu lực (01/01/2027), hệ thống hóa trọn vẹn 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám song hành 23 Tiêu chí SYT TP.HCM v2.0 và 17 chỉ số chất lượng điều dưỡng ngoại trú quốc tế; mở rộng thực hành an toàn thuốc với Teach-Back và Đối chiếu thuốc ngoại trú (Medication Reconciliation); giới thiệu bộ ba ngôn ngữ điều dưỡng chuẩn hóa quốc tế NANDA-I, NOC và NIC gắn với đối chiếu thí điểm QĐ 4036/QĐ-BYT; cập nhật khảo sát quốc tế trên 2.790 điều dưỡng ngoại trú về EBP cùng chuyên đề ICN (11/2026) và tình huống lâm sàng người bệnh cao tuổi đa bệnh lý.",
+      "Số đầu năm 2027 ra mắt đúng ngày Thông tư 46/2026/TT-BYT chính thức có hiệu lực (01/01/2027), hệ thống hóa trọn vẹn 4 nhóm / 25 tiêu chuẩn chất lượng cơ bản phòng khám song hành 23 Tiêu chí SYT TP.HCM v2.0 và 17 chỉ số chất lượng điều dưỡng ngoại trú quốc tế; cập nhật nóng Quyết định 4079/QĐ-BYT (ban hành 28/12/2026, thay thế QĐ 3671/QĐ-BYT) về khử khuẩn, tiệt khuẩn dụng cụ cho 5 vị trí ngoại trú trọng yếu; mở rộng thực hành an toàn thuốc với Teach-Back và Đối chiếu thuốc ngoại trú (Medication Reconciliation); giới thiệu bộ ba ngôn ngữ điều dưỡng chuẩn hóa quốc tế NANDA-I, NOC và NIC gắn với đối chiếu thí điểm QĐ 4036/QĐ-BYT; cập nhật khảo sát quốc tế trên 2.790 điều dưỡng ngoại trú về EBP cùng chuyên đề ICN (11/2026) và tình huống lâm sàng người bệnh cao tuổi đa bệnh lý.",
     status: "draft",
     sections: [
       {
@@ -309,7 +309,7 @@ export const PLANNED_ISSUES_02_TO_07: MagazineIssue[] = [
         category: "policy",
         order: 1,
         title: "1. Tiêu điểm Chính sách & Pháp lý Y tế",
-        subtitle: "Thông tư 46/2026/TT-BYT (hiệu lực 01/01/2027) song hành Tiêu chí chất lượng SYT TP.HCM v2.0",
+        subtitle: "Thông tư 46/2026/TT-BYT (01/01/2027), Quyết định 4079/QĐ-BYT (28/12/2026) & Tiêu chí chất lượng SYT TP.HCM v2.0",
         iconName: "ShieldAlert",
         articles: [
           {
@@ -361,6 +361,72 @@ export const PLANNED_ISSUES_02_TO_07: MagazineIssue[] = [
                 docNumberOrDoi: "Nghị định 96/2023/NĐ-CP",
                 issueDate: "30/12/2023",
                 url: "https://vanban.chinhphu.vn",
+              },
+            ],
+          },
+          // [QWEN3] Bổ sung Quyết định 4079/QĐ-BYT (28/12/2026) thay thế QĐ 3671/QĐ-BYT
+          {
+            id: "art-policy-03-2",
+            title: "Quyết Định 4079/QĐ-BYT (28/12/2026): Chuẩn Mới Khử Khuẩn, Tiệt Khuẩn Cho 5 Vị Trí Ngoại Trú",
+            subtitle: "Thay thế QĐ 3671/QĐ-BYT sau 14 năm — Cập nhật phân loại Spaulding (CDC 2024) và checklist thực chiến từng phòng khám",
+            authorOrCurator: "Khoa Kiểm soát Nhiễm khuẩn & Phòng KHNV",
+            badge: "Văn bản mới 28/12/2026",
+            summary:
+              "Ngày 28/12/2026, Bộ Y tế ban hành và cho có hiệu lực ngay Quyết định số 4079/QĐ-BYT về Hướng dẫn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế trong các cơ sở khám bệnh, chữa bệnh (thay thế hoàn toàn QĐ 3671/QĐ-BYT năm 2012). Văn bản siết chặt kiểm soát chất lượng xử lý dụng cụ theo chuẩn CDC 2024 và WHO, tác động trực tiếp đến thao tác hằng ngày của điều dưỡng tại Đo sinh hiệu, Siêu âm, Nội soi TMH, Răng Hàm Mặt, Da liễu – Thẩm mỹ và Thanh trùng.",
+            content: [
+              "Điểm cốt lõi đầu tiên của QĐ 4079/QĐ-BYT là chuẩn hóa lại phân loại Spaulding 3 mức kèm các lưu ý cập nhật theo CDC 2024: (1) Dụng cụ thiết yếu (Critical — đi vào mô/khoang vô khuẩn, hệ mạch hoặc tiếp xúc máu) bắt buộc tiệt khuẩn trước mỗi lần dùng; (2) Dụng cụ bán thiết yếu (Semicritical — tiếp xúc niêm mạc hoặc da không nguyên vẹn) tối thiểu phải khử khuẩn mức độ cao (KKMĐC), ưu tiên tiệt khuẩn nếu tương thích và bắt buộc tiệt khuẩn khi hướng dẫn chuyên ngành/nhà sản xuất yêu cầu; (3) Dụng cụ không thiết yếu (Noncritical — chỉ tiếp xúc da nguyên vẹn) cần khử khuẩn mức độ thấp hoặc trung bình sau làm sạch.",
+              "Tại phòng khám ngoại trú, 5 quy tắc thực hành bắt buộc theo từng vị trí từ QĐ 4079/QĐ-BYT gồm: (1) Khu Đo sinh hiệu & Phòng khám chuyên khoa: Ống nghe, băng quấn huyết áp là dụng cụ không thiết yếu nhưng phải được làm sạch và khử khuẩn giữa các người bệnh bằng hóa chất tương thích (cồn 60–90% hoặc dung dịch amoni bậc 4 theo quy trình cơ sở), không dùng hóa chất ăn mòn hay làm cứng dây/cao su.",
+              "(2) Phòng Siêu âm: Đầu dò siêu âm qua âm đạo hoặc trực tràng xếp nhóm bán thiết yếu — bắt buộc KKMĐC sau mỗi người bệnh, kể cả khi đã sử dụng bao bọc đầu dò một lần (do bao che có thể rách hoặc có lỗ thủng vi thể); đầu dò ngoài da tiếp xúc da nguyên vẹn cần lau sạch gel và khử khuẩn mức độ thấp/trung bình bằng dung dịch tương thích theo hướng dẫn nhà sản xuất.",
+              "(3) Nội soi Tai Mũi Họng (TMH): Ngay sau khi dùng, phải làm sạch sơ bộ với dung dịch enzyme (ngâm, cọ rửa, bơm súc lòng kênh) để ngăn chất hữu cơ đông khô tạo màng sinh học (biofilm). Dung dịch KKMĐC dùng nhiều lần bắt buộc kiểm tra nồng độ hiệu quả tối thiểu (MEC) ít nhất hằng ngày bằng que thử chuyên dụng; sau KKMĐC phải tráng bằng nước vô khuẩn, sấy khô hoàn toàn và bảo quản trong tủ chuyên dụng có kiểm soát (thời hạn lưu giữ thông thường 24 giờ, quá hạn phải xử lý lại). Riêng kìm sinh thiết, kim chọc hút, dụng cụ cắt tái sử dụng xuyên niêm mạc bắt buộc làm sạch và tiệt khuẩn sau mỗi người bệnh.",
+              "(4) Phòng khám Răng Hàm Mặt (RHM): Theo cập nhật CDC 2024 được QĐ 4079/QĐ-BYT luật hóa rõ, tay khoan nha khoa và các phụ kiện tháo rời tái sử dụng bắt buộc phải làm sạch và tiệt khuẩn giữa từng người bệnh theo hướng dẫn nhà sản xuất — tuyệt đối không chỉ lau cồn bên ngoài rồi dùng tiếp. Các dụng cụ đưa vào mô mềm hoặc xương (kìm nhổ răng, lưỡi dao, đục xương...) bắt buộc tiệt khuẩn sau mỗi lần dùng hoặc dùng vật tư vô khuẩn một lần.",
+              "(5) Da liễu – Thẩm mỹ & Đơn vị Thanh trùng (TKTT): Mọi dụng cụ xâm lấn da/mô/mạch máu (bộ tiểu phẫu, dụng cụ nặn/hút mụn xâm lấn, lăn kim, đầu vi kim...) phải tiệt khuẩn bằng hấp ướt hoặc tiệt khuẩn nhiệt độ thấp — nghiêm cấm ngâm hóa chất thủ công thay thế cho tiệt khuẩn (ngay cả hóa chất có công bố tiệt khuẩn), và không dùng đun sôi, tủ tia UV thông thường hay hạt thủy tinh thay thế. Quy trình xử lý phải tuân thủ luồng một chiều từ khu bẩn (áp lực âm) sang khu sạch/đóng gói và kho vô khuẩn (áp lực dương, nhiệt độ 22–26°C, độ ẩm ≤ 60%). Mỗi mẻ tiệt khuẩn phải giám sát đồng thời 3 tầng: cơ học (nhiệt độ, áp suất, thời gian), hóa học (thử Bowie-Dick mỗi ngày với máy hút chân không, chỉ thị ngoài và trong gói) và chỉ thị sinh học (BI) định kỳ hằng tuần (bắt buộc mọi mẻ có dụng cụ cấy ghép) cùng gói thử thách quá trình (PCD); đồng thời xây dựng sẵn quy trình thu hồi bằng văn bản để xử lý ngay khi mẻ hấp báo lỗi (nếu BI dương tính phải thu hồi cả mẻ lỗi lẫn toàn bộ dụng cụ đã hấp kể từ lần BI âm tính gần nhất).",
+            ],
+            keyTakeaways: [
+              "Đầu dò siêu âm âm đạo/trực tràng luôn phải KKMĐC sau mỗi người bệnh kể cả khi đã bọc bao che một lần.",
+              "Tay khoan RHM bắt buộc làm sạch và tiệt khuẩn giữa từng người bệnh; tuyệt đối không chỉ lau cồn.",
+              "Nội soi TMH phải làm sạch enzyme ngay chống biofilm, kiểm tra test MEC hằng ngày, tráng nước vô khuẩn và lưu giữ tối đa 24 giờ.",
+              "Cấm ngâm hóa chất thủ công thay thế tiệt khuẩn cho dụng cụ xâm lấn Da liễu – Thẩm mỹ; kho vô khuẩn duy trì 22–26°C, ẩm ≤ 60%, giám sát đủ cơ học – hóa học – sinh học (BI)/PCD và có quy trình thu hồi mẻ lỗi.",
+            ],
+            citations: [
+              {
+                title: "Quyết định số 4079/QĐ-BYT ban hành Hướng dẫn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế trong các cơ sở khám bệnh, chữa bệnh",
+                source: "Bộ Y tế",
+                docNumberOrDoi: "Số 4079/QĐ-BYT (thay thế QĐ 3671/QĐ-BYT)",
+                issueDate: "28/12/2026",
+                url: "https://storage-vnportal.vnpt.vn/cbg-ubnd/4797/2026/T12/QD%204079-%202026%20BYT%20huong%20dan%20khu%20khuan%20dung%20cu%20thiet%20bi%20y%20te.pdf",
+                summaryNote: "Hiệu lực kể từ ngày ký 28/12/2026; chuẩn hóa Spaulding, giám sát 3 tầng (cơ học/hóa học/BI/PCD), dụng cụ đặc biệt và quy trình thu hồi.",
+              },
+              {
+                title: "Thông tư số 16/2018/TT-BYT quy định về kiểm soát nhiễm khuẩn trong các cơ sở khám bệnh, chữa bệnh",
+                source: "Bộ Y tế",
+                docNumberOrDoi: "Số 16/2018/TT-BYT",
+                issueDate: "20/07/2018",
+                url: "https://moh.gov.vn",
+                summaryNote: "Văn bản nền tảng về hệ thống tổ chức và kiểm soát nhiễm khuẩn tại cơ sở khám chữa bệnh.",
+              },
+              {
+                title: "Guideline for Disinfection and Sterilization in Healthcare Facilities",
+                source: "Centers for Disease Control and Prevention (CDC)",
+                docNumberOrDoi: "CDC (2008, cập nhật 2024)",
+                issueDate: "2024",
+                url: "https://www.cdc.gov/infection-control/hcp/disinfection-and-sterilization/index.html",
+                summaryNote: "Khuyến cáo chuẩn quốc tế về Spaulding, xử lý đầu dò siêu âm, tay khoan nha khoa và nội soi.",
+              },
+              {
+                title: "Decontamination and Reprocessing of Medical Devices for Health-care Facilities",
+                source: "World Health Organization (WHO)",
+                docNumberOrDoi: "ISBN: 9789241549851",
+                issueDate: "2016",
+                url: "https://iris.who.int/bitstream/handle/10665/250232/9789241549851-eng.pdf",
+                summaryNote: "Hướng dẫn toàn cầu của WHO về làm sạch, khử khuẩn và tiệt khuẩn dụng cụ y tế.",
+              },
+              {
+                title: "APSIC guidelines for disinfection and sterilization of instruments in health care facilities",
+                source: "Antimicrobial Resistance and Infection Control (Ling et al.)",
+                docNumberOrDoi: "DOI: 10.1186/s13756-018-0308-2",
+                issueDate: "2018",
+                url: "https://doi.org/10.1186/s13756-018-0308-2",
+                summaryNote: "Hướng dẫn kiểm soát nhiễm khuẩn Châu Á – Thái Bình Dương về xử lý dụng cụ tập trung và đào tạo nhân lực.",
               },
             ],
           },

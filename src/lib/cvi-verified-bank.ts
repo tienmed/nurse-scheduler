@@ -88,6 +88,7 @@ export const ALL_POSITION_GROUP_KEYS: PositionGroupKey[] = [
   "khnv",
   "dieu_duong_tong_quat",
   "san_phu",
+  "thanh_trung",
 ];
 
 const DEFAULT_POSITION_NAME_BY_GROUP: Record<PositionGroupKey, string> = {
@@ -103,6 +104,7 @@ const DEFAULT_POSITION_NAME_BY_GROUP: Record<PositionGroupKey, string> = {
   khnv: "Phòng Kế hoạch Nghiệp vụ (KHNV)",
   dieu_duong_tong_quat: "Điều dưỡng Tổng quát (Ngoài PK)",
   san_phu: "Nữ hộ sinh / Điều dưỡng Sản - Phụ khoa",
+  thanh_trung: "Khu Thanh trùng / Tiệt khuẩn tập trung (TKTT)",
 };
 
 const TIER_DESCRIPTIONS: Record<CompetencyTier, string> = {

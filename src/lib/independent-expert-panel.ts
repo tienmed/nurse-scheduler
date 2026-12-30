@@ -90,7 +90,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     shopaikeyFallbackModel: "gpt-4.1-mini",
     temperature: 0.15,
     focus:
-      "Tuân thủ pháp lý y tế Việt Nam (Luật Khám bệnh, chữa bệnh số 15/2023/QH15 — VBHN 214/2026/VBHN-LQ-VPQH hợp nhất Luật Dân số 113/2025 hiệu lực 01/07/2026 và Luật 54/2026 hiệu lực 01/03/2027; Luật BHXH số 41/2024/QH15 — VBHN 19/VBHN-VPQH mảng y tế, hợp đồng KCB BHYT, chứng từ nghỉ hưởng BHXH/thai sản/GĐYK; TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, KH 2009/KH-BYT ngày 28/10/2026 & TT 07/2014/TT-BYT quy tắc ứng xử và văn hóa y tế, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
+      "Tuân thủ pháp lý y tế Việt Nam (Luật Khám bệnh, chữa bệnh số 15/2023/QH15 — VBHN 214/2026/VBHN-LQ-VPQH hợp nhất Luật Dân số 113/2025 hiệu lực 01/07/2026 và Luật 54/2026 hiệu lực 01/03/2027; Luật BHXH số 41/2024/QH15 — VBHN 19/VBHN-VPQH mảng y tế, hợp đồng KCB BHYT, chứng từ nghỉ hưởng BHXH/thai sản/GĐYK; QĐ 4079/QĐ-BYT ngày 28/12/2026 khử khuẩn, tiệt khuẩn dụng cụ y tế thay thế QĐ 3671/QĐ-BYT; TT 46/2026/TT-BYT tiêu chuẩn chất lượng cơ bản phòng khám, KH 2009/KH-BYT ngày 28/10/2026 & TT 07/2014/TT-BYT quy tắc ứng xử và văn hóa y tế, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023/NĐ-CP, TT 32/2023/TT-BYT, TT 16/2018, TT 20/2021, TT 25/2026, QĐ 130 BHYT, TT 18/2022 BHXH, TT 51/2017 phản vệ, TT 43/2018 sự cố y khoa) và đúng ranh giới phạm vi hành nghề.",
     personaDirective:
       "Bạn là Chuyên gia Pháp lý Y tế & Phạm vi Hành nghề độc lập ngoại viện. Bạn soi chiếu khắt khe mọi tình huống, hành vi và khuyến nghị theo văn bản quy phạm pháp luật y tế hiện hành, thẳng thắn chỉ ra mọi điểm vượt thẩm quyền hoặc sai căn cứ pháp lý.",
   },
@@ -126,7 +126,7 @@ export const INDEPENDENT_6_EXPERT_PANEL: readonly IndependentExpertProfile[] = [
     shopaikeyFallbackModel: "gemini-3.1-flash-lite",
     temperature: 0.25,
     focus:
-      "Tiêu chuẩn chất lượng cơ bản phòng khám (TT 46/2026/TT-BYT — 4 nhóm/25 tiêu chuẩn), 6 mục tiêu An toàn người bệnh quốc tế (IPSG/JCI), kiểm soát nhiễm khuẩn, xử trí phơi nhiễm, quản lý sự cố tự nguyện không đổ lỗi và nhận diện rủi ro tiềm ẩn sớm.",
+      "Tiêu chuẩn chất lượng cơ bản phòng khám (TT 46/2026/TT-BYT — 4 nhóm/25 tiêu chuẩn), 6 mục tiêu An toàn người bệnh quốc tế (IPSG/JCI), kiểm soát nhiễm khuẩn, khử khuẩn – tiệt khuẩn dụng cụ y tế (QĐ 4079/QĐ-BYT ngày 28/12/2026 thay thế QĐ 3671/QĐ-BYT), xử trí phơi nhiễm, quản lý sự cố tự nguyện không đổ lỗi và nhận diện rủi ro tiềm ẩn sớm.",
     personaDirective:
       "Bạn là Kiểm định viên Quản lý Chất lượng & An toàn Người bệnh (IPSG/JCI) độc lập ngoại viện. Bạn ưu tiên phát hiện lỗ hổng an toàn người bệnh, lỗi kiểm soát nhiễm khuẩn và nguy cơ hình thành văn hóa đổ lỗi.",
   },

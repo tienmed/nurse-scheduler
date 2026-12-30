@@ -1,0 +1,153 @@
+{
+  "verified_at_vn": "30/12/2026, 14:46:04",
+  "query": "Quyết định 4079/QĐ-BYT (28/12/2026) — Hướng dẫn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế & hướng dẫn quốc tế CDC/WHO/APSIC",
+  "style": "apa7",
+  "summary": {
+    "total": 6,
+    "verified": 4,
+    "excluded": 2
+  },
+  "verified": [
+    {
+      "source_type": "official_report",
+      "title": "Quyết định số 4079/QĐ-BYT ngày 28/12/2026 ban hành Hướng dẫn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế trong các cơ sở khám bệnh, chữa bệnh (thay thế QĐ 3671/QĐ-BYT)",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2026,
+      "publisher": "Bộ Y tế (Cổng TTĐT Sở Y tế tỉnh Cao Bằng)",
+      "url": "https://storage-vnportal.vnpt.vn/cbg-ubnd/4797/2026/T12/QD%204079-%202026%20BYT%20huong%20dan%20khu%20khuan%20dung%20cu%20thiet%20bi%20y%20te.pdf",
+      "claim": "Toàn văn Quyết định 4079/QĐ-BYT ngày 28/12/2026 của Bộ Y tế ban hành Hướng dẫn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế trong các cơ sở khám bệnh, chữa bệnh, thay thế QĐ 3671/QĐ-BYT.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 official PDF confirmed at storage-vnportal.vnpt.vn.",
+      "verification_evidence": {
+        "registry": "http_live_pdf",
+        "http_status": 200,
+        "final_url": "https://storage-vnportal.vnpt.vn/cbg-ubnd/4797/2026/T12/QD%204079-%202026%20BYT%20huong%20dan%20khu%20khuan%20dung%20cu%20thiet%20bi%20y%20te.pdf"
+      },
+      "formatted_citation": "Bộ Y tế (2026). *Quyết định số 4079/QĐ-BYT ngày 28/12/2026 ban hành Hướng dẫn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế trong các cơ sở khám bệnh, chữa bệnh (thay thế QĐ 3671/QĐ-BYT)*. Bộ Y tế (Cổng TTĐT Sở Y tế tỉnh Cao Bằng). https://storage-vnportal.vnpt.vn/cbg-ubnd/4797/2026/T12/QD%204079-%202026%20BYT%20huong%20dan%20khu%20khuan%20dung%20cu%20thiet%20bi%20y%20te.pdf"
+    },
+    {
+      "source_type": "journal_article",
+      "title": "Disinfection and Sterilization in Health Care Facilities: An Overview and Current Issues",
+      "authors": [
+        "Rutala, W.A.",
+        "Weber, David Jay"
+      ],
+      "year": 2016,
+      "doi": "10.17615/a5a6-d813",
+      "claim": "Tổng quan của nhóm tác giả hướng dẫn CDC (Rutala & Weber) về phân loại Spaulding, xử lý dụng cụ nội soi, đầu dò và giám sát tiệt khuẩn.",
+      "venue": "Carolina Digital Repository (University of North Carolina at Chapel Hill)",
+      "url": "https://doi.org/10.17615/a5a6-d813",
+      "is_retracted": false,
+      "verdict": "VERIFIED",
+      "verification_reason": "OpenAlex API confirmed DOI + metadata (title_sim=1.0, retracted=False).",
+      "verification_evidence": {
+        "registry": "openalex",
+        "http_status": 200,
+        "title_similarity": 1.0,
+        "author_match": true,
+        "year_match": true,
+        "retracted": false
+      },
+      "formatted_citation": "Rutala, W., & Weber, D. J. (2016). Disinfection and Sterilization in Health Care Facilities: An Overview and Current Issues. *Carolina Digital Repository (University of North Carolina at Chapel Hill)*. https://doi.org/10.17615/a5a6-d813"
+    },
+    {
+      "source_type": "journal_article",
+      "title": "APSIC guidelines for disinfection and sterilization of instruments in health care facilities",
+      "authors": [
+        "Ling, Moi Lin",
+        "Ching, Patricia",
+        "Widitaputra, Ammar",
+        "Stewart, Alison",
+        "Sirijindadirat, Nanthipha",
+        "Thu, Le Thi Anh"
+      ],
+      "year": 2018,
+      "doi": "10.1186/s13756-018-0308-2",
+      "pmid": "29468053",
+      "claim": "Hướng dẫn thực hành khử khuẩn, tiệt khuẩn của Hội Kiểm soát Nhiễm khuẩn Châu Á - Thái Bình Dương (APSIC), làm căn cứ tham khảo trực tiếp trong QĐ 4079/QĐ-BYT.",
+      "venue": "Antimicrobial Resistance & Infection Control",
+      "publisher": "Springer Science and Business Media LLC",
+      "volume": "7",
+      "issue": "1",
+      "pages": "",
+      "url": "https://doi.org/10.1186/s13756-018-0308-2",
+      "abstract": "Abstract Background The Asia Pacific Society of Infection Control launched its revised Guidelines for Disinfection and Sterilization of Instruments in Health Care Facilities in February 2017. This document describes the guidelines and recommendations for the reprocessing of instruments in healthcare setting. It aims to highlight practical recommendations in a concise format designed to assist healthcare facilities at Asia Pacific region in achieving high standards in sterilization and disinfection. Method The guidelines were revised by an appointed workgroup comprising experts in the Asia Pacific region, following reviews of previously published guidelines and recommendations relevant to each section. Results It recommends the centralization of reprocessing, training of all staff with annual competency assessment, verification of cleaning, continual monitoring of reprocessing procedures to ensure their quality and a corporate strategy for dealing with single-use and single-patient use medical equipment/devices. Detailed recommendations are also given with respect to reprocessing of endoscopes. Close working with the Infection Prevention & Control department is also recommended wher",
+      "citation_count": 77,
+      "is_retracted": false,
+      "verdict": "VERIFIED",
+      "verification_reason": "Crossref API confirmed DOI + metadata (title_sim=1.0, retracted=False).",
+      "verification_evidence": {
+        "registry": "crossref",
+        "http_status": 200,
+        "title_similarity": 1.0,
+        "author_match": true,
+        "year_match": true,
+        "retracted": false
+      },
+      "formatted_citation": "Ling, M. L., Ching, P., Widitaputra, A., Stewart, A., Sirijindadirat, N., & Thu, L. T. A. (2018). APSIC guidelines for disinfection and sterilization of instruments in health care facilities. *Antimicrobial Resistance & Infection Control*, *7*(1). https://doi.org/10.1186/s13756-018-0308-2"
+    },
+    {
+      "source_type": "official_report",
+      "title": "Guideline for Disinfection and Sterilization in Healthcare Facilities",
+      "authors": [
+        "CDC (Rutala, W. A., Weber, D. J., & HICPAC)"
+      ],
+      "year": 2024,
+      "publisher": "Centers for Disease Control and Prevention (CDC)",
+      "url": "https://www.cdc.gov/infection-control/hcp/disinfection-and-sterilization/index.html",
+      "claim": "Hướng dẫn chuẩn của CDC (2008, cập nhật 2024) về phân loại Spaulding, xử lý đầu dò siêu âm qua âm đạo/trực tràng và tay khoan nha khoa.",
+      "verdict": "VERIFIED",
+      "verification_reason": "Live HTTP 200 + HTML title verified at www.cdc.gov (sim=0.85).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://www.cdc.gov/infection-control/hcp/disinfection-and-sterilization/index.html",
+        "page_title": "Disinfection and Sterilization Guideline | Infection Control | CDC",
+        "title_similarity": 0.85
+      },
+      "formatted_citation": "CDC (Rutala, W. A. W. D. J. &. H. (2024). *Guideline for Disinfection and Sterilization in Healthcare Facilities*. Centers for Disease Control and Prevention (CDC). https://www.cdc.gov/infection-control/hcp/disinfection-and-sterilization/index.html"
+    }
+  ],
+  "excluded": [
+    {
+      "source_type": "official_report",
+      "title": "Decontamination and reprocessing of medical devices for health-care facilities",
+      "authors": [
+        "World Health Organization (WHO)"
+      ],
+      "year": 2016,
+      "publisher": "World Health Organization",
+      "url": "https://iris.who.int/handle/10665/250232",
+      "claim": "Hướng dẫn toàn cầu của WHO (2016) về khử nhiễm, làm sạch, khử khuẩn và tiệt khuẩn dụng cụ, thiết bị y tế.",
+      "verdict": "MISMATCH",
+      "verification_reason": "Live page title/H1 mismatch (sim=0.0): page='DSpace', h1=''.",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 200,
+        "final_url": "https://iris.who.int/handle/10665/250232",
+        "page_title": "DSpace",
+        "title_similarity": 0.0
+      }
+    },
+    {
+      "source_type": "official_report",
+      "title": "Thông tư số 16/2018/TT-BYT quy định về kiểm soát nhiễm khuẩn trong các cơ sở khám bệnh, chữa bệnh",
+      "authors": [
+        "Bộ Y tế"
+      ],
+      "year": 2018,
+      "publisher": "Bộ Y tế",
+      "url": "https://moh.gov.vn",
+      "claim": "Văn bản pháp quy về kiểm soát nhiễm khuẩn trong các cơ sở khám bệnh, chữa bệnh.",
+      "verdict": "DEAD_LINK",
+      "verification_reason": "Official URL returned HTTP 0 (requires live HTTP 200 without DOI).",
+      "verification_evidence": {
+        "registry": "http_live",
+        "http_status": 0,
+        "final_url": "https://moh.gov.vn"
+      }
+    }
+  ]
+}

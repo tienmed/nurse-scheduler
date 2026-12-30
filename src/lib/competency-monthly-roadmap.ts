@@ -130,6 +130,8 @@ const SAFE_EXPANSION_SUGGESTIONS: Record<PositionGroupKey, string[]> = {
   khnv: ["Giám sát chất lượng SYT v2.0 & BHYT liên khu vực"],
   dieu_duong_tong_quat: [],
   san_phu: [],
+  // [QWEN3] Mở rộng định hướng cho Khu Thanh trùng
+  thanh_trung: ["Phòng Thủ thuật / RHM", "Phòng Nội soi TMH", "Giám sát KSNK – TKTT cùng KHNV"],
 };
 
 function round1(value: number): number {

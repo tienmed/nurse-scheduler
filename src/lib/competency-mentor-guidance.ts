@@ -473,6 +473,31 @@ function getPositionBoundaryContext(
     };
   }
 
+  // [QWEN3] Ngữ cảnh ranh giới chuyên môn Khu Thanh trùng / Đơn vị TKTT (QĐ 4079/QĐ-BYT)
+  if (group === "thanh_trung") {
+    return {
+      practicalActivityTip:
+        "Đầu mỗi ca, tự rà lại 3 điểm then chốt tại Khu Thanh trùng: nồng độ thử MEC dung dịch ngâm KKMĐC, chỉ thị Bowie-Dick/PCD đầu ngày và tem hạn dùng trên các gói trong kho vô khuẩn.",
+      professionalStandardTip:
+        "Luôn kiểm tra đủ độ sạch chống biofilm và phân loại đúng nguy cơ dụng cụ trước khi chọn hấp ướt hay ngâm KKMĐC; tuyệt đối không rút ngắn thời gian tiếp xúc khi phòng khám đông.",
+      safetyImprovementTip:
+        "Khi phát hiện gói ẩm hoặc chỉ thị hóa/sinh học không đạt, cách ly ngay toàn bộ mẻ hấp liên quan và báo đầu mối phòng sử dụng để thu hồi trước khi dùng cho người bệnh.",
+      communicationTip:
+        "Khi bàn giao dụng cụ giữa các phòng thủ thuật, RHM, Nội soi TMH với Khu Thanh trùng, ghi rõ mã mẻ, số lượng và tình trạng dụng cụ cần xử lý đặc biệt để tránh thất lạc hoặc sai sót.",
+      careerPathTip:
+        "Chọn 1 nhóm dụng cụ đặc thù (đầu dò siêu âm, ống nội soi TMH hoặc bộ dụng cụ RHM) để đối chiếu lại đúng hướng dẫn nhà sản xuất (IFU) và QĐ 4079/QĐ-BYT trong tuần này.",
+      practicalBlindSpot:
+        "Khi phòng khám đông ca thủ thuật liên tiếp, áp lực trả dụng cụ nhanh dễ khiến khâu làm sạch ban đầu và sấy khô trước đóng gói bị làm lướt.",
+      standardBlindSpot:
+        "Quen tay xếp gói dày vào lò hấp hoặc dùng chung cách xử lý cho dụng cụ không chịu nhiệt có thể làm hỏng chỉ thị tiệt khuẩn hoặc giảm tuổi thọ thiết bị.",
+      safetyBlindSpot:
+        "Chủ quan với một gói ẩm nhẹ ở mép hoặc bỏ qua một chỉ số cơ học lệch chuẩn trên biểu đồ lò hấp dễ dẫn tới nguy cơ mất vô khuẩn hàng loạt.",
+      communicationBlindSpot:
+        "Nếu không phản hồi ngay mã mẻ hoặc lý do trả lại dụng cụ chưa làm sạch sơ bộ đúng cách cho phòng lâm sàng, lỗi bàn giao sẽ lặp lại ở các ca sau.",
+      stripInternalClinicTerms: false,
+    };
+  }
+
   return {
     practicalActivityTip:
       "Tuần này chọn đúng một khâu hay bị khựng trong ca, như bàn giao cuối buổi sáng hoặc kiểm tra lại toa hướng dẫn trước khi người bệnh ra về, rồi làm đều trong 3 đến 5 ngày.",
@@ -1059,6 +1084,9 @@ export function buildMentorChatPrompts(params: {
   } else if (group === "sinh_hieu") {
     boundaryRule =
       "Người trao đổi làm khu vực Đo sinh hiệu. Tập trung vào đo dấu hiệu sinh tồn, sàng lọc dấu hiệu cảnh báo và điều phối luồng khám; không gán lấy máu hay thủ thuật.";
+  } else if (group === "thanh_trung") {
+    boundaryRule =
+      "Người trao đổi công tác tại Khu Thanh trùng / Đơn vị TKTT (QĐ 4079/QĐ-BYT). Tập trung vào phân loại Spaulding, làm sạch chống biofilm, đóng gói 1 chiều, hấp ướt, ngâm KKMĐC, giám sát 3 tầng, kho vô khuẩn và thu hồi mẻ lỗi; TUYỆT ĐỐI KHÔNG gán tình huống khám bệnh trực tiếp, tư vấn thuốc hay đo sinh hiệu.";
   }
 
   const coveredText =

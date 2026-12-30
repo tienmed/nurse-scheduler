@@ -87,7 +87,7 @@ export const COMPETENCY_DOMAINS: Record<CompetencyDomainCode, CompetencyDomainMe
     shortLabel: "An toàn & Hỗ trợ",
     fullLabel: "Lĩnh vực Có liên quan & Hỗ trợ",
     description:
-      "An toàn người bệnh, kiểm soát nhiễm khuẩn, xử trí cấp cứu/phản vệ ban đầu (TT 51/2017) và hỗ trợ liên khu vực.",
+      "An toàn người bệnh, kiểm soát nhiễm khuẩn, khử khuẩn – tiệt khuẩn (QĐ 4079/QĐ-BYT), xử trí cấp cứu/phản vệ ban đầu (TT 51/2017) và hỗ trợ liên khu vực.",
   },
 };
 
@@ -245,7 +245,8 @@ export type PositionGroupKey =
   | "ksk"
   | "khnv"
   | "dieu_duong_tong_quat"
-  | "san_phu";
+  | "san_phu"
+  | "thanh_trung";
 
 /**
  * [QWEN3] Các nhóm thành viên ngoài PK không dùng chung hệ thống HIS/BHYT nội bộ phòng khám.
@@ -293,6 +294,15 @@ export function classifyPositionGroup(position?: Position | null): PositionGroup
   ) {
     return "thu_thuat";
   }
+  // [QWEN3] Nhận diện Khu Thanh trùng / Đơn vị Tiệt khuẩn tập trung (TKTT / CSSD)
+  if (
+    raw.includes("thanh trung") ||
+    raw.includes("tiet khuan") ||
+    raw.includes("tktt") ||
+    raw.includes("cssd")
+  ) {
+    return "thanh_trung";
+  }
   return "phong_kham";
 }
 
@@ -305,6 +315,15 @@ function inferClinicCluster(position?: Position | null): string {
 
   if (raw.includes("di ung") || raw.includes("mien dich")) {
     return "cluster_doc_lap";
+  }
+  // [QWEN3] Cụm Khu Thanh trùng / Tiệt khuẩn tập trung
+  if (
+    raw.includes("thanh trung") ||
+    raw.includes("tiet khuan") ||
+    raw.includes("tktt") ||
+    raw.includes("cssd")
+  ) {
+    return "cluster_thanh_trung";
   }
   if (
     raw.includes("da lieu") ||
@@ -353,15 +372,16 @@ const ADJACENT_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = {
   tiep_nhan: ["sinh_hieu", "ksk"],
   sinh_hieu: ["cap_cuu", "ecg", "tiep_nhan", "sieu_am"],
   phong_kham: ["thu_thuat", "noi_soi_tmh", "cap_cuu", "sinh_hieu"],
-  thu_thuat: ["phong_kham", "cap_cuu", "sinh_hieu"],
+  thu_thuat: ["phong_kham", "cap_cuu", "sinh_hieu", "thanh_trung"],
   sieu_am: ["sinh_hieu", "ecg", "phong_kham"],
   ecg: ["sinh_hieu", "sieu_am", "cap_cuu"],
-  noi_soi_tmh: ["phong_kham", "thu_thuat", "sinh_hieu"],
+  noi_soi_tmh: ["phong_kham", "thu_thuat", "sinh_hieu", "thanh_trung"],
   cap_cuu: ["sinh_hieu", "thu_thuat", "ecg", "phong_kham"],
   ksk: ["tiep_nhan", "sinh_hieu", "phong_kham"],
   khnv: ["tiep_nhan", "sinh_hieu", "phong_kham"],
   dieu_duong_tong_quat: ["dieu_duong_tong_quat"],
   san_phu: ["san_phu"],
+  thanh_trung: ["thu_thuat", "noi_soi_tmh", "phong_kham", "khnv"],
 };
 
 const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
@@ -380,7 +400,7 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
   sieu_am: [
     "Tiền chuẩn bị siêu âm (nhịn đói / nhịn tiểu căng bàng quang) & đối chiếu chỉ định",
     "Tôn trọng riêng tư, không tự ý đọc kết quả & nhập liệu đồng bộ chính xác với Bác sĩ",
-    "Kiểm soát nhiễm khuẩn, bảo quản đầu dò đúng dung dịch & tách giờ BHXH (QĐ 130)",
+    "Kiểm soát nhiễm khuẩn, khử khuẩn – tiệt khuẩn đầu dò đúng chuẩn (TT 16/2018 & QĐ 4079/QĐ-BYT) & tách giờ BHXH (QĐ 130)",
   ],
   ecg: [
     "Gắn chuẩn 12 chuyển đạo, giữ riêng tư vùng ngực & loại trừ nhiễu kỹ thuật",
@@ -388,7 +408,7 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
     "Tách bạch mốc thời gian thực hiện trên HIS đúng chuẩn BHXH (QĐ 130/QĐ-BYT)",
   ],
   noi_soi_tmh: [
-    "Tuân thủ tuyệt đối quy trình khử khuẩn mức độ cao/tiệt khuẩn ống nội soi giữa từng ca",
+    "Tuân thủ tuyệt đối quy trình khử khuẩn mức độ cao/tiệt khuẩn ống nội soi giữa từng ca (QĐ 4079/QĐ-BYT & TT 16/2018)",
     "Chuẩn bị tư thế, trấn an phản xạ buồn nôn/lo âu & theo dõi sau soi",
     "Tuân thủ quy định BHXH cho thủ thuật nội soi TMH (chỉ định, vật tư, mốc giờ QĐ 130)",
   ],
@@ -403,7 +423,7 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
     "Tổ chức & triển khai quy trình Khám sức khỏe định kỳ (TT 25/2026/TT-BYT)",
     "Giám sát hoạt động chuyên môn & tuân thủ quy trình điều dưỡng",
     "Sắp lịch vận hành, cân bằng tải & điều phối thay thế ca trực điều dưỡng",
-    "Giám sát toàn diện hoạt động điều dưỡng & tự đánh giá 23 tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0 (CV 3120/SYT-NVY), NĐ 96/2023, TT 16/2018, TT 20/2021",
+    "Giám sát toàn diện hoạt động điều dưỡng & tự đánh giá 23 tiêu chí chất lượng Phòng khám đa khoa SYT TP.HCM v2.0 (CV 3120/SYT-NVY), NĐ 96/2023, TT 16/2018, TT 20/2021, QĐ 4079/QĐ-BYT",
   ],
   dieu_duong_tong_quat: [
     "Quy trình điều dưỡng 5 bước, nhận định toàn diện & theo dõi diễn tiến người bệnh",
@@ -415,7 +435,14 @@ const SUPPORT_TOPICS_BY_GROUP: Record<PositionGroupKey, string[]> = {
     "Quản lý thai kỳ ngoại trú chuẩn Bộ Y tế (QĐ 4128/QĐ-BYT): khai thác PARA, lịch khám thai, tiêm ngừa VAT, vi chất & sàng lọc trước sinh",
     "Phụ khám & thủ thuật Sản - Phụ khoa ngoại trú an toàn, tôn trọng riêng tư (Pap smear/HPV, soi cổ tử cung, KHHGĐ, NST/Monitoring sản khoa)",
     "Nhận diện sớm dấu hiệu nguy hiểm thai kỳ (tiền sản giật, dọa sẩy/dọa sinh non, giảm cử động thai) & xử trí cấp cứu sản phụ ban đầu, phản vệ (TT 51/2017)",
-    "Kiểm soát nhiễm khuẩn dụng cụ sản phụ khoa (TT 16/2018), phân loại chất thải y tế (TT 20/2021) & giao tiếp thấu cảm với thai phụ/sản phụ (AIDET, Teach-Back)",
+    "Kiểm soát nhiễm khuẩn, khử khuẩn – tiệt khuẩn dụng cụ sản phụ khoa (TT 16/2018 & QĐ 4079/QĐ-BYT), phân loại chất thải y tế (TT 20/2021) & giao tiếp thấu cảm với thai phụ/sản phụ (AIDET, Teach-Back)",
+  ],
+  // [QWEN3] Trọng tâm hỗ trợ Khu Thanh trùng (QĐ 4079/QĐ-BYT ngày 28/12/2026)
+  thanh_trung: [
+    "Phân loại dụng cụ theo Spaulding (thiết yếu, bán thiết yếu, không thiết yếu) & làm sạch – đóng gói luồng 1 chiều chống biofilm",
+    "Giám sát cơ học – hóa học – sinh học/PCD khi hấp ướt & ngâm khử khuẩn mức độ cao (MEC), truy xuất đầy đủ mã mẻ",
+    "Bảo quản kho vô khuẩn chuẩn (22–26°C, ẩm ≤60%, cách sàn/tường/trần) & kích hoạt thu hồi ngay khi mẻ lỗi hoặc gói ẩm",
+    "An toàn phòng hộ cá nhân (PHCN), kiểm soát thông khí hóa chất & vệ sinh môi trường Đơn vị TKTT theo QĐ 4079/QĐ-BYT",
   ],
 };
 
@@ -485,6 +512,15 @@ export const POSITION_GROUP_CORE_FOCUS: Partial<Record<PositionGroupKey, string[
     "Quản lý thai kỳ ngoại trú (QĐ 4128/QĐ-BYT): khai thác PARA/LMP, nhận diện dấu hiệu nguy hiểm thai kỳ (tiền sản giật, ra huyết âm đạo, giảm cử động thai), hướng dẫn OGTT 75g, lấy nước tiểu giữa dòng, tiêm ngừa VAT và chăm sóc hậu sản – nuôi con bằng sữa mẹ",
     "Phụ khám & thủ thuật Phụ khoa ngoại trú: bảo vệ sự kín đáo/riêng tư, chuẩn bị và hỗ trợ lấy mẫu Pap smear/HPV, soi cổ tử cung, đặt/tháo dụng cụ tử cung (IUD), đo Monitoring sản khoa (NST) và theo dõi sau thủ thuật",
     "An toàn người bệnh, KSNK & cấp cứu ban đầu: tiệt khuẩn mỏ vịt/dụng cụ phụ khoa (TT 16/2018), phân loại chất thải lây nhiễm/sắc nhọn (TT 20/2021), định danh mẫu bệnh phẩm (IPSG 1), xử trí phản vệ (TT 51/2017) và báo cáo sự cố y khoa không đổ lỗi (TT 43/2018)",
+  ],
+  // [QWEN3] Trọng tâm chuyên môn Khu Thanh trùng / Đơn vị TKTT (QĐ 4079/QĐ-BYT ngày 28/12/2026)
+  thanh_trung: [
+    "Tuân thủ nguyên tắc luồng 1 chiều tại Khu Thanh trùng / TKTT (Khu nhận & làm sạch bẩn -> Khu đóng gói sạch -> Khu tiệt khuẩn -> Kho bảo quản vô khuẩn), tuyệt đối không đi ngược chiều giữa dụng cụ bẩn và vô khuẩn",
+    "Áp dụng đúng phân loại Spaulding theo QĐ 4079/QĐ-BYT: dụng cụ thiết yếu tiệt khuẩn bằng hấp ướt (autoclave); dụng cụ bán thiết yếu không chịu nhiệt (ống nội soi TMH, đầu dò tiếp xúc niêm mạc) ngâm khử khuẩn mức độ cao (KKMĐC) kiểm tra nồng độ hiệu lực tối thiểu (MEC) & đủ thời gian tiếp xúc",
+    "Làm sạch ban đầu kỹ lưỡng bằng dung dịch enzym/bàn chải mềm chống hình thành biofilm, làm khô và kiểm tra tính toàn vẹn/độ bén của dụng cụ trước khi đóng gói, ghi rõ hạn dùng và mã mẻ",
+    "Xếp lò hấp thông thoáng, thực hiện giám sát 3 tầng (cơ học qua biểu đồ nhiệt–áp suất–thời gian, hóa học chỉ thị bên ngoài/trong gói & Bowie-Dick/PCD, sinh học theo lịch) và quy trình thu hồi/xử lý lại khẩn cấp khi mẻ hấp lỗi hoặc phát hiện gói ẩm/rách",
+    "Phối hợp chặt chẽ với các Phòng Thủ thuật, RHM, Nội soi TMH, Siêu âm và KHNV trong bàn giao giao–nhận dụng cụ, xử lý phản hồi chất lượng và tuân thủ phòng hộ cá nhân (PHCN) khi tiếp xúc máu dịch, hóa chất khử khuẩn",
+    "RÀNG BUỘC THỰC TẾ NGOẠI TRÚ: Nhân sự Khu Thanh trùng chuyên trách tái xử lý dụng cụ, thiết bị y tế và quản lý kho vô khuẩn — KHÔNG trực tiếp khám bệnh, tư vấn thuốc hay đo sinh hiệu cho người bệnh",
   ],
 };
 

@@ -1,0 +1,496 @@
+[
+  {
+    "key": "tt-c1-delay-patient-comms",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 1,
+    "scenario": "Một mẻ hấp dụng cụ tiểu phẫu tại Phòng Thanh trùng phải xử lý lại vì chỉ thị hóa học ngoài gói chưa đổi màu đồng đều, khiến phòng thủ thuật báo có người bệnh đang chờ lâu và tỏ vẻ sốt ruột.",
+    "prompt": "Bạn sẽ phối hợp trao đổi với điều dưỡng phòng thủ thuật như thế nào để hỗ trợ giải thích cho người bệnh yên tâm?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VI.2 Kiểm soát chỉ thị hóa học & Mục VIII.1 Nhiệm vụ đơn vị tiệt khuẩn",
+    "levels": {
+      "1": "Báo ngắn gọn với phòng thủ thuật rằng lò hấp gặp trục trặc chưa xong kịp, nhờ điều dưỡng tự giải thích với người bệnh ngồi đợi thêm một lúc nữa.",
+      "2": "Thông báo lý do cần hấp lại mẻ dụng cụ và hẹn phòng thủ thuật cứ tiếp tục gọi điện xuống kiểm tra sau khoảng ba mươi phút nữa để cập nhật.",
+      "3": "Báo rõ thời gian dự kiến hoàn tất mẻ hấp lại, đồng thời kiểm tra nhanh kho lưu trữ xem còn bộ dụng cụ dự phòng nào cùng loại để cấp bổ sung ngay.",
+      "4": "Chủ động rà soát bộ dự phòng đạt chuẩn chuyển lên ngay nếu có, hoặc cung cấp mốc thời gian chính xác để đồng nghiệp giải thích minh bạch giúp người bệnh yên tâm.",
+      "5": "Điều phối ngay bộ dự phòng còn hạn cho phòng thủ thuật để không gián đoạn ca, báo rõ mốc hoàn thành mẻ mới và cùng nhóm kiểm tra nguyên nhân lỗi chỉ thị."
+    }
+  },
+  {
+    "key": "tt-c1-corridor-transport-privacy",
+    "domainCode": "C1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Khi bạn đẩy xe vận chuyển thùng dụng cụ đã sử dụng từ khu thủ thuật qua hành lang có người bệnh đang ngồi chờ về Phòng Thanh trùng, một khách hàng nhìn theo hỏi thăm bên trong có đồ gì dính máu không.",
+    "prompt": "Bạn sẽ xử lý việc vận chuyển và giao tiếp tại hành lang như thế nào để bảo đảm an toàn và sự an tâm cho người bệnh?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.1 Vận chuyển dụng cụ bẩn & Phụ lục 6 Quy trình xử lý ban đầu",
+    "levels": {
+      "1": "Trả lời ngắn gọn rằng đây là đồ chuyên môn đang mang đi rửa rồi tiếp tục đẩy xe đi thật nhanh qua hành lang để tránh làm người bệnh chú ý.",
+      "2": "Mỉm cười gật đầu chào người bệnh, nói khéo là dụng cụ phòng khám mang đi xử lý và chú ý đẩy xe gọn vào sát mép tường dọc lối đi.",
+      "3": "Đảm bảo toàn bộ dụng cụ bẩn đặt gọn trong thùng kín có nắp khóa chắc chắn, giải thích nhẹ nhàng rằng đồ được đậy kín an toàn và di chuyển êm qua hành lang.",
+      "4": "Kiểm tra thùng kín không rò rỉ trước khi rời phòng thủ thuật, trả lời điềm tĩnh giúp khách hàng yên tâm về quy trình khép kín và ưu tiên lối đi ít người.",
+      "5": "Tuân thủ nghiêm thùng kín có nắp đậy từ điểm phát sinh, trấn an tinh tế giúp người bệnh tin tưởng quy trình sạch sẽ và góp ý khung giờ vận chuyển hợp lý."
+    }
+  },
+  {
+    "key": "tt-c1-wait-endoscope-explain",
+    "domainCode": "C1",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Khung giờ cao điểm buổi sáng, khu nội soi báo đang có nhiều người bệnh chờ và đề nghị nhân viên xử lý rút ngắn thời gian ngâm dung dịch khử khuẩn mức độ cao xuống một nửa để kịp quay vòng ống soi.",
+    "prompt": "Bạn sẽ phản hồi đề nghị này như thế nào để vừa giữ chuẩn an toàn người bệnh vừa phối hợp tốt với khu lâm sàng?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục I.3.2 Thời gian tiếp xúc hóa chất & Mục VII.1 Dụng cụ nội soi",
+    "levels": {
+      "1": "Từ chối ngay và nói rõ rằng quy định ngâm hóa chất không thể rút ngắn được, khu nội soi cần thông báo để người bệnh tự sắp xếp thời gian ngồi đợi.",
+      "2": "Giải thích rằng mình phải ngâm đủ thời gian theo hướng dẫn trên nhãn chai hóa chất để tránh sai quy trình, mong khu nội soi thông cảm chờ thêm vài phút.",
+      "3": "Giữ nguyên thời gian ngâm tiêu chuẩn, báo chính xác giờ trả ống soi để điều dưỡng nội soi thông báo minh bạch cho người bệnh và chuẩn bị sẵn nước tráng vô khuẩn.",
+      "4": "Giải thích rõ nguy cơ lây nhiễm chéo nếu rút ngắn thời gian tiếp xúc, báo mốc giờ cụ thể và phối hợp điều phối ống soi dự phòng nếu khu vực có sẵn.",
+      "5": "Kiên quyết giữ đủ thời gian khử khuẩn chuẩn vì an toàn người bệnh, thông tin giờ trả ống sát sao để giảm lo âu khu chờ và đề xuất rà soát cơ số ống soi."
+    }
+  },
+  {
+    "key": "tt-c1-recall-patient-followup",
+    "domainCode": "C1",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 4,
+    "scenario": "Sau khi đọc kết quả ủ chỉ thị sinh học phát hiện một mẻ hấp hôm trước không đạt chuẩn và một gói dụng cụ trong mẻ đó đã được sử dụng cho người bệnh ngoại trú, Phòng Thanh trùng cần phối hợp xử lý hậu kiểm.",
+    "prompt": "Bạn sẽ phối hợp xử lý và bảo đảm quyền lợi an toàn cho người bệnh đã sử dụng gói dụng cụ này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VI.3 Khi chỉ thị sinh học dương tính & Mục VIII.7 Chính sách thu hồi sản phẩm",
+    "levels": {
+      "1": "Báo nhanh cho phòng thủ thuật biết mẻ hôm qua bị lỗi để rút kinh nghiệm, đồng thời cho hấp lại toàn bộ các gói dụng cụ còn tồn trên kệ.",
+      "2": "Lập tức ngừng dùng máy hấp đó, ghi chép lại mã mẻ vào sổ theo dõi rồi chờ bộ phận quản lý xuống kiểm tra và quyết định hướng xử lý tiếp.",
+      "3": "Dừng máy và cách ly các gói liên quan, báo ngay bộ phận kiểm soát nhiễm khuẩn cùng bác sĩ phụ trách để đối chiếu danh sách người bệnh đã dùng gói lỗi.",
+      "4": "Phối hợp chặt với bộ phận kiểm soát nhiễm khuẩn và phòng khám trích xuất mã truy xuất người bệnh, hỗ trợ cung cấp đủ thông số mẻ để lên kế hoạch theo dõi.",
+      "5": "Thực hiện ngay quy trình cách ly thu hồi khép kín, bàn giao hồ sơ truy xuất chính xác giúp bác sĩ liên hệ theo dõi người bệnh kín đáo và báo cáo khắc phục."
+    }
+  },
+  {
+    "key": "tt-c2-oneway-flow-handover",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 1,
+    "scenario": "Giữa buổi sáng, một nhân viên từ phòng thủ thuật mang khay dụng cụ vừa dùng xong đi thẳng vào cửa khu vực đóng gói sạch của Phòng Thanh trùng để gửi cho tiện lối đi thay vì qua cửa tiếp nhận khu bẩn.",
+    "prompt": "Bạn sẽ ứng xử và điều phối luồng tiếp nhận dụng cụ này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VIII.3 Thiết kế và phân luồng công việc một chiều",
+    "levels": {
+      "1": "Nhắc đồng nghiệp lần sau đi đúng cửa quy định, nhưng lần này tạm nhận nhanh khay dụng cụ rồi tự mang vòng sang bồn rửa khu bẩn để đỡ mất công.",
+      "2": "Mời đồng nghiệp đặt tạm khay dụng cụ xuống góc bàn gần cửa ra vào khu đóng gói để tránh đi sâu vào trong, lát nữa mình sẽ thu dọn đi rửa.",
+      "3": "Dừng tiếp nhận tại cửa khu sạch, hướng dẫn lịch sự đồng nghiệp mang khay dụng cụ qua đúng cửa tiếp nhận khu bẩn có áp lực âm theo luồng một chiều.",
+      "4": "Từ chối nhận đồ bẩn qua cửa sạch, cùng đồng nghiệp đưa khay về đúng ô nhận khu bẩn và lau khử khuẩn ngay bề mặt nếu lỡ tiếp xúc gần cửa.",
+      "5": "Giữ nghiêm phân luồng một chiều không ngoại lệ, hướng dẫn tận tình đường đi chuẩn và đề xuất dán biển nhận diện nổi bật tại cửa khu sạch để tránh nhầm lẫn."
+    }
+  },
+  {
+    "key": "tt-c2-hand-sink-separation",
+    "domainCode": "C2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Lúc gần trưa tại khu làm sạch dụng cụ, bồn vệ sinh tay riêng vừa hết khăn giấy lau tay nên một đồng nghiệp định xả tay và rửa tay tạm ngay tại ngăn nước sạch của bồn rửa dụng cụ y tế.",
+    "prompt": "Bạn sẽ trao đổi và xử lý tình huống vệ sinh tay này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VIII.3.2 & VIII.3.3 Phương tiện vệ sinh tay tách biệt với bồn rửa dụng cụ",
+    "levels": {
+      "1": "Để đồng nghiệp rửa nhanh tay bằng nước chảy ở ngăn thứ ba rồi dùng dung dịch sát khuẩn tay nhanh sau, vì ngăn đó chỉ chứa nước xả sạch.",
+      "2": "Nhắc đồng nghiệp tránh chạm vào thành bồn rửa dụng cụ khi xả tay, xong việc nhớ báo bộ phận tạp vụ bổ sung khăn giấy cho bồn rửa tay riêng.",
+      "3": "Ngăn đồng nghiệp kịp thời, giải thích rằng bồn rửa dụng cụ tuyệt đối không dùng để vệ sinh tay và mời ra đúng bồn rửa tay riêng hoặc dùng cồn sát khuẩn.",
+      "4": "Nhắc rõ nguyên tắc tách biệt bồn rửa dụng cụ và bồn vệ sinh tay, bổ sung ngay cuộn khăn giấy dự phòng cho bồn rửa tay riêng để thuận tiện thao tác.",
+      "5": "Ngăn ngừa nguy cơ lây nhiễm chéo ngay tại chỗ bằng thái độ hợp tác, bổ sung đủ phương tiện vệ sinh tay chuẩn và nhắc kiểm tra vật tư đầu mỗi ca."
+    }
+  },
+  {
+    "key": "tt-c2-rhm-handpiece-conflict",
+    "domainCode": "C2",
+    "defaultScope": "adjacent",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Khu Răng Hàm Mặt có lịch hẹn khách liên tiếp nên gọi điện xuống đề nghị Phòng Thanh trùng chỉ lau kỹ bề mặt tay khoan nha khoa bằng cồn rồi trả lại ngay, bỏ qua bước hấp tiệt khuẩn giữa hai ca.",
+    "prompt": "Bạn sẽ phối hợp và giải quyết đề nghị này với khu Răng Hàm Mặt như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục III.2 & Mục VII.2 Xử lý dụng cụ nha khoa (Tay khoan nha khoa)",
+    "levels": {
+      "1": "Đồng ý lau kỹ tay khoan bằng cồn 70% hai lần trong buổi sáng đông khách này, rồi đến cuối buổi trưa mới thu hồi toàn bộ xuống hấp tiệt khuẩn.",
+      "2": "Từ chối lau cồn và giải thích ngắn gọn rằng phòng thanh trùng không được phép bỏ bước hấp, đề nghị khu nha khoa tự điều chỉnh lịch hẹn với khách.",
+      "3": "Giải thích rõ tay khoan nha khoa bắt buộc làm sạch và tiệt khuẩn giữa từng người bệnh không thể chỉ lau bề mặt, đồng thời ưu tiên đưa vào mẻ hấp sớm nhất.",
+      "4": "Giữ vững yêu cầu tiệt khuẩn giữa các ca, kiểm tra ngay số tay khoan dự phòng đã tiệt khuẩn trong kho để cấp bù kịp thời và báo bác sĩ phụ trách nắm.",
+      "5": "Bảo đảm chuẩn tiệt khuẩn tuyệt đối cho tay khoan giữa mọi người bệnh, điều phối ngay tay khoan dự phòng và tham mưu bổ sung đủ cơ số tối thiểu ba bộ."
+    }
+  },
+  {
+    "key": "tt-c2-loaner-instrument-timing",
+    "domainCode": "C2",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 4,
+    "scenario": "Sát giờ thực hiện một thủ thuật chuyên khoa buổi sáng, nhân viên giao nhận mang đến một bộ dụng cụ mượn từ nhà cung ứng nhưng chưa gửi trước 24 giờ và thiếu hướng dẫn tháo lắp, xử lý chi tiết.",
+    "prompt": "Bạn sẽ phối hợp với các bộ phận liên quan để xử lý bộ dụng cụ mượn này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VII.10 Quản lý dụng cụ, thiết bị y tế cho mượn",
+    "levels": {
+      "1": "Cho người mang bộ dụng cụ mượn đi thẳng vào phòng thủ thuật để bác sĩ tự kiểm tra nhanh, nếu nhà cung ứng đã đóng gói sẵn thì mở ra dùng luôn.",
+      "2": "Nhận tạm bộ dụng cụ tại quầy tiếp nhận, đóng gói sơ bộ và đưa thẳng vào lò hấp hơi nước theo chu trình thông thường cho kịp giờ làm thủ thuật.",
+      "3": "Không cho đưa thẳng lên phòng thủ thuật; yêu cầu giữ lại kiểm tra danh mục, liên hệ nhà cung ứng gửi ngay hướng dẫn xử lý và báo phòng chuyên môn biết.",
+      "4": "Báo ngay quản lý phụ trách và bộ phận vật tư về việc giao trễ thiếu hồ sơ; đối chiếu hướng dẫn nhà sản xuất, chỉ xử lý khi đủ thông số an toàn.",
+      "5": "Thực hiện đúng quy trình tiếp nhận dụng cụ mượn, yêu cầu giao tối thiểu trước 24 giờ kèm đủ tài liệu truy xuất và kiến nghị siết lịch bàn giao với nhà cung ứng."
+    }
+  },
+  {
+    "key": "tt-c3-label-5-info",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 1,
+    "scenario": "Khi chuẩn bị sắp xếp một lô gói dụng cụ vừa hấp xong vào kho vô khuẩn, bạn phát hiện nhiều túi ép chỉ ghi tên bộ dụng cụ và ngày hấp, thiếu hạn dùng, mã lô hấp và tên người đóng gói.",
+    "prompt": "Bạn sẽ xử lý lô gói dụng cụ thiếu thông tin nhãn truy xuất này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.3.4 Dán nhãn & Mục IV.4 Lưu giữ bảo quản",
+    "levels": {
+      "1": "Bổ sung nhanh ngày hết hạn bằng bút lông lên mặt giấy của túi ép để tiện theo dõi, rồi xếp vào kho cho kịp cấp phát đầu buổi chiều.",
+      "2": "Giữ nguyên các gói đó để dùng ưu tiên trong ngày hôm nay cho đỡ lãng phí, đồng thời nhắc ca đóng gói lần sau nhớ ghi đủ thông tin trên nhãn.",
+      "3": "Không đưa vào kho cấp phát vì mất thông tin truy xuất; tách riêng các gói thiếu nhãn để đóng gói lại, dán đủ năm thông tin và tái tiệt khuẩn.",
+      "4": "Loại bỏ khỏi lô xuất kho để đóng gói dán đủ năm thông tin bắt buộc ngay lúc đóng gói, đồng thời kiểm tra lại cài đặt máy in nhãn của ca trước.",
+      "5": "Tách riêng xử lý lại toàn bộ gói thiếu thông tin truy xuất, rà soát quy chuẩn dán nhãn đủ năm trường dữ liệu và nhắc lại trong giao ban đầu ca."
+    }
+  },
+  {
+    "key": "tt-c3-no-jewelry-ppe",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Một đồng nghiệp được điều động hỗ trợ ngắn hạn tại khu làm sạch dụng cụ bẩn vẫn đeo nhẫn, đồng hồ trên tay và định giữ nguyên tạp dề chống thấm bước sang phụ đóng gói ở khu sạch.",
+    "prompt": "Bạn sẽ nhắc nhở và hướng dẫn thực hành tuân thủ trang phục, an toàn nhân sự như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VIII.4 Nhân sự (Quy định về trang phục và an toàn)",
+    "levels": {
+      "1": "Nhắc đồng nghiệp đeo găng tay dày trùm ra ngoài nhẫn và đồng hồ khi rửa dụng cụ, còn khi sang khu sạch chỉ cần cởi bớt găng tay bẩn là được.",
+      "2": "Nói đồng nghiệp tạm đứng phụ chuyển giỏ dụng cụ ở ranh giới hai phòng để đỡ phải thay tạp dề và tháo trang sức trong thời gian hỗ trợ ngắn.",
+      "3": "Hướng dẫn đồng nghiệp tháo bỏ toàn bộ trang sức trước khi vào khu xử lý, thay bỏ trang phục phòng hộ khu bẩn và vệ sinh tay sạch trước khi sang khu đóng gói.",
+      "4": "Giải thích nhẹ nhàng nguy cơ rách găng và phát tán mầm bệnh từ trang sức, trang phục khu bẩn; hỗ trợ đồng nghiệp thay đủ phòng hộ đúng chuẩn từng phân khu.",
+      "5": "Duy trì nghiêm kỷ luật trang phục và không đeo trang sức tại mọi phân khu, hỗ trợ đồng nghiệp làm quen quy trình thay đồ riêng biệt giữa khu bẩn và sạch."
+    }
+  },
+  {
+    "key": "tt-c3-recall-scope-bi",
+    "domainCode": "C3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Sáng thứ Năm, kết quả ủ chỉ thị sinh học của mẻ hấp đầu tiên ngày thứ Tư báo dương tính, trong khi máy hấp đó đã tiếp tục chạy thêm hai mẻ vào chiều thứ Tư và sáng thứ Năm trước khi đọc kết quả.",
+    "prompt": "Bạn cần xác định phạm vi cách ly, thu hồi dụng cụ và báo cáo sự cố theo quy chuẩn nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VI.3 & Mục VIII.7 Phạm vi thu hồi khi chỉ thị sinh học dương tính",
+    "levels": {
+      "1": "Chỉ cách ly và cho hấp lại duy nhất mẻ đầu tiên sáng thứ Tư có ống chỉ thị sinh học dương tính, các mẻ chạy sau đó vẫn dùng bình thường nếu chỉ thị hóa học đạt.",
+      "2": "Ngừng dùng máy hấp chờ kỹ thuật kiểm tra, giữ lại các gói của mẻ sáng thứ Năm chưa kịp phát, còn hai mẻ ngày thứ Tư tạm giữ theo dõi thêm.",
+      "3": "Ngừng ngay máy hấp, thu hồi toàn bộ gói thuộc mẻ dương tính lẫn tất cả các mẻ đã chạy trên máy đó kể từ lần chỉ thị sinh học âm tính gần nhất.",
+      "4": "Cách ly toàn bộ sản phẩm từ lần thử sinh học âm tính cuối cùng, đối chiếu ống chứng, lập phiếu thu hồi và báo ngay bộ phận kiểm soát nhiễm khuẩn cùng đơn vị liên quan.",
+      "5": "Kích hoạt ngay lệnh thu hồi toàn diện từ mốc âm tính gần nhất, kiểm tra đối chiếu số lượng thu hồi thực tế so với sổ lô, theo dõi người bệnh và tìm nguyên nhân."
+    }
+  },
+  {
+    "key": "tt-c3-outsourced-cssd-audit",
+    "domainCode": "C3",
+    "defaultScope": "support",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 4,
+    "scenario": "Khi tiếp nhận lô dụng cụ gửi tiệt khuẩn từ cơ sở dịch vụ bên ngoài trả về phòng khám, bạn nhận thấy hộp vận chuyển thiếu hồ sơ mẻ hấp đi kèm và có một túi ép bị nhăn mép dán.",
+    "prompt": "Bạn sẽ xử lý lô dụng cụ tiệt khuẩn từ bên ngoài này như thế nào theo trách nhiệm kiểm soát chất lượng?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VII.11 Dụng cụ được tiệt khuẩn từ các cơ sở khác",
+    "levels": {
+      "1": "Kiểm tra nhanh thấy chỉ thị màu dán ngoài túi đã chuyển màu đạt nên nhận bàn giao nhập kho, chỉ bỏ riêng túi bị nhăn mép ra để hấp lại.",
+      "2": "Ký nhận tạm lô dụng cụ vào sổ theo dõi rồi nhắn tin nhờ bên giao hàng chụp ảnh hồ sơ mẻ hấp gửi bổ sung qua điện thoại vào cuối buổi chiều.",
+      "3": "Không đưa vào sử dụng khi chưa xác minh được hồ sơ mẻ và kết quả giám sát; cách ly riêng lô hàng và xử lý lại tại chỗ hoặc từ chối tiếp nhận.",
+      "4": "Đối chiếu điều kiện vận chuyển, từ chối xuất dùng các gói thiếu minh chứng mẻ đạt chuẩn và gói hở mép, lập biên bản phản hồi ngay cho đơn vị quản lý.",
+      "5": "Chặn tuyệt đối nguy cơ dùng dụng cụ chưa rõ hồ sơ kiểm định, yêu cầu đơn vị cung ứng cung cấp đầy đủ hồ sơ xuất xưởng từng mẻ và báo cáo tổng hợp định kỳ."
+    }
+  },
+  {
+    "key": "tt-p1-enzyme-no-overnight",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 1,
+    "scenario": "Cuối buổi chiều, một khay kìm và kéo thủ thuật gửi xuống khu rửa muộn trong tình trạng dính máu khô; đồng nghiệp ngại cọ rửa trễ nên định ngâm ngập dụng cụ trong dung dịch tẩy rửa để qua đêm đến sáng mai.",
+    "prompt": "Bạn sẽ xử lý công đoạn làm sạch ban đầu này như thế nào để bảo vệ chất lượng dụng cụ và hiệu quả tiệt khuẩn?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.1 Làm sạch (Không ngâm qua đêm tránh ăn mòn và màng sinh học)",
+    "levels": {
+      "1": "Đồng ý pha loãng dung dịch xà phòng ấm ngâm qua đêm cho mềm vết máu khô, sáng hôm sau đầu ca sẽ mang ra cọ rửa thật kỹ rồi hấp ngay.",
+      "2": "Đổ nước sạch ngâm ngập dụng cụ qua đêm thay vì ngâm hóa chất mạnh để vết máu không bị khô cứng lại mà cũng đỡ lo hóa chất làm xỉn kim loại.",
+      "3": "Giải thích không được ngâm qua đêm vì gây ăn mòn, rỗ kim loại và tạo màng sinh học; tiến hành ngâm dung dịch tẩy rửa enzyme đúng thời gian quy định và làm sạch ngay.",
+      "4": "Pha dung dịch tẩy rửa enzyme đúng nồng độ, cọ rửa ngập dưới mặt nước với đầy đủ phòng hộ ngay trong ca để loại bỏ hết chất hữu cơ rồi tráng sạch làm khô.",
+      "5": "Xử lý làm sạch hoàn chỉnh ngay trong ngày không để qua đêm, đồng thời trao đổi với phòng thủ thuật giữ ẩm dụng cụ bằng chế phẩm phù hợp ngay sau sử dụng."
+    }
+  },
+  {
+    "key": "tt-p1-dry-air-loupe",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Sau khi rửa sạch và tráng xả một bộ dụng cụ phẫu thuật nhỏ bằng thép không gỉ có khớp nối và đầu ống hút mảnh, đồng nghiệp định xếp lên khay để tự ráo nước rồi đóng gói luôn vào buổi chiều.",
+    "prompt": "Bạn sẽ thực hiện công đoạn làm khô và kiểm tra dụng cụ trước đóng gói như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.3.1 Kiểm tra sau làm sạch & Mục IV.3.2 Làm khô ráo dụng cụ",
+    "levels": {
+      "1": "Xếp thưa dụng cụ lên khăn vải bông sạch trên bàn đóng gói khoảng mười phút cho ráo nước bề mặt rồi tiến hành cho vào túi ép hàn kín ngay.",
+      "2": "Dùng khăn lau sạch mặt ngoài cho hết nước đọng, còn bên trong khe khớp và lòng ống hút nhỏ sẽ tự bay hơi khô dần trong lúc chạy chu trình sấy của lò hấp.",
+      "3": "Làm khô thép không gỉ ngay bằng khăn sạch không xơ để tránh đốm gỉ, dùng súng khí nén lọc không dầu và bụi thổi khô lòng ống, rồi soi kiểm tra dưới đèn.",
+      "4": "Thực hiện làm khô kỹ bề mặt và lòng ống bằng khí nén lọc sạch hoặc tủ sấy chuẩn, soi kính lúp kiểm tra khe khớp đảm bảo sạch khô, nguyên vẹn trước đóng gói.",
+      "5": "Kiểm soát nghiêm bước làm khô tức thì và kiểm tra trực quan bằng đèn kính lúp từng khe khớp, loại bỏ dụng cụ rỉ hỏng và bôi trơn bảo dưỡng đúng hướng dẫn."
+    }
+  },
+  {
+    "key": "tt-p1-pouch-pack-rules",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Khi đóng gói bộ kẹp kéo tiểu phẫu vào túi ép giấy-nhựa, bạn thấy đồng nghiệp chọn túi hơi nhỏ khiến dụng cụ chiếm gần kín túi, khóa chặt khớp kẹp và định dùng kim bấm kẹp thẻ ghi chú lên túi.",
+    "prompt": "Bạn sẽ điều chỉnh cách đóng gói túi ép này như thế nào để bảo đảm tác nhân tiệt khuẩn thấm tốt và giữ vô khuẩn?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.3.3 Đóng gói dụng cụ trước tiệt khuẩn",
+    "levels": {
+      "1": "Chỉ cần nhắc đồng nghiệp bỏ kim bấm ra để khỏi rách găng, còn khóa khớp kẹp lại sẽ giúp dụng cụ gọn gàng hơn và nằm vừa vặn trong cỡ túi đang có.",
+      "2": "Đổi sang túi rộng hơn một chút cho dễ hàn kín miệng túi, còn nhãn thông tin có thể viết trực tiếp bằng bút dạ lên cả mặt giấy lẫn mặt nhựa cho dễ đọc.",
+      "3": "Mở khóa khớp dụng cụ, chọn túi ép sao cho dụng cụ không quá 75% dung tích và chừa tối thiểu 3 cm mép mở, đặt chỉ thị hóa học bên trong và không dùng kim bấm.",
+      "4": "Để mở hoàn toàn khớp nối, đặt chỉ thị hóa học ở vị trí khó tiếp xúc nhất trong túi đủ rộng chừa mép 3 cm, chỉ viết thông tin lên mặt nhựa hoặc nhãn ngoài.",
+      "5": "Chuẩn hóa đóng gói không khóa khớp, bảo vệ đầu nhọn bằng vật liệu thấm hơi, chừa mép chuẩn, kiểm tra đường hàn nhiệt và dán đủ nhãn truy xuất đúng vị trí."
+    }
+  },
+  {
+    "key": "tt-p1-autoclave-loading",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Trước mẻ hấp hơi nước buổi trưa có 12 túi ép dụng cụ nhẹ và 2 khay dụng cụ kim loại nặng, đồng nghiệp có thói quen xếp các túi ép nằm chồng ngang lên nhau và đặt sát vách lò để hấp gọn trong một mẻ.",
+    "prompt": "Bạn sẽ hướng dẫn xếp buồng hấp như thế nào để hơi nước lưu thông đồng đều và tránh ẩm gói?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.3.5 Xếp dụng cụ vào buồng hấp",
+    "levels": {
+      "1": "Cho phép xếp chồng hai lớp túi ép nằm ngang miễn là không vượt quá trọng lượng tối đa của giá đẩy và tránh chạm trực tiếp vào đáy buồng lò hấp.",
+      "2": "Đặt hai khay kim loại xuống tầng dưới cùng, còn các túi ép nhẹ đặt nằm ngửa mặt nhựa lên trên ở tầng trên cho dễ quan sát chỉ thị màu khi mở cửa lò.",
+      "3": "Xếp đứng các túi ép trong giỏ inox sao cho mặt giấy áp giấy hoặc giấy áp nhựa, không đặt sát thành buồng hay che lỗ thông khí và không chồng nặng lên nhẹ.",
+      "4": "Bố trí khay kim loại riêng không chồng lên túi nhẹ, xếp đứng toàn bộ túi ép đúng chiều tạo đường thở cho hơi nước và bảo đảm khoảng trống lưu thông quanh gói.",
+      "5": "Thực hiện xếp tải khoa học theo chiều dọc tạo đối lưu hơi nước chuẩn, kiểm tra khoảng cách thành buồng và lỗ thoát khí trước khi khóa cửa chọn đúng chu trình."
+    }
+  },
+  {
+    "key": "tt-p1-cycle-params-no-flash",
+    "domainCode": "P1",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 4,
+    "scenario": "Ngay trước một ca tiểu phẫu có nguy cơ chảy máu, dụng cụ chính lỡ bị rơi xuống sàn và phòng thủ thuật gọi xuống đề nghị chạy chu trình tiệt khuẩn nhanh không bao gói để lấy lên dùng gấp trong vài phút.",
+    "prompt": "Bạn sẽ kiểm soát việc sử dụng tiệt khuẩn nhanh và thông số chu trình hấp hơi nước như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục V.1 & Mục V.3 Tiệt khuẩn nhanh (IUSS) chỉ dùng khi cấp thiết",
+    "levels": {
+      "1": "Chạy ngay chu trình tiệt khuẩn nhanh không cần rửa lại vì dụng cụ vừa mới hấp sạch từ sáng, chỉ mới rơi chạm nhẹ xuống nền phòng khám.",
+      "2": "Rửa sơ qua nước rồi cho ngay vào chế độ hấp nhanh, sau đó lấy ra bọc tạm bằng khăn sạch mang lên phòng thủ thuật sử dụng ngay cho kịp ca.",
+      "3": "Kiểm tra kho dự phòng trước để ưu tiên lấy bộ đã đóng gói hấp chuẩn; chỉ áp dụng tiệt khuẩn nhanh khi thật sự cấp bách không có thay thế và phải làm sạch, giám sát đủ thông số.",
+      "4": "Cung cấp bộ dự phòng vô khuẩn đạt chuẩn thay thế; giải thích không lạm dụng tiệt khuẩn nhanh vì tiện lợi và luôn theo dõi đủ nhiệt độ, áp suất, thời gian sấy mỗi mẻ.",
+      "5": "Kiên quyết không dùng tiệt khuẩn nhanh thay quy trình đóng gói chuẩn (và tuyệt đối cấm với vật liệu cấy ghép), giám sát đầy đủ chỉ số cơ học và theo dõi tần suất phát sinh."
+    }
+  },
+  {
+    "key": "tt-p2-spaulding-risk-triage",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 1,
+    "scenario": "Trong ca sáng, bạn tiếp nhận phân loại ba loại vật dụng: một kìm sinh thiết qua niêm mạc, một đầu dò siêu âm qua âm đạo đã dùng bao che một lần, và một băng quấn đo huyết áp.",
+    "prompt": "Bạn sẽ phân nhóm mức độ nguy cơ và lựa chọn hướng xử lý tối thiểu đúng cho từng món như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục III.2 Bảng 1 Phân loại mức độ nguy cơ dụng cụ",
+    "levels": {
+      "1": "Đưa kìm sinh thiết đi tiệt khuẩn, còn đầu dò siêu âm qua âm đạo do đã có bao che bảo vệ bên ngoài nên chỉ cần lau khử khuẩn giống như băng quấn huyết áp.",
+      "2": "Ngâm khử khuẩn mức độ cao cho cả kìm sinh thiết và đầu dò âm đạo vì cùng tiếp xúc niêm mạc, riêng băng quấn huyết áp chỉ cần lau sạch khi thấy bám bẩn.",
+      "3": "Phân định đúng: kìm sinh thiết bắt buộc làm sạch và tiệt khuẩn, đầu dò âm đạo khử khuẩn mức độ cao bất kể có bao che, băng quấn huyết áp khử khuẩn mức độ thấp hoặc trung bình.",
+      "4": "Làm sạch kỹ từng món theo cấu tạo: chuyển kìm sinh thiết qua chu trình tiệt khuẩn, xử lý đầu dò âm đạo ở mức độ cao bảo vệ cáp điện, lau khử khuẩn băng quấn huyết áp.",
+      "5": "Áp dụng chuẩn phân loại nguy cơ tiếp xúc cho toàn bộ vật dụng, hướng dẫn lại phòng lâm sàng không chủ quan với bao che đầu dò và giám sát đúng cấp độ xử lý."
+    }
+  },
+  {
+    "key": "tt-p2-storage-env-limits",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Kiểm tra kho lưu trữ dụng cụ vô khuẩn vào buổi chiều trời mưa ẩm, bạn ghi nhận nhiệt kế chỉ 28°C, ẩm kế lên tới 68% và một thùng dụng cụ nặng đang đặt sát tường ẩm cách nền chưa tới 10 cm.",
+    "prompt": "Bạn sẽ xử lý các sai lệch về điều kiện bảo quản và sắp xếp kho vô khuẩn này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.4 Lưu giữ và bảo quản & Bảng 12 Thông số thiết kế kho",
+    "levels": {
+      "1": "Mở hé cửa kho lưu trữ cho thông thoáng bớt hơi nóng rồi lấy một miếng bìa cứng lót dưới thùng dụng cụ đang đặt sát nền để tránh hơi ẩm bốc lên.",
+      "2": "Chỉnh điều hòa giảm nhiệt độ xuống thấp hơn rồi theo dõi đến cuối ca chiều, nếu gói dụng cụ nhìn bề ngoài vẫn khô ráo thì giữ nguyên vị trí trên kệ.",
+      "3": "Báo kỹ thuật kiểm tra ngay hệ thống điều hòa, hút ẩm để giữ kho ở 22–26°C và độ ẩm tối đa 60%, kê lại kệ cách nền 20–25 cm và cách tường ít nhất 5 cm.",
+      "4": "Khắc phục ngay khoảng cách kệ đạt chuẩn nền, tường, trần và vòi phun chữa cháy; kiểm tra toàn bộ gói có dấu hiệu ẩm, rách để tách riêng xử lý lại.",
+      "5": "Đưa nhiệt độ, độ ẩm và khoảng cách kệ về đúng chuẩn kho áp lực dương, loại bỏ tái xử lý mọi gói nghi ngờ nhiễm ẩm và ghi nhật ký kiểm soát môi trường."
+    }
+  },
+  {
+    "key": "tt-p2-daily-air-removal-test",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Trước mẻ dụng cụ đầu tiên buổi sáng trên lò hấp hơi nước loại hút chân không, tờ giấy thử nghiệm loại bỏ không khí đầu ngày trong buồng không tải đổi màu nhạt bất thường ở chính giữa tờ giấy.",
+    "prompt": "Bạn sẽ xử lý kết quả thử nghiệm loại bỏ không khí không đạt này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VI.2 Thử nghiệm loại bỏ không khí hằng ngày cho lò hút chân không",
+    "levels": {
+      "1": "Ghi nhận kết quả vào sổ theo dõi rồi cho xếp dụng cụ vào hấp thử mẻ đầu tiên xem các chỉ thị màu ngoài gói có chuyển đều sang màu đạt chuẩn không.",
+      "2": "Chạy thêm một lần thử nghiệm loại bỏ không khí thứ hai ngay sau đó, nếu vẫn hơi nhạt ở giữa nhưng viền ngoài đổi màu đậm thì vẫn tạm vận hành buổi sáng.",
+      "3": "Không được sử dụng máy hấp đó cho mẻ dụng cụ; treo bảng tạm ngưng vận hành, kiểm tra rò rỉ chân không hoặc nguồn hơi nước và báo kỹ thuật khắc phục.",
+      "4": "Khóa tạm máy hấp lỗi, điều phối dụng cụ sang máy dự phòng đã thử nghiệm đạt đầu ngày, ghi hồ sơ bảo trì và chỉ chạy lại khi thử nghiệm sau sửa đạt.",
+      "5": "Ngừng máy triệt để khi thử nghiệm loại bỏ không khí không đạt, điều phối mẻ qua máy dự phòng an toàn, phối hợp kỹ thuật tìm nguyên nhân và xác nhận lại chu trình."
+    }
+  },
+  {
+    "key": "tt-p2-chem-indicator-limits",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Cuối một mẻ hấp hơi nước, dải chỉ thị hóa học bên ngoài các túi ép đã chuyển màu đạt chuẩn, nhưng khi mở cửa lò thấy nhiều túi còn đọng hơi ẩm và biểu đồ máy ghi nhận giai đoạn sấy bị ngắt sớm.",
+    "prompt": "Bạn sẽ đánh giá và quyết định xử lý mẻ dụng cụ này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Giải thích từ ngữ mục 15 & Mục VI.1–2 Giám sát cơ học và chỉ thị hóa học",
+    "levels": {
+      "1": "Đem các túi còn hơi ẩm xếp ra rổ thoáng cho bay hơi khô tự nhiên rồi cất kho, vì dải chỉ thị hóa học ngoài gói đã đổi màu chứng minh dụng cụ vô khuẩn.",
+      "2": "Chỉ bỏ riêng những túi đọng nhiều nước để đóng gói hấp lại, còn những túi chỉ hơi ẩm nhẹ và chỉ thị hóa học đã đổi màu đạt thì giữ lại cấp phát.",
+      "3": "Không xuất kho mẻ này vì chỉ thị ngoài gói chỉ báo đã qua nhiệt chứ không chứng minh vô khuẩn, đồng thời lỗi sấy ẩm làm mất hàng rào vô khuẩn của bao gói.",
+      "4": "Cách ly toàn bộ mẻ hấp bị ướt và lỗi chu trình sấy, đóng gói mới hoàn toàn để hấp lại sau khi kiểm tra kỹ thuật máy, ghi rõ sự cố vào nhật ký mẻ.",
+      "5": "Tuân thủ nguyên tắc bao gói ẩm là không vô khuẩn, loại bỏ đóng gói hấp lại toàn bộ mẻ, kiểm tra thông số cơ học máy trước khi vận hành và báo cáo lỗi."
+    }
+  },
+  {
+    "key": "tt-p2-cleaning-sequence-zones",
+    "domainCode": "P2",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 4,
+    "scenario": "Cuối buổi chiều, nhân viên vệ sinh mang một bộ cây lau và khăn lau dự định lau sàn từ khu vực rửa dụng cụ bẩn trước cho sạch mùi rồi kéo thẳng sang lau nền khu đóng gói và kho vô khuẩn.",
+    "prompt": "Bạn sẽ điều chỉnh trình tự và nguyên tắc vệ sinh môi trường tại Phòng Thanh trùng như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VIII.5 & Phụ lục 4 Vệ sinh môi trường tại đơn vị tiệt khuẩn",
+    "levels": {
+      "1": "Nhắc nhân viên vệ sinh nhúng vắt thật kỹ cây lau vào dung dịch khử khuẩn mới trước khi bước từ khu rửa bẩn sang lau tiếp bên khu đóng gói và kho.",
+      "2": "Đề nghị nhân viên vệ sinh lau hết khu bẩn trước rồi đi rửa lại đầu lau bằng nước sạch, sau đó mới quay sang lau phòng đóng gói và kho vô khuẩn.",
+      "3": "Yêu cầu giữ đúng trình tự từ khu sạch sang khu bẩn, từ cao xuống thấp và tách riêng bộ dụng cụ vệ sinh cho khu bẩn không dùng chung cho khu khác.",
+      "4": "Ngừng ngay việc di chuyển dụng cụ vệ sinh chéo khu, hướng dẫn lau kho sạch và phòng đóng gói lúc không thao tác đóng gói trước rồi mới sang khu bẩn.",
+      "5": "Chuẩn hóa bộ dụng cụ vệ sinh mã màu riêng từng phân khu, giám sát thực hiện đúng chiều sạch đến bẩn và cao xuống thấp, đồng thời kiểm tra bồn rửa sau mỗi ca."
+    }
+  },
+  {
+    "key": "tt-p3-uv-boiling-misconception",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 1,
+    "scenario": "Một phòng khám đề xuất trang bị tủ đèn tia cực tím hoặc nồi đun nước sôi đặt tại chỗ để tự xử lý nhanh các dụng cụ kim loại xuyên mô giữa các ca khám nhằm giảm tải gửi xuống Phòng Thanh trùng.",
+    "prompt": "Bạn sẽ giải thích chuyên môn và tư vấn giải pháp đúng cho đề xuất này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục V.4.1 Đun sôi, V.4.2 Chiếu tia cực tím UVC & V.4.5 Hạt thủy tinh",
+    "levels": {
+      "1": "Góp ý rằng tủ đèn tia cực tím có thể dùng tạm để giữ sạch bề mặt bên ngoài gói dụng cụ đã hấp rồi, còn không nên dùng nồi đun sôi vì dễ hỏng thép.",
+      "2": "Đề nghị phòng khám chỉ dùng tủ tia cực tím cho dụng cụ nhựa không chịu nhiệt, còn các dụng cụ kim loại thì vẫn nên chuyển xuống phòng thanh trùng hấp hơi nước.",
+      "3": "Giải thích rõ đun sôi và tủ tia cực tím thông thường không được chấp nhận thay thế tiệt khuẩn hoặc khử khuẩn mức độ cao cho dụng cụ y tế vì không diệt hết bào tử.",
+      "4": "Cung cấp dẫn chứng về khả năng xuyên thấu hạn chế của tia cực tím và việc nước sôi không diệt bào tử; phối hợp đề xuất bổ sung cơ số dụng cụ để xử lý tập trung.",
+      "5": "Thuyết phục lãnh đạo và đồng nghiệp loại bỏ hoàn toàn phương pháp không đạt chuẩn, duy trì xử lý tập trung bằng hấp hơi nước và rà soát cơ số tối thiểu ba bộ."
+    }
+  },
+  {
+    "key": "tt-p3-bi-implant-pcd",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 2,
+    "scenario": "Khi chuẩn bị tiệt khuẩn một mẻ có vật liệu cấy ghép nha khoa và dụng cụ nhiều khe kẽ, đồng nghiệp cho rằng chỉ cần đặt chỉ thị hóa học trong gói như thường lệ và đợi cuối tuần mới ủ chỉ thị sinh học một lần.",
+    "prompt": "Bạn sẽ hướng dẫn và bổ sung quy trình giám sát sinh học đúng cho mẻ hấp này như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục VI.3 Giám sát chỉ thị sinh học & Mục VI.4 Bảng 9 Gói thử thách quá trình",
+    "levels": {
+      "1": "Chấp nhận chạy mẻ hấp với chỉ thị hóa học trong gói nếu lần kiểm tra sinh học tuần trước đạt, nhưng dặn phòng thủ thuật theo dõi kỹ người bệnh sau cấy ghép.",
+      "2": "Đặt thêm hai dải chỉ thị hóa học vào khay dụng cụ cấy ghép để tăng độ tin cậy của mẻ hấp, rồi ghi lịch nhắc kiểm tra ống chỉ thị sinh học vào sáng thứ Sáu.",
+      "3": "Giải thích mọi mẻ có vật liệu cấy ghép bắt buộc phải đặt gói thử thách có chỉ thị sinh học kèm ống chứng và chỉ cấp phát sau khi có kết quả âm tính.",
+      "4": "Chuẩn bị ngay gói thử thách chứa chỉ thị sinh học và chỉ thị hóa học tích hợp kèm ống chứng cho mẻ cấy ghép, giữ cách ly mẻ đến khi đọc kết quả âm tính đạt.",
+      "5": "Thực hiện nghiêm giám sát sinh học bắt buộc cho 100% mẻ cấy ghép, ưu tiên máy đọc nhanh để không chậm ca lâm sàng và duy trì chuẩn kiểm soát hàng tuần cho mọi máy."
+    }
+  },
+  {
+    "key": "tt-p3-sink-3-compartments",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 3,
+    "scenario": "Tháng gần đây, một số dụng cụ kim loại sau khi rửa và hấp xong xuất hiện vết ố mờ và nghi còn sót cặn hữu cơ ở khe khớp dù nhân viên vẫn chà rửa bằng bàn chải hằng ngày trong một chậu rửa chung.",
+    "prompt": "Bạn sẽ rà soát và cải tiến quy trình rửa thủ công tại khu làm sạch như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.1 Làm sạch & Mục VIII.3.3 Bồn rửa ít nhất 3 ngăn",
+    "levels": {
+      "1": "Tăng nồng độ chất tẩy rửa lên đậm đặc hơn trong chậu rửa hiện tại và dặn nhân viên cọ mạnh tay hơn vào các khe khớp của dụng cụ bị ố mờ.",
+      "2": "Cho ngâm dụng cụ lâu hơn trong bồn chung trước khi tráng nước, rồi lau thật mạnh lại bằng khăn sau hấp để đánh bóng bớt các vết ố trên bề mặt.",
+      "3": "Tổ chức lại quy trình rửa tách biệt đủ ba ngăn ngâm tẩy rửa enzyme, chà rửa ngập dưới mặt nước và súc rửa sạch, kiểm tra chất lượng nước và độ sạch trực quan.",
+      "4": "Đề xuất chuẩn hóa bồn rửa tối thiểu ba ngăn đúng công năng kèm vòi xịt lòng ống, dùng bàn chải chuyên dụng đúng kích cỡ và thực hiện kiểm tra tồn dư định kỳ.",
+      "5": "Rà soát toàn diện từ bồn ba ngăn, chất tẩy rửa enzyme, chất lượng nước mềm tráng cuối đến bước sấy khô ngay thép không gỉ và đưa vào bảng kiểm giám sát."
+    }
+  },
+  {
+    "key": "tt-p3-traceability-improvement",
+    "domainCode": "P3",
+    "defaultScope": "primary",
+    "onlyGroups": [
+      "thanh_trung"
+    ],
+    "targetTier": 4,
+    "scenario": "Trong tháng qua, kho vô khuẩn hai lần gặp tình trạng gói mới hấp xong bị xếp lẫn ra phía trước che mất gói hấp từ tuần trước dẫn đến quá hạn dùng, và việc tra cứu mẻ hấp thủ công khi cần đối chiếu mất nhiều thời gian.",
+    "prompt": "Bạn sẽ đề xuất giải pháp cải tiến quản lý kho và số hóa truy xuất dụng cụ như thế nào?",
+    "sourceRef": "QĐ 4079/QĐ-BYT (28/12/2026) — Mục IV.4 Nguyên tắc hấp trước dùng trước, Mục VI.5 & Mục VIII.8 Số hóa quản lý",
+    "levels": {
+      "1": "Nhắc mọi người trong phòng mỗi cuối tuần kiểm tra lại các kệ kho một lượt và tự giác xếp gói mới vào phía sau các gói đã hấp từ trước.",
+      "2": "Dán thêm mảnh giấy ghi chú màu nổi bật lên kệ để mọi người nhớ lấy gói bên trái trước, còn sổ ghi chép mẻ hấp vẫn lưu bằng giấy theo từng tuần.",
+      "3": "Áp dụng nghiêm nguyên tắc gói mới để trong và gói hấp trước để ngoài, tách riêng khu giữ gói hết hạn và chuẩn hóa bảng đối chiếu mã lô hằng ngày.",
+      "4": "Thiết lập vạch phân vùng theo tuần trên kệ áp dụng hấp trước dùng trước, tách biệt ngăn đồ hết hạn và xây dựng hồ sơ lưu trữ điện tử theo mã mẻ.",
+      "5": "Chuẩn hóa quy tắc sắp xếp trực quan không để lẫn đồ quá hạn, phối hợp số hóa mã truy xuất từng bộ dụng cụ gắn thông số mẻ và liên kết hồ sơ người bệnh."
+    }
+  }
+]

@@ -28,6 +28,8 @@ import { LUAT_BHXH_BHYT_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-luat-
 import { CLINIC_PRACTICE_COMPETENCY_TEMPLATES } from "@/lib/competency-clinic-practice-bank";
 import { EBP_MENTOR_COMPETENCY_TEMPLATES } from "@/lib/competency-ebp-bank";
 import { QD4036_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-qd4036-bank";
+// [QWEN3] Ngân hàng tình huống chuyên đề QĐ 4079/QĐ-BYT ngày 28/12/2026 (Khử khuẩn – Tiệt khuẩn)
+import { QD4079_2026_COMPETENCY_TEMPLATES } from "@/lib/competency-qd4079-bank";
 
 export interface FallbackScenarioTemplate {
   key: string;
@@ -1918,7 +1920,8 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     scenario:
       "Trước khi chuẩn bị một kỹ thuật tại {position}, bạn kiểm tra bộ dụng cụ vô khuẩn vừa nhận từ khu Thanh trùng và thấy một gói dụng cụ bị ẩm nhẹ ở góc bao gói dù tem chỉ thị màu tiệt khuẩn vẫn đã đổi màu.",
     prompt: "Bạn sẽ quyết định xử lý bộ dụng cụ này theo hướng nào?",
-    sourceRef: "Thông tư 16/2018/TT-BYT (Khử khuẩn – Tiệt khuẩn) & Bộ tiêu chí Phòng khám đa khoa SYT v2.0",
+    sourceRef:
+      "QĐ 4079/QĐ-BYT (28/12/2026) & Thông tư 16/2018/TT-BYT (Khử khuẩn – Tiệt khuẩn) & Bộ tiêu chí Phòng khám đa khoa SYT v2.0",
     levels: {
       1: "Kiểm tra thấy tem chỉ thị đã đổi màu và phần ẩm chỉ ở mép ngoài nên cân nhắc sử dụng ngay cho kịp lượt bệnh nhân đang nằm chờ chuẩn bị trên bàn.",
       2: "Dùng gạc vô khuẩn thấm khô góc bao gói bên ngoài, mở kiểm tra dụng cụ bên trong nếu thấy khô ráo thì sử dụng rồi ghi chú nhắc khu Thanh trùng lưu ý hơn.",
@@ -2038,7 +2041,8 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     scenario:
       "Tại phòng {position}, một bệnh nhân nữ đến siêu âm bụng tổng quát và tuyến giáp tỏ ra lo lắng, liên tục hỏi nhỏ bạn 'Cô ơi trên màn hình thấy có khối u gì nguy hiểm không?' trong khi bác sĩ đang tập trung khảo sát và bên ngoài còn nhiều khách chờ.",
     prompt: "Bạn sẽ ứng xử, giữ riêng tư và đồng bộ hỗ trợ bác sĩ siêu âm như thế nào?",
-    sourceRef: "Quy chuẩn điều dưỡng phòng Siêu âm (Tiền chuẩn bị, Riêng tư, KSNK đầu dò & Giới hạn tư vấn kết quả)",
+    sourceRef:
+      "Quy chuẩn điều dưỡng phòng Siêu âm (Tiền chuẩn bị, Riêng tư, KSNK đầu dò theo QĐ 4079/QĐ-BYT & TT 16/2018/TT-BYT & Giới hạn tư vấn kết quả)",
     levels: {
       1: "Nhìn màn hình và nói phỏng đoán cho bệnh nhân đỡ lo rằng 'nhìn qua chắc không sao đâu chị'.",
       2: "Im lặng không trả lời để tập trung gõ máy cho nhanh rồi mời bệnh nhân ra ngoài đợi.",
@@ -2072,7 +2076,8 @@ export const COMPETENCY_FALLBACK_TEMPLATES: FallbackScenarioTemplate[] = [
     scenario:
       "Tại phòng {position}, sáng nay bệnh nhân đăng ký nội soi Tai Mũi Họng rất đông nối tiếp nhau. Có ý kiến muốn rút ngắn thời gian ngâm khử khuẩn mức độ cao ống nội soi để giải phóng nhanh hàng chờ.",
     prompt: "Bạn sẽ xử lý quy trình Kiểm soát Nhiễm khuẩn và quy định BHXH tại phòng Nội soi TMH ra sao?",
-    sourceRef: "Hướng dẫn Kiểm soát Nhiễm khuẩn ống nội soi Bộ Y tế & Quy định thanh toán thủ thuật BHXH (QĐ 130)",
+    sourceRef:
+      "QĐ 4079/QĐ-BYT (28/12/2026) & Thông tư 16/2018/TT-BYT (Khử khuẩn – Tiệt khuẩn ống nội soi) & Quy định thanh toán thủ thuật BHXH (QĐ 130)",
     levels: {
       1: "Lau nhanh ống nội soi bằng gạc cồn rồi dùng tiếp cho bệnh nhân sau để giảm thời gian chờ.",
       2: "Ngâm ống nội soi vào dung dịch khử khuẩn nhưng lấy ra sớm hơn thời gian quy định khi thấy bên ngoài đông khách.",
@@ -2431,6 +2436,7 @@ export function buildFallbackQuestions(
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
     ...EBP_MENTOR_COMPETENCY_TEMPLATES,
     ...QD4036_2026_COMPETENCY_TEMPLATES,
+    ...QD4079_2026_COMPETENCY_TEMPLATES,
   ];
 
   for (const tpl of combinedTemplates) {
@@ -2793,6 +2799,8 @@ export const SAFE_BORROW_GROUPS: Record<PositionGroupKey, PositionGroupKey[]> = 
   khnv: ["tiep_nhan", "ksk"],
   dieu_duong_tong_quat: ["dieu_duong_tong_quat"],
   san_phu: ["san_phu", "dieu_duong_tong_quat"],
+  // [QWEN3] Thanh trùng chỉ vay mượn an toàn các tình huống liên quan KSNK/thủ thuật/quản lý hồ sơ từ nhóm tương thích
+  thanh_trung: ["thu_thuat", "noi_soi_tmh", "khnv"],
 };
 
 const POSITION_GROUP_DISPLAY_NAME: Record<PositionGroupKey, string> = {
@@ -2808,6 +2816,7 @@ const POSITION_GROUP_DISPLAY_NAME: Record<PositionGroupKey, string> = {
   khnv: "Phòng KHNV",
   dieu_duong_tong_quat: "Điều dưỡng Tổng quát (Ngoài PK)",
   san_phu: "Điều dưỡng Sản - Phụ khoa / Nữ hộ sinh (Ngoại trú)",
+  thanh_trung: "Khu Thanh trùng / Tiệt khuẩn tập trung (TKTT)",
 };
 
 /**
@@ -2833,6 +2842,7 @@ export function buildCrossPositionBorrowCandidates(
     ...CLINIC_PRACTICE_COMPETENCY_TEMPLATES,
     ...EBP_MENTOR_COMPETENCY_TEMPLATES,
     ...QD4036_2026_COMPETENCY_TEMPLATES,
+    ...QD4079_2026_COMPETENCY_TEMPLATES,
   ];
   const borrowGroups = SAFE_BORROW_GROUPS[profile.primaryGroup] || [];
   const preferredDomainSet = new Set(preferredDomains || []);

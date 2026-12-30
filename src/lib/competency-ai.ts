@@ -62,6 +62,8 @@ import {
   QD4036_SOURCE_REF_REGEX,
   QD4036_WEEKLY_QUOTA,
 } from "@/lib/competency-qd4036-bank";
+// [QWEN3] Tích hợp prompt chuyên đề khử khuẩn – tiệt khuẩn theo QĐ 4079/QĐ-BYT (28/12/2026)
+import { buildQd4079PromptBlock } from "@/lib/competency-qd4079-bank";
 import { appendExpertPanelActivityLog } from "@/lib/competency-store";
 import {
   CAREER_TRACK_CODES,
@@ -642,6 +644,17 @@ function passesHardOutpatientBoundaryRules(
     profile.primaryGroup === "noi_soi_tmh"
   ) {
     if (text.includes("van lam nhu thang truoc")) {
+      return false;
+    }
+  }
+
+  if (profile.primaryGroup === "thanh_trung") {
+    if (
+      text.includes("tu van thuoc") ||
+      text.includes("ke don") ||
+      text.includes("do sinh hieu") ||
+      text.includes("lay mau")
+    ) {
       return false;
     }
   }
@@ -1953,7 +1966,9 @@ export async function generatePersonalizedSurveyQuestions(
     "(7) Khám sức khỏe định kỳ áp dụng mới theo Thông tư 25/2026/TT-BYT (KHÔNG trích dẫn TT 32 cho quy trình/danh mục KSK định kỳ). " +
     "(8) Lồng ghép tự nhiên các tiêu chí chất lượng phòng khám đa khoa của Bộ Y tế (Thông tư 46/2026/TT-BYT hiệu lực 01/01/2027 — 25 tiêu chuẩn cơ bản gồm Cơ sở vật chất/An toàn bức xạ/Chất thải, Nhân sự/CME, Thiết bị y tế/Kiểm định-hiệu chuẩn, Chuyên môn/Hồ sơ/An toàn thuốc/Sự cố/Quyền người bệnh), Sở Y tế TP.HCM (Phiên bản 2.0 — 23 tiêu chí theo CV 3120/SYT-NVY) và các văn bản liên quan (NĐ 96/2023/NĐ-CP kiểm định thiết bị & GPHN, TT 16/2018/TT-BYT KSNK/vô khuẩn/xử trí phơi nhiễm, TT 20/2021/TT-BYT phân loại chất thải y tế tại nguồn, công khai giá/quy trình). " +
     "(9) Lồng ghép tự nhiên Kế hoạch số 2009/KH-BYT (28/10/2026 của Bộ Y tế triển khai QĐ 1189/QĐ-TTg) song hành TT 07/2014/TT-BYT thành các tình huống hành vi đời thực: văn hóa ứng xử nhân văn tôn trọng gia đình người bệnh, môi trường y tế văn minh – không đổ lỗi công khai giữa đồng nghiệp, và gắn thái độ phục vụ minh bạch với chuyển đổi số y tế/BHYT giảm phiền hà (TUYỆT ĐỐI KHÔNG hỏi thuộc lòng số hiệu văn bản hay viết khẩu hiệu giáo điều). " +
-    "(10) Lồng ghép tự nhiên Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (Văn bản hợp nhất số 214/2026/VBHN-LQ-VPQH, xác thực 23/12/2026) thành tình huống xử trí ngoại trú thực tế: quyền bảo mật hồ sơ & cung cấp tóm tắt/giải thích chi phí (Điều 10, 12, 69), quyền từ chối KBCB có cam kết văn bản (Điều 13), người đại diện hợp pháp của trẻ em/người yếu thế (Điều 8, 15), cấm tẩy xóa hồ sơ & cấm tiết lộ giới tính thai nhi để phá thai (Điều 7, Điều 34 điểm d hiệu lực 01/07/2026), quyền bảo vệ an toàn khi bị đe dọa & khi xảy ra sự cố y khoa (Điều 40, 42, 43, 71, 114), ưu tiên cấp cứu không chờ thủ tục (Điều 61), chăm sóc người bệnh & KSNK (Điều 66, 74), đăng ký hành nghề/CME (Điều 22, 36, 38) và quản lý thiết bị y tế (Điều 113, lưu ý sửa đổi theo Luật 54/2026/QH16 hiệu lực 01/03/2027) — tuyệt đối không hỏi thuộc lòng số điều luật.";
+    "(10) Lồng ghép tự nhiên Luật Khám bệnh, chữa bệnh số 15/2023/QH15 (Văn bản hợp nhất số 214/2026/VBHN-LQ-VPQH, xác thực 23/12/2026) thành tình huống xử trí ngoại trú thực tế: quyền bảo mật hồ sơ & cung cấp tóm tắt/giải thích chi phí (Điều 10, 12, 69), quyền từ chối KBCB có cam kết văn bản (Điều 13), người đại diện hợp pháp của trẻ em/người yếu thế (Điều 8, 15), cấm tẩy xóa hồ sơ & cấm tiết lộ giới tính thai nhi để phá thai (Điều 7, Điều 34 điểm d hiệu lực 01/07/2026), quyền bảo vệ an toàn khi bị đe dọa & khi xảy ra sự cố y khoa (Điều 40, 42, 43, 71, 114), ưu tiên cấp cứu không chờ thủ tục (Điều 61), chăm sóc người bệnh & KSNK (Điều 66, 74), đăng ký hành nghề/CME (Điều 22, 36, 38) và quản lý thiết bị y tế (Điều 113, lưu ý sửa đổi theo Luật 54/2026/QH16 hiệu lực 01/03/2027) — tuyệt đối không hỏi thuộc lòng số điều luật. " +
+    // [QWEN3] Bổ sung mục (11) về QĐ 4079/QĐ-BYT ngày 28/12/2026
+    "(11) Tuân thủ chuẩn khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế theo Quyết định 4079/QĐ-BYT ngày 28/12/2026 (thay thế QĐ 3671/QĐ-BYT): phân loại nguy cơ dụng cụ (Spaulding), làm sạch ban đầu chống biofilm, đóng gói – xếp lò – giám sát cơ học/hóa học/sinh học/PCD, bảo quản kho vô khuẩn, thu hồi mẻ lỗi, xử lý đầu dò siêu âm/ống nội soi TMH/dụng cụ nha khoa RHM/YHCT; TUYỆT ĐỐI KHÔNG nêu số hiệu văn bản trong thân câu hay 5 phương án (chỉ ghi ở sourceRef).";
 
   const isExternalGeneral = profile.primaryGroup === "dieu_duong_tong_quat";
   const isExternalGeneralMgmt =
@@ -2120,25 +2135,26 @@ export async function generatePersonalizedSurveyQuestions(
   const qd4036Block = qd4036CampaignActive
     ? buildQd4036PromptBlock(weekKey, profile.primaryGroup)
     : "";
+  const qd4079Block = buildQd4079PromptBlock(profile.primaryGroup);
 
   const userPrompt = isExternalGeneral
     ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGHIỆP VỤ ĐIỀU DƯỠNG TỔNG QUÁT bằng tiếng Việt cho điều dưỡng tham gia chương trình phát triển bản thân:
 - Định hướng: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Trọng tâm bổ trợ: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${qd4036Block}${qd4079Block}${antiRepeatBlock}`
     : isExternalSanPhu
       ? `Hãy tạo 8 tình huống thực tế CHUYÊN MÔN NGOẠI TRÚ ĐIỀU DƯỠNG SẢN - PHỤ KHOA / NỮ HỘ SINH bằng tiếng Việt cho nữ hộ sinh có trải nghiệm hằng ngày trong môi trường Sản - Phụ khoa:
 - Chuyên môn chính: ${profile.primaryPositionName} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Mảng thực hành trọng tâm: ${profile.adjacentPositionNames.join(", ")}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${ebpMentorBlock}${qd4036Block}${qd4079Block}${antiRepeatBlock}`
       : strictDynamicPlan.length > 0
         ? `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng theo lộ trình đa vị trí khảo sát:
 - Tập vị trí khảo sát hiện tại: ${strictSelectedNames} (mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${qd4036Block}${qd4079Block}${antiRepeatBlock}`
         : `Hãy tạo 8 tình huống thực tế phòng khám ngoại trú bằng tiếng Việt cho điều dưỡng:
 - Vị trí trực gần đây: ${profile.primaryPositionName} (${profile.primaryHours} giờ tích lũy, mốc Benner hiện tại: Bậc ${profile.currentBennerLevel ?? profile.anchorBennerLevel})
 - Các vị trí lân cận: ${profile.adjacentPositionNames.join(", ")}${recentPositionsBlock}
-- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${qd4036Block}${antiRepeatBlock}`;
+- Lĩnh vực hỗ trợ: ${profile.supportPositionNames.join(", ")}${coreFocusBlock}${currentLevelBlock}${multiPosNote}${hotspotsBlock}${quarterlyGoalBlock}${projectDirectionBlock}${practicalLessonsCtx.promptBlock}${crossTrainBlock}${cskhFocusBlock}${bhytFocusBlock}${ebpMentorBlock}${qd4036Block}${qd4079Block}${antiRepeatBlock}`;
 
   const fullUserPrompt = `${userPrompt}
 - 2 miền năng lực cần ưu tiên thúc đẩy tuần này: ${plan.weakDomains.map((d) => `${d} (${COMPETENCY_DOMAINS[d].fullLabel})`).join(" và ")}
@@ -2157,7 +2173,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử, mỗi phần tử có cấu tr
   "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (TT 46/2026/TT-BYT, KH 2009/KH-BYT, TT 07/2014/TT-BYT, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (QĐ 4079/QĐ-BYT, TT 46/2026/TT-BYT, KH 2009/KH-BYT, TT 07/2014/TT-BYT, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },
@@ -2185,7 +2201,7 @@ Yêu cầu JSON Array gồm đúng 8 phần tử MỚI HOÀN TOÀN (mỗi miền
   "positionName": "Tên vị trí hoặc lĩnh vực chuyên môn cụ thể",
   "scenario": "Tình huống thực tế ngắn gọn 2-3 câu",
   "prompt": "Câu hỏi mở trung lập",
-  "sourceRef": "Nguồn tham khảo chính thống (TT 46/2026/TT-BYT, KH 2009/KH-BYT, TT 07/2014/TT-BYT, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
+  "sourceRef": "Nguồn tham khảo chính thống (QĐ 4079/QĐ-BYT, TT 46/2026/TT-BYT, KH 2009/KH-BYT, TT 07/2014/TT-BYT, SYT TP.HCM v2.0 CV 3120/SYT-NVY, NĐ 96/2023, TT 16/2018, TT 20/2021, TT 25/2026, TT 32/2023, TT 51/2017, TT 43/2018, WHO, SBAR, Tập san...)",
   "options": [
     { "bennerLevel": 1, "text": "..." },
     { "bennerLevel": 2, "text": "..." },

@@ -188,6 +188,52 @@ export const FOREIGN_ACRONYM_GLOSSARY: AcronymEntry[] = [
     fullEn: "NANDA-I, NOC, and NIC Linkages",
     meaningVi: "Bộ ba ngôn ngữ điều dưỡng chuẩn hóa quốc tế liên kết Chẩn đoán (NANDA-I) – Kết quả (NOC) – Can thiệp (NIC)",
   },
+  // [QWEN3] Thuật ngữ chuyên ngành Khử khuẩn – Tiệt khuẩn (QĐ 4079/QĐ-BYT)
+  {
+    term: "TKTT",
+    fullEn: "Central Sterile Services Department (Tiêu chuẩn Việt Nam)",
+    meaningVi: "Đơn vị Tiệt khuẩn tập trung — bộ phận tiếp nhận, làm sạch, đóng gói, khử khuẩn/tiệt khuẩn và cấp phát dụng cụ vô khuẩn cho toàn cơ sở",
+  },
+  {
+    term: "CSSD",
+    fullEn: "Central Sterile Services Department",
+    meaningVi: "Đơn vị Tiệt khuẩn tập trung (khu Thanh trùng) thực hiện tái xử lý dụng cụ, thiết bị y tế theo quy trình một chiều",
+  },
+  {
+    term: "IUSS",
+    fullEn: "Immediate-Use Steam Sterilization",
+    meaningVi: "Tiệt khuẩn hơi nước sử dụng ngay — chỉ áp dụng trong tình huống khẩn cấp đặc biệt khi không có dụng cụ thay thế, không thay thế quy trình đóng gói chuẩn",
+  },
+  {
+    term: "PCD",
+    fullEn: "Process Challenge Device",
+    meaningVi: "Thiết bị thử thách quy trình tiệt khuẩn — mô phỏng điều kiện khó thấm hơi/khí nhất để đánh giá hiệu quả thực sự của mẻ tiệt khuẩn",
+  },
+  {
+    term: "MEC",
+    fullEn: "Minimum Effective Concentration",
+    meaningVi: "Nồng độ hiệu lực tối thiểu của dung dịch hóa chất khử khuẩn mức độ cao (cần kiểm tra bằng que thử trước mỗi ca/ngày sử dụng)",
+  },
+  {
+    term: "IFU",
+    fullEn: "Instructions for Use",
+    meaningVi: "Hướng dẫn sử dụng, làm sạch, khử khuẩn và tiệt khuẩn chính thức từ nhà sản xuất cho từng dụng cụ/thiết bị y tế",
+  },
+  {
+    term: "ACH",
+    fullEn: "Air Changes per Hour",
+    meaningVi: "Số lần trao đổi không khí mỗi giờ — chỉ số kiểm soát thông khí và áp suất phòng sạch tại các phân khu của Đơn vị TKTT",
+  },
+  {
+    term: "BI",
+    fullEn: "Biological Indicator",
+    meaningVi: "Chỉ thị sinh học (ống bào tử vi khuẩn chuẩn) dùng để kiểm định khả năng tiêu diệt vi sinh vật của chu trình tiệt khuẩn",
+  },
+  {
+    term: "CI",
+    fullEn: "Chemical Indicator",
+    meaningVi: "Chỉ thị hóa học (băng/thẻ đổi màu) dùng để theo dõi sự phơi nhiễm với các thông số tiệt khuẩn ở bên ngoài và bên trong từng gói dụng cụ",
+  },
   {
     term: "AI",
     fullEn: "Artificial Intelligence",

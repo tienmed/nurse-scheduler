@@ -1,5 +1,11 @@
 # NurseFlow Versioning
 
+## v1.15.1 (30/12/2026, 14:36:00)
+### Tích Hợp Quyết Định 4079/QĐ-BYT (28/12/2026) & Nhóm Vị Trí Thứ 13 Phòng Thanh Trùng (`thanh_trung`) Vào Hệ Thống Đánh Giá Năng Lực [QWEN3]
+- **Ngân hàng Chống nhiễm khuẩn – Khử khuẩn, Tiệt khuẩn (`src/lib/competency-qd4079-bank.ts`):** Tích hợp chuẩn **Quyết định 4079/QĐ-BYT ngày 28/12/2026** (thay thế QĐ 3671/QĐ-BYT) vào hệ thống khảo sát năng lực điều dưỡng ngoại trú.
+- **Tách mới nhóm vị trí thứ 13 (`thanh_trung` — Phòng Thanh trùng / Đơn vị xử lý dụng cụ tập trung):** Bổ sung **26 tình huống thực chiến** bám sát quy trình hấp ướt, ngâm KKMĐC, luồng một chiều bẩn → sạch → vô khuẩn, giám sát 3 tầng (cơ học/hóa học/sinh học/PCD), bảo quản kho vô khuẩn (`22–26°C`, độ ẩm `≤ 60%`) và chính sách thu hồi mẻ lỗi, nâng tổng độ phủ lên **13/13 nhóm vị trí** với ranh giới không can thiệp khám bệnh trực tiếp.
+- **Đồng bộ Hội đồng 6 Chuyên gia, Tập san Số 3 & Từ điển thuật ngữ:** Cập nhật căn cứ **QĐ 4079/QĐ-BYT** cho Hội đồng thẩm định 6 Chuyên gia (chấm mù CVI `I-CVI >= 0.83`), cập nhật Tập san Số 3 (`data/magazine-issues.json`, `src/lib/magazine-issues-2026-2027.ts`), bổ sung thuật ngữ viết tắt KSNK/TKTT vào `src/lib/acronym-glossary.ts` và cập nhật quy chuẩn `.agents/rules/outpatient_competency_and_cron_rules.md`.
+
 ## v1.15.0 (28/12/2026, 16:03:00)
 ### Áp Dụng Thí Điểm QĐ 4036/QĐ-BYT (25/12/2026) Vào Khảo Sát Năng Lực 4 Tuần (28/12/2026–18/01/2027) [QWEN3]
 - **Ngân hàng 26 tình huống thực chiến ngoại trú (`src/lib/competency-qd4036-bank.ts`):** Phủ đủ **12/12 nhóm vị trí** (tôn trọng tuyệt đối ranh giới KHNV, Tiếp nhận và nhóm Ngoài PK), chia 4 chặng tuần: (1) Nhận định & An toàn trước, (2) Chuyển đổi Nguy cơ `NC` ↔ Vấn đề hiện tại `HT`, (3) Phân tích chuyên biệt không rập khuôn tên bệnh, (4) Ranh giới chuyên môn `[ĐT]` & Tăng cường sức khỏe `TC`. Không hỏi lý thuyết hay nêu mã `DD001–DD178` trong thân câu hỏi/phương án (chỉ ghi dẫn chiếu thí điểm ở `sourceRef`).

@@ -1,5 +1,10 @@
 # Changelog — NurseScheduler
 
+## [v1.15.1] — [30/12/2026, 14:36:00] — Tích hợp QĐ 4079/QĐ-BYT (28/12/2026) & nhóm vị trí thứ 13 Phòng Thanh trùng (`thanh_trung`) [QWEN3]
+- Tích hợp **Quyết định 4079/QĐ-BYT (28/12/2026)** về khử khuẩn, tiệt khuẩn dụng cụ, thiết bị y tế (thay thế QĐ 3671/QĐ-BYT) vào mảng Chống nhiễm khuẩn tại `src/lib/competency-qd4079-bank.ts`.
+- Tách mới nhóm vị trí thứ 13 **`thanh_trung`** (Phòng Thanh trùng / Đơn vị xử lý dụng cụ tập trung) với **26 tình huống thực chiến** (hấp ướt, ngâm KKMĐC, luồng một chiều bẩn → sạch, giám sát 3 tầng cơ học/hóa học/sinh học/PCD, kho vô khuẩn `22–26°C`/ẩm `≤ 60%`, chính sách thu hồi mẻ lỗi), nâng hệ thống lên **13/13 nhóm vị trí**.
+- Cập nhật **Hội đồng 6 Chuyên gia**, từ điển viết tắt chuyên ngành (`src/lib/acronym-glossary.ts`), Tập san Số 3 (`data/magazine-issues.json`, `src/lib/magazine-issues-2026-2027.ts`) và quy chuẩn nghiệp vụ tại `.agents/rules/outpatient_competency_and_cron_rules.md`.
+
 ## [v1.15.0] — [28/12/2026, 16:03:00] — Áp dụng thí điểm QĐ 4036/QĐ-BYT (25/12/2026) vào khảo sát năng lực 4 tuần (28/12/2026–18/01/2027)
 - Tạo ngân hàng 26 tình huống thực chiến ngoại trú (`src/lib/competency-qd4036-bank.ts`) phủ đủ **12/12 nhóm vị trí** (gồm RHM, Nữ hộ sinh Sản - Phụ, ĐD Tổng quát ngoài PK, KHNV, Tiếp nhận...) theo lộ trình 4 tuần (`2026-12-28`, `2027-01-04`, `2027-01-11`, `2027-01-18`), chuyển hóa QĐ 4036/QĐ-BYT thành năng lực **nhận định → phân tích → ứng dụng → thực thi**, 0% hỏi lý thuyết hay thuộc lòng mã `DD001–DD178`.
 - Tích hợp ưu tiên **2–3 câu/người/tuần** trong 4 tuần chiến dịch vào `src/lib/competency-ai.ts`, `src/lib/cvi-audit-cache.ts` (`sourceRefPattern`), `src/lib/competency-fallback-bank.ts` và `DEFAULT_PROJECT_DIRECTION.phaseFocus` (`src/lib/competency-store.ts`); khóa regex chặn mã `DD\d{3}` lọt vào thân câu hỏi/phương án (`THEORETICAL_CITING_REGEX`).

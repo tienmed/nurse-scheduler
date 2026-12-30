@@ -162,6 +162,7 @@ const POTENTIAL_CROSS_POSITION_GROUPS: Record<string, string[]> = {
   noi_soi_tmh: ["thu_thuat", "phong_kham"],
   san_phu: [],
   dieu_duong_tong_quat: [],
+  thanh_trung: ["thu_thuat", "noi_soi_tmh", "khnv"],
 };
 
 /**
