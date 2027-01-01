@@ -50,8 +50,8 @@ const DEFAULT_LOCAL_ROUTER_TOKEN = "sk-local-router";
 const DEFAULT_DIRECT_UPSTREAM_URL = "https://api.shopaikey.com/v1/chat/completions";
 
 const CIRCUIT_WINDOW_MS = 60_000;
-const CIRCUIT_FAILURE_THRESHOLD = 3;
-const CIRCUIT_OPEN_MS = 120_000;
+const CIRCUIT_FAILURE_THRESHOLD = 12;
+const CIRCUIT_OPEN_MS = 20_000;
 
 let circuitFailures: number[] = [];
 let circuitOpenUntil = 0;

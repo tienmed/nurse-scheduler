@@ -743,6 +743,13 @@
   4. **Lọc đầy đủ bộ đề thiếu CVI:** Nút *"Sinh sẵn"* và API `pregenerate` tự động nhận diện mọi bộ đề chưa `in_progress`/`completed` mà `!meetsOfficialThreshold` (kể cả `status === "ready"` cũ).
 - **Phạm vi:** [AI Integration | Competency CVI | Windows Tasks | Vercel Serverless]
 
+### [P0-OPS-35] Ngưỡng Circuit Breaker ShopAIKey quá nhạy & câu `pending_review` bị bỏ qua bởi `--failed-only`
+- **Ngày ghi nhận:** 02/01/2027
+- **Bối cảnh & Lỗi:** Khi chạy cấp bù CVI tuần `2026-12-28`, chỉ cần 3/6 chuyên gia song song chạm 429/timeout thoáng qua là toàn bộ các câu và nhân sự kế tiếp đều trả `0/0 CG`; đồng thời các câu rơi về `status = "pending_review"` bị cờ `--failed-only` bỏ qua.
+- **Nguyên nhân gốc rễ:** `CIRCUIT_FAILURE_THRESHOLD = 3` và `CIRCUIT_OPEN_MS = 120_000` trong `src/lib/shopaikey-expert-gateway.ts` quá thấp so với batch 5–6 request song song/câu, làm mở mạch suốt 2 phút; cờ `--failed-only` chỉ xử lý câu `failed`, không chấm lại `pending_review`.
+- **Quy tắc phòng ngừa:** Giữ `CIRCUIT_FAILURE_THRESHOLD = 12` và `CIRCUIT_OPEN_MS = 20_000` trong `shopaikey-expert-gateway.ts`; khi bộ đề có câu `pending_review` (0/0 CG hoặc < 6 CG), chạy `audit-surveys-cvi-local.mjs` không kèm `--failed-only` (hoặc cấp bù từ kho đạt 6/6) trước khi chạy `--failed-only`.
+- **Phạm vi:** [AI Integration | Competency CVI | Windows Tasks]
+
 ---
 
 ## 📝 Mẫu Ghi Nhận Bài Học Mới (Template)
